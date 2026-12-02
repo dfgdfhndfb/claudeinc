@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "IIP",
+    "S  "
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "P": { "item": "minecraft:prismarine_shard" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": {
+    "id": "bubblegun:bubble_gun",
+    "count": 1
+  }
+}

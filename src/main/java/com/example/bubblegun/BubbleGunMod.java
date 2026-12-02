@@ -1,0 +1,21 @@
+package com.example.bubblegun;
+
+import net.fabricmc.api.ModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Common (client and server) entrypoint of the Bubble Gun mod.
+ */
+public final class BubbleGunMod implements ModInitializer {
+
+    public static final String MOD_ID = "bubblegun";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    @Override
+    public void onInitialize() {
+        ModEntities.initialize();
+        ModItems.initialize();
+        LOGGER.info("Bubble Gun initialized");
+    }
+}

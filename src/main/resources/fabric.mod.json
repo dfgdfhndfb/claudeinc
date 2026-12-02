@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "bubblegun",
+  "version": "${version}",
+  "name": "Bubble Gun",
+  "description": "Adds a pistol that shoots soap bubbles. Bubbles pop on impact, put out fires and briefly lift mobs into the air.",
+  "authors": ["BubbleGun Team"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.bubblegun.BubbleGunMod"],
+    "client": ["com.example.bubblegun.client.BubbleGunClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
