@@ -132,21 +132,24 @@ def soap_pixel(dx: float, dy: float, radius: float, ring_width: float,
 # tools/generate_gun_models.py maps the faces of the model onto these patches.
 GUN_PATCH_SIZE = 4
 GUN_ATLAS_PATCHES: dict[str, tuple[int, int]] = {
-    "steel_light": (0, 0),
-    "steel": (4, 0),
-    "steel_dark": (8, 0),
-    "brass": (12, 0),
+    "body": (0, 0),
+    "accent": (4, 0),
+    "trim": (8, 0),
+    "grip": (12, 0),
     "glass": (0, 4),
     "liquid": (4, 4),
-    "wood": (8, 4),
-    "wood_dark": (12, 4),
-    "film": (0, 8),
+    "film": (8, 4),
 }
-GLASS_EDGE: RGBA = (236, 248, 255, 190)
-GLASS_PANE: RGBA = (200, 232, 250, 80)
-LIQUID_SEE_THROUGH: RGBA = (84, 182, 240, 215)
-LIQUID_SURFACE: RGBA = (156, 222, 255, 230)
-WOOD_DARK: RGBA = (70, 40, 18, 255)
+
+# Cartoon toy palette: (lit edge, face, shaded edge). Saturated colours with a strong dark edge,
+# so the cubes read as chunky toy parts with an outline.
+TOY_MINT: tuple[RGBA, RGBA, RGBA] = ((200, 255, 238, 255), (96, 222, 196, 255), (30, 128, 128, 255))
+TOY_PINK: tuple[RGBA, RGBA, RGBA] = ((255, 200, 228, 255), (255, 112, 182, 255), (168, 40, 112, 255))
+TOY_YELLOW: tuple[RGBA, RGBA, RGBA] = ((255, 248, 184, 255), (255, 212, 64, 255), (190, 124, 20, 255))
+TOY_PURPLE: tuple[RGBA, RGBA, RGBA] = ((214, 180, 255, 255), (152, 100, 236, 255), (80, 44, 150, 255))
+TOY_GLASS: tuple[RGBA, RGBA, RGBA] = ((245, 252, 255, 200), (205, 238, 255, 70), (140, 200, 235, 190))
+TOY_LIQUID: tuple[RGBA, RGBA, RGBA] = ((190, 250, 255, 235), (90, 210, 250, 215), (50, 130, 220, 235))
+FILM_ALPHA = 190
 
 
 def draw_bevel_patch(canvas: Canvas, left: int, top: int, light: RGBA, base: RGBA, dark: RGBA) -> None:
@@ -164,23 +167,24 @@ def draw_bevel_patch(canvas: Canvas, left: int, top: int, light: RGBA, base: RGB
 
 
 def build_gun_atlas() -> Pixels:
-    """Build the texture atlas of the 3D pistol model: one bevelled 4x4 patch per material."""
+    """Build the texture atlas of the cartoon 3D pistol: one bevelled 4x4 patch per material."""
     canvas = Canvas()
     patches = GUN_ATLAS_PATCHES
-    draw_bevel_patch(canvas, *patches["steel_light"], WHITE, STEEL_LIGHT, STEEL)
-    draw_bevel_patch(canvas, *patches["steel"], STEEL_LIGHT, STEEL, STEEL_DARK)
-    draw_bevel_patch(canvas, *patches["steel_dark"], STEEL, STEEL_DARK, OUTLINE)
-    draw_bevel_patch(canvas, *patches["brass"], lerp_color(BRASS, WHITE, 0.4), BRASS, BRASS_DARK)
-    draw_bevel_patch(canvas, *patches["glass"], GLASS_EDGE, GLASS_PANE, GLASS_EDGE)
-    draw_bevel_patch(canvas, *patches["liquid"], LIQUID_SURFACE, LIQUID_SEE_THROUGH, LIQUID_DARK)
-    draw_bevel_patch(canvas, *patches["wood"], GRIP_LIGHT, GRIP, GRIP_DARK)
-    draw_bevel_patch(canvas, *patches["wood_dark"], GRIP, GRIP_DARK, WOOD_DARK)
+    for material, palette in (
+        ("body", TOY_MINT),
+        ("accent", TOY_PINK),
+        ("trim", TOY_YELLOW),
+        ("grip", TOY_PURPLE),
+        ("glass", TOY_GLASS),
+        ("liquid", TOY_LIQUID),
+    ):
+        draw_bevel_patch(canvas, *patches[material], *palette)
 
-    # The soap film stretched across the nozzle: the same rainbow as the bubble rims.
+    # The soap film stretched across the bubble ring: the same rainbow as the bubble rims.
     film_left, film_top = patches["film"]
     for dy in range(GUN_PATCH_SIZE):
         for dx in range(GUN_PATCH_SIZE):
-            canvas.set(film_left + dx, film_top + dy, (*film_tint((dx + dy) / (2 * GUN_PATCH_SIZE)), 200))
+            canvas.set(film_left + dx, film_top + dy, (*film_tint((dx + dy) / (2 * GUN_PATCH_SIZE)), FILM_ALPHA))
     canvas.set(film_left + 1, film_top + 1, WHITE)
     return canvas.pixels
 

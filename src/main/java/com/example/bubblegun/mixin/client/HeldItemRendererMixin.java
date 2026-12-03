@@ -2,6 +2,7 @@ package com.example.bubblegun.mixin.client;
 
 import com.example.bubblegun.ModItems;
 import com.example.bubblegun.client.GunRecoil;
+import com.example.bubblegun.client.GunSway;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -22,8 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * First person tweaks for the bubble gun.
  *
  * <ul>
- *   <li>Recoil: right before the held item is drawn, after the game has placed it in the hand,
- *       the gun is kicked back and up (see {@link GunRecoil}).</li>
+ *   <li>Weight and recoil: right before the held item is drawn, after the game has placed it in the hand,
+ *       the gun is swayed by its inertia (see {@link GunSway}) and kicked back and up (see {@link GunRecoil}).</li>
  *   <li>Steady hand: once the gun is fully raised it stays raised. Otherwise the vanilla hand would
  *       lower and raise it again after every shot, as if the gun had been put away and taken out.
  *       Switching to or from the gun still plays the normal animation.</li>
@@ -67,9 +68,11 @@ public abstract class HeldItemRendererMixin {
                             + "Lnet/minecraft/client/render/model/json/ModelTransformationMode;Z"
                             + "Lnet/minecraft/client/util/math/MatrixStack;"
                             + "Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))
-    private void bubblegun$applyRecoil(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
-                                       float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
-                                       VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+    private void bubblegun$applySwayAndRecoil(AbstractClientPlayerEntity player, float tickDelta, float pitch,
+                                              Hand hand, float swingProgress, ItemStack item, float equipProgress,
+                                              MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light,
+                                              CallbackInfo ci) {
+        GunSway.applyFirstPerson(matrices, item, tickDelta);
         GunRecoil.applyFirstPerson(matrices, hand, item, tickDelta);
     }
 

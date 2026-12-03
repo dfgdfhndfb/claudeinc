@@ -15,7 +15,7 @@ import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 /**
  * Client-only entrypoint: registers the renderers of the bubbles and the grenade, the see-through
  * soap puddle, the soap bubble particle, the screen overlay shown while the player is covered with soap solution,
- * and the animations of the 3D gun model (tank level, nozzle, recoil).
+ * and the animations of the 3D gun model (tank level, ring, sloshing soap, sway and recoil).
  */
 @Environment(EnvType.CLIENT)
 public final class BubbleGunClient implements ClientModInitializer {
@@ -40,5 +40,6 @@ public final class BubbleGunClient implements ClientModInitializer {
         SoapScreenOverlay.initialize();
         GunModelPredicates.register();
         GunRecoil.initialize();
+        GunSway.initialize();
     }
 }
