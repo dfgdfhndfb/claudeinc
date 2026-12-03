@@ -1,5 +1,13 @@
 {
   "item.bubblegun.bubble_gun": "Пузырьковый пистолет",
   "item.bubblegun.bubble_shot": "Пузырь",
-  "entity.bubblegun.bubble_projectile": "Пузырь"
+  "entity.bubblegun.bubble_projectile": "Пузырь",
+  "entity.bubblegun.big_bubble": "Большой пузырь",
+  "effect.bubblegun.soaked": "Намыленный",
+  "mode.bubblegun.single": "Одиночный",
+  "mode.bubblegun.burst": "Очередь",
+  "mode.bubblegun.big_bubble": "Большой пузырь",
+  "message.bubblegun.mode": "Режим: %s",
+  "tooltip.bubblegun.mode": "Режим: %s",
+  "tooltip.bubblegun.switch_hint": "Shift + ПКМ — сменить режим"
 }

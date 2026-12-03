@@ -25,6 +25,7 @@ Pixels = list[list[RGBA]]
 
 DEFAULT_OUT_DIR = Path("src/main/resources/assets/bubblegun/textures")
 SIZE = 16
+EFFECT_ICON_SIZE = 18
 
 TRANSPARENT: RGBA = (0, 0, 0, 0)
 WHITE: RGBA = (252, 253, 255, 255)
@@ -57,10 +58,13 @@ GLARE_STRENGTH = 0.55
 
 
 class Canvas:
-    """A 16x16 RGBA drawing surface with bounds-checked pixel access."""
+    """A square RGBA drawing surface (16x16 unless told otherwise) with bounds-checked pixel access."""
 
-    def __init__(self) -> None:
-        self.pixels: Pixels = [[TRANSPARENT for _ in range(SIZE)] for _ in range(SIZE)]
+    def __init__(self, size: int = SIZE) -> None:
+        if size <= 0:
+            raise ValueError(f"canvas size must be positive, got {size}")
+        self.size = size
+        self.pixels: Pixels = [[TRANSPARENT for _ in range(size)] for _ in range(size)]
 
     def set(self, x: int, y: int, color: RGBA) -> None:
         """Set one pixel.
@@ -68,8 +72,8 @@ class Canvas:
         Raises:
             ValueError: if the pixel lies outside the canvas.
         """
-        if not (0 <= x < SIZE and 0 <= y < SIZE):
-            raise ValueError(f"pixel ({x}, {y}) is outside the {SIZE}x{SIZE} canvas")
+        if not (0 <= x < self.size and 0 <= y < self.size):
+            raise ValueError(f"pixel ({x}, {y}) is outside the {self.size}x{self.size} canvas")
         self.pixels[y][x] = color
 
     def rect(self, x0: int, y0: int, x1: int, y1: int, color: RGBA) -> None:
@@ -80,15 +84,15 @@ class Canvas:
 
     def is_opaque(self, x: int, y: int) -> bool:
         """Return True if the pixel is inside the canvas and not fully transparent."""
-        return 0 <= x < SIZE and 0 <= y < SIZE and self.pixels[y][x][3] > 0
+        return 0 <= x < self.size and 0 <= y < self.size and self.pixels[y][x][3] > 0
 
     def add_outline(self, color: RGBA) -> None:
         """Surround everything drawn so far with a one pixel outline."""
         neighbours = ((1, 0), (-1, 0), (0, 1), (0, -1))
         border = [
             (x, y)
-            for y in range(SIZE)
-            for x in range(SIZE)
+            for y in range(self.size)
+            for x in range(self.size)
             if not self.is_opaque(x, y) and any(self.is_opaque(x + dx, y + dy) for dx, dy in neighbours)
         ]
         for x, y in border:
@@ -97,8 +101,8 @@ class Canvas:
     def draw_soap_bubble(self, cx: float, cy: float, radius: float, ring_width: float,
                          ring_alpha: int, fill_alpha: int) -> None:
         """Draw a soap bubble centred on (cx, cy), measured from the canvas corner in pixels."""
-        for y in range(SIZE):
-            for x in range(SIZE):
+        for y in range(self.size):
+            for x in range(self.size):
                 color = soap_pixel(x + 0.5 - cx, y + 0.5 - cy, radius, ring_width, ring_alpha, fill_alpha)
                 if color[3] > 0:
                     self.set(x, y, color)
@@ -172,6 +176,37 @@ def build_gun() -> Pixels:
     return canvas.pixels
 
 
+def lerp_color(start: RGBA, end: RGBA, fraction: float) -> RGBA:
+    """Linear blend of two colours; ``fraction`` is clamped to 0..1."""
+    t = min(1.0, max(0.0, fraction))
+    red, green, blue, alpha = (round(a + (b - a) * t) for a, b in zip(start, end))
+    return (red, green, blue, alpha)
+
+
+def build_soaked_icon() -> Pixels:
+    """Build the 18x18 status effect icon: a drop of soapy water with a small bubble."""
+    canvas = Canvas(EFFECT_ICON_SIZE)
+    bulb_x, bulb_y, bulb_radius = 8.5, 11.5, 5.5
+    tip_y, tip_slope = 2.5, 0.62
+    bottom_y = bulb_y + bulb_radius
+
+    for y in range(EFFECT_ICON_SIZE):
+        for x in range(EFFECT_ICON_SIZE):
+            px, py = x + 0.5, y + 0.5
+            in_bulb = math.hypot(px - bulb_x, py - bulb_y) <= bulb_radius
+            in_tip = tip_y <= py <= bulb_y and abs(px - bulb_x) <= (py - tip_y) * tip_slope
+            if in_bulb or in_tip:
+                canvas.set(x, y, lerp_color(LIQUID_LIGHT, LIQUID_DARK, (py - tip_y) / (bottom_y - tip_y)))
+
+    for x, y in ((6, 11), (6, 12), (7, 10)):
+        canvas.set(x, y, WHITE)
+    canvas.add_outline(OUTLINE)
+
+    # The bubble is drawn after the outline: it is translucent and has no dark edge.
+    canvas.draw_soap_bubble(cx=14.0, cy=4.5, radius=3.0, ring_width=1.2, ring_alpha=255, fill_alpha=140)
+    return canvas.pixels
+
+
 def build_bubble() -> Pixels:
     """Build the flying bubble: the same soap film as the burst particles, only bigger."""
     canvas = Canvas()
@@ -239,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
             Path("item") / "bubble_gun.png": build_gun(),
             Path("item") / "bubble_shot.png": build_bubble(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
+            Path("mob_effect") / "soaked.png": build_soaked_icon(),
         }
         for relative, pixels in textures.items():
             target = out_dir / relative

@@ -1,5 +1,6 @@
 package com.example.bubblegun;
 
+import com.example.bubblegun.entity.BigBubbleEntity;
 import com.example.bubblegun.entity.BubbleProjectileEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
@@ -13,6 +14,7 @@ import net.minecraft.util.Identifier;
 public final class ModEntities {
 
     private static final String BUBBLE_PROJECTILE_ID = "bubble_projectile";
+    private static final String BIG_BUBBLE_ID = "big_bubble";
 
     public static final EntityType<BubbleProjectileEntity> BUBBLE_PROJECTILE = Registry.register(
             Registries.ENTITY_TYPE,
@@ -22,6 +24,15 @@ public final class ModEntities {
                     .maxTrackingRange(4)
                     .trackingTickInterval(10)
                     .build(BUBBLE_PROJECTILE_ID));
+
+    public static final EntityType<BigBubbleEntity> BIG_BUBBLE = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, BIG_BUBBLE_ID),
+            EntityType.Builder.<BigBubbleEntity>create(BigBubbleEntity::new, SpawnGroup.MISC)
+                    .dimensions(1.0f, 1.0f)
+                    .maxTrackingRange(4)
+                    .trackingTickInterval(10)
+                    .build(BIG_BUBBLE_ID));
 
     private ModEntities() {
     }

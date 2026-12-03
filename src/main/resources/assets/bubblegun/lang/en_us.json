@@ -1,5 +1,13 @@
 {
   "item.bubblegun.bubble_gun": "Bubble Gun",
   "item.bubblegun.bubble_shot": "Bubble",
-  "entity.bubblegun.bubble_projectile": "Bubble"
+  "entity.bubblegun.bubble_projectile": "Bubble",
+  "entity.bubblegun.big_bubble": "Big Bubble",
+  "effect.bubblegun.soaked": "Soaped",
+  "mode.bubblegun.single": "Single shot",
+  "mode.bubblegun.burst": "Burst",
+  "mode.bubblegun.big_bubble": "Big bubble",
+  "message.bubblegun.mode": "Mode: %s",
+  "tooltip.bubblegun.mode": "Mode: %s",
+  "tooltip.bubblegun.switch_hint": "Sneak + right click to switch mode"
 }

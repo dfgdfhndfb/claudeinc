@@ -5,34 +5,31 @@ import com.example.bubblegun.ModItems;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.projectile.thrown.ThrownItemEntity;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * A slow, floaty soap bubble. It pops on any impact or after a short time,
- * and on a hit it damages the target slightly, extinguishes it and lifts it for a moment.
+ * A slow, floaty soap bubble. It pops on any impact or after a short time and douses
+ * everything around the pop point with soapy water (see {@link SoapSplash}).
+ * Subclasses change the behaviour by returning another {@link BubbleProfile}.
  */
 public class BubbleProjectileEntity extends ThrownItemEntity {
 
     private static final String NBT_LIFE_TICKS = "LifeTicks";
 
-    private static final int MAX_LIFETIME_TICKS = 40;
-    private static final float DAMAGE = 1.0f;
-    private static final int LEVITATION_TICKS = 20;
-    /** Much lower than the 0.03 of snowballs: bubbles drift instead of dropping. */
-    private static final double GRAVITY = 0.01;
-
     private int lifeTicks;
+
+    /** The creature this bubble hit directly; it additionally levitates. Not saved: bubbles are short lived. */
+    @Nullable
+    private Entity directTarget;
 
     /** Constructor used by the entity type factory (and when the entity is loaded or synced). */
     public BubbleProjectileEntity(EntityType<? extends BubbleProjectileEntity> type, World world) {
@@ -40,8 +37,18 @@ public class BubbleProjectileEntity extends ThrownItemEntity {
     }
 
     /** Constructor used when a living entity fires a bubble. */
+    public BubbleProjectileEntity(EntityType<? extends BubbleProjectileEntity> type, World world, LivingEntity owner) {
+        super(type, owner, world);
+    }
+
+    /** Convenience constructor for the normal bubble. */
     public BubbleProjectileEntity(World world, LivingEntity owner) {
-        super(ModEntities.BUBBLE_PROJECTILE, owner, world);
+        this(ModEntities.BUBBLE_PROJECTILE, world, owner);
+    }
+
+    /** Strength and size of this bubble. */
+    protected BubbleProfile getProfile() {
+        return BubbleProfile.SMALL;
     }
 
     @Override
@@ -51,7 +58,7 @@ public class BubbleProjectileEntity extends ThrownItemEntity {
 
     @Override
     protected double getGravity() {
-        return GRAVITY;
+        return getProfile().gravity();
     }
 
     @Override
@@ -64,8 +71,8 @@ public class BubbleProjectileEntity extends ThrownItemEntity {
         }
 
         lifeTicks++;
-        if (lifeTicks >= MAX_LIFETIME_TICKS) {
-            pop();
+        if (lifeTicks >= getProfile().maxLifetimeTicks()) {
+            pop(getPos());
         } else if (world instanceof ServerWorld serverWorld) {
             serverWorld.spawnParticles(ParticleTypes.BUBBLE, getX(), getY(), getZ(), 1, 0.05, 0.05, 0.05, 0.0);
         }
@@ -79,14 +86,11 @@ public class BubbleProjectileEntity extends ThrownItemEntity {
         }
 
         Entity target = hitResult.getEntity();
-        Entity owner = getOwner();
+        directTarget = target;
 
-        target.damage(getDamageSources().thrown(this, owner), DAMAGE);
-        target.extinguish();
-        if (target instanceof LivingEntity living) {
-            living.addStatusEffect(
-                    new StatusEffectInstance(StatusEffects.LEVITATION, LEVITATION_TICKS, 0, false, false, true),
-                    owner);
+        float damage = getProfile().directDamage();
+        if (damage > 0.0f) {
+            target.damage(getDamageSources().thrown(this, getOwner()), damage);
         }
     }
 
@@ -94,7 +98,7 @@ public class BubbleProjectileEntity extends ThrownItemEntity {
     protected void onCollision(HitResult hitResult) {
         super.onCollision(hitResult);
         if (!getWorld().isClient) {
-            pop();
+            pop(hitResult.getPos());
         }
     }
 
@@ -110,12 +114,13 @@ public class BubbleProjectileEntity extends ThrownItemEntity {
         lifeTicks = nbt.getInt(NBT_LIFE_TICKS);
     }
 
-    /** Spawns the pop effect on the server and removes the bubble. */
-    private void pop() {
+    /** Splashes soapy water around {@code at} and removes the bubble. */
+    private void pop(Vec3d at) {
+        if (isRemoved()) {
+            return;
+        }
         if (getWorld() instanceof ServerWorld serverWorld) {
-            serverWorld.spawnParticles(ParticleTypes.BUBBLE_POP, getX(), getY(), getZ(), 8, 0.15, 0.15, 0.15, 0.02);
-            serverWorld.playSound(null, getX(), getY(), getZ(),
-                    SoundEvents.BLOCK_BUBBLE_COLUMN_BUBBLE_POP, SoundCategory.PLAYERS, 0.5f, 1.2f);
+            SoapSplash.splash(serverWorld, at, getProfile(), this, getOwner(), directTarget);
         }
         discard();
     }

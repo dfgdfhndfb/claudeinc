@@ -1,6 +1,7 @@
 package com.example.bubblegun;
 
 import com.example.bubblegun.item.BubbleGunItem;
+import com.example.bubblegun.item.FireMode;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
@@ -13,12 +14,14 @@ import net.minecraft.util.Identifier;
  */
 public final class ModItems {
 
-    /** Number of shots before the gun breaks. */
+    /** Durability points; the cost of a shot depends on the fire mode. */
     private static final int BUBBLE_GUN_DURABILITY = 300;
 
     public static final Item BUBBLE_GUN = register(
             "bubble_gun",
-            new BubbleGunItem(new Item.Settings().maxDamage(BUBBLE_GUN_DURABILITY)));
+            new BubbleGunItem(new Item.Settings()
+                    .maxDamage(BUBBLE_GUN_DURABILITY)
+                    .component(ModComponents.FIRE_MODE, FireMode.SINGLE.ordinal())));
 
     /** Technical item: only used as the visual model of the flying bubble. */
     public static final Item BUBBLE_SHOT = register("bubble_shot", new Item(new Item.Settings()));

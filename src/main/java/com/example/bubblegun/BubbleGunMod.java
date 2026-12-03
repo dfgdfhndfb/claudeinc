@@ -1,5 +1,6 @@
 package com.example.bubblegun;
 
+import com.example.bubblegun.item.ShotScheduler;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,9 +15,12 @@ public final class BubbleGunMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ModComponents.initialize();
+        ModEffects.initialize();
         ModParticles.initialize();
         ModEntities.initialize();
         ModItems.initialize();
+        ShotScheduler.initialize();
         LOGGER.info("Bubble Gun initialized");
     }
 }
