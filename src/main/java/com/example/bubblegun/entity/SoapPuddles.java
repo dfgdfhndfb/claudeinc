@@ -227,11 +227,16 @@ public final class SoapPuddles {
         return placed;
     }
 
-    /** Places {@code state} if the cell is empty air and the state can stay there. */
+    /**
+     * Places {@code state} if the cell is empty air and the state can stay there, joined to the puddles
+     * already around it (they join back through the neighbour updates the placement sends).
+     */
     private static boolean place(ServerWorld world, BlockPos cell, BlockState state) {
-        return world.getBlockState(cell).isAir()
-                && state.canPlaceAt(world, cell)
-                && world.setBlockState(cell, state, Block.NOTIFY_LISTENERS);
+        if (!world.getBlockState(cell).isAir() || !state.canPlaceAt(world, cell)) {
+            return false;
+        }
+        BlockState joined = ModBlocks.SOAP_PUDDLE.withConnections(state, world, cell);
+        return world.setBlockState(cell, joined, Block.NOTIFY_LISTENERS);
     }
 
     private static double splotchRadius(Random random) {

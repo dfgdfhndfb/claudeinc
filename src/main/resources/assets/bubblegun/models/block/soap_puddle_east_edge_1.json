@@ -1,0 +1,33 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "bubblegun:block/soap_puddle_edge_1",
+    "film": "bubblegun:block/soap_puddle_edge_1"
+  },
+  "elements": [
+    {
+      "from": [
+        12,
+        0,
+        4
+      ],
+      "to": [
+        16,
+        0.25,
+        12
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            12,
+            4,
+            16,
+            12
+          ],
+          "texture": "#film"
+        }
+      }
+    }
+  ]
+}

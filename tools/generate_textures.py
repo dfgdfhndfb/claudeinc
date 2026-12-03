@@ -258,21 +258,52 @@ def build_soap_blob() -> Pixels:
     return canvas.pixels
 
 
-# Soap puddles look like spilled liquid, not like a carpet: a noise mask leaves holes and ragged blobs,
-# the liquid has a bright rim where it ends, and there are several variants. Full variants cover most of
-# a block; thin ones, used at the edges of a puddle, are scattered droplets. The noise repeats exactly
-# every tile, so neighbouring blocks of the same variant join without a seam.
+# Soap puddles look like a cartoon spill, not like a carpet. Connected puddle blocks are solid soap with soft
+# lighter swirls (the swirl noise repeats every tile, so neighbouring blocks join without a seam) and wavy
+# rounded edges where the puddle ends (see the pieces below); blocks at the ragged edge ("thin") are separate blots: a wavy-edged splat with splash rays and droplets around it, with a
+# dark outline and a bright rim like the bubbles. There are several variants of each.
 PUDDLE_TEXTURE_SIZE = 32
+PUDDLE_FILL_SEED = 1
 PUDDLE_VARIANTS = 3
-PUDDLE_FULL_THRESHOLD = 0.33
-PUDDLE_THIN_THRESHOLD = 0.60
-PUDDLE_RIM_WIDTH = 0.06
-PUDDLE_SOAP_BLUE: RGB = (120, 210, 250)
-PUDDLE_TINT_SHARE = 0.7
-PUDDLE_MIN_ALPHA = 130
-PUDDLE_DEPTH_ALPHA = 60
-PUDDLE_RIM: RGBA = (240, 252, 255, 215)
-PUDDLE_GLINT_LEVEL = 0.9
+PUDDLE_ALPHA = 200
+PUDDLE_SOAP: RGB = (96, 206, 236)
+PUDDLE_SOAP_LIGHT: RGB = (186, 242, 255)
+PUDDLE_OUTLINE: RGBA = (34, 120, 176, 230)
+PUDDLE_RIM: RGBA = (226, 250, 255, 230)
+# Share of the rainbow film mixed into the soap colour.
+PUDDLE_SHEEN_SHARE = 0.25
+# Swirl noise above this level is drawn lighter, above the glint level white.
+PUDDLE_SWIRL_LEVEL = 0.62
+PUDDLE_GLINT_LEVEL = 0.8
+# Blot shape: base radius in texels, waviness of the edge, splash rays and droplets.
+BLOT_MIN_RADIUS = 7.5
+BLOT_RADIUS_JITTER = 3.0
+BLOT_WAVES: tuple[int, ...] = (3, 5, 7)
+BLOT_WAVE_STRENGTH = 0.12
+BLOT_MIN_RAYS = 3
+BLOT_EXTRA_RAYS = 3
+BLOT_RAY_LENGTH = 0.55
+BLOT_RAY_WIDTH = 0.22
+BLOT_MIN_DROPS = 3
+BLOT_EXTRA_DROPS = 4
+BLOT_DROP_MIN_RADIUS = 1.2
+BLOT_DROP_RADIUS_JITTER = 1.4
+# Texels kept free along the tile border, so a blot never gets cut off by the edge of the block.
+BLOT_MARGIN = 1.5
+
+# Connected puddles: a block is cut into a 3x3 grid of pieces (texel bounds below). The centre is always
+# soap; a side piece is solid soap towards a connected neighbour or a wavy rounded edge otherwise; a corner
+# is solid, a rounded quarter, or a band continuing the edge, depending on its two sides. The edge pieces are
+# taken from textures of whole canonical shapes, so outlines and rims are right where pieces meet.
+PIECE_INNER = 8
+PIECE_OUTER = 24
+# Height of a wavy edge, in texels out from the centre square: it is exactly this at both ends of a side,
+# so neighbouring pieces always meet, and bulges out in between.
+EDGE_END_HEIGHT = 3.0
+EDGE_MIN_BULGE = 1.0
+EDGE_BULGE_JITTER = 1.8
+EDGE_RIPPLE = 0.35
+SIDES = ("north", "east", "south", "west")
 # Coarse and fine noise lattice cells per tile, and their weights.
 NOISE_OCTAVES: tuple[tuple[int, float], ...] = ((4, 0.65), (8, 0.35))
 
@@ -308,37 +339,6 @@ def fractal_noise(octaves: list[tuple[PeriodicNoise, float]], u: float, v: float
     return sum(noise.sample(u, v) * weight for noise, weight in octaves)
 
 
-def build_puddle(seed: int, thin: bool) -> Pixels:
-    """Build one variant of the soap puddle: ragged spilled blobs of rainbow-tinted soap with a bright rim and glints.
-
-    Args:
-        seed: picks the shape and colours of this variant.
-        thin: scattered droplets (for the edge of a puddle) instead of a mostly covered block.
-    """
-    rng = random.Random(seed)
-    shape = [(PeriodicNoise(rng, cells), weight) for cells, weight in NOISE_OCTAVES]
-    colour = [(PeriodicNoise(rng, cells), weight) for cells, weight in NOISE_OCTAVES]
-    threshold = PUDDLE_THIN_THRESHOLD if thin else PUDDLE_FULL_THRESHOLD
-    canvas = Canvas(PUDDLE_TEXTURE_SIZE)
-    size = canvas.size
-
-    for y in range(size):
-        for x in range(size):
-            u, v = (x + 0.5) / size, (y + 0.5) / size
-            level = fractal_noise(shape, u, v)
-            if level < threshold:
-                continue
-            if level < threshold + PUDDLE_RIM_WIDTH:
-                canvas.set(x, y, PUDDLE_RIM)
-                continue
-            tint = film_tint(fractal_noise(colour, u, v) * 2.0)
-            red, green, blue = (round(t + (b - t) * (1 - PUDDLE_TINT_SHARE)) for t, b in zip(tint, PUDDLE_SOAP_BLUE))
-            depth = min(1.0, (level - threshold) / (1.0 - threshold))
-            alpha = round(PUDDLE_MIN_ALPHA + PUDDLE_DEPTH_ALPHA * depth)
-            canvas.set(x, y, WHITE if level > PUDDLE_GLINT_LEVEL else (red, green, blue, alpha))
-    return canvas.pixels
-
-
 def film_tint(phase: float) -> RGB:
     """Rainbow soap-film colour at ``phase`` (any real number; one full cycle per 1.0), as on the bubble rims."""
     position = (phase % 1.0) * len(SOAP_TINTS)
@@ -347,6 +347,174 @@ def film_tint(phase: float) -> RGB:
     current, following = SOAP_TINTS[index], SOAP_TINTS[(index + 1) % len(SOAP_TINTS)]
     red, green, blue = (round(a + (b - a) * fraction) for a, b in zip(current, following))
     return (red, green, blue)
+
+
+def soap_colour(sheen: float, light: float) -> RGB:
+    """Puddle soap colour: soap blue with a touch of rainbow film (``sheen`` picks the hue), lightened by ``light``."""
+    tint = film_tint(sheen)
+    base = tuple(round(b + (t - b) * PUDDLE_SHEEN_SHARE) for b, t in zip(PUDDLE_SOAP, tint))
+    red, green, blue = (round(b + (l - b) * light) for b, l in zip(base, PUDDLE_SOAP_LIGHT))
+    return (red, green, blue)
+
+
+def edge_height(bulge: float, ripple_phase: float, t: float) -> float:
+    """Height of a wavy puddle edge at position ``t`` (0..1 along the side): the end height at both ends."""
+    envelope = math.sin(math.pi * t)
+    return EDGE_END_HEIGHT + bulge * envelope * (1 + EDGE_RIPPLE * math.sin(3 * math.pi * t + ripple_phase))
+
+
+def puddle_mask(connected: frozenset[str], seed: int) -> list[list[bool]]:
+    """Which texels of a connected-puddle block are soap, for the given set of connected sides.
+
+    Raises:
+        ValueError: for an unknown side name.
+    """
+    unknown = connected - set(SIDES)
+    if unknown:
+        raise ValueError(f"unknown puddle sides {sorted(unknown)}")
+    rng = random.Random(seed)
+    shape = {side: (EDGE_MIN_BULGE + rng.random() * EDGE_BULGE_JITTER, rng.uniform(0, 2 * math.pi)) for side in SIDES}
+    inner, outer, span = PIECE_INNER, PIECE_OUTER, PIECE_OUTER - PIECE_INNER
+
+    def reach(side: str, along: float) -> float:
+        return edge_height(*shape[side], (along - inner) / span)
+
+    def soap(px: float, py: float) -> bool:
+        column = 0 if px < inner else (1 if px < outer else 2)
+        row = 0 if py < inner else (1 if py < outer else 2)
+        north, south = "north" in connected, "south" in connected
+        west, east = "west" in connected, "east" in connected
+        if (column, row) == (1, 1):
+            return True
+        if (column, row) == (1, 0):
+            return north or py >= inner - reach("north", px)
+        if (column, row) == (1, 2):
+            return south or py <= outer + reach("south", px)
+        if (column, row) == (0, 1):
+            return west or px >= inner - reach("west", py)
+        if (column, row) == (2, 1):
+            return east or px <= outer + reach("east", py)
+        # Corners: (vertical side connected, horizontal side connected, inner corner point).
+        vertical = north if row == 0 else south
+        horizontal = west if column == 0 else east
+        corner_x = inner if column == 0 else outer
+        corner_y = inner if row == 0 else outer
+        if vertical and horizontal:
+            return True
+        # One side connected: a band of edge height continues the rounded edge of the other side.
+        if vertical:
+            return abs(px - corner_x) <= EDGE_END_HEIGHT
+        if horizontal:
+            return abs(py - corner_y) <= EDGE_END_HEIGHT
+        return math.hypot(px - corner_x, py - corner_y) <= EDGE_END_HEIGHT
+
+    size = PUDDLE_TEXTURE_SIZE
+    return [[soap(x + 0.5, y + 0.5) for x in range(size)] for y in range(size)]
+
+
+def build_puddle_piece(fill: Pixels, mask: list[list[bool]]) -> Pixels:
+    """Cut a puddle shape out of the fill texture, with a bright rim inside its edge and a dark outline outside.
+
+    Texels beyond the tile count as soap, so no rim or outline is drawn along the tile border, where
+    the puddle continues into the next block.
+    """
+    size = len(mask)
+    canvas = Canvas(size)
+
+    def wet(x: int, y: int) -> bool:
+        return not (0 <= x < size and 0 <= y < size) or mask[y][x]
+
+    for y in range(size):
+        for x in range(size):
+            near_dry = any(not wet(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if mask[y][x]:
+                canvas.set(x, y, PUDDLE_RIM if near_dry else fill[y][x])
+            elif any(wet(x + dx, y + dy) and 0 <= x + dx < size and 0 <= y + dy < size
+                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                canvas.set(x, y, PUDDLE_OUTLINE)
+    return canvas.pixels
+
+
+def build_puddle_inside(seed: int) -> Pixels:
+    """A block inside a puddle: solid soap with soft lighter swirls and a few glints; tiles seamlessly."""
+    rng = random.Random(seed)
+    swirl = [(PeriodicNoise(rng, cells), weight) for cells, weight in NOISE_OCTAVES]
+    hue = [(PeriodicNoise(rng, cells), weight) for cells, weight in NOISE_OCTAVES]
+    canvas = Canvas(PUDDLE_TEXTURE_SIZE)
+    size = canvas.size
+    for y in range(size):
+        for x in range(size):
+            u, v = (x + 0.5) / size, (y + 0.5) / size
+            level = fractal_noise(swirl, u, v)
+            if level > PUDDLE_GLINT_LEVEL:
+                canvas.set(x, y, (*PUDDLE_SOAP_LIGHT, 240))
+                continue
+            light = 0.55 if level > PUDDLE_SWIRL_LEVEL else 0.15 * level
+            canvas.set(x, y, (*soap_colour(fractal_noise(hue, u, v) * 2.0, light), PUDDLE_ALPHA))
+    return canvas.pixels
+
+
+def build_puddle_blot(seed: int) -> Pixels:
+    """A block at the edge of a puddle: one cartoon blot with a wavy edge, splash rays and droplets.
+
+    The shape is a polar outline (base radius plus a few sine waves and narrow rays) centred in the tile,
+    and small round droplets scattered around it, all kept inside the tile.
+    """
+    rng = random.Random(seed)
+    canvas = Canvas(PUDDLE_TEXTURE_SIZE)
+    size = canvas.size
+    centre = size / 2
+    limit = centre - BLOT_MARGIN
+    radius = BLOT_MIN_RADIUS + rng.random() * BLOT_RADIUS_JITTER
+    waves = [(k, rng.uniform(-BLOT_WAVE_STRENGTH, BLOT_WAVE_STRENGTH), rng.uniform(0, 2 * math.pi)) for k in BLOT_WAVES]
+    rays = [rng.uniform(0, 2 * math.pi) for _ in range(BLOT_MIN_RAYS + rng.randrange(BLOT_EXTRA_RAYS + 1))]
+
+    def edge(angle: float) -> float:
+        """Distance of the blot edge from the centre in the given direction, never past the tile margin."""
+        r = radius * (1 + sum(a * math.sin(k * angle + phase) for k, a, phase in waves))
+        for ray in rays:
+            gap = abs(math.atan2(math.sin(angle - ray), math.cos(angle - ray)))
+            if gap < BLOT_RAY_WIDTH:
+                r += radius * BLOT_RAY_LENGTH * (1 - gap / BLOT_RAY_WIDTH)
+        return min(r, limit)
+
+    drops: list[tuple[float, float, float]] = []
+    for _ in range(BLOT_MIN_DROPS + rng.randrange(BLOT_EXTRA_DROPS + 1)):
+        angle = rng.uniform(0, 2 * math.pi)
+        drop_radius = BLOT_DROP_MIN_RADIUS + rng.random() * BLOT_DROP_RADIUS_JITTER
+        distance = rng.uniform(edge(angle) + drop_radius + 1.0, limit - drop_radius)
+        if distance + drop_radius <= limit:
+            drops.append((centre + math.cos(angle) * distance, centre + math.sin(angle) * distance, drop_radius))
+
+    def inside(px: float, py: float) -> bool:
+        dx, dy = px - centre, py - centre
+        if math.hypot(dx, dy) <= edge(math.atan2(dy, dx)):
+            return True
+        return any(math.hypot(px - x, py - y) <= r for x, y, r in drops)
+
+    sheen = rng.random()
+    for y in range(size):
+        for x in range(size):
+            px, py = x + 0.5, y + 0.5
+            if not inside(px, py):
+                continue
+            # Lighter towards the upper left, like the bubbles.
+            light = max(0.0, 0.35 - ((px - centre) + (py - centre)) / (4 * radius))
+            canvas.set(x, y, (*soap_colour(sheen + (px + py) / (4 * size), light), PUDDLE_ALPHA))
+    # Bright rim along the upper-left inner edge, then the dark outline around everything.
+    rim = [
+        (x, y) for y in range(size) for x in range(size)
+        if canvas.is_opaque(x, y) and (not canvas.is_opaque(x - 1, y) or not canvas.is_opaque(x, y - 1))
+    ]
+    for x, y in rim:
+        canvas.set(x, y, PUDDLE_RIM)
+    canvas.add_outline(PUDDLE_OUTLINE)
+    # A glint on the blot.
+    gx, gy = int(centre - radius * 0.4), int(centre - radius * 0.4)
+    for x, y in ((gx, gy), (gx + 1, gy), (gx, gy + 1)):
+        if canvas.is_opaque(x, y):
+            canvas.set(x, y, WHITE)
+    return canvas.pixels
 
 
 def _chunk(tag: bytes, data: bytes) -> bytes:
@@ -390,16 +558,22 @@ def main(argv: list[str] | None = None) -> int:
     out_dir: Path = args.out
 
     try:
+        puddle_fill = build_puddle_inside(PUDDLE_FILL_SEED)
         textures = {
             Path("item") / "bubble_shot.png": build_bubble(),
             Path("item") / "soap_blob.png": build_soap_blob(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
-            **{
-                Path("block") / f"soap_puddle_{'thin_' if thin else ''}{variant}.png": build_puddle(variant * 7 + 1, thin)
-                for variant in range(PUDDLE_VARIANTS)
-                for thin in (False, True)
-            },
+            Path("block") / "soap_puddle_fill.png": puddle_fill,
+            **{Path("block") / f"soap_puddle_edge_{variant}.png":
+               build_puddle_piece(puddle_fill, puddle_mask(frozenset(), variant * 7 + 3))
+               for variant in range(PUDDLE_VARIANTS)},
+            Path("block") / "soap_puddle_corridor_ns.png":
+                build_puddle_piece(puddle_fill, puddle_mask(frozenset({"north", "south"}), 0)),
+            Path("block") / "soap_puddle_corridor_we.png":
+                build_puddle_piece(puddle_fill, puddle_mask(frozenset({"west", "east"}), 0)),
+            **{Path("block") / f"soap_puddle_thin_{variant}.png": build_puddle_blot(variant * 7 + 2)
+               for variant in range(PUDDLE_VARIANTS)},
         }
         for relative, pixels in textures.items():
             target = out_dir / relative

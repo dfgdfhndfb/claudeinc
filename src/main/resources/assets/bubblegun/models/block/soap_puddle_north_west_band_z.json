@@ -1,8 +1,8 @@
 {
   "ambientocclusion": false,
   "textures": {
-    "particle": "bubblegun:block/soap_puddle_1",
-    "film": "bubblegun:block/soap_puddle_1"
+    "particle": "bubblegun:block/soap_puddle_corridor_we",
+    "film": "bubblegun:block/soap_puddle_corridor_we"
   },
   "elements": [
     {
@@ -12,9 +12,9 @@
         0
       ],
       "to": [
-        16,
+        4,
         0.25,
-        16
+        4
       ],
       "shade": false,
       "faces": {
@@ -22,8 +22,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            4,
+            4
           ],
           "texture": "#film"
         }

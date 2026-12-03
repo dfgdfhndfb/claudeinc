@@ -17,6 +17,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.DirectionProperty;
+import net.minecraft.state.property.Properties;
 import net.minecraft.util.BlockMirror;
 import net.minecraft.util.BlockRotation;
 import net.minecraft.util.math.BlockPos;
@@ -30,6 +31,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldAccess;
 import net.minecraft.world.WorldView;
 
+import java.util.Map;
+
 /**
  * A film of soap solution stuck to the floor or to a wall.
  *
@@ -38,6 +41,9 @@ import net.minecraft.world.WorldView;
  * for a short while, bubbles rise from it (drops run down a wall one), and it dries out by itself.
  * It has no outline, so it never gets in the way of aiming at or breaking the block behind it,
  * and any placed block simply replaces it.
+ *
+ * <p>Solid floor puddles connect to their solid floor-puddle neighbours like fences ({@link #NORTH} and so on):
+ * the model joins them into one smooth spill and rounds the edges where the puddle ends.
  */
 public class SoapPuddleBlock extends Block {
 
@@ -49,6 +55,14 @@ public class SoapPuddleBlock extends Block {
 
     /** Scattered droplets instead of a mostly covered film: used at the edges, so a puddle fades out. */
     public static final BooleanProperty THIN = BooleanProperty.of("thin");
+
+    /** Whether the solid soap flows on into the neighbouring puddle on that side (solid floor puddles only). */
+    public static final BooleanProperty NORTH = Properties.NORTH;
+    public static final BooleanProperty EAST = Properties.EAST;
+    public static final BooleanProperty SOUTH = Properties.SOUTH;
+    public static final BooleanProperty WEST = Properties.WEST;
+    private static final Map<Direction, BooleanProperty> CONNECTIONS = Map.of(
+            Direction.NORTH, NORTH, Direction.EAST, EAST, Direction.SOUTH, SOUTH, Direction.WEST, WEST);
 
     /** Shortest time, in ticks, before a puddle dries out: ten seconds. */
     public static final int MIN_LIFETIME_TICKS = 200;
@@ -74,7 +88,9 @@ public class SoapPuddleBlock extends Block {
 
     public SoapPuddleBlock(Settings settings) {
         super(settings);
-        setDefaultState(getStateManager().getDefaultState().with(SUPPORT, Direction.DOWN).with(THIN, false));
+        setDefaultState(getStateManager().getDefaultState()
+                .with(SUPPORT, Direction.DOWN).with(THIN, false)
+                .with(NORTH, false).with(EAST, false).with(SOUTH, false).with(WEST, false));
     }
 
     /**
@@ -100,6 +116,28 @@ public class SoapPuddleBlock extends Block {
         return getDefaultState().with(SUPPORT, support).with(THIN, thin);
     }
 
+    /**
+     * {@code state} with its connections set from the puddles currently around {@code pos};
+     * used when a puddle is placed (later changes arrive as neighbour updates).
+     */
+    public BlockState withConnections(BlockState state, BlockView world, BlockPos pos) {
+        BlockState connected = state;
+        for (Map.Entry<Direction, BooleanProperty> side : CONNECTIONS.entrySet()) {
+            BlockState neighbour = world.getBlockState(pos.offset(side.getKey()));
+            connected = connected.with(side.getValue(), connects(state, neighbour));
+        }
+        return connected;
+    }
+
+    /** Solid floor puddles flow into each other; thin edge blots and wall splotches stand alone. */
+    private boolean connects(BlockState state, BlockState neighbour) {
+        return isSolidFloor(state) && neighbour.isOf(this) && isSolidFloor(neighbour);
+    }
+
+    private static boolean isSolidFloor(BlockState state) {
+        return state.get(SUPPORT) == Direction.DOWN && !state.get(THIN);
+    }
+
     @Override
     protected MapCodec<? extends Block> getCodec() {
         return CODEC;
@@ -107,7 +145,7 @@ public class SoapPuddleBlock extends Block {
 
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        builder.add(SUPPORT, THIN);
+        builder.add(SUPPORT, THIN, NORTH, EAST, SOUTH, WEST);
     }
 
     @Override
@@ -129,17 +167,29 @@ public class SoapPuddleBlock extends Block {
         if (direction == state.get(SUPPORT) && !state.canPlaceAt(world, pos)) {
             return Blocks.AIR.getDefaultState();
         }
+        BooleanProperty connection = CONNECTIONS.get(direction);
+        if (connection != null) {
+            return state.with(connection, connects(state, neighborState));
+        }
         return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
     }
 
     @Override
     protected BlockState rotate(BlockState state, BlockRotation rotation) {
-        return state.with(SUPPORT, rotation.rotate(state.get(SUPPORT)));
+        BlockState rotated = state.with(SUPPORT, rotation.rotate(state.get(SUPPORT)));
+        for (Map.Entry<Direction, BooleanProperty> side : CONNECTIONS.entrySet()) {
+            rotated = rotated.with(CONNECTIONS.get(rotation.rotate(side.getKey())), state.get(side.getValue()));
+        }
+        return rotated;
     }
 
     @Override
     protected BlockState mirror(BlockState state, BlockMirror mirror) {
-        return state.rotate(mirror.getRotation(state.get(SUPPORT)));
+        BlockState mirrored = state.with(SUPPORT, mirror.apply(state.get(SUPPORT)));
+        for (Map.Entry<Direction, BooleanProperty> side : CONNECTIONS.entrySet()) {
+            mirrored = mirrored.with(CONNECTIONS.get(mirror.apply(side.getKey())), state.get(side.getValue()));
+        }
+        return mirrored;
     }
 
     @Override
