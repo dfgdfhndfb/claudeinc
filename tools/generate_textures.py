@@ -10,7 +10,7 @@ Usage:
     python3 tools/generate_textures.py [--out DIR]
 
 ``DIR`` is the ``textures`` root of the mod assets; files are written into its
-``item``, ``particle``, ``mob_effect`` and ``block`` subdirectories.
+``item``, ``particle``, ``entity``, ``mob_effect`` and ``block`` subdirectories.
 """
 
 from __future__ import annotations
@@ -256,6 +256,56 @@ def build_soap_fog() -> Pixels:
             alpha = round(FOG_MAX_ALPHA * smoothstep(min(1.0, density * 1.6)))
             shade = round(255 - 40 * (1 - FOG_HIGHLIGHT * (1 - py / canvas.size)) * (py / canvas.size))
             canvas.set(x, y, (shade, shade, shade, alpha))
+    return canvas.pixels
+
+
+# Soap film over soaped creatures. The game draws it with each creature's own texture layout, so it is an
+# even pattern that looks right wherever it lands: see-through soap with small bubbles and glints.
+COAT_TEXTURE_SIZE = 64
+COAT_FILM: RGBA = (150, 222, 250, 95)
+COAT_BUBBLES = 22
+COAT_BUBBLE_MIN_RADIUS = 1.5
+COAT_BUBBLE_RADIUS_JITTER = 2.0
+COAT_SEED = 5
+# The sheen slides across the creature (drawn additively), so it repeats seamlessly: soft rainbow stripes.
+SHEEN_STRIPES = 3
+SHEEN_SHARPNESS = 3
+
+
+def build_soap_coat() -> Pixels:
+    """The soap film: an even see-through layer of soap with scattered little bubbles and glints."""
+    rng = random.Random(COAT_SEED)
+    canvas = Canvas(COAT_TEXTURE_SIZE)
+    size = canvas.size
+    for y in range(size):
+        for x in range(size):
+            canvas.set(x, y, COAT_FILM)
+    for _ in range(COAT_BUBBLES):
+        radius = COAT_BUBBLE_MIN_RADIUS + rng.random() * COAT_BUBBLE_RADIUS_JITTER
+        cx = rng.uniform(radius + 1, size - radius - 1)
+        cy = rng.uniform(radius + 1, size - radius - 1)
+        for y in range(math.floor(cy - radius), math.ceil(cy + radius) + 1):
+            for x in range(math.floor(cx - radius), math.ceil(cx + radius) + 1):
+                distance = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+                if abs(distance - (radius - 0.5)) <= 0.5:
+                    angle = math.atan2(y + 0.5 - cy, x + 0.5 - cx)
+                    canvas.set(x, y, (*toy_rim_tint(angle), 210))
+        canvas.set(int(cx - radius * 0.4), int(cy - radius * 0.4), WHITE)
+    return canvas.pixels
+
+
+def build_soap_sheen() -> Pixels:
+    """The sliding sheen: black (adds nothing) with soft diagonal rainbow stripes that repeat seamlessly."""
+    canvas = Canvas(COAT_TEXTURE_SIZE)
+    size = canvas.size
+    for y in range(size):
+        for x in range(size):
+            # Whole numbers of stripes across the tile on both axes, so the pattern wraps without a seam.
+            phase = (x + y) / size * SHEEN_STRIPES
+            brightness = max(0.0, math.cos(2 * math.pi * phase)) ** SHEEN_SHARPNESS
+            # The hue changes along each stripe (one full rainbow per tile, so it wraps too).
+            red, green, blue = film_tint(x / size)
+            canvas.set(x, y, (round(red * brightness), round(green * brightness), round(blue * brightness), 255))
     return canvas.pixels
 
 
@@ -592,6 +642,8 @@ def main(argv: list[str] | None = None) -> int:
             Path("item") / "soap_blob.png": build_soap_blob(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
             Path("particle") / "soap_fog.png": build_soap_fog(),
+            Path("entity") / "soap_coat.png": build_soap_coat(),
+            Path("entity") / "soap_sheen.png": build_soap_sheen(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
             Path("block") / "soap_puddle_fill.png": puddle_fill,
             **{Path("block") / f"soap_puddle_edge_{variant}.png":

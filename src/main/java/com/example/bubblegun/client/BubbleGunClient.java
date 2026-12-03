@@ -9,14 +9,19 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.entity.EmptyEntityRenderer;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.entity.model.EntityModel;
+import net.minecraft.entity.LivingEntity;
 
 /**
  * Client-only entrypoint: registers the renderers of the bubbles and the grenade, the see-through
  * soap puddle, the soap bubble particle, the screen overlay shown while the player is covered with soap solution,
- * and the animations of the 3D gun model (tank level, ring, sloshing soap, sway and recoil).
+ * the animations of the 3D gun model (tank level, ring, sloshing soap, sway and recoil),
+ * and the soap film drawn over soaped creatures.
  */
 @Environment(EnvType.CLIENT)
 public final class BubbleGunClient implements ClientModInitializer {
@@ -50,5 +55,16 @@ public final class BubbleGunClient implements ClientModInitializer {
         GunModelPredicates.register();
         GunRecoil.initialize();
         GunSway.initialize();
+        SoapCoatTracker.initialize();
+        // Every living creature, modded ones included, can be covered with the soap film.
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
+                (entityType, entityRenderer, registrationHelper, context) -> addSoapCoat(entityRenderer, registrationHelper));
+    }
+
+    /** Adds the soap film layer to one creature renderer; generic so the model type of the renderer is kept. */
+    private static <T extends LivingEntity, M extends EntityModel<T>> void addSoapCoat(
+            LivingEntityRenderer<T, M> renderer,
+            LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper) {
+        registrationHelper.register(new SoapCoatFeatureRenderer<>(renderer));
     }
 }

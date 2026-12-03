@@ -1,6 +1,7 @@
 package com.example.bubblegun.effect;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.network.SoakedSync;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -40,7 +41,17 @@ public class SoakedStatusEffect extends StatusEffect {
     }
 
     @Override
+    public void onApplied(LivingEntity entity, int amplifier) {
+        super.onApplied(entity, amplifier);
+        // Show the soap film to everybody around right away instead of at the next periodic update.
+        SoakedSync.broadcast(entity);
+    }
+
+    @Override
     public boolean applyUpdateEffect(LivingEntity entity, int amplifier) {
+        if (entity.age % SoakedSync.BROADCAST_INTERVAL_TICKS == 0) {
+            SoakedSync.broadcast(entity);
+        }
         // Water breathers and creatures that really are under water are handled by vanilla.
         if (entity.canBreatheInWater() || entity.isSubmergedIn(FluidTags.WATER)) {
             return true;
