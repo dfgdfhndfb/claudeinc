@@ -115,18 +115,18 @@ def display_model() -> dict[str, object]:
     """The shared parent: texture and the position of the gun in hands, in the inventory, on the ground and in frames.
 
     First person draws the model in camera space, so the north-pointing gun needs no turn.
-    Third person: a quarter turn around x stands the gun upright, and a quarter turn around y points the
-    barrel forward (checked in game: without the y turn the barrel pointed across the body to the left).
-    In that frame translation x moves the gun forward and z up, so the grip lands in the fist.
-    For the left hand the game negates y and z rotations and x translation, so they are pre-negated here.
+    Third person draws it in the frame of the arm, where a quarter turn around x stands it upright with
+    the barrel forward; translation y then moves it forward and z up, so the grip lands in the fist
+    (checked in game: an extra quarter turn around y points the barrel sideways, out of the right hand).
+    For the left hand the game mirrors y and z rotations, so they are negated here.
     """
     texture = f"{MOD_ID}:item/bubble_gun"
     return {
         "textures": {"gun": texture, "particle": texture},
         "gui_light": "side",
         "display": {
-            "thirdperson_righthand": {"rotation": [90, -90, 0], "translation": [1.75, 0, 2.0], "scale": [0.55] * 3},
-            "thirdperson_lefthand": {"rotation": [90, 90, 0], "translation": [-1.75, 0, 2.0], "scale": [0.55] * 3},
+            "thirdperson_righthand": {"rotation": [90, 0, 0], "translation": [0, 1.75, 2.0], "scale": [0.55] * 3},
+            "thirdperson_lefthand": {"rotation": [90, 0, 0], "translation": [0, 1.75, 2.0], "scale": [0.55] * 3},
             "firstperson_righthand": {"rotation": [0, 4, 0], "translation": [1.0, 2.5, -0.5], "scale": [0.7] * 3},
             "firstperson_lefthand": {"rotation": [0, -4, 0], "translation": [1.0, 2.5, -0.5], "scale": [0.7] * 3},
             "gui": {"rotation": [20, -110, 0], "translation": [0, 0, 0], "scale": [0.85] * 3},

@@ -1,23 +1,62 @@
 package com.example.bubblegun.mixin.client;
 
+import com.example.bubblegun.ModItems;
 import com.example.bubblegun.client.GunRecoil;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Adds the recoil of the bubble gun to the first person view: right before the held item is drawn,
- * after the game has placed it in the hand, the gun is kicked back and up.
+ * First person tweaks for the bubble gun.
+ *
+ * <ul>
+ *   <li>Recoil: right before the held item is drawn, after the game has placed it in the hand,
+ *       the gun is kicked back and up (see {@link GunRecoil}).</li>
+ *   <li>Steady hand: once the gun is fully raised it stays raised. Otherwise the vanilla hand would
+ *       lower and raise it again after every shot, as if the gun had been put away and taken out.
+ *       Switching to or from the gun still plays the normal animation.</li>
+ * </ul>
  */
 @Mixin(HeldItemRenderer.class)
 public abstract class HeldItemRendererMixin {
+
+    /** Equip progress counts as "fully raised" from this value on. */
+    @Unique
+    private static final float BUBBLEGUN$RAISED = 0.999f;
+
+    @Shadow
+    private ItemStack mainHand;
+
+    @Shadow
+    private ItemStack offHand;
+
+    @Shadow
+    private float equipProgressMainHand;
+
+    @Shadow
+    private float equipProgressOffHand;
+
+    @Shadow
+    @Final
+    private MinecraftClient client;
+
+    @Unique
+    private boolean bubblegun$mainHandSteady;
+
+    @Unique
+    private boolean bubblegun$offHandSteady;
 
     @Inject(
             method = "renderFirstPersonItem",
@@ -32,5 +71,28 @@ public abstract class HeldItemRendererMixin {
                                        float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
                                        VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
         GunRecoil.applyFirstPerson(matrices, hand, item, tickDelta);
+    }
+
+    @Inject(method = "updateHeldItems", at = @At("HEAD"))
+    private void bubblegun$rememberRaisedGun(CallbackInfo ci) {
+        bubblegun$mainHandSteady = mainHand.isOf(ModItems.BUBBLE_GUN) && equipProgressMainHand >= BUBBLEGUN$RAISED;
+        bubblegun$offHandSteady = offHand.isOf(ModItems.BUBBLE_GUN) && equipProgressOffHand >= BUBBLEGUN$RAISED;
+    }
+
+    @Inject(method = "updateHeldItems", at = @At("TAIL"))
+    private void bubblegun$keepGunRaised(CallbackInfo ci) {
+        ClientPlayerEntity player = client.player;
+        if (player == null) {
+            return;
+        }
+        // Only while the same gun is still in that hand: switching to another item must lower it as usual.
+        if (bubblegun$mainHandSteady && mainHand.isOf(ModItems.BUBBLE_GUN)
+                && player.getMainHandStack().isOf(ModItems.BUBBLE_GUN)) {
+            equipProgressMainHand = 1.0f;
+        }
+        if (bubblegun$offHandSteady && offHand.isOf(ModItems.BUBBLE_GUN)
+                && player.getOffHandStack().isOf(ModItems.BUBBLE_GUN)) {
+            equipProgressOffHand = 1.0f;
+        }
     }
 }
