@@ -1,7 +1,7 @@
 {
   "textures": {
-    "gun": "bubblegun:item/bubble_gun",
-    "particle": "bubblegun:item/bubble_gun"
+    "gun": "bubblegun:item/toy_parts",
+    "particle": "bubblegun:item/toy_parts"
   },
   "gui_light": "side",
   "display": {

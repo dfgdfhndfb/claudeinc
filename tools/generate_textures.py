@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate the 16x16 textures (items, particle, effect icon, puddle) of the Bubble Gun mod.
+"""Generate the 2D textures (bubbles, soap blob, particle, effect icon, puddle) of the Bubble Gun mod.
 
-The texture of the 3D pistol is painted by tools/generate_gun_models.py together with its model,
-because its layout follows the cubes of the model.
+The texture of the 3D pistol and grenade is painted by tools/generate_toy_models.py together with their models,
+because its layout follows the cubes of the models.
 
 Uses only the standard library (a minimal PNG encoder), so no Pillow is needed.
 
@@ -28,22 +28,16 @@ Pixels = list[list[RGBA]]
 
 DEFAULT_OUT_DIR = Path("src/main/resources/assets/bubblegun/textures")
 SIZE = 16
+# Bubbles and blobs fly close to the camera, so they get twice the detail.
+BUBBLE_TEXTURE_SIZE = 32
 EFFECT_ICON_SIZE = 18
 
 TRANSPARENT: RGBA = (0, 0, 0, 0)
 WHITE: RGBA = (252, 253, 255, 255)
 OUTLINE: RGBA = (28, 30, 42, 255)
 
-STEEL_LIGHT: RGBA = (214, 221, 232, 255)
-STEEL: RGBA = (158, 166, 182, 255)
-STEEL_DARK: RGBA = (104, 112, 130, 255)
-BRASS: RGBA = (238, 190, 84, 255)
-BRASS_DARK: RGBA = (172, 124, 42, 255)
 LIQUID_LIGHT: RGBA = (156, 222, 255, 255)
 LIQUID_DARK: RGBA = (44, 124, 200, 255)
-GRIP_LIGHT: RGBA = (186, 120, 62, 255)
-GRIP: RGBA = (140, 84, 40, 255)
-GRIP_DARK: RGBA = (92, 54, 24, 255)
 
 SOAP_FILL: RGB = (220, 245, 255)
 # Rainbow-film tints of every soap bubble, going around the ring.
@@ -162,60 +156,104 @@ def build_soaked_icon() -> Pixels:
     return canvas.pixels
 
 
-def build_grenade() -> Pixels:
-    """Build the soap grenade: a round tank of soap liquid with a belt, a pin, a lever and a bubble."""
-    canvas = Canvas()
-    centre_x, centre_y, radius = 8.0, 9.6, 5.4
+# Cartoon bubbles: a dark outline, a thick shimmering rim in the toy palette and a big glint.
+TOY_BUBBLE_OUTLINE: RGBA = (22, 92, 112, 215)
+TOY_BUBBLE_INSIDE: RGBA = (228, 250, 255, 48)
+TOY_RIM_TINTS: tuple[RGB, ...] = (
+    (96, 222, 196),
+    (120, 200, 255),
+    (255, 112, 182),
+    (255, 212, 64),
+)
+TOY_RIM_ALPHA = 235
+GLINT: RGBA = (255, 255, 255, 235)
+SOFT_GLINT: RGBA = (255, 255, 255, 150)
 
-    for y in range(SIZE):
-        for x in range(SIZE):
-            dx, dy = x + 0.5 - centre_x, y + 0.5 - centre_y
-            if math.hypot(dx, dy) > radius:
+# Soap goo of the flying blobs.
+GOO_LIGHT: RGBA = (205, 255, 240, 255)
+GOO_DARK: RGBA = (40, 150, 140, 255)
+GOO_OUTLINE: RGBA = (20, 84, 90, 255)
+
+
+def toy_rim_tint(angle: float) -> RGB:
+    """Colour of a cartoon bubble rim at ``angle`` (radians): a smooth loop through the toy palette."""
+    position = (angle + math.pi) / (2 * math.pi) * len(TOY_RIM_TINTS)
+    index = int(position) % len(TOY_RIM_TINTS)
+    fraction = position - int(position)
+    current, following = TOY_RIM_TINTS[index], TOY_RIM_TINTS[(index + 1) % len(TOY_RIM_TINTS)]
+    red, green, blue = (round(a + (b - a) * fraction) for a, b in zip(current, following))
+    return (red, green, blue)
+
+
+def draw_toy_bubble(canvas: Canvas, radius: float, outline: float, rim: float) -> None:
+    """Draw a cartoon bubble filling the canvas: outline, toy-coloured rim, see-through inside, glints.
+
+    Raises:
+        ValueError: if the bubble does not fit or the rim leaves no inside.
+    """
+    centre = canvas.size / 2
+    if radius > centre or outline + rim >= radius:
+        raise ValueError(f"bubble radius {radius} with outline {outline} and rim {rim} does not fit")
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            dx, dy = x + 0.5 - centre, y + 0.5 - centre
+            distance = math.hypot(dx, dy)
+            if distance > radius:
                 continue
-            if abs(dy) <= 1.0:
-                canvas.set(x, y, STEEL_LIGHT if dy < 0 else STEEL_DARK)
+            if distance > radius - outline:
+                canvas.set(x, y, TOY_BUBBLE_OUTLINE)
                 continue
-            # Light comes from the upper left: pale in that corner, dark in the opposite one.
-            shade = (dx + dy) / (2 * radius) * 0.5 + 0.5
-            canvas.set(x, y, lerp_color(LIQUID_LIGHT, LIQUID_DARK, shade))
-
-    canvas.rect(6, 1, 9, 1, BRASS)
-    canvas.rect(6, 2, 9, 4, STEEL)
-    canvas.rect(10, 2, 12, 2, STEEL_DARK)
-    canvas.rect(12, 3, 12, 6, STEEL_DARK)
-    for x, y in ((2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (2, 4), (3, 4), (4, 4)):
-        canvas.set(x, y, BRASS)
-    canvas.set(5, 3, BRASS_DARK)
-    for x, y in ((5, 7), (5, 8), (6, 6)):
-        canvas.set(x, y, WHITE)
-
-    canvas.add_outline(OUTLINE)
-
-    # The bubble is drawn after the outline: it is translucent and has no dark edge.
-    canvas.draw_soap_bubble(cx=12.8, cy=12.6, radius=2.6, ring_width=1.2, ring_alpha=255, fill_alpha=130)
-    canvas.set(11, 11, WHITE)
-    return canvas.pixels
+            if distance > radius - outline - rim:
+                canvas.set(x, y, (*toy_rim_tint(math.atan2(dy, dx)), TOY_RIM_ALPHA))
+                continue
+            canvas.set(x, y, TOY_BUBBLE_INSIDE)
+            # A crescent glint in the upper left of the inside, and a soft dot lower right.
+            angle = math.degrees(math.atan2(dy, dx))
+            inner = radius - outline - rim
+            if -165 <= angle <= -105 and inner * 0.55 <= distance <= inner * 0.85:
+                canvas.set(x, y, GLINT)
+            elif 20 <= angle <= 55 and inner * 0.6 <= distance <= inner * 0.78:
+                canvas.set(x, y, SOFT_GLINT)
 
 
 def build_bubble() -> Pixels:
-    """Build the flying bubble: the same soap film as the burst particles, only bigger."""
-    canvas = Canvas()
-    canvas.draw_soap_bubble(cx=8.0, cy=8.0, radius=7.4, ring_width=1.6, ring_alpha=235, fill_alpha=60)
-
-    for x, y in ((3, 6), (3, 5), (4, 4), (5, 3)):
-        canvas.set(x, y, WHITE)
-    canvas.set(6, 3, (255, 255, 255, 190))
-    canvas.set(11, 11, (255, 255, 255, 170))
-    canvas.set(10, 12, (255, 255, 255, 110))
+    """Build the flying bubble (32x32, also used for the big bubble): a cartoon bubble with a thick rim."""
+    canvas = Canvas(BUBBLE_TEXTURE_SIZE)
+    draw_toy_bubble(canvas, radius=15.5, outline=1.6, rim=3.0)
     return canvas.pixels
 
 
 def build_soap_particle() -> Pixels:
-    """Build the particle sprite: a thin bubble with the same rainbow film."""
+    """Build the particle sprite: the same cartoon bubble, small."""
     canvas = Canvas()
-    canvas.draw_soap_bubble(cx=8.0, cy=8.0, radius=7.0, ring_width=1.4, ring_alpha=225, fill_alpha=45)
-    for x, y in ((4, 4), (5, 4), (4, 5)):
+    draw_toy_bubble(canvas, radius=7.8, outline=1.0, rim=1.6)
+    return canvas.pixels
+
+
+def build_soap_blob() -> Pixels:
+    """Build the flying soap blob (32x32): a drop of mint soap goo with a glint and tiny bubbles inside."""
+    canvas = Canvas(BUBBLE_TEXTURE_SIZE)
+    centre_x, centre_y, radius = 16.0, 19.5, 9.5
+    tip_y = 4.0
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            px, py = x + 0.5, y + 0.5
+            in_ball = math.hypot(px - centre_x, py - centre_y) <= radius
+            # The drop narrows into a point at the top.
+            in_tip = tip_y <= py <= centre_y and abs(px - centre_x) <= (py - tip_y) * radius / (centre_y - tip_y)
+            if not (in_ball or in_tip):
+                continue
+            # Lit from the upper left.
+            shade = ((px - centre_x) + (py - centre_y)) / (2 * radius) * 0.5 + 0.5
+            canvas.set(x, y, lerp_color(GOO_LIGHT, GOO_DARK, shade))
+    canvas.add_outline(GOO_OUTLINE)
+    for x, y in ((11, 14), (11, 15), (12, 13), (13, 13), (12, 14)):
         canvas.set(x, y, WHITE)
+    for cx, cy, r in ((19.5, 22.5, 2.2), (15.0, 24.5, 1.4)):
+        for y in range(canvas.size):
+            for x in range(canvas.size):
+                if abs(math.hypot(x + 0.5 - cx, y + 0.5 - cy) - r) <= 0.5:
+                    canvas.set(x, y, lerp_color(GOO_LIGHT, WHITE, 0.5))
     return canvas.pixels
 
 
@@ -319,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         textures = {
             Path("item") / "bubble_shot.png": build_bubble(),
-            Path("item") / "soap_grenade.png": build_grenade(),
+            Path("item") / "soap_blob.png": build_soap_blob(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
             Path("block") / "soap_puddle.png": build_puddle(),

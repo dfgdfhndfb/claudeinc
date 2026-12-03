@@ -87,4 +87,27 @@ public class SoapBubbleParticle extends SpriteBillboardParticle {
             return new SoapBubbleParticle(world, x, y, z, velocityX, velocityY, velocityZ, spriteProvider);
         }
     }
+
+    /** Creates big soap bubbles: the normal particle grown by a random factor. */
+    @Environment(EnvType.CLIENT)
+    public static class BigFactory implements ParticleFactory<SimpleParticleType> {
+
+        private static final float MIN_GROWTH = 2.0f;
+        private static final float GROWTH_JITTER = 2.0f;
+
+        private final SpriteProvider spriteProvider;
+
+        public BigFactory(SpriteProvider spriteProvider) {
+            this.spriteProvider = spriteProvider;
+        }
+
+        @Override
+        public Particle createParticle(SimpleParticleType parameters, ClientWorld world,
+                                       double x, double y, double z,
+                                       double velocityX, double velocityY, double velocityZ) {
+            float growth = MIN_GROWTH + world.getRandom().nextFloat() * GROWTH_JITTER;
+            return new SoapBubbleParticle(world, x, y, z, velocityX, velocityY, velocityZ, spriteProvider)
+                    .scale(growth);
+        }
+    }
 }

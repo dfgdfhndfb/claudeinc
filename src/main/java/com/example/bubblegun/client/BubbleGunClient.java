@@ -22,12 +22,12 @@ public final class BubbleGunClient implements ClientModInitializer {
 
     /** The big bubble uses the same sprite as the small one, only drawn this many times larger. */
     private static final float BIG_BUBBLE_RENDER_SCALE = 2.5f;
-    /** Soap blobs use the bubble sprite too, drawn smaller. */
-    private static final float SOAP_BLOB_RENDER_SCALE = 0.55f;
+    /** Soap blobs are drawn a bit smaller than a block item. */
+    private static final float SOAP_BLOB_RENDER_SCALE = 0.6f;
 
     @Override
     public void onInitializeClient() {
-        // Renders the entities as their item (bubble_shot), like a snowball.
+        // Bubbles and blobs are drawn as their item sprite (bubble_shot, soap_blob), like a snowball.
         EntityRendererRegistry.register(ModEntities.BUBBLE_PROJECTILE, FlyingItemEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.BIG_BUBBLE,
                 context -> new FlyingItemEntityRenderer<>(context, BIG_BUBBLE_RENDER_SCALE, false));
@@ -36,7 +36,10 @@ public final class BubbleGunClient implements ClientModInitializer {
                 context -> new FlyingItemEntityRenderer<>(context, SOAP_BLOB_RENDER_SCALE, false));
         // The puddle texture is half transparent, so it needs the translucent layer.
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOAP_PUDDLE, RenderLayer.getTranslucent());
-        ParticleFactoryRegistry.getInstance().register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
+        ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
+        particles.register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
+        particles.register(ModParticles.BIG_SOAP_BUBBLE, SoapBubbleParticle.BigFactory::new);
+        particles.register(ModParticles.SOAP_GEYSER, new SoapGeyserParticle.Factory());
         SoapScreenOverlay.initialize();
         GunModelPredicates.register();
         GunRecoil.initialize();

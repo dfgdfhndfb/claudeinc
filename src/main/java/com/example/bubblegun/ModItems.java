@@ -33,6 +33,9 @@ public final class ModItems {
     /** Technical item: only used as the visual model of the flying bubble. */
     public static final Item BUBBLE_SHOT = register("bubble_shot", new Item(new Item.Settings()));
 
+    /** Technical item: only used as the visual model of the flying soap blob. */
+    public static final Item SOAP_BLOB = register("soap_blob", new Item(new Item.Settings()));
+
     private ModItems() {
     }
 

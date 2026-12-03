@@ -12,6 +12,8 @@ import net.minecraft.util.Identifier;
 public final class ModParticles {
 
     private static final String SOAP_BUBBLE_ID = "soap_bubble";
+    private static final String BIG_SOAP_BUBBLE_ID = "big_soap_bubble";
+    private static final String SOAP_GEYSER_ID = "soap_geyser";
 
     /**
      * A drifting soap bubble. Unlike the vanilla bubble particle it also lives in the air,
@@ -22,6 +24,21 @@ public final class ModParticles {
             Identifier.of(BubbleGunMod.MOD_ID, SOAP_BUBBLE_ID),
             FabricParticleTypes.simple());
 
+    /** The same soap bubble, two to four times bigger: the big ones in the grenade geyser. */
+    public static final SimpleParticleType BIG_SOAP_BUBBLE = Registry.register(
+            Registries.PARTICLE_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, BIG_SOAP_BUBBLE_ID),
+            FabricParticleTypes.simple());
+
+    /**
+     * An invisible emitter: for two seconds it shoots a column of soap bubbles of all sizes straight up
+     * on the client. One emitter is sent instead of hundreds of separate particles. Always shown, even far away.
+     */
+    public static final SimpleParticleType SOAP_GEYSER = Registry.register(
+            Registries.PARTICLE_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, SOAP_GEYSER_ID),
+            FabricParticleTypes.simple(true));
+
     private ModParticles() {
     }
 
@@ -30,6 +47,6 @@ public final class ModParticles {
      * at a well-defined point of mod initialization.
      */
     public static void initialize() {
-        BubbleGunMod.LOGGER.debug("Registered particle type {}", SOAP_BUBBLE_ID);
+        BubbleGunMod.LOGGER.debug("Registered particle types {}, {}, {}", SOAP_BUBBLE_ID, BIG_SOAP_BUBBLE_ID, SOAP_GEYSER_ID);
     }
 }

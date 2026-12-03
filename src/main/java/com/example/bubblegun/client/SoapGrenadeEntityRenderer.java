@@ -16,15 +16,16 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 /**
- * Draws the flying grenade as its item that always faces the camera, tumbles around the view axis
- * and rocks a little, so it looks like a real spinning object.
+ * Draws the flying grenade as its 3D item model, tumbling end over end in the direction it flies
+ * and rocking a little from side to side, like a real thrown grenade.
  */
 @Environment(EnvType.CLIENT)
 public class SoapGrenadeEntityRenderer extends EntityRenderer<SoapGrenadeEntity> {
 
-    private static final float RENDER_SCALE = 1.2f;
-    /** How far, in degrees, the grenade rocks away from facing the camera. */
-    private static final float WOBBLE_DEGREES = 25.0f;
+    /** The model is about half a block wide at scale 1; this makes it match the grenade's hitbox. */
+    private static final float RENDER_SCALE = 0.7f;
+    /** How far, in degrees, the grenade rocks around its flight direction while tumbling. */
+    private static final float WOBBLE_DEGREES = 20.0f;
 
     private final ItemRenderer itemRenderer;
 
@@ -37,14 +38,16 @@ public class SoapGrenadeEntityRenderer extends EntityRenderer<SoapGrenadeEntity>
     public void render(SoapGrenadeEntity entity, float yaw, float tickDelta, MatrixStack matrices,
                        VertexConsumerProvider vertexConsumers, int light) {
         float spin = entity.getSpin(tickDelta);
+        float flightYaw = MathHelper.lerpAngleDegrees(tickDelta, entity.prevYaw, entity.getYaw());
 
         matrices.push();
         matrices.translate(0.0f, entity.getHeight() / 2.0f, 0.0f);
+        // Face the flight direction (the game keeps a projectile's yaw along its velocity), then tumble forward.
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(flightYaw));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(spin));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(WOBBLE_DEGREES * MathHelper.sin(spin * MathHelper.RADIANS_PER_DEGREE)));
         matrices.scale(RENDER_SCALE, RENDER_SCALE, RENDER_SCALE);
-        matrices.multiply(this.dispatcher.getRotation());
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(WOBBLE_DEGREES * MathHelper.sin(spin * MathHelper.RADIANS_PER_DEGREE)));
-        this.itemRenderer.renderItem(entity.getStack(), ModelTransformationMode.GROUND, light, OverlayTexture.DEFAULT_UV,
+        this.itemRenderer.renderItem(entity.getStack(), ModelTransformationMode.NONE, light, OverlayTexture.DEFAULT_UV,
                 matrices, vertexConsumers, entity.getWorld(), entity.getId());
         matrices.pop();
 

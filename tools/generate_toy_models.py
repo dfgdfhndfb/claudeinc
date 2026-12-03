@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Generate the 3D item models of the Bubble Gun and paint their texture.
+"""Generate the 3D item models of the Bubble Gun mod (the pistol and the soap grenade) and paint their texture.
 
-The pistol is a chunky cartoon toy built from cubes, Blockbench style, detailed the way voxel shooter
-guns are: every face of every cube gets its own pixel-art in a 128x128 atlas, with a dark outline,
-a lit bevel, panel seams, rivets, grip ridges, vents and glints. Faces of the same material and size
-share one painted region.
+Both are chunky cartoon toys built from cubes, Blockbench style, detailed the way voxel shooter
+weapons are: every face of every cube gets its own pixel-art in one shared 128x128 atlas, with a dark
+outline, a lit bevel, panel seams, rivets, grip ridges, vents and glints. Faces of the same material
+and size share one painted region.
 
-Variants (all combinations, 2 x 3 x 5 = 30 models):
+The grenade is a single model (``soap_grenade.json``), also drawn for the flying grenade entity.
+The pistol comes in variants:
+
+all combinations, 2 x 3 x 5 = 30 models:
 
 * ring:  the normal wand ring, or the wide one of the big bubble mode (predicate ``bubblegun:big_nozzle``);
 * fill:  full, half or low soap in the tank; the tank empties as the gun wears out (``bubblegun:used``);
@@ -16,7 +19,7 @@ Variants (all combinations, 2 x 3 x 5 = 30 models):
 All variants inherit the texture and hand positions from ``bubble_gun_display.json``.
 
 Usage:
-    python3 tools/generate_gun_models.py [--models DIR] [--texture FILE]
+    python3 tools/generate_toy_models.py [--models DIR] [--texture FILE]
 
 Stale ``bubble_gun*.json`` files that are no longer generated are removed from the models directory.
 """
@@ -33,9 +36,11 @@ from pathlib import Path
 from generate_textures import RGBA, WHITE, Canvas, encode_png, film_tint, lerp_color
 
 DEFAULT_MODELS_DIR = Path("src/main/resources/assets/bubblegun/models/item")
-DEFAULT_TEXTURE = Path("src/main/resources/assets/bubblegun/textures/item/bubble_gun.png")
+DEFAULT_TEXTURE = Path("src/main/resources/assets/bubblegun/textures/item/toy_parts.png")
+TEXTURE_ID = "bubblegun:item/toy_parts"
 MOD_ID = "bubblegun"
 BASE_MODEL = "bubble_gun"
+GRENADE_MODEL = "soap_grenade"
 DISPLAY_PARENT = "bubble_gun_display"
 SIDE_FACES = ("north", "south", "east", "west")
 CAP_FACES = ("up", "down")
@@ -399,9 +404,8 @@ def display_model() -> dict[str, object]:
     (checked in game: an extra quarter turn around y points the barrel sideways, out of the right hand).
     For the left hand the game mirrors y and z rotations, so they are negated here.
     """
-    texture = f"{MOD_ID}:item/bubble_gun"
     return {
-        "textures": {"gun": texture, "particle": texture},
+        "textures": {"gun": TEXTURE_ID, "particle": TEXTURE_ID},
         "gui_light": "side",
         "display": {
             "thirdperson_righthand": {"rotation": [90, 0, 0], "translation": [0, 1.35, 1.6], "scale": [0.45] * 3},
@@ -412,6 +416,55 @@ def display_model() -> dict[str, object]:
             "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5] * 3},
             "fixed": {"rotation": [0, 90, 0], "translation": [0, 0, 0], "scale": [0.85] * 3},
         },
+    }
+
+
+def grenade_cubes() -> list[Cube]:
+    """The soap grenade: a round mint bomb with a pink belt, a soap window, a yellow fuse cap, a lever and a pin ring."""
+    return [
+        # A rounded body: a core cube plus slabs sticking out on every axis.
+        Cube((5.0, 4.5, 5.0), (11.0, 10.5, 11.0), "body"),
+        Cube((4.5, 5.5, 5.5), (11.5, 9.5, 10.5), "body"),
+        Cube((5.5, 5.5, 4.5), (10.5, 9.5, 11.5), "body"),
+        Cube((5.5, 4.0, 5.5), (10.5, 4.5, 10.5), "body"),
+        Cube((5.5, 10.5, 5.5), (10.5, 11.0, 10.5), "body"),
+        # Pink belt all the way round.
+        Cube((4.25, 6.75, 5.25), (11.75, 7.75, 10.75), "accent"),
+        Cube((5.25, 6.75, 4.25), (10.75, 7.75, 11.75), "accent"),
+        # Windows with soap behind glass on two sides.
+        Cube((6.5, 8.0, 4.3), (9.5, 9.25, 4.5), "liquid"),
+        Cube((6.5, 8.0, 11.5), (9.5, 9.25, 11.7), "liquid"),
+        # Yellow fuse cap with a pink tip.
+        Cube((6.75, 11.0, 6.75), (9.25, 12.0, 9.25), "trim"),
+        Cube((7.5, 12.0, 7.5), (8.5, 12.5, 8.5), "accent"),
+        # Safety lever over the top and down the back.
+        Cube((7.5, 11.75, 9.25), (8.5, 12.25, 11.75), "trim"),
+        Cube((7.5, 8.5, 11.75), (8.5, 12.25, 12.25), "trim"),
+        # Pin ring on the side of the cap.
+        Cube((4.75, 12.75, 7.75), (6.75, 13.25, 8.25), "accent"),
+        Cube((4.75, 11.25, 7.75), (5.25, 12.75, 8.25), "accent"),
+        Cube((4.75, 11.0, 7.75), (6.75, 11.5, 8.25), "accent"),
+        # Yellow bubble nozzles at the bottom.
+        Cube((5.5, 4.75, 7.5), (6.0, 5.5, 8.5), "trim"),
+        Cube((10.0, 4.75, 7.5), (10.5, 5.5, 8.5), "trim"),
+    ]
+
+
+def grenade_model(atlas: Atlas) -> dict[str, object]:
+    """The grenade model with its own hand, inventory, ground and frame positions."""
+    return {
+        "textures": {"gun": TEXTURE_ID, "particle": TEXTURE_ID},
+        "gui_light": "side",
+        "display": {
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.0, 0.5], "scale": [0.5] * 3},
+            "thirdperson_lefthand": {"rotation": [75, -45, 0], "translation": [0, 2.0, 0.5], "scale": [0.5] * 3},
+            "firstperson_righthand": {"rotation": [0, 30, 0], "translation": [1.5, 2.5, -1.0], "scale": [0.55] * 3},
+            "firstperson_lefthand": {"rotation": [0, -30, 0], "translation": [1.5, 2.5, -1.0], "scale": [0.55] * 3},
+            "gui": {"rotation": [25, 35, 0], "translation": [0, 0, 0], "scale": [1.3] * 3},
+            "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.6] * 3},
+            "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1.2] * 3},
+        },
+        "elements": [cube.to_json(atlas) for cube in grenade_cubes()],
     }
 
 
@@ -459,16 +512,17 @@ def build(atlas: Atlas) -> dict[str, dict[str, object]]:
     base = variant_model(atlas, RINGS[0], FILLS[0], LEVEL)
     base["overrides"] = overrides()
     models[BASE_MODEL] = base
+    models[GRENADE_MODEL] = grenade_model(atlas)
     return models
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command line arguments."""
-    parser = argparse.ArgumentParser(description="Generate the Bubble Gun 3D item models and their texture.")
+    parser = argparse.ArgumentParser(description="Generate the 3D pistol and grenade models and their texture.")
     parser.add_argument("--models", type=Path, default=DEFAULT_MODELS_DIR,
                         help="models/item directory (default: %(default)s)")
     parser.add_argument("--texture", type=Path, default=DEFAULT_TEXTURE,
-                        help="gun texture file (default: %(default)s)")
+                        help="shared toy texture file (default: %(default)s)")
     return parser.parse_args(argv)
 
 

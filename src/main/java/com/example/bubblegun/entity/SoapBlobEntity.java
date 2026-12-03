@@ -50,7 +50,7 @@ public class SoapBlobEntity extends ThrownItemEntity {
 
     @Override
     protected Item getDefaultItem() {
-        return ModItems.BUBBLE_SHOT;
+        return ModItems.SOAP_BLOB;
     }
 
     @Override

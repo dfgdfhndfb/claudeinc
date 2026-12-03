@@ -11,7 +11,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 
 /**
- * Item predicates that switch the 3D model of the gun (see {@code tools/generate_gun_models.py}):
+ * Item predicates that switch the 3D model of the gun (see {@code tools/generate_toy_models.py}):
  * the soap level in the tank drops as the gun wears out, the big bubble mode shows a wide ring,
  * and the soap sloshes in the tank while the gun is moved (see {@link GunSway}).
  */
