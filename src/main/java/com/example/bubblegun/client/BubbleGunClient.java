@@ -25,6 +25,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BUBBLE_PROJECTILE, FlyingItemEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.BIG_BUBBLE,
                 context -> new FlyingItemEntityRenderer<>(context, BIG_BUBBLE_RENDER_SCALE, false));
+        EntityRendererRegistry.register(ModEntities.SOAP_GRENADE, SoapGrenadeEntityRenderer::new);
         ParticleFactoryRegistry.getInstance().register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
         SoapScreenOverlay.initialize();
     }

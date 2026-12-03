@@ -3,6 +3,8 @@
   "item.bubblegun.bubble_shot": "Bubble",
   "entity.bubblegun.bubble_projectile": "Bubble",
   "entity.bubblegun.big_bubble": "Big Bubble",
+  "item.bubblegun.soap_grenade": "Soap Grenade",
+  "entity.bubblegun.soap_grenade": "Soap Grenade",
   "effect.bubblegun.soaked": "Soaped",
   "mode.bubblegun.single": "Single shot",
   "mode.bubblegun.burst": "Burst",

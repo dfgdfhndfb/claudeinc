@@ -120,7 +120,7 @@ public class BubbleProjectileEntity extends ThrownItemEntity {
             return;
         }
         if (getWorld() instanceof ServerWorld serverWorld) {
-            SoapSplash.splash(serverWorld, at, getProfile(), this, getOwner(), directTarget);
+            SoapSplash.splash(serverWorld, at, getProfile().splash(), this, getOwner(), directTarget);
         }
         discard();
     }

@@ -3,6 +3,8 @@
   "item.bubblegun.bubble_shot": "Пузырь",
   "entity.bubblegun.bubble_projectile": "Пузырь",
   "entity.bubblegun.big_bubble": "Большой пузырь",
+  "item.bubblegun.soap_grenade": "Мыльная граната",
+  "entity.bubblegun.soap_grenade": "Мыльная граната",
   "effect.bubblegun.soaked": "Намыленный",
   "mode.bubblegun.single": "Одиночный",
   "mode.bubblegun.burst": "Очередь",

@@ -2,6 +2,7 @@ package com.example.bubblegun;
 
 import com.example.bubblegun.item.BubbleGunItem;
 import com.example.bubblegun.item.FireMode;
+import com.example.bubblegun.item.SoapGrenadeItem;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
@@ -23,6 +24,12 @@ public final class ModItems {
                     .maxDamage(BUBBLE_GUN_DURABILITY)
                     .component(ModComponents.FIRE_MODE, FireMode.SINGLE.ordinal())));
 
+    private static final int GRENADE_STACK_SIZE = 16;
+
+    public static final Item SOAP_GRENADE = register(
+            "soap_grenade",
+            new SoapGrenadeItem(new Item.Settings().maxCount(GRENADE_STACK_SIZE)));
+
     /** Technical item: only used as the visual model of the flying bubble. */
     public static final Item BUBBLE_SHOT = register("bubble_shot", new Item(new Item.Settings()));
 
@@ -38,6 +45,9 @@ public final class ModItems {
      */
     public static void initialize() {
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT)
-                .register(entries -> entries.add(BUBBLE_GUN));
+                .register(entries -> {
+                    entries.add(BUBBLE_GUN);
+                    entries.add(SOAP_GRENADE);
+                });
     }
 }

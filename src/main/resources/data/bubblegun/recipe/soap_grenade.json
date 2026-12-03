@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    { "item": "minecraft:iron_ingot" },
+    { "item": "minecraft:slime_ball" },
+    { "item": "minecraft:gunpowder" },
+    { "item": "minecraft:prismarine_shard" }
+  ],
+  "result": {
+    "id": "bubblegun:soap_grenade",
+    "count": 2
+  }
+}

@@ -207,6 +207,41 @@ def build_soaked_icon() -> Pixels:
     return canvas.pixels
 
 
+def build_grenade() -> Pixels:
+    """Build the soap grenade: a round tank of soap liquid with a belt, a pin, a lever and a bubble."""
+    canvas = Canvas()
+    centre_x, centre_y, radius = 8.0, 9.6, 5.4
+
+    for y in range(SIZE):
+        for x in range(SIZE):
+            dx, dy = x + 0.5 - centre_x, y + 0.5 - centre_y
+            if math.hypot(dx, dy) > radius:
+                continue
+            if abs(dy) <= 1.0:
+                canvas.set(x, y, STEEL_LIGHT if dy < 0 else STEEL_DARK)
+                continue
+            # Light comes from the upper left: pale in that corner, dark in the opposite one.
+            shade = (dx + dy) / (2 * radius) * 0.5 + 0.5
+            canvas.set(x, y, lerp_color(LIQUID_LIGHT, LIQUID_DARK, shade))
+
+    canvas.rect(6, 1, 9, 1, BRASS)
+    canvas.rect(6, 2, 9, 4, STEEL)
+    canvas.rect(10, 2, 12, 2, STEEL_DARK)
+    canvas.rect(12, 3, 12, 6, STEEL_DARK)
+    for x, y in ((2, 2), (3, 2), (4, 2), (2, 3), (4, 3), (2, 4), (3, 4), (4, 4)):
+        canvas.set(x, y, BRASS)
+    canvas.set(5, 3, BRASS_DARK)
+    for x, y in ((5, 7), (5, 8), (6, 6)):
+        canvas.set(x, y, WHITE)
+
+    canvas.add_outline(OUTLINE)
+
+    # The bubble is drawn after the outline: it is translucent and has no dark edge.
+    canvas.draw_soap_bubble(cx=12.8, cy=12.6, radius=2.6, ring_width=1.2, ring_alpha=255, fill_alpha=130)
+    canvas.set(11, 11, WHITE)
+    return canvas.pixels
+
+
 def build_bubble() -> Pixels:
     """Build the flying bubble: the same soap film as the burst particles, only bigger."""
     canvas = Canvas()
@@ -273,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         textures = {
             Path("item") / "bubble_gun.png": build_gun(),
             Path("item") / "bubble_shot.png": build_bubble(),
+            Path("item") / "soap_grenade.png": build_grenade(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
         }
