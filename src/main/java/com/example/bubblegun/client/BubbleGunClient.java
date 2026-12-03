@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.entity.EmptyEntityRenderer;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 
 /**
@@ -32,6 +33,8 @@ public final class BubbleGunClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BIG_BUBBLE,
                 context -> new FlyingItemEntityRenderer<>(context, BIG_BUBBLE_RENDER_SCALE, false));
         EntityRendererRegistry.register(ModEntities.SOAP_GRENADE, SoapGrenadeEntityRenderer::new);
+        // The soap zone is invisible: the geyser particles show it.
+        EntityRendererRegistry.register(ModEntities.SOAP_ZONE, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.SOAP_BLOB,
                 context -> new FlyingItemEntityRenderer<>(context, SOAP_BLOB_RENDER_SCALE, false));
         // The puddle texture is half transparent, so it needs the translucent layer.

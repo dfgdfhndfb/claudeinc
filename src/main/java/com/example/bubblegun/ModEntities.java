@@ -4,6 +4,7 @@ import com.example.bubblegun.entity.BigBubbleEntity;
 import com.example.bubblegun.entity.BubbleProjectileEntity;
 import com.example.bubblegun.entity.SoapBlobEntity;
 import com.example.bubblegun.entity.SoapGrenadeEntity;
+import com.example.bubblegun.entity.SoapZoneEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.registry.Registries;
@@ -19,6 +20,7 @@ public final class ModEntities {
     private static final String BIG_BUBBLE_ID = "big_bubble";
     private static final String SOAP_GRENADE_ID = "soap_grenade";
     private static final String SOAP_BLOB_ID = "soap_blob";
+    private static final String SOAP_ZONE_ID = "soap_zone";
 
     public static final EntityType<BubbleProjectileEntity> BUBBLE_PROJECTILE = Registry.register(
             Registries.ENTITY_TYPE,
@@ -56,6 +58,17 @@ public final class ModEntities {
                     .maxTrackingRange(4)
                     .trackingTickInterval(5)
                     .build(SOAP_BLOB_ID));
+
+    /** The invisible soap zone a grenade leaves: hurts and soaps everybody inside for a few seconds. */
+    public static final EntityType<SoapZoneEntity> SOAP_ZONE = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, SOAP_ZONE_ID),
+            EntityType.Builder.<SoapZoneEntity>create(SoapZoneEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.5f, 0.5f)
+                    .makeFireImmune()
+                    .maxTrackingRange(8)
+                    .trackingTickInterval(20)
+                    .build(SOAP_ZONE_ID));
 
     private ModEntities() {
     }

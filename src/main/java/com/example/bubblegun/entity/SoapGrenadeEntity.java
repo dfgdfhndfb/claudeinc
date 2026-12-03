@@ -21,7 +21,8 @@ import net.minecraft.world.World;
 
 /**
  * A thrown soap grenade. It flies in an arc, tumbles, bounces off blocks and creatures,
- * and explodes into a wide soapy splash, a burst of bubbles and a geyser of hundreds more when the fuse runs out.
+ * and explodes into a wide soapy splash, a burst of bubbles and a geyser of hundreds more when the fuse runs out;
+ * a {@link SoapZoneEntity} then keeps hurting everybody in the area for a few seconds.
  * The explosion never destroys blocks.
  */
 public class SoapGrenadeEntity extends ThrownItemEntity {
@@ -156,6 +157,8 @@ public class SoapGrenadeEntity extends ThrownItemEntity {
             Vec3d center = new Vec3d(getX(), getBodyY(0.5), getZ());
             SoapSplash.splash(serverWorld, center, SplashProfile.GRENADE, this, getOwner(), null);
             SoapSplash.fountain(serverWorld, center, FOUNTAIN_BUBBLES);
+            // The zone keeps hurting and soaping everybody around for a few more seconds.
+            serverWorld.spawnEntity(new SoapZoneEntity(serverWorld, center.x, getY(), center.z, getOwner()));
             // A single emitter: the client turns it into a two second geyser of hundreds of bubbles.
             serverWorld.spawnParticles(ModParticles.SOAP_GEYSER, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
             serverWorld.playSound(null, center.x, center.y, center.z,

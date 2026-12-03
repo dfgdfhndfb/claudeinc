@@ -1,6 +1,7 @@
 package com.example.bubblegun.client;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.entity.SoapZoneEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.particle.NoRenderParticle;
@@ -14,7 +15,8 @@ import net.minecraft.particle.SimpleParticleType;
  * The geyser of the soap grenade: an invisible emitter that, for two seconds, shoots a dense column
  * of soap bubbles of all sizes straight up, with droplets raining down around it. All along the column
  * more bubbles are flung out to every side; they sink slowly and land on everything around, covering
- * the ground for a few seconds before they pop.
+ * the ground for a few seconds before they pop, and more are sprinkled evenly over the whole soap zone
+ * ({@link SoapZoneEntity}), so the area that hurts is the area covered in bubbles.
  *
  * <p>It runs on the client, so the server sends one particle instead of hundreds. Bubbles leave at
  * 0.45 to 1.1 blocks per tick and lose a tenth of their speed every tick, so the column reaches about
@@ -47,6 +49,11 @@ public class SoapGeyserParticle extends NoRenderParticle {
     /** …and with a little lift. */
     private static final double SPRAY_MIN_LIFT = 0.02;
     private static final double SPRAY_LIFT_JITTER = 0.13;
+    /** Bubbles sprinkled evenly over the whole soap zone, so its full area is covered. */
+    private static final int COVER_PER_TICK = 6;
+    private static final double COVER_MIN_HEIGHT = 2.0;
+    private static final double COVER_HEIGHT_JITTER = 4.0;
+    private static final double COVER_DRIFT = 0.03;
 
     protected SoapGeyserParticle(ClientWorld world, double x, double y, double z) {
         super(world, x, y, z);
@@ -65,6 +72,7 @@ public class SoapGeyserParticle extends NoRenderParticle {
         emit(ModParticles.SOAP_BUBBLE, Math.round(SMALL_BUBBLES_PER_TICK * strength), strength);
         emit(ModParticles.BIG_SOAP_BUBBLE, Math.round(BIG_BUBBLES_PER_TICK * strength), strength);
         spray(Math.round(SPRAY_PER_TICK * strength));
+        cover(COVER_PER_TICK);
         for (int i = 0; i < DROPLETS_PER_TICK; i++) {
             world.addParticle(ParticleTypes.SPLASH,
                     x + random.nextGaussian() * MOUTH_RADIUS * 2, y + random.nextDouble(),
@@ -81,6 +89,19 @@ public class SoapGeyserParticle extends NoRenderParticle {
                     x, y + SPRAY_MIN_HEIGHT + random.nextDouble() * SPRAY_HEIGHT_JITTER, z,
                     Math.cos(angle) * speed, SPRAY_MIN_LIFT + random.nextDouble() * SPRAY_LIFT_JITTER,
                     Math.sin(angle) * speed);
+        }
+    }
+
+    /** Sprinkles bubbles evenly over the disc of the soap zone; they sink and settle on whatever is there. */
+    private void cover(int count) {
+        for (int i = 0; i < count; i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            // The square root spreads the bubbles evenly over the area instead of bunching them in the middle.
+            double distance = Math.sqrt(random.nextDouble()) * SoapZoneEntity.RADIUS;
+            world.addParticle(ModParticles.SETTLING_SOAP_BUBBLE,
+                    x + Math.cos(angle) * distance, y + COVER_MIN_HEIGHT + random.nextDouble() * COVER_HEIGHT_JITTER,
+                    z + Math.sin(angle) * distance,
+                    random.nextGaussian() * COVER_DRIFT, 0.0, random.nextGaussian() * COVER_DRIFT);
         }
     }
 
