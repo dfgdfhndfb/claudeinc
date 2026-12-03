@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the 3D item models of the Bubble Gun.
+"""Generate the 3D item models of the Bubble Gun and paint their texture.
 
-The pistol is a chunky cartoon toy built from cubes, Blockbench style: a rounded mint body,
-a glass dome tank with soap inside, a stubby barrel ending in a bubble-wand ring with a soap film,
-a fat grip, a trigger guard and a tail fin.
+The pistol is a chunky cartoon toy built from cubes, Blockbench style, detailed the way voxel shooter
+guns are: every face of every cube gets its own pixel-art in a 128x128 atlas, with a dark outline,
+a lit bevel, panel seams, rivets, grip ridges, vents and glints. Faces of the same material and size
+share one painted region.
 
 Variants (all combinations, 2 x 3 x 5 = 30 models):
 
@@ -12,32 +13,46 @@ Variants (all combinations, 2 x 3 x 5 = 30 models):
 * slosh: the soap leaning hard left, a bit left, level, a bit right or hard right, driven by the
   client-side sway simulation while the gun is moved (``bubblegun:slosh``, 0..1 with 0.5 = level).
 
-All variants inherit textures and hand positions from ``bubble_gun_display.json``.
+All variants inherit the texture and hand positions from ``bubble_gun_display.json``.
 
 Usage:
-    python3 tools/generate_gun_models.py [--out DIR]
+    python3 tools/generate_gun_models.py [--models DIR] [--texture FILE]
 
-``DIR`` is the ``models/item`` directory of the mod assets. Stale ``bubble_gun*.json`` files that are
-no longer generated are removed from it.
+Stale ``bubble_gun*.json`` files that are no longer generated are removed from the models directory.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from generate_textures import GUN_ATLAS_PATCHES, GUN_PATCH_SIZE
+from generate_textures import RGBA, WHITE, Canvas, encode_png, film_tint, lerp_color
 
-DEFAULT_OUT_DIR = Path("src/main/resources/assets/bubblegun/models/item")
+DEFAULT_MODELS_DIR = Path("src/main/resources/assets/bubblegun/models/item")
+DEFAULT_TEXTURE = Path("src/main/resources/assets/bubblegun/textures/item/bubble_gun.png")
 MOD_ID = "bubblegun"
 BASE_MODEL = "bubble_gun"
 DISPLAY_PARENT = "bubble_gun_display"
-FACES = ("north", "south", "east", "west", "up", "down")
+SIDE_FACES = ("north", "south", "east", "west")
+CAP_FACES = ("up", "down")
 # Element rotations allowed by the game.
 ALLOWED_ANGLES = (-45.0, -22.5, 0.0, 22.5, 45.0)
+
+# Texture layout: model UVs always span 0..16 whatever the texture size, so with a 128 texel atlas
+# one UV unit is 8 texels. Every model pixel gets 2 texels of detail.
+ATLAS_SIZE = 128
+TEXELS_PER_PIXEL = 2
+UV_UNITS = 16
+TEXELS_PER_UV = ATLAS_SIZE // UV_UNITS
+MIN_FACE_TEXELS = 2
+# Faces narrower than this get no dark outline.
+OUTLINE_MIN_TEXELS = 4
+# All soap faces share one small region: the soap changes size between variants.
+SHARED_PATCH_TEXELS = 8
 
 # The gun points to north (-z), its top is +y. Units are model pixels (1/16 block).
 GRIP_ROTATION_ORIGIN = (8.0, 6.5, 11.0)
@@ -49,6 +64,31 @@ TANK_Z = (6.5, 10.5)
 TANK_FLOOR_Y = 10.5
 TANK_MAX_SOAP = 3.0
 TANK_MIN_SOAP = 0.3
+
+
+@dataclass(frozen=True)
+class Style:
+    """How a material is painted: colours of the lit edge, the face, the shaded edge and the outline, and a pattern."""
+
+    light: RGBA
+    base: RGBA
+    dark: RGBA
+    outline: RGBA
+    pattern: str
+
+
+STYLES: dict[str, Style] = {
+    "body": Style((205, 255, 240, 255), (96, 222, 196, 255), (40, 150, 140, 255), (20, 84, 90, 255), "plate"),
+    "accent": Style((255, 205, 230, 255), (255, 112, 182, 255), (190, 50, 125, 255), (110, 24, 70, 255), "stripes"),
+    "trim": Style((255, 250, 200, 255), (255, 210, 64, 255), (205, 135, 25, 255), (120, 70, 10, 255), "shiny"),
+    "grip": Style((214, 182, 255, 255), (150, 100, 236, 255), (95, 58, 175, 255), (48, 26, 96, 255), "ridges"),
+    "vent": Style((255, 205, 230, 255), (255, 112, 182, 255), (190, 50, 125, 255), (110, 24, 70, 255), "vent"),
+    "glass": Style((250, 254, 255, 210), (205, 238, 255, 60), (150, 205, 235, 150), (120, 180, 220, 200), "glass"),
+    "liquid": Style((190, 250, 255, 235), (90, 210, 250, 215), (50, 140, 225, 230), (40, 110, 200, 235), "liquid"),
+    "film": Style(WHITE, WHITE, WHITE, WHITE, "film"),
+}
+SHARED_MATERIALS = frozenset({"liquid", "film"})
+FILM_ALPHA = 185
 
 
 @dataclass(frozen=True)
@@ -100,30 +140,176 @@ class Cube:
     def __post_init__(self) -> None:
         if any(a >= b for a, b in zip(self.start, self.end)):
             raise ValueError(f"cube {self.start} -> {self.end} must have a positive size on every axis")
-        if self.material not in GUN_ATLAS_PATCHES:
+        if self.material not in STYLES:
             raise ValueError(f"unknown material {self.material!r}")
         if self.angle not in ALLOWED_ANGLES:
             raise ValueError(f"rotation angle must be one of {ALLOWED_ANGLES}, got {self.angle}")
         if self.axis not in ("x", "y", "z"):
             raise ValueError(f"rotation axis must be x, y or z, got {self.axis!r}")
 
-    def to_json(self) -> dict[str, object]:
-        """Serialize as a model element; every face shows the whole patch of the material."""
-        uv = patch_uv(self.material)
-        element: dict[str, object] = {
-            "from": list(self.start),
-            "to": list(self.end),
-            "faces": {face: {"uv": uv, "texture": "#gun"} for face in FACES},
-        }
+    def face_size(self, face: str) -> tuple[float, float]:
+        """Width and height of a face in model pixels, as it lies in the texture."""
+        dx, dy, dz = (b - a for a, b in zip(self.start, self.end))
+        if face in ("north", "south"):
+            return dx, dy
+        if face in ("east", "west"):
+            return dz, dy
+        return dx, dz
+
+    def to_json(self, atlas: "Atlas") -> dict[str, object]:
+        """Serialize as a model element, painting (or reusing) a texture region for every face."""
+        faces = {}
+        for face in SIDE_FACES + CAP_FACES:
+            width, height = self.face_size(face)
+            faces[face] = {"uv": atlas.region(self.material, width, height, face in CAP_FACES), "texture": "#gun"}
+        element: dict[str, object] = {"from": list(self.start), "to": list(self.end), "faces": faces}
         if self.angle != 0.0:
             element["rotation"] = {"angle": self.angle, "axis": self.axis, "origin": list(self.origin)}
         return element
 
 
-def patch_uv(material: str) -> list[int]:
-    """UV rectangle (in atlas pixels) of a material patch."""
-    left, top = GUN_ATLAS_PATCHES[material]
-    return [left, top, left + GUN_PATCH_SIZE, top + GUN_PATCH_SIZE]
+class Atlas:
+    """The gun texture: hands out painted regions, packing them in rows (shelves) from the top left."""
+
+    def __init__(self) -> None:
+        self.canvas = Canvas(ATLAS_SIZE)
+        self._regions: dict[tuple[str, int, int, bool], list[float]] = {}
+        self._cursor_x = 0
+        self._shelf_y = 0
+        self._shelf_height = 0
+
+    def region(self, material: str, width: float, height: float, cap: bool) -> list[float]:
+        """UV rectangle of a painted region for a face of the given size in model pixels.
+
+        Raises:
+            ValueError: if the atlas is full.
+        """
+        if material in SHARED_MATERIALS:
+            texels_w = texels_h = SHARED_PATCH_TEXELS
+            key = (material, texels_w, texels_h, False)
+        else:
+            texels_w = max(MIN_FACE_TEXELS, math.ceil(width * TEXELS_PER_PIXEL))
+            texels_h = max(MIN_FACE_TEXELS, math.ceil(height * TEXELS_PER_PIXEL))
+            key = (material, texels_w, texels_h, cap)
+        if key not in self._regions:
+            left, top = self._allocate(texels_w, texels_h)
+            paint_face(self.canvas, left, top, texels_w, texels_h, STYLES[material], cap)
+            self._regions[key] = [left / TEXELS_PER_UV, top / TEXELS_PER_UV,
+                                  (left + texels_w) / TEXELS_PER_UV, (top + texels_h) / TEXELS_PER_UV]
+        return self._regions[key]
+
+    def _allocate(self, width: int, height: int) -> tuple[int, int]:
+        if width > ATLAS_SIZE or height > ATLAS_SIZE:
+            raise ValueError(f"a {width}x{height} face does not fit into the {ATLAS_SIZE} texel atlas")
+        if self._cursor_x + width > ATLAS_SIZE:
+            self._shelf_y += self._shelf_height
+            self._cursor_x = 0
+            self._shelf_height = 0
+        if self._shelf_y + height > ATLAS_SIZE:
+            raise ValueError("the gun texture atlas is full")
+        position = (self._cursor_x, self._shelf_y)
+        self._cursor_x += width
+        self._shelf_height = max(self._shelf_height, height)
+        return position
+
+
+def paint_face(canvas: Canvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
+    """Paint one face region in the toy-shooter look: gradient, outline, bevel and the material's pattern."""
+    if style.pattern == "film":
+        _paint_film(canvas, left, top, width, height)
+        return
+
+    top_tint = lerp_color(style.base, style.light, 0.3)
+    bottom_tint = lerp_color(style.base, style.dark, 0.2)
+    for y in range(height):
+        shade = lerp_color(top_tint, bottom_tint, y / max(1, height - 1))
+        for x in range(width):
+            canvas.set(left + x, top + y, shade)
+
+    _paint_pattern(canvas, left, top, width, height, style, cap)
+
+    # Bevel inside the outline: lit top-left, shaded bottom-right.
+    if width >= 4 and height >= 4:
+        for x in range(1, width - 1):
+            canvas.set(left + x, top + 1, style.light)
+            canvas.set(left + x, top + height - 2, style.dark)
+        for y in range(1, height - 1):
+            canvas.set(left + 1, top + y, style.light)
+            canvas.set(left + width - 2, top + y, style.dark)
+    # Faces only a few texels across would be nothing but outline: they just get a shaded bottom edge.
+    if width < OUTLINE_MIN_TEXELS or height < OUTLINE_MIN_TEXELS:
+        for x in range(width):
+            canvas.set(left + x, top + height - 1, style.dark)
+        return
+    # One texel dark outline: the cartoon edge of every part.
+    for x in range(width):
+        canvas.set(left + x, top, style.outline)
+        canvas.set(left + x, top + height - 1, style.outline)
+    for y in range(height):
+        canvas.set(left, top + y, style.outline)
+        canvas.set(left + width - 1, top + y, style.outline)
+    # A bright corner glint on bigger faces.
+    if width >= 6 and height >= 6:
+        canvas.set(left + 2, top + 2, WHITE)
+
+
+def _paint_pattern(canvas: Canvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
+    """The detail that tells materials apart; drawn before the bevel and outline."""
+    inner_x = range(2, width - 2)
+    inner_y = range(2, height - 2)
+    if style.pattern == "plate":
+        # A panel seam across long side faces, and rivets in the corners of big faces.
+        if not cap and height >= 8:
+            seam = height // 2
+            for x in inner_x:
+                canvas.set(left + x, top + seam, style.outline)
+                canvas.set(left + x, top + seam + 1, style.light)
+        if width >= 10 and height >= 8:
+            for x, y in ((3, 3), (width - 4, 3), (3, height - 4), (width - 4, height - 4)):
+                canvas.set(left + x, top + y, style.light)
+                canvas.set(left + x + 1, top + y + 1, style.outline)
+    elif style.pattern == "stripes":
+        for y in inner_y:
+            for x in inner_x:
+                if (x + y) % 4 == 0:
+                    canvas.set(left + x, top + y, lerp_color(style.base, style.light, 0.45))
+    elif style.pattern == "shiny":
+        # A diagonal specular streak near the top left.
+        for y in inner_y:
+            for x in inner_x:
+                if x + y in (4, 5):
+                    canvas.set(left + x, top + y, style.light)
+    elif style.pattern == "ridges":
+        for y in inner_y:
+            if y % 2 == 0:
+                for x in inner_x:
+                    canvas.set(left + x, top + y, style.dark)
+    elif style.pattern == "vent":
+        for y in inner_y:
+            if y % 2 == 1 and y < height - 2:
+                for x in range(3, width - 3):
+                    canvas.set(left + x, top + y, style.outline)
+    elif style.pattern == "glass":
+        # Two parallel diagonal glints, the classic look of a glass pane.
+        for y in range(height):
+            for x in range(width):
+                if x + y in (3, 4, 7):
+                    canvas.set(left + x, top + y, style.light)
+    elif style.pattern == "liquid":
+        # Bubbles rising through the soap.
+        for x, y in ((2, 5), (5, 3), (4, 6)):
+            if x < width - 1 and y < height - 1:
+                canvas.set(left + x, top + y, style.light)
+    else:
+        raise ValueError(f"unknown pattern {style.pattern!r}")
+
+
+def _paint_film(canvas: Canvas, left: int, top: int, width: int, height: int) -> None:
+    """The soap film: the same rainbow as the bubble rims, with one glint."""
+    for y in range(height):
+        for x in range(width):
+            canvas.set(left + x, top + y, (*film_tint((x + y) / (width + height)), FILM_ALPHA))
+    canvas.set(left + 1, top + 1, WHITE)
 
 
 def tilted(start: tuple[float, float, float], end: tuple[float, float, float], material: str) -> Cube:
@@ -133,7 +319,8 @@ def tilted(start: tuple[float, float, float], end: tuple[float, float, float], m
 
 def wand_ring(big: bool) -> list[Cube]:
     """The bubble-wand ring at the muzzle: a square frame with a soap film inside."""
-    half, top_y, z0, z1 = (3.5, 12.0, 0.5, 2.0) if big else (2.5, 11.0, 0.5, 2.0)
+    half, top_y = (3.5, 12.0) if big else (2.5, 11.0)
+    z0, z1 = 0.5, 2.0
     left, right, bottom = 8.0 - half, 8.0 + half, top_y - 2 * half
     return [
         Cube((left, top_y - 1.0, z0), (right, top_y, z1), "accent"),
@@ -162,10 +349,9 @@ def soap(height: float, slosh: Slosh) -> list[Cube]:
             Cube((x0, TANK_FLOOR_Y, z0), (middle, TANK_FLOOR_Y + left, z1), "liquid"),
             Cube((middle, TANK_FLOOR_Y, z0), (x1, TANK_FLOOR_Y + right, z1), "liquid"),
         ]
-    top = TANK_FLOOR_Y + height
     # A tilted block turns around its own middle, so the amount of soap stays the same.
     origin = ((x0 + x1) / 2, TANK_FLOOR_Y + height / 2, (z0 + z1) / 2)
-    return [Cube((x0, TANK_FLOOR_Y, z0), (x1, top, z1), "liquid", slosh.tilt, "z", origin)]
+    return [Cube((x0, TANK_FLOOR_Y, z0), (x1, TANK_FLOOR_Y + height, z1), "liquid", slosh.tilt, "z", origin)]
 
 
 def gun_cubes(big_ring: bool, fill: Fill, slosh: Slosh) -> list[Cube]:
@@ -177,19 +363,24 @@ def gun_cubes(big_ring: bool, fill: Fill, slosh: Slosh) -> list[Cube]:
         Cube((6.5, 6.0, 5.5), (9.5, 6.5, 11.5), "body"),
         Cube((6.5, 7.0, 12.0), (9.5, 10.0, 13.5), "accent"),
         Cube((7.5, 10.5, 11.5), (8.5, 12.5, 13.5), "accent"),
-        # Yellow dials on both sides.
-        Cube((5.75, 8.0, 8.0), (6.0, 9.0, 9.0), "trim"),
-        Cube((10.0, 8.0, 8.0), (10.25, 9.0, 9.0), "trim"),
-        # Stubby barrel with a pink band.
+        # Vented side plates with yellow dials.
+        Cube((5.75, 7.5, 9.0), (6.0, 9.5, 11.5), "vent"),
+        Cube((10.0, 7.5, 9.0), (10.25, 9.5, 11.5), "vent"),
+        Cube((5.75, 8.0, 6.5), (6.0, 9.0, 7.5), "trim"),
+        Cube((10.0, 8.0, 6.5), (10.25, 9.0, 7.5), "trim"),
+        # Stubby barrel with a pink band, a front sight and an emitter underneath.
         Cube((7.0, 7.5, 2.0), (9.0, 9.5, 5.0), "trim"),
         Cube((6.75, 7.25, 3.25), (9.25, 9.75, 4.0), "accent"),
+        Cube((7.6, 9.5, 2.25), (8.4, 10.25, 3.0), "accent"),
+        Cube((7.25, 6.5, 2.5), (8.75, 7.5, 4.5), "trim"),
         *wand_ring(big_ring),
-        # Glass dome tank with a yellow knob, and the soap inside.
+        # Glass dome tank on a yellow collar, with a yellow knob, and the soap inside.
+        Cube((5.75, 10.5, 5.75), (10.25, 11.0, 11.25), "trim"),
         Cube((6.0, 10.5, 6.0), (10.0, 13.5, 11.0), "glass"),
         Cube((6.5, 13.5, 6.5), (9.5, 14.5, 10.5), "glass"),
         Cube((7.25, 14.5, 7.75), (8.75, 15.5, 9.25), "trim"),
         *soap(fill.height, slosh),
-        # Fat grip with a pink butt cap.
+        # Fat ridged grip with a pink butt cap.
         tilted((6.75, 2.0, 9.5), (9.25, 6.5, 12.5), "grip"),
         tilted((6.5, 1.25, 9.75), (9.5, 2.25, 12.75), "accent"),
         # Trigger guard and trigger.
@@ -229,11 +420,11 @@ def variant_name(ring: str, fill: Fill, slosh: Slosh) -> str:
     return f"{BASE_MODEL}_{ring}_{fill.name}_{slosh.name}"
 
 
-def variant_model(ring: str, fill: Fill, slosh: Slosh) -> dict[str, object]:
+def variant_model(atlas: Atlas, ring: str, fill: Fill, slosh: Slosh) -> dict[str, object]:
     """A variant: the shared parent plus its cubes."""
     return {
         "parent": f"{MOD_ID}:item/{DISPLAY_PARENT}",
-        "elements": [cube.to_json() for cube in gun_cubes(ring == "big", fill, slosh)],
+        "elements": [cube.to_json(atlas) for cube in gun_cubes(ring == "big", fill, slosh)],
     }
 
 
@@ -257,15 +448,15 @@ def overrides() -> list[dict[str, object]]:
     return entries
 
 
-def build_models() -> dict[str, dict[str, object]]:
-    """All model files, keyed by file name without extension."""
+def build(atlas: Atlas) -> dict[str, dict[str, object]]:
+    """All model files, keyed by file name without extension; paints the atlas on the way."""
     models: dict[str, dict[str, object]] = {DISPLAY_PARENT: display_model()}
     for ring in RINGS:
         for fill in FILLS:
             for slosh in SLOSHES:
-                models[variant_name(ring, fill, slosh)] = variant_model(ring, fill, slosh)
+                models[variant_name(ring, fill, slosh)] = variant_model(atlas, ring, fill, slosh)
     # The base model looks like the calm, full, normal-ring gun when no predicate applies (e.g. while loading).
-    base = variant_model(RINGS[0], FILLS[0], LEVEL)
+    base = variant_model(atlas, RINGS[0], FILLS[0], LEVEL)
     base["overrides"] = overrides()
     models[BASE_MODEL] = base
     return models
@@ -273,27 +464,32 @@ def build_models() -> dict[str, dict[str, object]]:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command line arguments."""
-    parser = argparse.ArgumentParser(description="Generate the Bubble Gun 3D item models.")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT_DIR,
+    parser = argparse.ArgumentParser(description="Generate the Bubble Gun 3D item models and their texture.")
+    parser.add_argument("--models", type=Path, default=DEFAULT_MODELS_DIR,
                         help="models/item directory (default: %(default)s)")
+    parser.add_argument("--texture", type=Path, default=DEFAULT_TEXTURE,
+                        help="gun texture file (default: %(default)s)")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point. Returns the process exit code."""
     args = parse_args(argv)
-    out_dir: Path = args.out
+    models_dir: Path = args.models
+    texture: Path = args.texture
     try:
-        models = build_models()
-        out_dir.mkdir(parents=True, exist_ok=True)
-        for stale in out_dir.glob(f"{BASE_MODEL}*.json"):
+        atlas = Atlas()
+        models = build(atlas)
+        models_dir.mkdir(parents=True, exist_ok=True)
+        for stale in models_dir.glob(f"{BASE_MODEL}*.json"):
             if stale.stem not in models:
                 stale.unlink()
                 print(f"removed {stale}")
         for name, model in models.items():
-            target = out_dir / f"{name}.json"
-            target.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
-        print(f"wrote {len(models)} models to {out_dir}")
+            (models_dir / f"{name}.json").write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+        texture.parent.mkdir(parents=True, exist_ok=True)
+        texture.write_bytes(encode_png(atlas.canvas.pixels))
+        print(f"wrote {len(models)} models to {models_dir} and the texture to {texture}")
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Generate the 16x16 textures (items and particle) of the Bubble Gun mod.
+"""Generate the 16x16 textures (items, particle, effect icon, puddle) of the Bubble Gun mod.
+
+The texture of the 3D pistol is painted by tools/generate_gun_models.py together with its model,
+because its layout follows the cubes of the model.
 
 Uses only the standard library (a minimal PNG encoder), so no Pillow is needed.
 
@@ -126,67 +129,6 @@ def soap_pixel(dx: float, dy: float, radius: float, ring_width: float,
     glare = GLARE_STRENGTH * max(0.0, math.cos(angle - LIGHT_ANGLE))
     red, green, blue = (round(channel + (255 - channel) * glare) for channel in tint)
     return (red, green, blue, ring_alpha)
-
-
-# Layout of the 3D gun texture atlas: every material is a 4x4 patch, top-left corner in pixels.
-# tools/generate_gun_models.py maps the faces of the model onto these patches.
-GUN_PATCH_SIZE = 4
-GUN_ATLAS_PATCHES: dict[str, tuple[int, int]] = {
-    "body": (0, 0),
-    "accent": (4, 0),
-    "trim": (8, 0),
-    "grip": (12, 0),
-    "glass": (0, 4),
-    "liquid": (4, 4),
-    "film": (8, 4),
-}
-
-# Cartoon toy palette: (lit edge, face, shaded edge). Saturated colours with a strong dark edge,
-# so the cubes read as chunky toy parts with an outline.
-TOY_MINT: tuple[RGBA, RGBA, RGBA] = ((200, 255, 238, 255), (96, 222, 196, 255), (30, 128, 128, 255))
-TOY_PINK: tuple[RGBA, RGBA, RGBA] = ((255, 200, 228, 255), (255, 112, 182, 255), (168, 40, 112, 255))
-TOY_YELLOW: tuple[RGBA, RGBA, RGBA] = ((255, 248, 184, 255), (255, 212, 64, 255), (190, 124, 20, 255))
-TOY_PURPLE: tuple[RGBA, RGBA, RGBA] = ((214, 180, 255, 255), (152, 100, 236, 255), (80, 44, 150, 255))
-TOY_GLASS: tuple[RGBA, RGBA, RGBA] = ((245, 252, 255, 200), (205, 238, 255, 70), (140, 200, 235, 190))
-TOY_LIQUID: tuple[RGBA, RGBA, RGBA] = ((190, 250, 255, 235), (90, 210, 250, 215), (50, 130, 220, 235))
-FILM_ALPHA = 190
-
-
-def draw_bevel_patch(canvas: Canvas, left: int, top: int, light: RGBA, base: RGBA, dark: RGBA) -> None:
-    """Fill a gun atlas patch: lit top and left edges, shaded bottom and right edges, so cubes look bevelled."""
-    last = GUN_PATCH_SIZE - 1
-    for dy in range(GUN_PATCH_SIZE):
-        for dx in range(GUN_PATCH_SIZE):
-            if dy == 0 or dx == 0:
-                color = light
-            elif dy == last or dx == last:
-                color = dark
-            else:
-                color = base
-            canvas.set(left + dx, top + dy, color)
-
-
-def build_gun_atlas() -> Pixels:
-    """Build the texture atlas of the cartoon 3D pistol: one bevelled 4x4 patch per material."""
-    canvas = Canvas()
-    patches = GUN_ATLAS_PATCHES
-    for material, palette in (
-        ("body", TOY_MINT),
-        ("accent", TOY_PINK),
-        ("trim", TOY_YELLOW),
-        ("grip", TOY_PURPLE),
-        ("glass", TOY_GLASS),
-        ("liquid", TOY_LIQUID),
-    ):
-        draw_bevel_patch(canvas, *patches[material], *palette)
-
-    # The soap film stretched across the bubble ring: the same rainbow as the bubble rims.
-    film_left, film_top = patches["film"]
-    for dy in range(GUN_PATCH_SIZE):
-        for dx in range(GUN_PATCH_SIZE):
-            canvas.set(film_left + dx, film_top + dy, (*film_tint((dx + dy) / (2 * GUN_PATCH_SIZE)), FILM_ALPHA))
-    canvas.set(film_left + 1, film_top + 1, WHITE)
-    return canvas.pixels
 
 
 def lerp_color(start: RGBA, end: RGBA, fraction: float) -> RGBA:
@@ -376,7 +318,6 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         textures = {
-            Path("item") / "bubble_gun.png": build_gun_atlas(),
             Path("item") / "bubble_shot.png": build_bubble(),
             Path("item") / "soap_grenade.png": build_grenade(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
