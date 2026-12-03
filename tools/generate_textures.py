@@ -19,6 +19,7 @@ import sys
 import zlib
 from pathlib import Path
 
+RGB = tuple[int, int, int]
 RGBA = tuple[int, int, int, int]
 Pixels = list[list[RGBA]]
 
@@ -26,124 +27,171 @@ DEFAULT_OUT_DIR = Path("src/main/resources/assets/bubblegun/textures")
 SIZE = 16
 
 TRANSPARENT: RGBA = (0, 0, 0, 0)
+WHITE: RGBA = (252, 253, 255, 255)
+OUTLINE: RGBA = (28, 30, 42, 255)
 
-# Palette for the pistol sprite.
-GUN_PALETTE: dict[str, RGBA] = {
-    ".": TRANSPARENT,
-    "k": (34, 34, 40, 255),     # outline
-    "l": (197, 202, 211, 255),  # light metal
-    "w": (245, 248, 252, 255),  # highlight
-    "g": (138, 143, 152, 255),  # shaded metal
-    "b": (63, 167, 232, 255),   # blue tank
-    "c": (155, 231, 255, 255),  # bubble body
-    "r": (122, 74, 33, 255),    # grip
-    "d": (90, 53, 21, 255),     # grip shadow
-}
+STEEL_LIGHT: RGBA = (214, 221, 232, 255)
+STEEL: RGBA = (158, 166, 182, 255)
+STEEL_DARK: RGBA = (104, 112, 130, 255)
+BRASS: RGBA = (238, 190, 84, 255)
+BRASS_DARK: RGBA = (172, 124, 42, 255)
+GLASS: RGBA = (214, 238, 252, 255)
+LIQUID_LIGHT: RGBA = (156, 222, 255, 255)
+LIQUID: RGBA = (84, 182, 240, 255)
+LIQUID_DARK: RGBA = (44, 124, 200, 255)
+GRIP_LIGHT: RGBA = (186, 120, 62, 255)
+GRIP: RGBA = (140, 84, 40, 255)
+GRIP_DARK: RGBA = (92, 54, 24, 255)
 
-# 16x16 pistol facing right, with a bubble blowing out of the nozzle.
-GUN_ROWS: tuple[str, ...] = (
-    "................",
-    "................",
-    "............kkk.",
-    "..kkkkkkkkkkcwck",
-    ".kwwllllllkkccck",
-    ".kllllbbllkkccck",
-    ".kggggggggk.kkk.",
-    ".kkkkkkkkkk.....",
-    "..kdrrk.........",
-    "..kdrrk.........",
-    "..kdrrk.........",
-    "..kddrk.........",
-    "..kkkkk.........",
-    "................",
-    "................",
-    "................",
-)
-
-# Rainbow-film tints of the soap bubble particle, going around the ring.
-SOAP_TINTS: tuple[tuple[int, int, int], ...] = (
+SOAP_FILL: RGB = (220, 245, 255)
+# Rainbow-film tints of every soap bubble, going around the ring.
+SOAP_TINTS: tuple[RGB, ...] = (
     (255, 170, 220),
     (160, 235, 255),
     (190, 255, 190),
     (255, 240, 170),
 )
+# Direction (screen angle, y grows downwards) the light comes from: the upper left.
+LIGHT_ANGLE = math.radians(225)
+GLARE_STRENGTH = 0.55
+
+
+class Canvas:
+    """A 16x16 RGBA drawing surface with bounds-checked pixel access."""
+
+    def __init__(self) -> None:
+        self.pixels: Pixels = [[TRANSPARENT for _ in range(SIZE)] for _ in range(SIZE)]
+
+    def set(self, x: int, y: int, color: RGBA) -> None:
+        """Set one pixel.
+
+        Raises:
+            ValueError: if the pixel lies outside the canvas.
+        """
+        if not (0 <= x < SIZE and 0 <= y < SIZE):
+            raise ValueError(f"pixel ({x}, {y}) is outside the {SIZE}x{SIZE} canvas")
+        self.pixels[y][x] = color
+
+    def rect(self, x0: int, y0: int, x1: int, y1: int, color: RGBA) -> None:
+        """Fill the rectangle with both corners inclusive."""
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.set(x, y, color)
+
+    def is_opaque(self, x: int, y: int) -> bool:
+        """Return True if the pixel is inside the canvas and not fully transparent."""
+        return 0 <= x < SIZE and 0 <= y < SIZE and self.pixels[y][x][3] > 0
+
+    def add_outline(self, color: RGBA) -> None:
+        """Surround everything drawn so far with a one pixel outline."""
+        neighbours = ((1, 0), (-1, 0), (0, 1), (0, -1))
+        border = [
+            (x, y)
+            for y in range(SIZE)
+            for x in range(SIZE)
+            if not self.is_opaque(x, y) and any(self.is_opaque(x + dx, y + dy) for dx, dy in neighbours)
+        ]
+        for x, y in border:
+            self.set(x, y, color)
+
+    def draw_soap_bubble(self, cx: float, cy: float, radius: float, ring_width: float,
+                         ring_alpha: int, fill_alpha: int) -> None:
+        """Draw a soap bubble centred on (cx, cy), measured from the canvas corner in pixels."""
+        for y in range(SIZE):
+            for x in range(SIZE):
+                color = soap_pixel(x + 0.5 - cx, y + 0.5 - cy, radius, ring_width, ring_alpha, fill_alpha)
+                if color[3] > 0:
+                    self.set(x, y, color)
+
+
+def soap_pixel(dx: float, dy: float, radius: float, ring_width: float,
+               ring_alpha: int, fill_alpha: int) -> RGBA:
+    """Colour of a soap bubble at offset (dx, dy) from its centre; transparent outside of it."""
+    distance = math.hypot(dx, dy)
+    if distance > radius:
+        return TRANSPARENT
+    if distance < radius - ring_width:
+        return (*SOAP_FILL, fill_alpha)
+
+    angle = math.atan2(dy, dx)
+    # Blend smoothly between neighbouring tints so the film shimmers instead of having hard sectors.
+    position = (angle + math.pi) / (2 * math.pi) * len(SOAP_TINTS)
+    index = int(position) % len(SOAP_TINTS)
+    fraction = position - int(position)
+    current, following = SOAP_TINTS[index], SOAP_TINTS[(index + 1) % len(SOAP_TINTS)]
+    tint = tuple(round(a + (b - a) * fraction) for a, b in zip(current, following))
+    # The film is paler where the light hits it.
+    glare = GLARE_STRENGTH * max(0.0, math.cos(angle - LIGHT_ANGLE))
+    red, green, blue = (round(channel + (255 - channel) * glare) for channel in tint)
+    return (red, green, blue, ring_alpha)
 
 
 def build_gun() -> Pixels:
-    """Build the pistol sprite from :data:`GUN_ROWS`.
+    """Build the pistol: steel body, glass tank with soap liquid and a bubble at the muzzle."""
+    canvas = Canvas()
 
-    Raises:
-        ValueError: if a row has the wrong length or uses an unknown palette symbol.
-    """
-    if len(GUN_ROWS) != SIZE:
-        raise ValueError(f"expected {SIZE} rows, got {len(GUN_ROWS)}")
+    # Grip with a brass rivet.
+    canvas.rect(2, 9, 4, 13, GRIP)
+    canvas.rect(2, 9, 2, 12, GRIP_LIGHT)
+    canvas.rect(4, 9, 4, 13, GRIP_DARK)
+    canvas.rect(2, 13, 4, 13, GRIP_DARK)
+    canvas.set(3, 11, BRASS_DARK)
 
-    pixels: Pixels = []
-    for y, row in enumerate(GUN_ROWS):
-        if len(row) != SIZE:
-            raise ValueError(f"row {y} has length {len(row)}, expected {SIZE}")
-        try:
-            pixels.append([GUN_PALETTE[symbol] for symbol in row])
-        except KeyError as exc:
-            raise ValueError(f"row {y} uses unknown palette symbol {exc}") from exc
-    return pixels
+    # Trigger guard and trigger.
+    for x, y in ((5, 9), (5, 10), (6, 10), (7, 10), (7, 9)):
+        canvas.set(x, y, STEEL_DARK)
+    canvas.set(6, 9, BRASS)
+
+    # Body with a lit top edge, a brass collar, a rear sight and the nozzle.
+    canvas.rect(1, 6, 9, 6, STEEL_LIGHT)
+    canvas.rect(1, 7, 9, 7, STEEL)
+    canvas.rect(1, 8, 9, 8, STEEL_DARK)
+    canvas.rect(2, 6, 3, 6, WHITE)
+    canvas.rect(7, 6, 8, 7, BRASS)
+    canvas.rect(7, 8, 8, 8, BRASS_DARK)
+    canvas.set(1, 5, STEEL_DARK)
+    canvas.rect(10, 6, 10, 7, STEEL)
+    canvas.rect(11, 6, 11, 7, BRASS)
+
+    # Glass tank with a brass cap, filled with soap liquid.
+    canvas.rect(3, 2, 7, 2, BRASS)
+    canvas.set(3, 2, BRASS_DARK)
+    canvas.rect(3, 3, 7, 3, GLASS)
+    canvas.set(3, 3, WHITE)
+    canvas.rect(4, 4, 6, 4, LIQUID)
+    canvas.set(3, 4, LIQUID_LIGHT)
+    canvas.set(7, 4, LIQUID_DARK)
+    canvas.rect(3, 5, 7, 5, LIQUID_DARK)
+    canvas.set(3, 5, LIQUID)
+
+    canvas.add_outline(OUTLINE)
+
+    # The bubble is drawn after the outline: it is translucent and has no dark edge.
+    canvas.draw_soap_bubble(cx=13.4, cy=6.5, radius=2.6, ring_width=1.2, ring_alpha=255, fill_alpha=130)
+    canvas.set(13, 5, WHITE)
+    return canvas.pixels
 
 
 def build_bubble() -> Pixels:
-    """Build a translucent soap bubble: ring, faint fill and two highlights."""
-    center = (SIZE - 1) / 2
-    outer_radius = 6.5
-    ring_width = 1.2
-    ring: RGBA = (155, 231, 255, 230)
-    fill: RGBA = (200, 240, 255, 70)
-    highlight: RGBA = (255, 255, 255, 255)
+    """Build the flying bubble: the same soap film as the burst particles, only bigger."""
+    canvas = Canvas()
+    canvas.draw_soap_bubble(cx=8.0, cy=8.0, radius=7.4, ring_width=1.6, ring_alpha=235, fill_alpha=60)
 
-    pixels: Pixels = []
-    for y in range(SIZE):
-        row: list[RGBA] = []
-        for x in range(SIZE):
-            distance = ((x - center) ** 2 + (y - center) ** 2) ** 0.5
-            if outer_radius - ring_width <= distance <= outer_radius:
-                row.append(ring)
-            elif distance < outer_radius - ring_width:
-                row.append(fill)
-            else:
-                row.append(TRANSPARENT)
-        pixels.append(row)
-
-    for x, y in ((4, 4), (5, 4), (4, 5), (10, 11)):
-        pixels[y][x] = highlight
-    return pixels
+    for x, y in ((3, 6), (3, 5), (4, 4), (5, 3)):
+        canvas.set(x, y, WHITE)
+    canvas.set(6, 3, (255, 255, 255, 190))
+    canvas.set(11, 11, (255, 255, 255, 170))
+    canvas.set(10, 12, (255, 255, 255, 110))
+    return canvas.pixels
 
 
 def build_soap_particle() -> Pixels:
-    """Build the particle sprite: a thin bubble whose ring shimmers in rainbow tints."""
-    center = (SIZE - 1) / 2
-    outer_radius = 7.0
-    ring_width = 1.4
-    ring_alpha = 225
-    fill: RGBA = (220, 245, 255, 45)
-    highlight: RGBA = (255, 255, 255, 255)
-
-    pixels: Pixels = []
-    for y in range(SIZE):
-        row: list[RGBA] = []
-        for x in range(SIZE):
-            dx, dy = x - center, y - center
-            distance = math.hypot(dx, dy)
-            if outer_radius - ring_width <= distance <= outer_radius:
-                turn = (math.atan2(dy, dx) + math.pi) / (2 * math.pi)
-                tint = SOAP_TINTS[int(turn * len(SOAP_TINTS)) % len(SOAP_TINTS)]
-                row.append((tint[0], tint[1], tint[2], ring_alpha))
-            elif distance < outer_radius - ring_width:
-                row.append(fill)
-            else:
-                row.append(TRANSPARENT)
-        pixels.append(row)
-
+    """Build the particle sprite: a thin bubble with the same rainbow film."""
+    canvas = Canvas()
+    canvas.draw_soap_bubble(cx=8.0, cy=8.0, radius=7.0, ring_width=1.4, ring_alpha=225, fill_alpha=45)
     for x, y in ((4, 4), (5, 4), (4, 5)):
-        pixels[y][x] = highlight
-    return pixels
+        canvas.set(x, y, WHITE)
+    return canvas.pixels
 
 
 def _chunk(tag: bytes, data: bytes) -> bytes:
