@@ -15,6 +15,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
+import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.DirectionProperty;
 import net.minecraft.util.BlockMirror;
 import net.minecraft.util.BlockRotation;
@@ -46,6 +47,9 @@ public class SoapPuddleBlock extends Block {
     public static final DirectionProperty SUPPORT = DirectionProperty.of("support",
             Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST);
 
+    /** Scattered droplets instead of a mostly covered film: used at the edges, so a puddle fades out. */
+    public static final BooleanProperty THIN = BooleanProperty.of("thin");
+
     /** Shortest time, in ticks, before a puddle dries out: ten seconds. */
     public static final int MIN_LIFETIME_TICKS = 200;
     /** Extra random time on top of {@link #MIN_LIFETIME_TICKS}, so a puddle dries out unevenly. */
@@ -70,7 +74,7 @@ public class SoapPuddleBlock extends Block {
 
     public SoapPuddleBlock(Settings settings) {
         super(settings);
-        setDefaultState(getStateManager().getDefaultState().with(SUPPORT, Direction.DOWN));
+        setDefaultState(getStateManager().getDefaultState().with(SUPPORT, Direction.DOWN).with(THIN, false));
     }
 
     /**
@@ -80,10 +84,20 @@ public class SoapPuddleBlock extends Block {
      * @throws IllegalArgumentException for {@code UP}: puddles never hang from a ceiling
      */
     public BlockState stateFor(Direction support) {
+        return stateFor(support, false);
+    }
+
+    /**
+     * The state of a puddle held by the block on the given side, solid or {@linkplain #THIN thin}.
+     *
+     * @param support {@code DOWN} or a horizontal direction
+     * @throws IllegalArgumentException for {@code UP}: puddles never hang from a ceiling
+     */
+    public BlockState stateFor(Direction support, boolean thin) {
         if (!SUPPORT.getValues().contains(support)) {
             throw new IllegalArgumentException("a soap puddle cannot be supported from " + support);
         }
-        return getDefaultState().with(SUPPORT, support);
+        return getDefaultState().with(SUPPORT, support).with(THIN, thin);
     }
 
     @Override
@@ -93,7 +107,7 @@ public class SoapPuddleBlock extends Block {
 
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        builder.add(SUPPORT);
+        builder.add(SUPPORT, THIN);
     }
 
     @Override

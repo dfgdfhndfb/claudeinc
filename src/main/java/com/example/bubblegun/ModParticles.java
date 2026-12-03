@@ -14,6 +14,7 @@ public final class ModParticles {
     private static final String SOAP_BUBBLE_ID = "soap_bubble";
     private static final String BIG_SOAP_BUBBLE_ID = "big_soap_bubble";
     private static final String SOAP_GEYSER_ID = "soap_geyser";
+    private static final String SETTLING_SOAP_BUBBLE_ID = "settling_soap_bubble";
 
     /**
      * A drifting soap bubble. Unlike the vanilla bubble particle it also lives in the air,
@@ -28,6 +29,12 @@ public final class ModParticles {
     public static final SimpleParticleType BIG_SOAP_BUBBLE = Registry.register(
             Registries.PARTICLE_TYPE,
             Identifier.of(BubbleGunMod.MOD_ID, BIG_SOAP_BUBBLE_ID),
+            FabricParticleTypes.simple());
+
+    /** A soap bubble that sinks slowly, lands on whatever is below and rests there a few seconds before popping. */
+    public static final SimpleParticleType SETTLING_SOAP_BUBBLE = Registry.register(
+            Registries.PARTICLE_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, SETTLING_SOAP_BUBBLE_ID),
             FabricParticleTypes.simple());
 
     /**
@@ -47,6 +54,7 @@ public final class ModParticles {
      * at a well-defined point of mod initialization.
      */
     public static void initialize() {
-        BubbleGunMod.LOGGER.debug("Registered particle types {}, {}, {}", SOAP_BUBBLE_ID, BIG_SOAP_BUBBLE_ID, SOAP_GEYSER_ID);
+        BubbleGunMod.LOGGER.debug("Registered particle types {}, {}, {}, {}",
+                SOAP_BUBBLE_ID, BIG_SOAP_BUBBLE_ID, SETTLING_SOAP_BUBBLE_ID, SOAP_GEYSER_ID);
     }
 }

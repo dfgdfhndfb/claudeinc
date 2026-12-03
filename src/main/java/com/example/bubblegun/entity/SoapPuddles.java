@@ -47,6 +47,8 @@ public final class SoapPuddles {
     private static final double EDGE_KEEP_CHANCE = 0.3;
     /** Depth, in blocks, from the edge after which every cell is kept. */
     private static final double RAGGED_EDGE_WIDTH = 0.9;
+    /** Cells less deep than this inside a puddle are drawn as scattered droplets. */
+    private static final double EDGE_DEPTH = 0.7;
 
     private static final double SPLOTCH_MIN_RADIUS = 0.6;
     private static final double SPLOTCH_RADIUS_JITTER = 1.0;
@@ -59,6 +61,8 @@ public final class SoapPuddles {
     private static final double WALL_COAT_REACH_SHARE = 1.3;
     /** Chance that a wall face right next to the centre gets a splotch; it drops to 0 at the edge. */
     private static final double WALL_COAT_CHANCE = 0.8;
+    /** Inside this share of the wall splash reach the walls get solid splotches, farther out droplets. */
+    private static final double WALL_COAT_SOLID_SHARE = 0.5;
 
     /** Blobs start a little above the splash so they do not hit the floor right away. */
     private static final double LAUNCH_LIFT = 0.3;
@@ -126,7 +130,6 @@ public final class SoapPuddles {
             throw new IllegalArgumentException("a wall must be in a horizontal direction, got " + wall);
         }
         Random random = world.getRandom();
-        BlockState splotch = ModBlocks.SOAP_PUDDLE.stateFor(wall);
         // u runs along the wall, v up it.
         Direction along = wall.rotateYClockwise();
         double radius = splotchRadius(random);
@@ -139,11 +142,12 @@ public final class SoapPuddles {
         int placed = 0;
         for (int du = -reach; du <= reach; du++) {
             for (int dv = -reach; dv <= reach; dv++) {
-                if (!keepCell(random, lobes, du + centerU, dv + centerV)) {
+                double depth = depthInside(lobes, du + centerU, dv + centerV);
+                if (!keepCell(random, depth)) {
                     continue;
                 }
                 BlockPos cell = landing.offset(along, du).up(dv);
-                if (place(world, cell, splotch)) {
+                if (place(world, cell, ModBlocks.SOAP_PUDDLE.stateFor(wall, isEdge(depth)))) {
                     placed++;
                 }
             }
@@ -177,7 +181,6 @@ public final class SoapPuddles {
     private static int blotFloor(ServerWorld world, BlockPos ground, double x, double z, double radius, int lobeCount) {
         Random random = world.getRandom();
         List<Lobe> lobes = makeLobes(random, radius, lobeCount);
-        BlockState puddle = ModBlocks.SOAP_PUDDLE.stateFor(Direction.DOWN);
         int reach = MathHelper.ceil(radius * MAX_REACH_SHARE);
         int centerX = MathHelper.floor(x);
         int centerZ = MathHelper.floor(z);
@@ -185,11 +188,12 @@ public final class SoapPuddles {
 
         for (int cellX = centerX - reach; cellX <= centerX + reach; cellX++) {
             for (int cellZ = centerZ - reach; cellZ <= centerZ + reach; cellZ++) {
-                if (!keepCell(random, lobes, cellX + 0.5 - x, cellZ + 0.5 - z)) {
+                double depth = depthInside(lobes, cellX + 0.5 - x, cellZ + 0.5 - z);
+                if (!keepCell(random, depth)) {
                     continue;
                 }
                 BlockPos cell = findFloor(world, new BlockPos(cellX, ground.getY(), cellZ), MAX_STEP_UP, MAX_STEP_DOWN);
-                if (cell != null && place(world, cell, puddle)) {
+                if (cell != null && place(world, cell, ModBlocks.SOAP_PUDDLE.stateFor(Direction.DOWN, isEdge(depth)))) {
                     placed++;
                 }
             }
@@ -211,8 +215,10 @@ public final class SoapPuddles {
                 continue;
             }
             BlockPos cell = pos.toImmutable();
+            // Far from the splash only droplets reach the walls.
+            boolean thin = distance > coatRadius * WALL_COAT_SOLID_SHARE;
             for (Direction wall : WALL_SIDES) {
-                if (place(world, cell, ModBlocks.SOAP_PUDDLE.stateFor(wall))) {
+                if (place(world, cell, ModBlocks.SOAP_PUDDLE.stateFor(wall, thin))) {
                     placed++;
                     break;
                 }
@@ -249,17 +255,27 @@ public final class SoapPuddles {
         return lobes;
     }
 
-    /** Decides whether the cell centred at (u, v) belongs to the puddle, with a ragged edge. */
-    private static boolean keepCell(Random random, List<Lobe> lobes, double u, double v) {
+    /** How far, in blocks, the point (u, v) lies inside the deepest lobe; negative if outside all of them. */
+    private static double depthInside(List<Lobe> lobes, double u, double v) {
         double depth = Double.NEGATIVE_INFINITY;
         for (Lobe lobe : lobes) {
             double distance = Math.sqrt(MathHelper.square(u - lobe.u()) + MathHelper.square(v - lobe.v()));
             depth = Math.max(depth, lobe.radius() - distance);
         }
+        return depth;
+    }
+
+    /** Decides whether a cell at {@code depth} inside the puddle is wet, with a ragged edge. */
+    private static boolean keepCell(Random random, double depth) {
         if (depth < 0.0) {
             return false;
         }
         return random.nextDouble() <= Math.min(1.0, EDGE_KEEP_CHANCE + depth / RAGGED_EDGE_WIDTH);
+    }
+
+    /** Cells near the edge of a puddle get the thin, droplet-scattered look, so the puddle fades out. */
+    private static boolean isEdge(double depth) {
+        return depth < EDGE_DEPTH;
     }
 
     /**

@@ -1,36 +1,216 @@
 {
   "variants": {
-    "support=down": [
+    "support=down,thin=false": [
       {
-        "model": "bubblegun:block/soap_puddle"
+        "model": "bubblegun:block/soap_puddle_floor_0",
+        "y": 0
       },
       {
-        "model": "bubblegun:block/soap_puddle",
+        "model": "bubblegun:block/soap_puddle_floor_0",
         "y": 90
       },
       {
-        "model": "bubblegun:block/soap_puddle",
+        "model": "bubblegun:block/soap_puddle_floor_0",
         "y": 180
       },
       {
-        "model": "bubblegun:block/soap_puddle",
+        "model": "bubblegun:block/soap_puddle_floor_0",
+        "y": 270
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_1",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_1",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_1",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_1",
+        "y": 270
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_2",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_2",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_2",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_2",
         "y": 270
       }
     ],
-    "support=north": {
-      "model": "bubblegun:block/soap_puddle_wall"
-    },
-    "support=east": {
-      "model": "bubblegun:block/soap_puddle_wall",
-      "y": 90
-    },
-    "support=south": {
-      "model": "bubblegun:block/soap_puddle_wall",
-      "y": 180
-    },
-    "support=west": {
-      "model": "bubblegun:block/soap_puddle_wall",
-      "y": 270
-    }
+    "support=north,thin=false": [
+      {
+        "model": "bubblegun:block/soap_puddle_wall_0",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_1",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_2",
+        "y": 0
+      }
+    ],
+    "support=east,thin=false": [
+      {
+        "model": "bubblegun:block/soap_puddle_wall_0",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_1",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_2",
+        "y": 90
+      }
+    ],
+    "support=south,thin=false": [
+      {
+        "model": "bubblegun:block/soap_puddle_wall_0",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_1",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_2",
+        "y": 180
+      }
+    ],
+    "support=west,thin=false": [
+      {
+        "model": "bubblegun:block/soap_puddle_wall_0",
+        "y": 270
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_1",
+        "y": 270
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_2",
+        "y": 270
+      }
+    ],
+    "support=down,thin=true": [
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_0",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_0",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_0",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_0",
+        "y": 270
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_1",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_1",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_1",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_1",
+        "y": 270
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_2",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_2",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_2",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_floor_thin_2",
+        "y": 270
+      }
+    ],
+    "support=north,thin=true": [
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_0",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_1",
+        "y": 0
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_2",
+        "y": 0
+      }
+    ],
+    "support=east,thin=true": [
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_0",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_1",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_2",
+        "y": 90
+      }
+    ],
+    "support=south,thin=true": [
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_0",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_1",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_2",
+        "y": 180
+      }
+    ],
+    "support=west,thin=true": [
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_0",
+        "y": 270
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_1",
+        "y": 270
+      },
+      {
+        "model": "bubblegun:block/soap_puddle_wall_thin_2",
+        "y": 270
+      }
+    ]
   }
 }

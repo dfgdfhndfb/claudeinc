@@ -39,6 +39,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
         particles.register(ModParticles.BIG_SOAP_BUBBLE, SoapBubbleParticle.BigFactory::new);
+        particles.register(ModParticles.SETTLING_SOAP_BUBBLE, SoapBubbleParticle.SettlingFactory::new);
         particles.register(ModParticles.SOAP_GEYSER, new SoapGeyserParticle.Factory());
         SoapScreenOverlay.initialize();
         GunModelPredicates.register();

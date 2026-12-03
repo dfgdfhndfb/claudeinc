@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import random
 import struct
 import sys
 import zlib
@@ -257,25 +258,85 @@ def build_soap_blob() -> Pixels:
     return canvas.pixels
 
 
-# Opacity of the puddle film and how much it is lightened where the ripples catch the light.
-PUDDLE_ALPHA = 150
-PUDDLE_SHEEN_ALPHA = 185
-PUDDLE_SHEEN_STRENGTH = 0.5
-PUDDLE_BUBBLES: tuple[tuple[float, float, float], ...] = ((4.5, 4.5, 2.4), (11.5, 9.5, 1.9), (6.0, 12.0, 1.4))
+# Soap puddles look like spilled liquid, not like a carpet: a noise mask leaves holes and ragged blobs,
+# the liquid has a bright rim where it ends, and there are several variants. Full variants cover most of
+# a block; thin ones, used at the edges of a puddle, are scattered droplets. The noise repeats exactly
+# every tile, so neighbouring blocks of the same variant join without a seam.
+PUDDLE_TEXTURE_SIZE = 32
+PUDDLE_VARIANTS = 3
+PUDDLE_FULL_THRESHOLD = 0.33
+PUDDLE_THIN_THRESHOLD = 0.60
+PUDDLE_RIM_WIDTH = 0.06
+PUDDLE_SOAP_BLUE: RGB = (120, 210, 250)
+PUDDLE_TINT_SHARE = 0.7
+PUDDLE_MIN_ALPHA = 130
+PUDDLE_DEPTH_ALPHA = 60
+PUDDLE_RIM: RGBA = (240, 252, 255, 215)
+PUDDLE_GLINT_LEVEL = 0.9
+# Coarse and fine noise lattice cells per tile, and their weights.
+NOISE_OCTAVES: tuple[tuple[int, float], ...] = ((4, 0.65), (8, 0.35))
 
 
-def blend_over(base: RGBA, top: RGBA) -> RGBA:
-    """Alpha-composite ``top`` over ``base`` (straight alpha); fully transparent results are (0, 0, 0, 0)."""
-    top_alpha = top[3] / 255
-    base_alpha = base[3] / 255
-    out_alpha = top_alpha + base_alpha * (1 - top_alpha)
-    if out_alpha <= 0:
-        return TRANSPARENT
-    channels = tuple(
-        round((t * top_alpha + b * base_alpha * (1 - top_alpha)) / out_alpha)
-        for t, b in zip(top[:3], base[:3])
-    )
-    return (*channels, round(out_alpha * 255))
+class PeriodicNoise:
+    """Smooth value noise that repeats every tile: a random lattice, interpolated with smoothstep, wrapping around."""
+
+    def __init__(self, rng: random.Random, cells: int) -> None:
+        if cells <= 0:
+            raise ValueError(f"noise needs at least one cell, got {cells}")
+        self.cells = cells
+        self.lattice = [[rng.random() for _ in range(cells)] for _ in range(cells)]
+
+    def sample(self, u: float, v: float) -> float:
+        """Value in 0..1 at (u, v), where 0..1 spans one tile on each axis."""
+        x, y = u * self.cells, v * self.cells
+        x0, y0 = math.floor(x), math.floor(y)
+        fx, fy = smoothstep(x - x0), smoothstep(y - y0)
+        x0, y0 = x0 % self.cells, y0 % self.cells
+        x1, y1 = (x0 + 1) % self.cells, (y0 + 1) % self.cells
+        top = self.lattice[y0][x0] + (self.lattice[y0][x1] - self.lattice[y0][x0]) * fx
+        bottom = self.lattice[y1][x0] + (self.lattice[y1][x1] - self.lattice[y1][x0]) * fx
+        return top + (bottom - top) * fy
+
+
+def smoothstep(t: float) -> float:
+    """Smooth 0..1 easing used to interpolate the noise lattice."""
+    return t * t * (3 - 2 * t)
+
+
+def fractal_noise(octaves: list[tuple[PeriodicNoise, float]], u: float, v: float) -> float:
+    """Weighted sum of noise octaves; weights add up to 1, so the result stays in 0..1."""
+    return sum(noise.sample(u, v) * weight for noise, weight in octaves)
+
+
+def build_puddle(seed: int, thin: bool) -> Pixels:
+    """Build one variant of the soap puddle: ragged spilled blobs of rainbow-tinted soap with a bright rim and glints.
+
+    Args:
+        seed: picks the shape and colours of this variant.
+        thin: scattered droplets (for the edge of a puddle) instead of a mostly covered block.
+    """
+    rng = random.Random(seed)
+    shape = [(PeriodicNoise(rng, cells), weight) for cells, weight in NOISE_OCTAVES]
+    colour = [(PeriodicNoise(rng, cells), weight) for cells, weight in NOISE_OCTAVES]
+    threshold = PUDDLE_THIN_THRESHOLD if thin else PUDDLE_FULL_THRESHOLD
+    canvas = Canvas(PUDDLE_TEXTURE_SIZE)
+    size = canvas.size
+
+    for y in range(size):
+        for x in range(size):
+            u, v = (x + 0.5) / size, (y + 0.5) / size
+            level = fractal_noise(shape, u, v)
+            if level < threshold:
+                continue
+            if level < threshold + PUDDLE_RIM_WIDTH:
+                canvas.set(x, y, PUDDLE_RIM)
+                continue
+            tint = film_tint(fractal_noise(colour, u, v) * 2.0)
+            red, green, blue = (round(t + (b - t) * (1 - PUDDLE_TINT_SHARE)) for t, b in zip(tint, PUDDLE_SOAP_BLUE))
+            depth = min(1.0, (level - threshold) / (1.0 - threshold))
+            alpha = round(PUDDLE_MIN_ALPHA + PUDDLE_DEPTH_ALPHA * depth)
+            canvas.set(x, y, WHITE if level > PUDDLE_GLINT_LEVEL else (red, green, blue, alpha))
+    return canvas.pixels
 
 
 def film_tint(phase: float) -> RGB:
@@ -286,32 +347,6 @@ def film_tint(phase: float) -> RGB:
     current, following = SOAP_TINTS[index], SOAP_TINTS[(index + 1) % len(SOAP_TINTS)]
     red, green, blue = (round(a + (b - a) * fraction) for a, b in zip(current, following))
     return (red, green, blue)
-
-
-def build_puddle() -> Pixels:
-    """Build the soap puddle: a see-through, seamlessly tiling rainbow film like the bubble rims, with a few bubbles."""
-    canvas = Canvas()
-    for y in range(SIZE):
-        for x in range(SIZE):
-            # Sums of sines with whole periods over the tile, so neighbouring puddle blocks join without seams.
-            u, v = 2 * math.pi * x / SIZE, 2 * math.pi * y / SIZE
-            phase = 0.5 + 0.3 * math.sin(u + 2 * v) + 0.2 * math.sin(3 * u - v + 1.3)
-            sheen = max(0.0, math.sin(2 * u + v + 0.7)) ** 3
-            red, green, blue = film_tint(phase)
-            lift = PUDDLE_SHEEN_STRENGTH * sheen
-            color = tuple(round(channel + (255 - channel) * lift) for channel in (red, green, blue))
-            alpha = round(PUDDLE_ALPHA + (PUDDLE_SHEEN_ALPHA - PUDDLE_ALPHA) * sheen)
-            canvas.set(x, y, (*color, alpha))
-
-    for cx, cy, radius in PUDDLE_BUBBLES:
-        for y in range(SIZE):
-            for x in range(SIZE):
-                film = soap_pixel(x + 0.5 - cx, y + 0.5 - cy, radius, ring_width=1.0, ring_alpha=210, fill_alpha=30)
-                if film[3] > 0:
-                    canvas.set(x, y, blend_over(canvas.pixels[y][x], film))
-        glare_x, glare_y = int(cx - radius * 0.45), int(cy - radius * 0.45)
-        canvas.set(glare_x, glare_y, WHITE)
-    return canvas.pixels
 
 
 def _chunk(tag: bytes, data: bytes) -> bytes:
@@ -360,7 +395,11 @@ def main(argv: list[str] | None = None) -> int:
             Path("item") / "soap_blob.png": build_soap_blob(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
-            Path("block") / "soap_puddle.png": build_puddle(),
+            **{
+                Path("block") / f"soap_puddle_{'thin_' if thin else ''}{variant}.png": build_puddle(variant * 7 + 1, thin)
+                for variant in range(PUDDLE_VARIANTS)
+                for thin in (False, True)
+            },
         }
         for relative, pixels in textures.items():
             target = out_dir / relative
