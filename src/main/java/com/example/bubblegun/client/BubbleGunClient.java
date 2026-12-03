@@ -1,17 +1,20 @@
 package com.example.bubblegun.client;
 
+import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModParticles;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 
 /**
- * Client-only entrypoint: registers the renderers of the bubbles, the soap bubble particle
- * and the screen overlay shown while the player is covered with soap solution.
+ * Client-only entrypoint: registers the renderers of the bubbles and the grenade, the see-through
+ * soap puddle, the soap bubble particle and the screen overlay shown while the player is covered with soap solution.
  */
 @Environment(EnvType.CLIENT)
 public final class BubbleGunClient implements ClientModInitializer {
@@ -26,6 +29,8 @@ public final class BubbleGunClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BIG_BUBBLE,
                 context -> new FlyingItemEntityRenderer<>(context, BIG_BUBBLE_RENDER_SCALE, false));
         EntityRendererRegistry.register(ModEntities.SOAP_GRENADE, SoapGrenadeEntityRenderer::new);
+        // The puddle texture is half transparent, so it needs the translucent layer.
+        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOAP_PUDDLE, RenderLayer.getTranslucent());
         ParticleFactoryRegistry.getInstance().register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
         SoapScreenOverlay.initialize();
     }

@@ -7,7 +7,7 @@ Usage:
     python3 tools/generate_textures.py [--out DIR]
 
 ``DIR`` is the ``textures`` root of the mod assets; files are written into its
-``item`` and ``particle`` subdirectories.
+``item``, ``particle``, ``mob_effect`` and ``block`` subdirectories.
 """
 
 from __future__ import annotations
@@ -264,6 +264,47 @@ def build_soap_particle() -> Pixels:
     return canvas.pixels
 
 
+PUDDLE_DEEP: RGBA = (96, 178, 236, 120)
+PUDDLE_SHEEN: RGBA = (214, 240, 255, 150)
+# Small bubbles floating on the puddle: (centre x, centre y, radius); all lie fully inside the tile.
+PUDDLE_BUBBLES: tuple[tuple[float, float, float], ...] = ((4.5, 4.5, 2.4), (11.5, 9.5, 1.9), (6.0, 12.0, 1.4))
+
+
+def blend_over(base: RGBA, top: RGBA) -> RGBA:
+    """Alpha-composite ``top`` over ``base`` (straight alpha); fully transparent results are (0, 0, 0, 0)."""
+    top_alpha = top[3] / 255
+    base_alpha = base[3] / 255
+    out_alpha = top_alpha + base_alpha * (1 - top_alpha)
+    if out_alpha <= 0:
+        return TRANSPARENT
+    channels = tuple(
+        round((t * top_alpha + b * base_alpha * (1 - top_alpha)) / out_alpha)
+        for t, b in zip(top[:3], base[:3])
+    )
+    return (*channels, round(out_alpha * 255))
+
+
+def build_puddle() -> Pixels:
+    """Build the soap puddle: a see-through, seamlessly tiling film with shimmering ripples and a few bubbles."""
+    canvas = Canvas()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            # Sums of sines with whole periods over the tile, so neighbouring puddle blocks join without seams.
+            u, v = 2 * math.pi * x / SIZE, 2 * math.pi * y / SIZE
+            ripple = 0.5 + 0.25 * math.sin(u + 2 * v) + 0.25 * math.sin(3 * u - v + 1.3)
+            canvas.set(x, y, lerp_color(PUDDLE_DEEP, PUDDLE_SHEEN, max(0.0, min(1.0, ripple))))
+
+    for cx, cy, radius in PUDDLE_BUBBLES:
+        for y in range(SIZE):
+            for x in range(SIZE):
+                film = soap_pixel(x + 0.5 - cx, y + 0.5 - cy, radius, ring_width=1.0, ring_alpha=210, fill_alpha=30)
+                if film[3] > 0:
+                    canvas.set(x, y, blend_over(canvas.pixels[y][x], film))
+        glare_x, glare_y = int(cx - radius * 0.45), int(cy - radius * 0.45)
+        canvas.set(glare_x, glare_y, WHITE)
+    return canvas.pixels
+
+
 def _chunk(tag: bytes, data: bytes) -> bytes:
     """Encode a single PNG chunk (length, tag, data, CRC)."""
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
@@ -311,6 +352,7 @@ def main(argv: list[str] | None = None) -> int:
             Path("item") / "soap_grenade.png": build_grenade(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
+            Path("block") / "soap_puddle.png": build_puddle(),
         }
         for relative, pixels in textures.items():
             target = out_dir / relative

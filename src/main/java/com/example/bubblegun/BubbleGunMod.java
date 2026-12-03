@@ -18,6 +18,7 @@ public final class BubbleGunMod implements ModInitializer {
         ModComponents.initialize();
         ModEffects.initialize();
         ModParticles.initialize();
+        ModBlocks.initialize();
         ModEntities.initialize();
         ModItems.initialize();
         ShotScheduler.initialize();

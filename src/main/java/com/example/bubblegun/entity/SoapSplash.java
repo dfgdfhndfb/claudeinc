@@ -56,6 +56,9 @@ public final class SoapSplash {
         soakCreatures(world, center, profile, source, owner, directTarget);
         extinguishFires(world, center, profile.radius());
         showSplash(world, center, profile);
+        if (profile.puddleRadius() > 0.0) {
+            SoapPuddles.spread(world, center, profile.puddleRadius());
+        }
     }
 
     /**

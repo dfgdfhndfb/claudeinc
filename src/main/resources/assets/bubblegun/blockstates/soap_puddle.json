@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "bubblegun:block/soap_puddle"
+      },
+      {
+        "model": "bubblegun:block/soap_puddle",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/soap_puddle",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/soap_puddle",
+        "y": 270
+      }
+    ]
+  }
+}

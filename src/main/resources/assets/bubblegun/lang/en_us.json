@@ -11,5 +11,6 @@
   "mode.bubblegun.big_bubble": "Big bubble",
   "message.bubblegun.mode": "Mode: %s",
   "tooltip.bubblegun.mode": "Mode: %s",
-  "tooltip.bubblegun.switch_hint": "Sneak + right click to switch mode"
+  "tooltip.bubblegun.switch_hint": "Sneak + right click to switch mode",
+  "block.bubblegun.soap_puddle": "Soap Puddle"
 }

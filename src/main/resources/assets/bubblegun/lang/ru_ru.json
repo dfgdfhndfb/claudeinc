@@ -11,5 +11,6 @@
   "mode.bubblegun.big_bubble": "Большой пузырь",
   "message.bubblegun.mode": "Режим: %s",
   "tooltip.bubblegun.mode": "Режим: %s",
-  "tooltip.bubblegun.switch_hint": "Shift + ПКМ — сменить режим"
+  "tooltip.bubblegun.switch_hint": "Shift + ПКМ — сменить режим",
+  "block.bubblegun.soap_puddle": "Мыльная лужа"
 }
