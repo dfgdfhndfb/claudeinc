@@ -159,6 +159,8 @@ public class SoapGrenadeEntity extends ThrownItemEntity {
             SoapSplash.fountain(serverWorld, center, FOUNTAIN_BUBBLES);
             // The zone keeps hurting and soaping everybody around for a few more seconds.
             serverWorld.spawnEntity(new SoapZoneEntity(serverWorld, center.x, getY(), center.z, getOwner()));
+            // The zone is filled with soap fog on the client for as long as it lasts.
+            serverWorld.spawnParticles(ModParticles.SOAP_FOG_EMITTER, center.x, getY(), center.z, 1, 0.0, 0.0, 0.0, 0.0);
             // A single emitter: the client turns it into a two second geyser of hundreds of bubbles.
             serverWorld.spawnParticles(ModParticles.SOAP_GEYSER, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
             serverWorld.playSound(null, center.x, center.y, center.z,

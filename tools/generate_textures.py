@@ -231,6 +231,34 @@ def build_soap_particle() -> Pixels:
     return canvas.pixels
 
 
+# Soap fog puff: a soft white cloud made of overlapping round lumps; the game tints every puff.
+FOG_TEXTURE_SIZE = 32
+FOG_LUMPS: tuple[tuple[float, float, float], ...] = (
+    (16.0, 17.5, 10.0),
+    (10.5, 14.0, 7.0),
+    (21.5, 13.0, 7.5),
+    (15.5, 10.0, 7.0),
+)
+FOG_MAX_ALPHA = 200
+FOG_HIGHLIGHT = 0.35
+
+
+def build_soap_fog() -> Pixels:
+    """Build the fog puff: overlapping lumps with soft edges, a touch lighter on top, mostly see-through."""
+    canvas = Canvas(FOG_TEXTURE_SIZE)
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            px, py = x + 0.5, y + 0.5
+            # Density: how deep the point is inside the deepest lump, 0 at the edge and 1 in the middle.
+            density = max(max(0.0, 1.0 - math.hypot(px - cx, py - cy) / r) for cx, cy, r in FOG_LUMPS)
+            if density <= 0.0:
+                continue
+            alpha = round(FOG_MAX_ALPHA * smoothstep(min(1.0, density * 1.6)))
+            shade = round(255 - 40 * (1 - FOG_HIGHLIGHT * (1 - py / canvas.size)) * (py / canvas.size))
+            canvas.set(x, y, (shade, shade, shade, alpha))
+    return canvas.pixels
+
+
 def build_soap_blob() -> Pixels:
     """Build the flying soap blob (32x32): a drop of mint soap goo with a glint and tiny bubbles inside."""
     canvas = Canvas(BUBBLE_TEXTURE_SIZE)
@@ -563,6 +591,7 @@ def main(argv: list[str] | None = None) -> int:
             Path("item") / "bubble_shot.png": build_bubble(),
             Path("item") / "soap_blob.png": build_soap_blob(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
+            Path("particle") / "soap_fog.png": build_soap_fog(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
             Path("block") / "soap_puddle_fill.png": puddle_fill,
             **{Path("block") / f"soap_puddle_edge_{variant}.png":

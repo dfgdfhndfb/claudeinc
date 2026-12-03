@@ -15,6 +15,8 @@ public final class ModParticles {
     private static final String BIG_SOAP_BUBBLE_ID = "big_soap_bubble";
     private static final String SOAP_GEYSER_ID = "soap_geyser";
     private static final String SETTLING_SOAP_BUBBLE_ID = "settling_soap_bubble";
+    private static final String SOAP_FOG_ID = "soap_fog";
+    private static final String SOAP_FOG_EMITTER_ID = "soap_fog_emitter";
 
     /**
      * A drifting soap bubble. Unlike the vanilla bubble particle it also lives in the air,
@@ -37,6 +39,18 @@ public final class ModParticles {
             Identifier.of(BubbleGunMod.MOD_ID, SETTLING_SOAP_BUBBLE_ID),
             FabricParticleTypes.simple());
 
+    /** A big soft pastel puff of soap fog that drifts, fades in and fades out. */
+    public static final SimpleParticleType SOAP_FOG = Registry.register(
+            Registries.PARTICLE_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, SOAP_FOG_ID),
+            FabricParticleTypes.simple(true));
+
+    /** An invisible emitter that keeps the grenade's soap zone filled with fog while the zone lasts. */
+    public static final SimpleParticleType SOAP_FOG_EMITTER = Registry.register(
+            Registries.PARTICLE_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, SOAP_FOG_EMITTER_ID),
+            FabricParticleTypes.simple(true));
+
     /**
      * An invisible emitter: for two seconds it shoots a column of soap bubbles of all sizes straight up
      * on the client. One emitter is sent instead of hundreds of separate particles. Always shown, even far away.
@@ -54,7 +68,7 @@ public final class ModParticles {
      * at a well-defined point of mod initialization.
      */
     public static void initialize() {
-        BubbleGunMod.LOGGER.debug("Registered particle types {}, {}, {}, {}",
-                SOAP_BUBBLE_ID, BIG_SOAP_BUBBLE_ID, SETTLING_SOAP_BUBBLE_ID, SOAP_GEYSER_ID);
+        BubbleGunMod.LOGGER.debug("Registered particle types {}, {}, {}, {}, {}, {}", SOAP_BUBBLE_ID, BIG_SOAP_BUBBLE_ID,
+                SETTLING_SOAP_BUBBLE_ID, SOAP_FOG_ID, SOAP_FOG_EMITTER_ID, SOAP_GEYSER_ID);
     }
 }
