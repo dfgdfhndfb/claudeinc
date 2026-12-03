@@ -43,8 +43,10 @@ public class BubbleGunItem extends Item {
     private static final float SINGLE_SHOT_VOLUME = 0.6f;
 
     // Burst: several bubbles in a row, then a longer pause.
-    private static final int BURST_SHOTS = 3;
-    private static final int BURST_INTERVAL_TICKS = 2;
+    /** Bubbles fired by one burst; public so that the client recoil animation kicks as many times. */
+    public static final int BURST_SHOTS = 3;
+    /** Ticks between the bubbles of a burst. */
+    public static final int BURST_INTERVAL_TICKS = 2;
     private static final int BURST_PAUSE_TICKS = 14;
     private static final float BURST_DIVERGENCE = 3.5f;
     private static final int BURST_MUZZLE_PARTICLES = 12;

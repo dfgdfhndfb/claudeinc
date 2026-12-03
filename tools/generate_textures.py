@@ -36,9 +36,7 @@ STEEL: RGBA = (158, 166, 182, 255)
 STEEL_DARK: RGBA = (104, 112, 130, 255)
 BRASS: RGBA = (238, 190, 84, 255)
 BRASS_DARK: RGBA = (172, 124, 42, 255)
-GLASS: RGBA = (214, 238, 252, 255)
 LIQUID_LIGHT: RGBA = (156, 222, 255, 255)
-LIQUID: RGBA = (84, 182, 240, 255)
 LIQUID_DARK: RGBA = (44, 124, 200, 255)
 GRIP_LIGHT: RGBA = (186, 120, 62, 255)
 GRIP: RGBA = (140, 84, 40, 255)
@@ -130,49 +128,60 @@ def soap_pixel(dx: float, dy: float, radius: float, ring_width: float,
     return (red, green, blue, ring_alpha)
 
 
-def build_gun() -> Pixels:
-    """Build the pistol: steel body, glass tank with soap liquid and a bubble at the muzzle."""
+# Layout of the 3D gun texture atlas: every material is a 4x4 patch, top-left corner in pixels.
+# tools/generate_gun_models.py maps the faces of the model onto these patches.
+GUN_PATCH_SIZE = 4
+GUN_ATLAS_PATCHES: dict[str, tuple[int, int]] = {
+    "steel_light": (0, 0),
+    "steel": (4, 0),
+    "steel_dark": (8, 0),
+    "brass": (12, 0),
+    "glass": (0, 4),
+    "liquid": (4, 4),
+    "wood": (8, 4),
+    "wood_dark": (12, 4),
+    "film": (0, 8),
+}
+GLASS_EDGE: RGBA = (236, 248, 255, 190)
+GLASS_PANE: RGBA = (200, 232, 250, 80)
+LIQUID_SEE_THROUGH: RGBA = (84, 182, 240, 215)
+LIQUID_SURFACE: RGBA = (156, 222, 255, 230)
+WOOD_DARK: RGBA = (70, 40, 18, 255)
+
+
+def draw_bevel_patch(canvas: Canvas, left: int, top: int, light: RGBA, base: RGBA, dark: RGBA) -> None:
+    """Fill a gun atlas patch: lit top and left edges, shaded bottom and right edges, so cubes look bevelled."""
+    last = GUN_PATCH_SIZE - 1
+    for dy in range(GUN_PATCH_SIZE):
+        for dx in range(GUN_PATCH_SIZE):
+            if dy == 0 or dx == 0:
+                color = light
+            elif dy == last or dx == last:
+                color = dark
+            else:
+                color = base
+            canvas.set(left + dx, top + dy, color)
+
+
+def build_gun_atlas() -> Pixels:
+    """Build the texture atlas of the 3D pistol model: one bevelled 4x4 patch per material."""
     canvas = Canvas()
+    patches = GUN_ATLAS_PATCHES
+    draw_bevel_patch(canvas, *patches["steel_light"], WHITE, STEEL_LIGHT, STEEL)
+    draw_bevel_patch(canvas, *patches["steel"], STEEL_LIGHT, STEEL, STEEL_DARK)
+    draw_bevel_patch(canvas, *patches["steel_dark"], STEEL, STEEL_DARK, OUTLINE)
+    draw_bevel_patch(canvas, *patches["brass"], lerp_color(BRASS, WHITE, 0.4), BRASS, BRASS_DARK)
+    draw_bevel_patch(canvas, *patches["glass"], GLASS_EDGE, GLASS_PANE, GLASS_EDGE)
+    draw_bevel_patch(canvas, *patches["liquid"], LIQUID_SURFACE, LIQUID_SEE_THROUGH, LIQUID_DARK)
+    draw_bevel_patch(canvas, *patches["wood"], GRIP_LIGHT, GRIP, GRIP_DARK)
+    draw_bevel_patch(canvas, *patches["wood_dark"], GRIP, GRIP_DARK, WOOD_DARK)
 
-    # Grip with a brass rivet.
-    canvas.rect(2, 9, 4, 13, GRIP)
-    canvas.rect(2, 9, 2, 12, GRIP_LIGHT)
-    canvas.rect(4, 9, 4, 13, GRIP_DARK)
-    canvas.rect(2, 13, 4, 13, GRIP_DARK)
-    canvas.set(3, 11, BRASS_DARK)
-
-    # Trigger guard and trigger.
-    for x, y in ((5, 9), (5, 10), (6, 10), (7, 10), (7, 9)):
-        canvas.set(x, y, STEEL_DARK)
-    canvas.set(6, 9, BRASS)
-
-    # Body with a lit top edge, a brass collar, a rear sight and the nozzle.
-    canvas.rect(1, 6, 9, 6, STEEL_LIGHT)
-    canvas.rect(1, 7, 9, 7, STEEL)
-    canvas.rect(1, 8, 9, 8, STEEL_DARK)
-    canvas.rect(2, 6, 3, 6, WHITE)
-    canvas.rect(7, 6, 8, 7, BRASS)
-    canvas.rect(7, 8, 8, 8, BRASS_DARK)
-    canvas.set(1, 5, STEEL_DARK)
-    canvas.rect(10, 6, 10, 7, STEEL)
-    canvas.rect(11, 6, 11, 7, BRASS)
-
-    # Glass tank with a brass cap, filled with soap liquid.
-    canvas.rect(3, 2, 7, 2, BRASS)
-    canvas.set(3, 2, BRASS_DARK)
-    canvas.rect(3, 3, 7, 3, GLASS)
-    canvas.set(3, 3, WHITE)
-    canvas.rect(4, 4, 6, 4, LIQUID)
-    canvas.set(3, 4, LIQUID_LIGHT)
-    canvas.set(7, 4, LIQUID_DARK)
-    canvas.rect(3, 5, 7, 5, LIQUID_DARK)
-    canvas.set(3, 5, LIQUID)
-
-    canvas.add_outline(OUTLINE)
-
-    # The bubble is drawn after the outline: it is translucent and has no dark edge.
-    canvas.draw_soap_bubble(cx=13.4, cy=6.5, radius=2.6, ring_width=1.2, ring_alpha=255, fill_alpha=130)
-    canvas.set(13, 5, WHITE)
+    # The soap film stretched across the nozzle: the same rainbow as the bubble rims.
+    film_left, film_top = patches["film"]
+    for dy in range(GUN_PATCH_SIZE):
+        for dx in range(GUN_PATCH_SIZE):
+            canvas.set(film_left + dx, film_top + dy, (*film_tint((dx + dy) / (2 * GUN_PATCH_SIZE)), 200))
+    canvas.set(film_left + 1, film_top + 1, WHITE)
     return canvas.pixels
 
 
@@ -363,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         textures = {
-            Path("item") / "bubble_gun.png": build_gun(),
+            Path("item") / "bubble_gun.png": build_gun_atlas(),
             Path("item") / "bubble_shot.png": build_bubble(),
             Path("item") / "soap_grenade.png": build_grenade(),
             Path("particle") / "soap_bubble.png": build_soap_particle(),
