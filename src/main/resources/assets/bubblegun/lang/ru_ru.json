@@ -12,5 +12,6 @@
   "message.bubblegun.mode": "Режим: %s",
   "tooltip.bubblegun.mode": "Режим: %s",
   "tooltip.bubblegun.switch_hint": "Shift + ПКМ — сменить режим",
-  "block.bubblegun.soap_puddle": "Мыльная лужа"
+  "block.bubblegun.soap_puddle": "Мыльная лужа",
+  "entity.bubblegun.soap_blob": "Мыльная капля"
 }

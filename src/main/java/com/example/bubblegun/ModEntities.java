@@ -2,6 +2,7 @@ package com.example.bubblegun;
 
 import com.example.bubblegun.entity.BigBubbleEntity;
 import com.example.bubblegun.entity.BubbleProjectileEntity;
+import com.example.bubblegun.entity.SoapBlobEntity;
 import com.example.bubblegun.entity.SoapGrenadeEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
@@ -17,6 +18,7 @@ public final class ModEntities {
     private static final String BUBBLE_PROJECTILE_ID = "bubble_projectile";
     private static final String BIG_BUBBLE_ID = "big_bubble";
     private static final String SOAP_GRENADE_ID = "soap_grenade";
+    private static final String SOAP_BLOB_ID = "soap_blob";
 
     public static final EntityType<BubbleProjectileEntity> BUBBLE_PROJECTILE = Registry.register(
             Registries.ENTITY_TYPE,
@@ -44,6 +46,16 @@ public final class ModEntities {
                     .maxTrackingRange(4)
                     .trackingTickInterval(2)
                     .build(SOAP_GRENADE_ID));
+
+    /** A flying blob of soap solution that leaves a splotch where it lands. */
+    public static final EntityType<SoapBlobEntity> SOAP_BLOB = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, SOAP_BLOB_ID),
+            EntityType.Builder.<SoapBlobEntity>create(SoapBlobEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.25f, 0.25f)
+                    .maxTrackingRange(4)
+                    .trackingTickInterval(5)
+                    .build(SOAP_BLOB_ID));
 
     private ModEntities() {
     }

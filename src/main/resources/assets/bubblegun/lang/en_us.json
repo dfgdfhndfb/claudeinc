@@ -12,5 +12,6 @@
   "message.bubblegun.mode": "Mode: %s",
   "tooltip.bubblegun.mode": "Mode: %s",
   "tooltip.bubblegun.switch_hint": "Sneak + right click to switch mode",
-  "block.bubblegun.soap_puddle": "Soap Puddle"
+  "block.bubblegun.soap_puddle": "Soap Puddle",
+  "entity.bubblegun.soap_blob": "Soap Blob"
 }

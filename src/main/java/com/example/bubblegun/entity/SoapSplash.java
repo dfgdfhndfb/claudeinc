@@ -59,6 +59,7 @@ public final class SoapSplash {
         if (profile.puddleRadius() > 0.0) {
             SoapPuddles.spread(world, center, profile.puddleRadius());
         }
+        SoapPuddles.launchBlobs(world, center, profile.blobs(), owner);
     }
 
     /**
