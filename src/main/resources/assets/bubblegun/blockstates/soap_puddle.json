@@ -1,6 +1,6 @@
 {
   "variants": {
-    "": [
+    "support=down": [
       {
         "model": "bubblegun:block/soap_puddle"
       },
@@ -16,6 +16,21 @@
         "model": "bubblegun:block/soap_puddle",
         "y": 270
       }
-    ]
+    ],
+    "support=north": {
+      "model": "bubblegun:block/soap_puddle_wall"
+    },
+    "support=east": {
+      "model": "bubblegun:block/soap_puddle_wall",
+      "y": 90
+    },
+    "support=south": {
+      "model": "bubblegun:block/soap_puddle_wall",
+      "y": 180
+    },
+    "support=west": {
+      "model": "bubblegun:block/soap_puddle_wall",
+      "y": 270
+    }
   }
 }

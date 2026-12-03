@@ -18,12 +18,14 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 /**
  * A blob of soap solution thrown out by a big pop or a grenade. It flies in an arc
- * and leaves a small splotch of puddle where it lands (see {@link SoapPuddles#splat}).
+ * and leaves a small splotch where it lands: on the floor, or on a wall it hits
+ * (see {@link SoapPuddles#splatFloor} and {@link SoapPuddles#splatWall}).
  */
 public class SoapBlobEntity extends ThrownItemEntity {
 
@@ -86,8 +88,14 @@ public class SoapBlobEntity extends ThrownItemEntity {
         super.onBlockHit(hitResult);
         if (getWorld() instanceof ServerWorld serverWorld) {
             // The empty cell in front of the face that was hit: on top of a floor, beside a wall, under a ceiling.
-            BlockPos landing = hitResult.getBlockPos().offset(hitResult.getSide());
-            SoapPuddles.splat(serverWorld, landing, hitResult.getPos());
+            Direction side = hitResult.getSide();
+            BlockPos landing = hitResult.getBlockPos().offset(side);
+            if (side.getAxis().isHorizontal()) {
+                SoapPuddles.splatWall(serverWorld, landing, side.getOpposite(), hitResult.getPos());
+            } else {
+                // Soap that hits a ceiling drips down to the floor below.
+                SoapPuddles.splatFloor(serverWorld, landing, hitResult.getPos());
+            }
         }
     }
 

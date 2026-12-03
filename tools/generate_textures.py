@@ -264,9 +264,10 @@ def build_soap_particle() -> Pixels:
     return canvas.pixels
 
 
-PUDDLE_DEEP: RGBA = (96, 178, 236, 120)
-PUDDLE_SHEEN: RGBA = (214, 240, 255, 150)
-# Small bubbles floating on the puddle: (centre x, centre y, radius); all lie fully inside the tile.
+# Opacity of the puddle film and how much it is lightened where the ripples catch the light.
+PUDDLE_ALPHA = 150
+PUDDLE_SHEEN_ALPHA = 185
+PUDDLE_SHEEN_STRENGTH = 0.5
 PUDDLE_BUBBLES: tuple[tuple[float, float, float], ...] = ((4.5, 4.5, 2.4), (11.5, 9.5, 1.9), (6.0, 12.0, 1.4))
 
 
@@ -284,15 +285,30 @@ def blend_over(base: RGBA, top: RGBA) -> RGBA:
     return (*channels, round(out_alpha * 255))
 
 
+def film_tint(phase: float) -> RGB:
+    """Rainbow soap-film colour at ``phase`` (any real number; one full cycle per 1.0), as on the bubble rims."""
+    position = (phase % 1.0) * len(SOAP_TINTS)
+    index = int(position) % len(SOAP_TINTS)
+    fraction = position - int(position)
+    current, following = SOAP_TINTS[index], SOAP_TINTS[(index + 1) % len(SOAP_TINTS)]
+    red, green, blue = (round(a + (b - a) * fraction) for a, b in zip(current, following))
+    return (red, green, blue)
+
+
 def build_puddle() -> Pixels:
-    """Build the soap puddle: a see-through, seamlessly tiling film with shimmering ripples and a few bubbles."""
+    """Build the soap puddle: a see-through, seamlessly tiling rainbow film like the bubble rims, with a few bubbles."""
     canvas = Canvas()
     for y in range(SIZE):
         for x in range(SIZE):
             # Sums of sines with whole periods over the tile, so neighbouring puddle blocks join without seams.
             u, v = 2 * math.pi * x / SIZE, 2 * math.pi * y / SIZE
-            ripple = 0.5 + 0.25 * math.sin(u + 2 * v) + 0.25 * math.sin(3 * u - v + 1.3)
-            canvas.set(x, y, lerp_color(PUDDLE_DEEP, PUDDLE_SHEEN, max(0.0, min(1.0, ripple))))
+            phase = 0.5 + 0.3 * math.sin(u + 2 * v) + 0.2 * math.sin(3 * u - v + 1.3)
+            sheen = max(0.0, math.sin(2 * u + v + 0.7)) ** 3
+            red, green, blue = film_tint(phase)
+            lift = PUDDLE_SHEEN_STRENGTH * sheen
+            color = tuple(round(channel + (255 - channel) * lift) for channel in (red, green, blue))
+            alpha = round(PUDDLE_ALPHA + (PUDDLE_SHEEN_ALPHA - PUDDLE_ALPHA) * sheen)
+            canvas.set(x, y, (*color, alpha))
 
     for cx, cy, radius in PUDDLE_BUBBLES:
         for y in range(SIZE):
