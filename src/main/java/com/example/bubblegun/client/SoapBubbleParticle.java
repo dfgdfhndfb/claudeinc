@@ -21,8 +21,10 @@ public class SoapBubbleParticle extends SpriteBillboardParticle {
     private static final int MIN_LIFETIME_TICKS = 18;
     private static final int LIFETIME_JITTER_TICKS = 14;
     private static final int FADE_TICKS = 6;
-    private static final float MIN_SCALE = 0.10f;
-    private static final float SCALE_JITTER = 0.10f;
+    private static final float MIN_SCALE = 0.06f;
+    private static final float SCALE_JITTER = 0.06f;
+    /** Bubbles are see-through so that they do not block the view. */
+    private static final float MAX_ALPHA = 0.6f;
     /** Share of the velocity kept every tick. */
     private static final float DRAG = 0.9f;
     /** Negative gravity: the bubble slowly rises. */
@@ -42,6 +44,7 @@ public class SoapBubbleParticle extends SpriteBillboardParticle {
         this.gravityStrength = BUOYANCY;
         this.maxAge = MIN_LIFETIME_TICKS + this.random.nextInt(LIFETIME_JITTER_TICKS);
         this.scale = MIN_SCALE + this.random.nextFloat() * SCALE_JITTER;
+        this.setAlpha(MAX_ALPHA);
         this.setSprite(spriteProvider);
     }
 
@@ -62,7 +65,7 @@ public class SoapBubbleParticle extends SpriteBillboardParticle {
         if (isAlive()) {
             int remaining = maxAge - age;
             if (remaining < FADE_TICKS) {
-                setAlpha(Math.max(0.0f, (float) remaining / FADE_TICKS));
+                setAlpha(MAX_ALPHA * Math.max(0.0f, (float) remaining / FADE_TICKS));
             }
         }
     }
