@@ -90,7 +90,7 @@ public class BubbleGunItem extends Item {
                 switchMode(world, user, stack);
             }
             user.getItemCooldownManager().set(this, SWITCH_COOLDOWN_TICKS);
-            return TypedActionResult.success(stack, world.isClient());
+            return TypedActionResult.consume(stack);
         }
 
         FireMode mode = getMode(stack);
@@ -100,7 +100,17 @@ public class BubbleGunItem extends Item {
 
         user.getItemCooldownManager().set(this, getCooldownTicks(mode));
         user.incrementStat(Stats.USED.getOrCreateStat(this));
-        return TypedActionResult.success(stack, world.isClient());
+        // Consume, not success: success swings the arm, which looks like a punch instead of a shot.
+        return TypedActionResult.consume(stack);
+    }
+
+    /**
+     * Every shot wears the gun out, which changes the stack; without this the game would lower and raise
+     * the gun in the hand after each shot as if it had been swapped for another item.
+     */
+    @Override
+    public boolean allowComponentsUpdateAnimation(PlayerEntity player, Hand hand, ItemStack oldStack, ItemStack newStack) {
+        return !oldStack.isOf(this) || !newStack.isOf(this);
     }
 
     @Override

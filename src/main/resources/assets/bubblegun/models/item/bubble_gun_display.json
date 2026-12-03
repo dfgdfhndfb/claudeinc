@@ -8,12 +8,12 @@
     "thirdperson_righthand": {
       "rotation": [
         90,
-        0,
+        -90,
         0
       ],
       "translation": [
-        0,
         1.75,
+        0,
         2.0
       ],
       "scale": [
@@ -25,12 +25,12 @@
     "thirdperson_lefthand": {
       "rotation": [
         90,
-        0,
+        90,
         0
       ],
       "translation": [
+        -1.75,
         0,
-        1.75,
         2.0
       ],
       "scale": [

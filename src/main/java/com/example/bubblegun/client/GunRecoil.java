@@ -27,17 +27,17 @@ public final class GunRecoil {
 
     /** Kick strength per mode: how far the gun is pushed back and turned up at the peak. */
     private static final float SINGLE_STRENGTH = 1.0f;
-    private static final float BURST_STRENGTH = 0.7f;
-    private static final float BIG_STRENGTH = 1.8f;
+    private static final float BURST_STRENGTH = 0.75f;
+    private static final float BIG_STRENGTH = 1.6f;
     /** Ticks for a kick to reach its peak, and the decay time after it. */
-    private static final float RISE_TICKS = 0.5f;
-    private static final float DECAY_TICKS = 1.8f;
+    private static final float RISE_TICKS = 1.0f;
+    private static final float DECAY_TICKS = 3.0f;
     /** After this many ticks every kick has died out and nothing is computed any more. */
     private static final float ANIMATION_TICKS = 30.0f;
     /** Transform at a kick of 1: blocks back towards the camera, blocks up, degrees of muzzle lift. */
-    private static final float BACK_PER_KICK = 0.12f;
-    private static final float UP_PER_KICK = 0.02f;
-    private static final float LIFT_DEGREES_PER_KICK = 8.0f;
+    private static final float BACK_PER_KICK = 0.22f;
+    private static final float UP_PER_KICK = 0.04f;
+    private static final float LIFT_DEGREES_PER_KICK = 15.0f;
 
     private static long clientTicks;
     private static boolean wasCoolingDown;
