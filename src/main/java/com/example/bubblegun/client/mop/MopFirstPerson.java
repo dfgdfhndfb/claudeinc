@@ -23,7 +23,7 @@ import net.minecraft.util.math.RotationAxis;
  *   <li>swing: drawn back to the side, swept across the view, then back (recovery);</li>
  *   <li>thrust: pulled back while charging (trembling at full charge), then a quick jab;</li>
  *   <li>slam: raised high in the jump, struck down on landing;</li>
- *   <li>Bubble Sweep: carried round and round you; Soap Strike: raised and trembling, then a big lunge;</li>
+ *   <li>Bubble Sweep: swept across the view and back; Soap Strike: raised and trembling, then a big lunge;</li>
  *   <li>hits kick the mop slightly.</li>
  * </ul>
  */
@@ -80,20 +80,21 @@ public final class MopFirstPerson {
                 }
                 case SLAM_RAISE -> {
                     float up = ease(Math.min(1.0f, elapsed / 5.0f));
-                    matrices.translate(0.0f, 0.15f * up, 0.1f * up);
-                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(55.0f * up));
+                    matrices.translate(0.0f, 0.08f * up, -0.1f * up);
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(30.0f * up));
                 }
                 case SLAM_IMPACT -> {
                     float strike = Math.min(1.0f, elapsed / 2.0f);
                     float recover = Math.max(0.0f, (elapsed - 2.0f) / (move.kind().ticks() - 2.0f));
-                    float angle = MathHelper.lerp(strike, 55.0f, -30.0f) * (1.0f - recover);
+                    float angle = MathHelper.lerp(strike, 30.0f, -25.0f) * (1.0f - recover);
                     matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(angle));
                 }
                 case SWEEP -> {
+                    // The spin is seen from inside: the mop sweeps across the view and back, twice.
                     float turn = elapsed / Math.max(1.0f, move.power());
-                    matrices.translate(-side * 0.3f, 0.05f, 0.4f);
-                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * 720.0f * turn));
-                    matrices.translate(side * 0.3f, -0.05f, -0.4f);
+                    float sweep = MathHelper.sin(turn * MathHelper.TAU * 2.0f);
+                    matrices.translate(-side * 0.1f, 0.0f, 0.0f);
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * 50.0f * sweep));
                 }
                 case STRIKE_CHARGE -> {
                     float charge = Math.max(0.0f, MopAnimations.strikeCharge(player, tickDelta));
@@ -124,18 +125,18 @@ public final class MopFirstPerson {
         float roll;
         if (progress < 0.25f) {
             float windUp = ease(progress / 0.25f);
-            yaw = 35.0f * windUp;
+            yaw = 25.0f * windUp;
             roll = -10.0f * windUp;
         } else if (progress < 0.6f) {
             float strike = ease((progress - 0.25f) / 0.35f);
-            yaw = MathHelper.lerp(strike, 35.0f, -70.0f);
+            yaw = MathHelper.lerp(strike, 25.0f, -45.0f);
             roll = MathHelper.lerp(strike, -10.0f, 15.0f);
         } else {
             float recover = ease((progress - 0.6f) / 0.4f);
-            yaw = MathHelper.lerp(recover, -70.0f, 0.0f);
+            yaw = MathHelper.lerp(recover, -45.0f, 0.0f);
             roll = MathHelper.lerp(recover, 15.0f, 0.0f);
         }
-        matrices.translate(-side * 0.15f * Math.abs(yaw) / 70.0f, 0.05f * Math.abs(yaw) / 70.0f, 0.0f);
+        matrices.translate(-side * 0.15f * Math.abs(yaw) / 45.0f, 0.05f * Math.abs(yaw) / 45.0f, 0.0f);
         // Positive yaw here means towards the free side: wind up outwards, then sweep across the view.
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-side * yaw));
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * roll));

@@ -145,6 +145,10 @@ public final class MopCombat {
                     player.setVelocity(velocity.x * 0.5, Math.min(velocity.y, SLAM_PLUNGE_SPEED), velocity.z * 0.5);
                     player.velocityModified = true;
                     toOthers(player, MopAnimation.SLAM_RAISE, 0.0f);
+                } else if (!state.slamPending) {
+                    // Refused (landed already, or too soon): the player's own client raised the mop at once.
+                    ServerPlayNetworking.send(player, new MopAnimationPayload(player.getId(),
+                            MopAnimation.CANCEL.ordinal(), 0.0f));
                 }
             }
             case CANCEL -> {
@@ -332,7 +336,7 @@ public final class MopCombat {
                     slamImpact(player);
                 } else if (now - state.slamStart > SLAM_TIMEOUT_TICKS) {
                     state.slamPending = false;
-                    toOthers(player, MopAnimation.CANCEL, 0.0f);
+                    toAll(player, MopAnimation.CANCEL, 0.0f);
                 }
             }
         }

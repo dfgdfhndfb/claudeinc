@@ -33,6 +33,11 @@ public final class MopAnimations {
         }
     }
 
+    /** Held animations give up after this long, in case their end was never heard. */
+    private static final int MAX_HELD_TICKS = 1200;
+    /** Ticks after the start of a slam before landing ends it without an impact message. */
+    private static final int SLAM_GRACE_TICKS = 8;
+
     private static final Map<Integer, Playing> MOVES = new HashMap<>();
     private static final Map<Integer, Playing> FLASHES = new HashMap<>();
 
@@ -76,8 +81,11 @@ public final class MopAnimations {
         }
         float elapsed = playing.elapsed(entity, tickDelta);
         int length = playing.kind() == MopAnimation.SWEEP ? Math.round(playing.power()) : playing.kind().ticks();
-        // Held animations run until replaced, but give up after a minute in case the end was never heard.
-        boolean over = length >= 0 ? elapsed > length : elapsed > 1200 || elapsed < 0;
+        boolean over = length >= 0 ? elapsed > length : elapsed > MAX_HELD_TICKS || elapsed < 0;
+        // A slam ends on landing; if its impact message got lost, the raised mop comes down anyway.
+        if (playing.kind() == MopAnimation.SLAM_RAISE && elapsed > SLAM_GRACE_TICKS && entity.isOnGround()) {
+            over = true;
+        }
         if (over || !holdsMop(entity)) {
             track.remove(entity.getId());
             return null;

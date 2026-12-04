@@ -1,5 +1,6 @@
 package com.example.bubblegun.mixin.client;
 
+import com.example.bubblegun.client.blower.BlowerPoses;
 import com.example.bubblegun.client.mop.MopPoses;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.entity.LivingEntity;
@@ -9,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Two-handed mop poses in third person: applied after the vanilla poses (and before the player model copies
- * the arms onto the sleeves). See {@link MopPoses}.
+ * Third person poses applied after the vanilla ones (and before the player model copies the arms onto the
+ * sleeves): the two-handed mop ({@link MopPoses}) and blowing a bubble ({@link BlowerPoses}).
  */
 @Mixin(BipedEntityModel.class)
 public abstract class BipedEntityModelMixin {
@@ -18,6 +19,8 @@ public abstract class BipedEntityModelMixin {
     @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void bubblegun$mopPose(LivingEntity entity, float limbAngle, float limbDistance, float animationProgress,
                                    float headYaw, float headPitch, CallbackInfo ci) {
-        MopPoses.apply((BipedEntityModel<?>) (Object) this, entity, limbAngle, limbDistance);
+        BipedEntityModel<?> model = (BipedEntityModel<?>) (Object) this;
+        MopPoses.apply(model, entity, limbAngle, limbDistance);
+        BlowerPoses.apply(model, entity);
     }
 }

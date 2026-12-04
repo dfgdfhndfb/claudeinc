@@ -50,8 +50,8 @@ public class BubbleBlowerItem extends Item {
 
     @Override
     public UseAction getUseAction(ItemStack stack) {
-        // Holds the blower up to the mouth in third person.
-        return UseAction.TOOT_HORN;
+        // The blower's own poses bring it to the mouth (BlowerPoses, BlowerHandAnimation).
+        return UseAction.NONE;
     }
 
     @Override

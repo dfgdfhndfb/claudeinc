@@ -57,9 +57,10 @@ def mop_boxes() -> list[Box]:
         Box("handle", "trim", (-1.0, -1.0, -10.0), (2, 2, 1), inflate=0.2),
         Box("handle", "trim", (-1.0, -1.0, -21.0), (2, 2, 1), inflate=0.2),
         Box("handle", "trim", (-1.0, -1.0, -28.0), (2, 2, 1), inflate=0.2),
-        Box("handle", "gem", (-0.5, -1.05, -20.0), (1, 1, 9), inflate=-0.2),
-        Box("handle", "gem", (-0.5, 0.05, -20.0), (1, 1, 9), inflate=-0.2),
-        Box("handle", "gem", (-1.05, -0.5, -27.0), (1, 1, 5), inflate=-0.2),
+        # Inlays stand a little proud of the pole (never in its surface, which would flicker).
+        Box("handle", "gem", (-0.5, -1.2, -20.0), (1, 1, 9), inflate=-0.2),
+        Box("handle", "gem", (-0.5, 0.2, -20.0), (1, 1, 9), inflate=-0.2),
+        Box("handle", "gem", (-1.2, -0.5, -27.0), (1, 1, 5), inflate=-0.2),
         # Head socket and the metal ring holding the fibers.
         Box("handle", "trim", (-2.0, -2.0, -33.0), (4, 4, 2), inflate=-0.1),
         Box("handle", "trim", (-2.0, -2.0, -35.0), (4, 4, 2), inflate=0.15),
@@ -70,8 +71,8 @@ def mop_boxes() -> list[Box]:
         Box("glass", "foam", (-1.0, -1.0, -6.2), (2, 2, 1), inflate=0.0),
         Box("glass", "gem", (-0.7, -3.5, -34.7), (1, 2, 1), (0.0, -2.5, -34.2), (0.0, 0.0, 45.0), inflate=0.15),
         # Thin glowing lines along the pole.
-        Box("glow", "gem", (-1.05, 0.2, -26.0), (1, 1, 14), inflate=-0.4),
-        Box("glow", "gem", (0.05, -1.05, -9.0), (1, 1, 8), inflate=-0.4),
+        Box("glow", "gem", (-0.5, 0.25, -26.0), (1, 1, 14), inflate=-0.35),
+        Box("glow", "gem", (0.25, -0.5, -9.0), (1, 1, 8), inflate=-0.35),
     ]
 
 

@@ -250,7 +250,7 @@ public final class MopItemRenderer implements BuiltinItemRendererRegistry.Dynami
             }
         }
         float glint = 0.12f + 0.15f * Math.min(2.0f, shimmer);
-        float hue = time * 0.3f + fiber * 0.13f + along;
+        float hue = time * 0.05f + fiber * 0.13f + along;
         color[0] = MathHelper.lerp(glint, color[0], 200 + 55 * MathHelper.sin(hue * MathHelper.TAU));
         color[1] = MathHelper.lerp(glint, color[1], 200 + 55 * MathHelper.sin((hue + 0.33f) * MathHelper.TAU));
         color[2] = MathHelper.lerp(glint, color[2], 200 + 55 * MathHelper.sin((hue + 0.66f) * MathHelper.TAU));
