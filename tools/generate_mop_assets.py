@@ -26,7 +26,7 @@ from pathlib import Path
 
 from generate_armor_assets import MOD_ID, write_json, write_png
 from generate_armor_decor import Box, faces, model_json, pack
-from generate_textures import WHITE, Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
+from generate_textures import Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
 
 DEFAULT_RESOURCES = Path("src/main/resources")
 
@@ -83,17 +83,15 @@ def paint_wood(canvas: TextureCanvas, left: int, top: int, width: int, height: i
     for _ in range(scratches * max(1, (width * height) // 60)):
         x = rng.randrange(width)
         y = rng.randrange(height)
-        canvas.set(left + x, top + y, WOOD[0])
+        canvas.dot(left + x, top + y, WOOD[0])
     if worn:
         for _ in range(max(1, (width * height) // 40)):
             x = rng.randrange(width)
             y = rng.randrange(max(1, height - 3))
             for step in range(3):
                 if y + step < height:
-                    canvas.set(left + x, top + y + step, WOOD[3])
-        for y in range(height):
-            for x in range(width):
-                canvas.set(left + x, top + y, lerp_color(canvas.pixels[top + y][left + x], (120, 112, 100, 255), 0.3))
+                    canvas.dot(left + x, top + y + step, WOOD[3])
+        canvas.tint(left, top, width, height, (120, 112, 100, 255), 0.3)
 
 
 def paint_runes(canvas: TextureCanvas, left: int, top: int, width: int, height: int) -> None:
@@ -102,7 +100,7 @@ def paint_runes(canvas: TextureCanvas, left: int, top: int, width: int, height: 
     for y in range(1, height - 1, 3):
         for x in range(width):
             if (x + y) % 2 == 0:
-                canvas.set(left + x, top + y, RUNE[1])
+                canvas.dot(left + x, top + y, RUNE[1])
 
 
 def build_texture(placed: list, worn: bool) -> Pixels:
@@ -124,7 +122,7 @@ def build_texture(placed: list, worn: bool) -> Pixels:
                 palette = PALETTES[material]
                 if worn and material == "trim":
                     palette = tuple(lerp_color(c, (120, 130, 140, 255), 0.35) for c in palette)
-                finish = {"trim": "metal", "film": "glass", "foam": "glass"}.get(material, "matte")
+                finish = {"trim": "metal", "film": "glass", "foam": "glass", "dark": "rubber"}.get(material, "plastic")
                 paint_face_rect(canvas, left, top, width, height, palette, finish)
     return canvas.pixels
 

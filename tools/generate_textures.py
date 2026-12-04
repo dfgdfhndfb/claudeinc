@@ -362,37 +362,78 @@ PUPIL: RGBA = (25, 25, 40, 255)
 
 
 class TextureCanvas:
-    """A non-square RGBA canvas for entity textures, with bounds-checked drawing."""
+    """A non-square RGBA canvas for model textures, painted at ``scale`` texels per model pixel.
 
-    def __init__(self, width: int, height: int) -> None:
-        if width <= 0 or height <= 0:
-            raise ValueError(f"texture size must be positive, got {width}x{height}")
+    Coordinates of :meth:`set`, :meth:`dot` and :meth:`tint` are model pixels (the UV layout); :meth:`set_texel`
+    works on single texels. Everything is bounds-checked.
+    """
+
+    def __init__(self, width: int, height: int, scale: int = pg3d_style.HD_SCALE) -> None:
+        if width <= 0 or height <= 0 or scale <= 0:
+            raise ValueError(f"texture size must be positive, got {width}x{height} at scale {scale}")
         self.width = width
         self.height = height
-        self.pixels: Pixels = [[TRANSPARENT] * width for _ in range(height)]
+        self.scale = scale
+        self.pixels: Pixels = [[TRANSPARENT] * (width * scale) for _ in range(height * scale)]
+
+    def require_inside(self, x: int, y: int) -> None:
+        """Raise ValueError unless the model pixel is inside the texture."""
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            raise ValueError(f"pixel ({x}, {y}) is outside the {self.width}x{self.height} texture")
 
     def set(self, x: int, y: int, color: RGBA) -> None:
-        """Set one pixel; anything outside the texture is a bug in the layout, so it raises.
+        """Fill one model pixel; anything outside the texture is a bug in the layout, so it raises.
 
         Raises:
             ValueError: if the pixel is outside the texture.
         """
-        if not (0 <= x < self.width and 0 <= y < self.height):
-            raise ValueError(f"pixel ({x}, {y}) is outside the {self.width}x{self.height} texture")
+        self.require_inside(x, y)
+        for ty in range(y * self.scale, (y + 1) * self.scale):
+            for tx in range(x * self.scale, (x + 1) * self.scale):
+                self.pixels[ty][tx] = color
+
+    def set_texel(self, x: int, y: int, color: RGBA) -> None:
+        """Set one texel.
+
+        Raises:
+            ValueError: if the texel is outside the texture.
+        """
+        if not (0 <= x < self.width * self.scale and 0 <= y < self.height * self.scale):
+            raise ValueError(f"texel ({x}, {y}) is outside the {self.width}x{self.height}@{self.scale} texture")
         self.pixels[y][x] = color
+
+    def dot(self, x: int, y: int, color: RGBA) -> None:
+        """A soft round dot filling one model pixel (spots, glints, rivets)."""
+        self.require_inside(x, y)
+        radius = self.scale / 2.0
+        for ty in range(self.scale):
+            for tx in range(self.scale):
+                distance = math.hypot(tx + 0.5 - radius, ty + 0.5 - radius)
+                if distance <= radius:
+                    under = self.pixels[y * self.scale + ty][x * self.scale + tx]
+                    amount = 1.0 if distance < radius - 1.0 else 0.5
+                    self.pixels[y * self.scale + ty][x * self.scale + tx] = lerp_color(under, color, amount)
+
+    def tint(self, left: int, top: int, width: int, height: int, color: RGBA, amount: float) -> None:
+        """Mix every texel of a rectangle of model pixels towards a colour."""
+        self.require_inside(left, top)
+        self.require_inside(left + width - 1, top + height - 1)
+        for ty in range(top * self.scale, (top + height) * self.scale):
+            for tx in range(left * self.scale, (left + width) * self.scale):
+                self.pixels[ty][tx] = lerp_color(self.pixels[ty][tx], color, amount)
 
 
 def paint_face_rect(canvas: TextureCanvas, left: int, top: int, width: int, height: int, palette: Palette,
-                    finish: str | None = None) -> None:
-    """Paint one box face in the shared hand-painted style (see ``pg3d_style.paint_face``).
-
-    ``finish`` is "matte", "metal", "glass", "wood" or "gem"; by default see-through palettes are glass.
-    """
-    pg3d_style.paint_face(canvas, left, top, width, height, palette, finish)
+                    finish: str | None = None, details: tuple[str, ...] = (), seed: int = 0) -> None:
+    """Paint one box face (given in model pixels) in the shared painted style (see ``pg3d_style.paint_face``)."""
+    canvas.require_inside(left, top)
+    canvas.require_inside(left + width - 1, top + height - 1)
+    s = canvas.scale
+    pg3d_style.paint_face(canvas, left * s, top * s, width * s, height * s, palette, finish, details, seed, s)
 
 
 def paint_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int], palette: Palette,
-              finish: str | None = None) -> None:
+              finish: str | None = None, details: tuple[str, ...] = ()) -> None:
     """Paint all six faces of a model box of size (width, height, depth) whose texture starts at (u, v)."""
     width, height, depth = size
     faces = (
@@ -405,7 +446,7 @@ def paint_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int],
     )
     for left, top, face_width, face_height in faces:
         if face_width > 0 and face_height > 0:
-            paint_face_rect(canvas, left, top, face_width, face_height, palette, finish)
+            paint_face_rect(canvas, left, top, face_width, face_height, palette, finish, details, left + top)
 
 
 def build_jellyfish() -> Pixels:
@@ -416,7 +457,7 @@ def build_jellyfish() -> Pixels:
     paint_box(canvas, 40, 0, (1, 7, 1), JELLY_TENTACLE)
     # Light spots on the top and the sides of the bell.
     for x, y in ((11, 2), (13, 5), (10, 6), (3, 10), (13, 10), (19, 11), (27, 9)):
-        canvas.set(x, y, pg3d_style.HIGHLIGHT[:3] + (235,))
+        canvas.dot(x, y, (255, 255, 255, 235))
     return canvas.pixels
 
 
@@ -428,7 +469,7 @@ def build_kamikaze_jellyfish() -> Pixels:
     paint_box(canvas, 40, 0, (1, 7, 1), KAMIKAZE_TENTACLE)
     # Fizz: little light bubbles all over the bell.
     for x, y in ((10, 2), (12, 4), (14, 6), (9, 5), (2, 10), (5, 11), (12, 10), (18, 9), (21, 11), (26, 10), (29, 9)):
-        canvas.set(x, y, (255, 250, 200, 240))
+        canvas.dot(x, y, (255, 250, 200, 240))
     return canvas.pixels
 
 
@@ -441,11 +482,11 @@ def build_slug() -> Pixels:
     paint_box(canvas, 40, 0, (2, 2, 2), SLUG_EYE)
     paint_box(canvas, 16, 16, (5, 5, 5), SLUG_BUBBLE, "glass")
     # Pupils on the front face of the eye, a smile on the front of the head, a glint on the bubble.
-    canvas.set(42, 3, PUPIL)
-    canvas.set(43, 3, PUPIL)
+    canvas.dot(42, 3, PUPIL)
+    canvas.dot(43, 3, PUPIL)
     for x in (4, 5, 6):
         canvas.set(x, 21, SLUG_BODY[3])
-    canvas.set(22, 22, WHITE)
+    canvas.dot(22, 22, WHITE)
     return canvas.pixels
 
 
@@ -1198,8 +1239,8 @@ def main(argv: list[str] | None = None) -> int:
             Path("entity") / "bubble_jellyfish.png": build_jellyfish(),
             Path("entity") / "soap_slug.png": build_slug(),
             Path("entity") / "kamikaze_jellyfish.png": build_kamikaze_jellyfish(),
-            Path("item") / "jellyfish_staff.png": pg3d_style.restyle_icon(build_jellyfish_staff()),
-            Path("item") / "slug_bell.png": pg3d_style.restyle_icon(build_slug_bell()),
+            Path("item") / "jellyfish_staff.png": pg3d_style.hd_icon(build_jellyfish_staff()),
+            Path("item") / "slug_bell.png": pg3d_style.hd_icon(build_slug_bell()),
             Path("gui") / "minion_hud.png": build_minion_hud(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
             Path("block") / "soap_puddle_fill.png": puddle_fill,
@@ -1212,11 +1253,11 @@ def main(argv: list[str] | None = None) -> int:
                 build_puddle_piece(puddle_fill, puddle_mask(frozenset({"west", "east"}), 0)),
             **{Path("block") / f"soap_puddle_thin_{variant}.png": build_puddle_blot(variant * 7 + 2)
                for variant in range(PUDDLE_VARIANTS)},
-            **{Path("item") / f"accessory_bag_{stage}.png": build_accessory_bag(stage)
+            **{Path("item") / f"accessory_bag_{stage}.png": pg3d_style.hd_icon(build_accessory_bag(stage))
                for stage in range(BAG_FILL_STAGES + 1)},
             **{Path("item") / f"empty_accessory_slot_{slot}.png": build_slot_icon(slot)
                for slot in ACCESSORY_SLOTS},
-            **{Path("item") / f"{name}.png": build_amulet(kind) for name, kind in AMULETS.items()},
+            **{Path("item") / f"{name}.png": pg3d_style.hd_icon(build_amulet(kind)) for name, kind in AMULETS.items()},
             Path("entity") / "bubble_film.png": build_bubble_film(),
         }
         for relative, pixels in textures.items():

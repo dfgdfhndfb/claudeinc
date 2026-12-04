@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pg3d_style
-from generate_textures import RGBA, WHITE, Canvas, encode_png, film_tint, lerp_color
+from generate_textures import RGBA, WHITE, TextureCanvas, encode_png, film_tint
 
 DEFAULT_MODELS_DIR = Path("src/main/resources/assets/bubblegun/models/item")
 DEFAULT_TEXTURE = Path("src/main/resources/assets/bubblegun/textures/item/toy_parts.png")
@@ -182,7 +182,7 @@ class Atlas:
     """The gun texture: hands out painted regions, packing them in rows (shelves) from the top left."""
 
     def __init__(self) -> None:
-        self.canvas = Canvas(ATLAS_SIZE)
+        self.canvas = TextureCanvas(ATLAS_SIZE, ATLAS_SIZE)
         self._regions: dict[tuple[str, int, int, bool], list[float]] = {}
         self._cursor_x = 0
         self._shelf_y = 0
@@ -223,116 +223,46 @@ class Atlas:
         return position
 
 
-def paint_face(canvas: Canvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
-    """Paint one face region in the toy-shooter look: painted tone bands, the material's pattern, a rim light
-    and shadow, a coloured outline and glints (see ``pg3d_style``)."""
+# How each material's pattern is painted in the shared style: finish and painted details.
+LOOKS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "plate": ("plastic", ("seam", "rivets")),
+    "stripes": ("plastic", ("stripes",)),
+    "shiny": ("metal", ()),
+    "ridges": ("rubber", ("ridges",)),
+    "vent": ("plastic", ("vent",)),
+    "glass": ("glass", ()),
+    "liquid": ("glass", ("bubbles",)),
+}
+
+
+def paint_face(canvas: TextureCanvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
+    """Paint one face region (atlas texels) in the shared painted toy-shooter look (see ``pg3d_style``).
+
+    Raises:
+        ValueError: for a style with an unknown pattern.
+    """
     if style.pattern == "film":
         _paint_film(canvas, left, top, width, height)
         return
-    style = vivid_style(style)
-    lit = lerp_color(style.base, style.light, 0.55)
-    shaded = lerp_color(style.base, style.dark, 0.6)
-    lit_rows = max(1, round(height * 0.3))
-    shaded_rows = max(1, round(height * 0.25))
-    for y in range(height):
-        shade = lit if y < lit_rows else shaded if y >= height - shaded_rows else style.base
-        for x in range(width):
-            canvas.set(left + x, top + y, shade)
-
-    _paint_pattern(canvas, left, top, width, height, style, cap)
-
-    # Rim inside the outline: lit top-left, shaded bottom-right.
-    if width >= 4 and height >= 4:
-        for x in range(1, width - 1):
-            canvas.set(left + x, top + 1, style.light)
-            canvas.set(left + x, top + height - 2, style.dark)
-        for y in range(1, height - 1):
-            canvas.set(left + 1, top + y, style.light)
-            canvas.set(left + width - 2, top + y, style.dark)
-    # Faces only a few texels across would be nothing but outline: they just get a lit top and shaded bottom.
-    if width < OUTLINE_MIN_TEXELS or height < OUTLINE_MIN_TEXELS:
-        for x in range(width):
-            canvas.set(left + x, top, style.light)
-            canvas.set(left + x, top + height - 1, style.dark)
-        return
-    # One texel coloured outline: the cartoon edge of every part.
-    for x in range(width):
-        canvas.set(left + x, top, style.outline)
-        canvas.set(left + x, top + height - 1, style.outline)
-    for y in range(height):
-        canvas.set(left, top + y, style.outline)
-        canvas.set(left + width - 1, top + y, style.outline)
-    # Bright corner glints on bigger faces.
-    if width >= 6 and height >= 6:
-        canvas.set(left + 2, top + 2, WHITE)
-        canvas.set(left + 3, top + 2, lerp_color(style.light, WHITE, 0.6))
-
-
-def vivid_style(style: Style) -> Style:
-    """The style with its colours pushed to the shared saturated, high-contrast palette."""
-    light, base, dark, outline = pg3d_style.vivid((style.light, style.base, style.dark, style.outline))
-    return Style(light, base, dark, outline, style.pattern)
-
-
-def _paint_pattern(canvas: Canvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
-    """The detail that tells materials apart; drawn before the bevel and outline."""
-    inner_x = range(2, width - 2)
-    inner_y = range(2, height - 2)
-    if style.pattern == "plate":
-        # A panel seam across long side faces, and rivets in the corners of big faces.
-        if not cap and height >= 8:
-            seam = height // 2
-            for x in inner_x:
-                canvas.set(left + x, top + seam, style.outline)
-                canvas.set(left + x, top + seam + 1, style.light)
-        if width >= 10 and height >= 8:
-            for x, y in ((3, 3), (width - 4, 3), (3, height - 4), (width - 4, height - 4)):
-                canvas.set(left + x, top + y, style.light)
-                canvas.set(left + x + 1, top + y + 1, style.outline)
-    elif style.pattern == "stripes":
-        for y in inner_y:
-            for x in inner_x:
-                if (x + y) % 4 == 0:
-                    canvas.set(left + x, top + y, lerp_color(style.base, style.light, 0.45))
-    elif style.pattern == "shiny":
-        # A broad diagonal specular streak near the top left and a thin one beside it.
-        for y in inner_y:
-            for x in inner_x:
-                if x + y in (4, 5, 6):
-                    canvas.set(left + x, top + y, lerp_color(style.light, WHITE, 0.6))
-                elif x + y == 8:
-                    canvas.set(left + x, top + y, style.light)
-    elif style.pattern == "ridges":
-        for y in inner_y:
-            if y % 2 == 0:
-                for x in inner_x:
-                    canvas.set(left + x, top + y, style.dark)
-    elif style.pattern == "vent":
-        for y in inner_y:
-            if y % 2 == 1 and y < height - 2:
-                for x in range(3, width - 3):
-                    canvas.set(left + x, top + y, style.outline)
-    elif style.pattern == "glass":
-        # Two parallel diagonal glints, the classic look of a glass pane.
-        for y in range(height):
-            for x in range(width):
-                if x + y in (3, 4, 7):
-                    canvas.set(left + x, top + y, (255, 255, 255, 235))
-    elif style.pattern == "liquid":
-        # Bubbles rising through the soap.
-        for x, y in ((2, 5), (5, 3), (4, 6)):
-            if x < width - 1 and y < height - 1:
-                canvas.set(left + x, top + y, style.light)
-    else:
+    if style.pattern not in LOOKS:
         raise ValueError(f"unknown pattern {style.pattern!r}")
+    finish, details = LOOKS[style.pattern]
+    if cap:
+        details = tuple(detail for detail in details if detail != "seam")
+    scale = canvas.scale
+    pg3d_style.paint_face(canvas, left * scale, top * scale, width * scale, height * scale,
+                          (style.light, style.base, style.dark, style.outline), finish, details, left + top,
+                          scale * TEXELS_PER_PIXEL)
 
 
-def _paint_film(canvas: Canvas, left: int, top: int, width: int, height: int) -> None:
-    """The soap film: the same rainbow as the bubble rims, with one glint."""
-    for y in range(height):
-        for x in range(width):
-            canvas.set(left + x, top + y, (*film_tint((x + y) / (width + height)), FILM_ALPHA))
-    canvas.set(left + 1, top + 1, WHITE)
+def _paint_film(canvas: TextureCanvas, left: int, top: int, width: int, height: int) -> None:
+    """The soap film: the same rainbow as the bubble rims, smooth, with a soft glint."""
+    scale = canvas.scale
+    total = (width + height) * scale
+    for ty in range(height * scale):
+        for tx in range(width * scale):
+            canvas.set_texel(left * scale + tx, top * scale + ty, (*film_tint((tx + ty) / total), FILM_ALPHA))
+    canvas.dot(left + 1, top + 1, WHITE)
 
 
 def tilted(start: tuple[float, float, float], end: tuple[float, float, float], material: str) -> Cube:

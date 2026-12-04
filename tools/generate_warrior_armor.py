@@ -40,7 +40,7 @@ from generate_armor_assets import (
     write_png,
 )
 import pg3d_style
-from generate_textures import WHITE, Canvas, Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
+from generate_textures import Canvas, Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
 
 DEFAULT_RESOURCES = Path("src/main/resources")
 
@@ -173,17 +173,8 @@ ICONS: dict[str, tuple[str, ...]] = {
 
 
 def paint_plates(canvas: TextureCanvas, left: int, top: int, width: int, height: int, tier: WarriorTier) -> None:
-    """A plated face: painted metal with a horizontal seam every few rows and rivets in the corners."""
-    paint_face_rect(canvas, left, top, width, height, tier.plate, "metal")
-    light, _base, dark, outline = pg3d_style.vivid(tier.plate)
-    for row in range(3, height - 1, 4):
-        for x in range(1, width - 1):
-            canvas.set(left + x, top + row, outline)
-            if row + 1 < height - 1:
-                canvas.set(left + x, top + row + 1, light)
-    if width >= 6 and height >= 6:
-        for x, y in ((1, 1), (width - 2, 1), (1, height - 2), (width - 2, height - 2)):
-            canvas.set(left + x, top + y, pg3d_style.saturate(tier.trim[0]))
+    """A plated face: painted metal with a seam across it and rivets in the corners."""
+    paint_face_rect(canvas, left, top, width, height, tier.plate, "metal", ("seam", "rivets"), left + top)
 
 
 def paint_box_plates(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, int]], tier: WarriorTier) -> None:
@@ -217,7 +208,7 @@ def build_layer_1(tier: WarriorTier) -> Pixels:
     for x in range(1, width - 1):
         canvas.set(left + x, top + 3, tier.dark[3])
     for x, y in ((2, 5), (5, 5), (2, 6), (5, 6)):
-        canvas.set(left + x, top + y, tier.dark[2])
+        canvas.dot(left + x, top + y, tier.dark[3])
     canvas.set(left + width // 2 - 1, top + 2, tier.accent[1])
     canvas.set(left + width // 2, top + 2, tier.accent[1])
     # Chest and arms: plates, a dark strap across the chest, trim shoulders, a soap emblem.
@@ -263,7 +254,7 @@ def build_icon(tier: WarriorTier, piece: str) -> Pixels:
             palette = palettes[cell]
             canvas.set(x, y, lerp_color(palette[0], palette[2], (x + y) / (2 * ICON_SIZE)))
     canvas.add_outline(tier.plate[3])
-    return pg3d_style.restyle_icon(canvas.pixels)
+    return pg3d_style.hd_icon(canvas.pixels)
 
 
 def recipe(tier: WarriorTier, piece: str) -> dict[str, object]:

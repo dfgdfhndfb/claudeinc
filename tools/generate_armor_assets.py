@@ -219,13 +219,19 @@ def build_layer_1(tier: Tier) -> Pixels:
     # A trim band at the shoulders of the arms, and a big bubble emblem on the chest front.
     paint_side_rows(canvas, ARM_BOX, 0, 2, tier.trim, "metal")
     left, top, width, height = box_faces(u, v, size)["front"]
-    cx, cy, radius = left + width / 2, top + 4.5, 2.6
-    for y in range(top, top + height):
-        for x in range(left, left + width):
-            distance = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
-            if radius - 1.0 < distance <= radius:
-                canvas.set(x, y, (*toy_rim_tint(math.atan2(y + 0.5 - cy, x + 0.5 - cx)), 255))
-    canvas.set(int(cx) - 1, int(cy) - 1, WHITE)
+    scale = canvas.scale
+    cx, cy, radius = (left + width / 2) * scale, (top + 4.5) * scale, 2.6 * scale
+    for ty in range(top * scale, (top + height) * scale):
+        for tx in range(left * scale, (left + width) * scale):
+            distance = math.hypot(tx + 0.5 - cx, ty + 0.5 - cy)
+            angle = math.atan2(ty + 0.5 - cy, tx + 0.5 - cx)
+            if radius - 0.6 * scale < distance <= radius:
+                canvas.set_texel(tx, ty, (*TOY_BUBBLE_OUTLINE[:3], 255) if distance > radius - 0.25 * scale
+                                 else pg3d_style.saturate((*toy_rim_tint(angle), 255)))
+            elif distance <= radius - 0.6 * scale:
+                inside = canvas.pixels[ty][tx]
+                glint = math.hypot(tx + 0.5 - (cx - radius * 0.35), ty + 0.5 - (cy - radius * 0.35)) < scale * 0.6
+                canvas.set_texel(tx, ty, WHITE if glint else lerp_color(inside, (230, 250, 255, 255), 0.35))
     # Boots: the lower rows of the legs with a trim cuff, and the soles.
     paint_side_rows(canvas, LEG_BOX, 8, 11, tier.main)
     paint_side_rows(canvas, LEG_BOX, 8, 8, tier.trim, "metal")
@@ -253,48 +259,35 @@ ICON_GEMS: dict[str, tuple[tuple[int, int], ...]] = {
 
 
 def build_inlay(tier: Tier) -> Pixels:
-    """Shading of the 3D inlays (see ArmorInlayModel): every gem box reads the top-left corner, so the rows go
-    in clear steps from the bright lit top faces to the deep shaded sides, with sparkles; it works for boxes of
-    any small size."""
+    """Shading of the 3D inlays (see ArmorInlayModel): every gem box reads the top-left corner, so the texture is
+    a smooth painted gradient from the bright lit top faces to the deep shaded sides, with sparkles; it works
+    for boxes of any small size."""
     canvas = TextureCanvas(INLAY_TEXTURE_WIDTH, INLAY_TEXTURE_HEIGHT)
     light, base, dark, outline = pg3d_style.vivid(tier.gem)
-    for y in range(INLAY_TEXTURE_HEIGHT):
-        for x in range(INLAY_TEXTURE_WIDTH):
-            if y == 0:
-                colour = pg3d_style.mix(light, pg3d_style.HIGHLIGHT, 0.5)
-            elif y <= 1:
-                colour = light
-            elif y <= 3:
-                colour = base
-            elif y <= 6:
-                colour = dark
-            else:
-                colour = outline
-            if (x * 7 + y * 3) % 11 == 0 and y <= 4:
-                colour = pg3d_style.HIGHLIGHT
-            canvas.set(x, y, colour)
+    total = INLAY_TEXTURE_HEIGHT * canvas.scale
+    for ty in range(total):
+        v = ty / canvas.scale
+        if v < 1.0:
+            colour = pg3d_style.mix(pg3d_style.WHITE, light, v)
+        elif v < 3.0:
+            colour = pg3d_style.mix(light, base, (v - 1.0) / 2.0)
+        elif v < 6.0:
+            colour = pg3d_style.mix(base, dark, (v - 3.0) / 3.0)
+        else:
+            colour = pg3d_style.mix(dark, outline, min(1.0, (v - 6.0) / 4.0))
+        for tx in range(INLAY_TEXTURE_WIDTH * canvas.scale):
+            sparkle = (tx // canvas.scale * 7 + ty // canvas.scale * 3) % 11 == 0 and v < 4.0
+            canvas.set_texel(tx, ty, pg3d_style.mix(colour, pg3d_style.WHITE, 0.8) if sparkle else colour)
     return canvas.pixels
 
 
 def paint_bubble_face(canvas: TextureCanvas, left: int, top: int, width: int, height: int, tint: tuple[int, int, int],
                       seed: int) -> None:
-    """A bubble face in the toy style: see-through tinted film, a bold rainbow rim with a deep teal outline
-    on its outer edge, and two white glints."""
-    for y in range(height):
-        for x in range(width):
-            edge = min(x, y, width - 1 - x, height - 1 - y)
-            angle = math.atan2(y - height / 2, x - width / 2) + seed
-            if edge == 0:
-                canvas.set(left + x, top + y, TOY_BUBBLE_OUTLINE[:3] + (240,))
-            elif edge == 1 and width >= 6 and height >= 6:
-                canvas.set(left + x, top + y, pg3d_style.saturate((*toy_rim_tint(angle), HAT_RIM_ALPHA)))
-            else:
-                canvas.set(left + x, top + y, (*tint, HAT_FILM_ALPHA))
-    if width >= 5 and height >= 5:
-        canvas.set(left + 2, top + 2, WHITE)
-        canvas.set(left + 3, top + 2, (255, 255, 255, 200))
-        canvas.set(left + 2, top + 3, (255, 255, 255, 200))
-        canvas.set(left + width - 3, top + height - 3, (255, 255, 255, 150))
+    """A cartoon bubble face (model pixels): see-through tinted film, a band of toy colours inside a teal
+    outline and a soft glint, painted smoothly at the canvas scale."""
+    scale = canvas.scale
+    pg3d_style.paint_bubble_face(canvas, left * scale, top * scale, width * scale, height * scale, tint,
+                                 toy_rim_tint, TOY_BUBBLE_OUTLINE[:3], HAT_FILM_ALPHA, seed)
 
 
 def build_bubble_hat(tier: Tier) -> Pixels:
@@ -341,7 +334,7 @@ def build_icon(tier: Tier, piece: str) -> Pixels:
         if canvas.is_opaque(x - 1, y - 1):
             canvas.set(x - 1, y - 1, tier.gem[0])
     canvas.add_outline(tier.main[3])
-    return pg3d_style.restyle_icon(canvas.pixels)
+    return pg3d_style.hd_icon(canvas.pixels)
 
 
 def item_model(tier: Tier, piece: str) -> dict[str, object]:

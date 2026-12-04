@@ -30,8 +30,9 @@ import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+import pg3d_style
 from generate_armor_assets import MOD_ID, TIERS, paint_bubble_face, write_json, write_png
-from generate_textures import WHITE, Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
+from generate_textures import Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
 from generate_warrior_armor import WARRIOR_TIERS
 
 DEFAULT_RESOURCES = Path("src/main/resources")
@@ -39,10 +40,10 @@ ATLAS_WIDTH = 128
 ATLAS_HEIGHT = 128
 MATERIALS = ("main", "trim", "gem", "dark", "film", "foam")
 FOAM_ALPHA = 235
-# How each decor material is painted, per class: the summoner's cloth is matte, the warrior's plates metal.
+# How each decor material is painted, per class: the summoner's cloth is glossy, the warrior's plates metal.
 DECOR_FINISHES = {
-    "summoner": {"main": "matte", "trim": "metal", "gem": "gem", "dark": "matte"},
-    "warrior": {"main": "metal", "trim": "metal", "gem": "gem", "dark": "matte"},
+    "summoner": {"main": "plastic", "trim": "metal", "gem": "gem", "dark": "rubber"},
+    "warrior": {"main": "metal", "trim": "metal", "gem": "gem", "dark": "rubber"},
 }
 
 
@@ -259,15 +260,10 @@ def faces(u: int, v: int, size: tuple[int, int, int]) -> list[tuple[int, int, in
 
 
 def paint_foam(canvas: TextureCanvas, left: int, top: int, width: int, height: int,
-               colour: tuple[int, int, int]) -> None:
-    """Foam: bright and bubbly, with darker little bubble rings."""
-    for y in range(height):
-        for x in range(width):
-            ring = (x * 5 + y * 3) % 7 == 0
-            shade = 0.82 if ring else 1.0
-            canvas.set(left + x, top + y, (round(colour[0] * shade), round(colour[1] * shade),
-                                           round(min(255, colour[2] * shade + 10)), FOAM_ALPHA))
-    canvas.set(left, top, WHITE)
+               colour: tuple[int, int, int], seed: int) -> None:
+    """Thick foam (model pixels), painted smoothly with little bubble rings."""
+    scale = canvas.scale
+    pg3d_style.paint_foam(canvas, left * scale, top * scale, width * scale, height * scale, colour, FOAM_ALPHA, seed)
 
 
 def palettes_for(style: str, tier: object) -> dict[str, Palette]:
@@ -296,7 +292,7 @@ def build_texture(style: str, tier: object, placed: list[Placed]) -> Pixels:
             if item.box.material == "film":
                 paint_bubble_face(canvas, left, top, width, height, film_tint, index)
             elif item.box.material == "foam":
-                paint_foam(canvas, left, top, width, height, foam)
+                paint_foam(canvas, left, top, width, height, foam, index)
             else:
                 paint_face_rect(canvas, left, top, width, height, palettes[item.box.material],
                                 DECOR_FINISHES[style][item.box.material])
