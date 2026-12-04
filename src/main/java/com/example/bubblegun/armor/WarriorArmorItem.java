@@ -75,5 +75,6 @@ public class WarriorArmorItem extends ArmorItem implements DecoratedArmor {
         tooltip.add(Text.translatable("tooltip.bubblegun.armor_set", Text.translatable(tier.translationKey()))
                 .formatted(Formatting.AQUA));
         tooltip.add(WarriorSetBonus.describe(tier).formatted(Formatting.GRAY));
+        tooltip.add(WarriorSetBonus.describeMopFury(tier).formatted(Formatting.AQUA));
     }
 }

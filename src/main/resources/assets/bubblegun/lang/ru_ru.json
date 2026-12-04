@@ -206,5 +206,7 @@
   "item.bubblegun.amulet_of_strength.ability": "+15% урона в ближнем бою",
   "item.bubblegun.amulet_of_swiftness": "Амулет скорости",
   "item.bubblegun.amulet_of_swiftness.desc": "Сладкий пузырёк, от которого руки двигаются быстрее.",
-  "item.bubblegun.amulet_of_swiftness.ability": "+15% скорости атаки, швабра заряжается быстрее"
+  "item.bubblegun.amulet_of_swiftness.ability": "+15% скорости атаки, швабра заряжается быстрее",
+  "tooltip.bubblegun.warrior_mop_fury": "Полный сет со шваброй: +%s%% ко всему её урону и ещё +%s%% к удару сверху",
+  "tooltip.bubblegun.mop_fury": "Броня воина усиливает швабру: сильнее удары, больше пузырей, мощный удар сверху с отскоком, прыжки выше"
 }

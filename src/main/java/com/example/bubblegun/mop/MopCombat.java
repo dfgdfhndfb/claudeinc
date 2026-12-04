@@ -182,7 +182,7 @@ public final class MopCombat {
     /** Attack damage of the player with the mop, softened when the mop is worn. */
     private static float baseDamage(PlayerEntity player, ItemStack mop) {
         return (float) (player.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)
-                * BubbleMopItem.efficiency(mop));
+                * BubbleMopItem.efficiency(mop) * (1.0f + MopFury.DAMAGE_PER_FURY * MopFury.of(player)));
     }
 
     /** Called by the mop after a vanilla swing hit {@code target}: arc, combo and critical hit. */
@@ -216,7 +216,8 @@ public final class MopCombat {
         if (finisher) {
             state.combo = 0;
             knockAway(target, player.getPos(), 0.8);
-            burst(serverPlayer.getServerWorld(), target.getPos().add(0.0, target.getHeight() * 0.6, 0.0), 24, 0.25);
+            burst(serverPlayer.getServerWorld(), target.getPos().add(0.0, target.getHeight() * 0.6, 0.0),
+                    MopFury.bubbles(player, 24), 0.25);
             play(player, ModSounds.MOP_SWING_FAST, 1.0f, 0.9f);
         }
         boolean vanillaCrit = player.fallDistance > 0.0f && !player.isOnGround() && !player.isClimbing()
@@ -230,7 +231,8 @@ public final class MopCombat {
             critical(serverPlayer, target);
         }
         play(player, ModSounds.MOP_HIT, 0.9f, 1.0f);
-        burst(serverPlayer.getServerWorld(), target.getPos().add(0.0, target.getHeight() * 0.6, 0.0), 8, 0.12);
+        burst(serverPlayer.getServerWorld(), target.getPos().add(0.0, target.getHeight() * 0.6, 0.0),
+                MopFury.bubbles(player, 8), 0.12);
         toAll(serverPlayer, MopAnimation.HIT, finisher ? 1.0f : 0.0f);
     }
 
@@ -271,7 +273,7 @@ public final class MopCombat {
         }
         if (target.damage(attack(player), damage)) {
             knockAway(target, player.getPos(), 0.5 + 0.9 * charge);
-            burst(world, hit.getPos(), 10 + Math.round(12 * charge), 0.2);
+            burst(world, hit.getPos(), MopFury.bubbles(player, 10 + Math.round(12 * charge)), 0.2);
             play(player, ModSounds.MOP_HIT, 1.0f, 0.9f);
             if (crit) {
                 critical(player, target);
@@ -374,7 +376,7 @@ public final class MopCombat {
         play(player, finisher ? ModSounds.MOP_SWING_FAST : ModSounds.MOP_SWING, 1.0f, finisher ? 0.8f : 1.2f);
         if (finisher) {
             state.sweepTick = -1;
-            burst(world, player.getPos().add(0.0, 1.0, 0.0), 30, 0.35);
+            burst(world, player.getPos().add(0.0, 1.0, 0.0), MopFury.bubbles(player, 30), 0.35);
         }
     }
 
@@ -383,27 +385,43 @@ public final class MopCombat {
         ServerWorld world = player.getServerWorld();
         ItemStack mop = player.getMainHandStack();
         Vec3d center = player.getPos().add(horizontalLook(player).multiply(1.2));
-        double radius = config.slamRadius() * player.getAttributeValue(ModAttributes.BUBBLE_SIZE);
-        float damage = (float) (baseDamage(player, mop) * config.slamDamage());
+        float fury = MopFury.of(player);
+        double radius = config.slamRadius() * player.getAttributeValue(ModAttributes.BUBBLE_SIZE)
+                * (1.0f + MopFury.SLAM_RADIUS_PER_FURY * fury);
+        float damage = (float) (baseDamage(player, mop) * config.slamDamage()
+                * (1.0f + MopFury.SLAM_DAMAGE_PER_FURY * fury));
         for (LivingEntity target : targetsAround(player, center, radius)) {
             if (target.damage(attack(player), damage)) {
-                knockAway(target, center, 0.9);
-                target.addVelocity(0.0, 0.35, 0.0);
+                knockAway(target, center, 0.9 + 0.4 * fury);
+                target.addVelocity(0.0, 0.35 + 0.35 * fury, 0.0);
                 target.velocityModified = true;
-                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 1), player);
+                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40 + Math.round(30 * fury),
+                        1), player);
             }
         }
-        // A ring of bubbles running out over the ground.
-        for (int i = 0; i < 24; i++) {
-            double a = i * MathHelper.TAU / 24.0;
+        // A ring of bubbles running out over the ground; with fury a second, wider ring and a fountain.
+        int ring = MopFury.bubbles(player, 24);
+        for (int i = 0; i < ring; i++) {
+            double a = i * MathHelper.TAU / ring;
             double x = Math.cos(a);
             double z = Math.sin(a);
             world.spawnParticles(ModParticles.SOAP_BUBBLE, center.x + x * 0.5, center.y + 0.15, center.z + z * 0.5,
-                    0, x, 0.05, z, 0.35);
+                    0, x, 0.05, z, 0.35 + 0.2 * fury);
             world.spawnParticles(ParticleTypes.SPLASH, center.x + x * radius * 0.6, center.y + 0.1,
                     center.z + z * radius * 0.6, 2, 0.1, 0.0, 0.1, 0.1);
         }
-        play(player, ModSounds.MOP_SLAM, 1.0f, 0.9f);
+        if (fury > 0.0f) {
+            int fountain = Math.round(30 * fury);
+            world.spawnParticles(ModParticles.SOAP_BUBBLE, center.x, center.y + 0.3, center.z, fountain,
+                    0.3, 0.6 * fury, 0.3, 0.25);
+            world.spawnParticles(ParticleTypes.SPLASH, center.x, center.y + 0.2, center.z, Math.round(40 * fury),
+                    radius * 0.4, 0.1, radius * 0.4, 0.3);
+            // The shockwave bounces the player back up.
+            Vec3d velocity = player.getVelocity();
+            player.setVelocity(velocity.x, 0.25 + 0.45 * fury, velocity.z);
+            player.velocityModified = true;
+        }
+        play(player, ModSounds.MOP_SLAM, 1.0f + 0.4f * fury, 0.9f - 0.15f * fury);
         BubbleMopItem.wear(mop, player, 2);
         toAll(player, MopAnimation.SLAM_IMPACT, 1.0f);
     }
@@ -413,7 +431,7 @@ public final class MopCombat {
         Vec3d at = target.getPos().add(0.0, target.getHeight() * 0.6, 0.0);
         world.spawnParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 14, 0.3, 0.3, 0.3, 0.3);
         world.spawnParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 6, 0.2, 0.2, 0.2, 0.08);
-        burst(world, at, 16, 0.3);
+        burst(world, at, MopFury.bubbles(player, 16), 0.3);
         knockAway(target, player.getPos(), 0.5);
         play(player, ModSounds.MOP_CRIT, 1.0f, 1.0f);
         toAll(player, MopAnimation.CRIT, 1.0f);

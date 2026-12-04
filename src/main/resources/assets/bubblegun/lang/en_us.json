@@ -206,5 +206,7 @@
   "item.bubblegun.amulet_of_strength.ability": "+15% melee damage",
   "item.bubblegun.amulet_of_swiftness": "Amulet of Swiftness",
   "item.bubblegun.amulet_of_swiftness.desc": "A sweet bubble that quickens your hands.",
-  "item.bubblegun.amulet_of_swiftness.ability": "+15% attack speed, the mop charges faster"
+  "item.bubblegun.amulet_of_swiftness.ability": "+15% attack speed, the mop charges faster",
+  "tooltip.bubblegun.warrior_mop_fury": "Full set of four pieces: with the mop, +%s%% to all its damage and +%s%% more to the slam",
+  "tooltip.bubblegun.mop_fury": "Warrior armour empowers the mop: harder hits, more bubbles, a stronger slam that bounces you up, higher jumps"
 }

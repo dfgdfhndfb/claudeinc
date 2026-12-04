@@ -10,18 +10,23 @@ import java.util.Map;
 /**
  * The five warrior armour sets, weakest first: heavy foam-knight plate. Every piece adds melee damage and
  * knockback resistance; wearing a whole set adds more damage and attack speed on top (see
- * {@link WarriorSetBonus}).
+ * {@link WarriorSetBonus}). Warrior armour also empowers the Bubble Mop Spear, more for better sets (see
+ * {@link com.example.bubblegun.mop.MopFury}).
  *
  * <p>The ids are shared with the assets written by {@code tools/generate_warrior_armor.py} and
  * {@code tools/generate_armor_decor.py}.
  */
 public enum WarriorArmorTier {
-    FOAM_SQUIRE("foam_squire", new int[] {2, 5, 6, 2}, 9, 0.0f, 0.0f, 15, Items.IRON_INGOT, 0.03, 0.05, 0.0),
-    BRASS_FROTH("brass_froth", new int[] {2, 5, 7, 2}, 12, 0.5f, 0.025f, 20, Items.COPPER_INGOT, 0.04, 0.08, 0.05),
-    GEYSER_GUARD("geyser_guard", new int[] {3, 6, 7, 3}, 15, 1.0f, 0.05f, 25, Items.GOLD_INGOT, 0.05, 0.10, 0.08),
-    DIAMOND_SURGE("diamond_surge", new int[] {3, 6, 8, 3}, 10, 2.0f, 0.05f, 33, Items.DIAMOND, 0.06, 0.12, 0.10),
+    FOAM_SQUIRE("foam_squire", new int[] {2, 5, 6, 2}, 9, 0.0f, 0.0f, 15, Items.IRON_INGOT, 0.03, 0.05, 0.0,
+            0.3f),
+    BRASS_FROTH("brass_froth", new int[] {2, 5, 7, 2}, 12, 0.5f, 0.025f, 20, Items.COPPER_INGOT, 0.04, 0.08, 0.05,
+            0.45f),
+    GEYSER_GUARD("geyser_guard", new int[] {3, 6, 7, 3}, 15, 1.0f, 0.05f, 25, Items.GOLD_INGOT, 0.05, 0.10, 0.08,
+            0.6f),
+    DIAMOND_SURGE("diamond_surge", new int[] {3, 6, 8, 3}, 10, 2.0f, 0.05f, 33, Items.DIAMOND, 0.06, 0.12, 0.10,
+            0.8f),
     TSUNAMI_LORD("tsunami_lord", new int[] {3, 6, 8, 3}, 15, 3.0f, 0.1f, 37, Items.NETHERITE_INGOT, 0.08, 0.15,
-            0.15);
+            0.15, 1.0f);
 
     private final String id;
     /** Defense of boots, leggings, chestplate and helmet, in vanilla order. */
@@ -34,10 +39,11 @@ public enum WarriorArmorTier {
     private final double pieceAttackDamage;
     private final double setAttackDamage;
     private final double setAttackSpeed;
+    private final float mopFury;
 
     WarriorArmorTier(String id, int[] defense, int enchantability, float toughness, float knockbackResistance,
                      int durabilityMultiplier, Item repairItem, double pieceAttackDamage, double setAttackDamage,
-                     double setAttackSpeed) {
+                     double setAttackSpeed, float mopFury) {
         this.id = id;
         this.defense = defense.clone();
         this.enchantability = enchantability;
@@ -48,6 +54,7 @@ public enum WarriorArmorTier {
         this.pieceAttackDamage = pieceAttackDamage;
         this.setAttackDamage = setAttackDamage;
         this.setAttackSpeed = setAttackSpeed;
+        this.mopFury = mopFury;
     }
 
     public String id() {
@@ -99,6 +106,11 @@ public enum WarriorArmorTier {
     /** Attack speed added for wearing the whole set, as a fraction. */
     public double setAttackSpeed() {
         return setAttackSpeed;
+    }
+
+    /** How strongly four pieces of this set empower the mop (see {@link com.example.bubblegun.mop.MopFury}). */
+    public float mopFury() {
+        return mopFury;
     }
 
     /** Translation key of the set's name. */

@@ -114,6 +114,7 @@ public class BubbleMopItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
+        tooltip.add(Text.translatable("tooltip.bubblegun.mop_fury").formatted(Formatting.GOLD));
         tooltip.add(Text.translatable("tooltip.bubblegun.mop_swing").formatted(Formatting.AQUA));
         tooltip.add(Text.translatable("tooltip.bubblegun.mop_thrust").formatted(Formatting.AQUA));
         tooltip.add(Text.translatable("tooltip.bubblegun.mop_slam").formatted(Formatting.AQUA));
