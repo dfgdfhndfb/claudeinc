@@ -3,6 +3,7 @@ package com.example.bubblegun.client.blower;
 import com.example.bubblegun.blower.BlowerConfig;
 import com.example.bubblegun.blower.BlowerMath;
 import com.example.bubblegun.blower.BlownBubbleEntity;
+import com.example.bubblegun.client.anim.motion.BubbleMotion;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.Camera;
@@ -35,7 +36,6 @@ import org.joml.Vector3f;
 @Environment(EnvType.CLIENT)
 public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity> {
 
-    private static final float SETTLE_TICKS = 20.0f;
     /** Little bubbles of a burst: a few always, more per block of radius, never more than the maximum. */
     private static final int CLUSTER_BASE = 14;
     private static final int CLUSTER_PER_BLOCK = 40;
@@ -76,10 +76,10 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
         if (pop < 0.0f) {
             drawFloating(bubble, entry, buffer, filmLight, cameraLocal, center, radius, time, shimmer, sky, tickDelta);
         } else if (pop < BlownBubbleEntity.OMEN_TICKS) {
-            float omen = pop / BlownBubbleEntity.OMEN_TICKS;
-            BubbleShell.Look look = new BubbleShell.Look(time, 0.03f, 0.03f + 0.08f * omen, shimmer + 1.5f * omen,
-                    1.0f + 0.3f * omen, sky, 0.6f * omen * MathHelper.sin(pop * 7.0f), false);
-            BubbleShell.Shape shape = BubbleShell.Shape.round(radius * (1.0f - 0.12f * omen));
+            BubbleMotion.Omen omen = BubbleMotion.omen(pop / BlownBubbleEntity.OMEN_TICKS, pop);
+            BubbleShell.Look look = new BubbleShell.Look(time, omen.wobble(), omen.tremble(),
+                    shimmer + omen.shimmer(), omen.alpha(), sky, omen.flash(), false);
+            BubbleShell.Shape shape = BubbleShell.Shape.round(radius * (1.0f - omen.shrink()));
             BubbleShell.sphere(entry, buffer, filmLight, cameraLocal, shape, look, BubbleShell.detailFor(radius),
                     0.0f, seed);
         } else {
@@ -93,16 +93,16 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
     private void drawFloating(BlownBubbleEntity bubble, MatrixStack.Entry entry, VertexConsumer buffer, int light,
                               Vector3f camera, Vec3d center, float radius, float time, float shimmer, Vector3f sky,
                               float tickDelta) {
-        float age = bubble.age + tickDelta;
-        float detach = Math.min(1.0f, age / BlownBubbleEntity.DETACH_TICKS);
-        float settle = Math.max(0.0f, 1.0f - age / SETTLE_TICKS);
-        double size = MathHelper.clamp(radius / BlowerConfig.get().maxRadius(), 0.0, 1.0);
+        float size = (float) MathHelper.clamp(radius / BlowerConfig.get().maxRadius(), 0.0, 1.0);
+        BubbleMotion.Floating motion = BubbleMotion.floating(bubble.age + tickDelta, BlownBubbleEntity.DETACH_TICKS,
+                size);
+        float detach = motion.detach();
 
         Vec3d velocity = bubble.getVelocity();
         double speed = velocity.length();
         Vector3f motionDirection = speed > 1.0E-4 ? velocity.multiply(1.0 / speed).toVector3f()
                 : new Vector3f(0.0f, 1.0f, 0.0f);
-        float motion = (float) Math.min(0.25, speed * 2.5);
+        float stretch = (float) Math.min(0.25, speed * 2.5);
 
         PlayerEntity owner = bubble.getOwner();
         Vector3f pullDirection = new Vector3f(0.0f, -1.0f, 0.0f);
@@ -113,18 +113,17 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
                 pullDirection = new Vector3f(ring).normalize();
             }
         }
-        float pull = ring == null ? 0.0f : 0.35f * (1.0f - detach) * (1.0f - detach);
-        BubbleShell.Shape shape = new BubbleShell.Shape(radius, 0.0f, motionDirection, motion, pullDirection, pull);
-        float wobble = 0.025f + 0.015f * (float) size + 0.08f * settle * settle;
-        BubbleShell.Look look = new BubbleShell.Look(time, wobble, 0.0f, shimmer, 1.0f, sky, 0.0f, false);
+        float pull = ring == null ? 0.0f : motion.pull();
+        BubbleShell.Shape shape = new BubbleShell.Shape(radius, 0.0f, motionDirection, stretch, pullDirection, pull);
+        BubbleShell.Look look = new BubbleShell.Look(time, motion.wobble(), 0.0f, shimmer, 1.0f, sky, 0.0f, false);
         BubbleShell.sphere(entry, buffer, light, camera, shape, look, BubbleShell.detailFor(radius), 0.0f,
                 bubble.getId());
         if (ring != null) {
             // The neck thins to a thread in the middle and snaps when the tear-off is done.
             Vector3f surface = new Vector3f(pullDirection).mul(radius * (1.0f + pull));
             BubbleShell.Look neckLook = new BubbleShell.Look(time, 0.0f, 0.0f, shimmer, 0.9f, sky, 0.0f, false);
-            BubbleShell.neck(entry, buffer, light, camera, ring, surface, radius * 0.22f * (1.0f - 0.6f * detach),
-                    Math.min(0.95f, detach * 1.1f), neckLook);
+            BubbleShell.neck(entry, buffer, light, camera, ring, surface, radius * 0.22f * motion.neckWidth(),
+                    motion.neckPinch(), neckLook);
         }
     }
 
@@ -150,15 +149,13 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
             if (progress >= popAt) {
                 continue;
             }
-            float life = progress / popAt;
-            float out = 1.0f - (1.0f - life) * (1.0f - life);
-            Vector3f center = BubbleShell.spread(i, count, seed).mul(radius * (0.3f + 1.4f * speed * out))
-                    .add(0.0f, (0.3f + 0.25f * radius) * life * life, 0.0f);
+            BubbleMotion.Droplet droplet = BubbleMotion.droplet(progress / popAt);
+            Vector3f center = BubbleShell.spread(i, count, seed).mul(radius * (0.3f + 1.4f * speed * droplet.spread()))
+                    .add(0.0f, (0.3f + 0.25f * radius) * droplet.rise(), 0.0f);
             float size = Math.max(MIN_CLUSTER_RADIUS,
-                    radius * (0.12f + 0.16f * ((hash >>> 16) & 0xFF) / 255.0f) * (1.0f - 0.3f * life));
-            // Each little bubble shivers just before it pops.
-            float tremble = life > 0.85f ? 0.12f : 0.0f;
-            BubbleShell.Look look = new BubbleShell.Look(time + i, 0.05f, tremble, shimmer, 1.0f, sky, 0.0f, false);
+                    radius * (0.12f + 0.16f * ((hash >>> 16) & 0xFF) / 255.0f) * droplet.scale());
+            BubbleShell.Look look = new BubbleShell.Look(time + i, 0.05f, droplet.tremble(), shimmer, 1.0f, sky, 0.0f,
+                    false);
             BubbleShell.sphere(entry, buffer, light, cameraLocal, center, BubbleShell.Shape.round(size), look,
                     CLUSTER_DETAIL, 0.0f, seed + i);
         }

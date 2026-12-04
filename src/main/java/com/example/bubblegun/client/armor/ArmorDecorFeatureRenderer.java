@@ -3,6 +3,8 @@ package com.example.bubblegun.client.armor;
 import com.example.bubblegun.armor.DecoratedArmor;
 import com.example.bubblegun.armor.SummonerArmorTier;
 import com.example.bubblegun.armor.WarriorArmorTier;
+import com.example.bubblegun.client.anim.Follower;
+import com.example.bubblegun.client.anim.motion.CapeMotion;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ModelPart;
@@ -18,11 +20,11 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.MathHelper;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Draws the big 3D parts of class armour ({@link ArmorDecorModel}) on biped creatures: each group follows its
@@ -33,13 +35,9 @@ import java.util.Map;
 public class ArmorDecorFeatureRenderer<T extends LivingEntity, M extends BipedEntityModel<T>>
         extends FeatureRenderer<T, M> {
 
-    private static final float CAPE_REST = 0.1f;
-    private static final float CAPE_PER_SPEED = 1.1f;
-    private static final float CAPE_MAX = 1.2f;
-    private static final float CAPE_SNEAK = 0.4f;
-    private static final float CAPE_SWAY = 0.04f;
-
     private final Map<String, ModelPart> models = new HashMap<>();
+    /** Smoothed cape lift of every wearer. */
+    private final Map<LivingEntity, Follower> capeLifts = new WeakHashMap<>();
 
     public ArmorDecorFeatureRenderer(FeatureRendererContext<T, M> context, EntityModelLoader loader) {
         super(context);
@@ -94,19 +92,20 @@ public class ArmorDecorFeatureRenderer<T extends LivingEntity, M extends BipedEn
         }
     }
 
-    /** Lifts the capes backwards by the wearer's speed, more when sneaking, with a gentle sway. */
-    private static void swingCapes(ModelPart body, LivingEntity entity, float limbDistance, float animationProgress) {
+    /** Lifts the capes backwards by the wearer's speed ({@link CapeMotion}). */
+    private void swingCapes(ModelPart body, LivingEntity entity, float limbDistance, float animationProgress) {
         List<ModelPart> capes = ArmorDecorModel.capes(body);
         if (capes.isEmpty()) {
             return;
         }
-        float horizontalSpeed = (float) entity.getVelocity().horizontalLength();
-        float lift = CAPE_REST + Math.min(CAPE_MAX, (horizontalSpeed * 4.0f + limbDistance) * CAPE_PER_SPEED)
-                + (entity.isInSneakingPose() ? CAPE_SNEAK : 0.0f)
-                + CAPE_SWAY * MathHelper.sin(animationProgress * 0.08f);
+        float target = CapeMotion.targetLift((float) entity.getVelocity().horizontalLength(), limbDistance,
+                entity.isInSneakingPose());
+        float lift = capeLifts.computeIfAbsent(entity, ignored -> new Follower(CapeMotion.FOLLOW_TICKS))
+                .update(target, animationProgress);
+        float pitch = CapeMotion.pitch(lift, limbDistance, animationProgress);
         for (ModelPart cape : capes) {
             // The cape hangs down the back (+z), so lifting it turns it towards +z around x.
-            cape.pitch = lift;
+            cape.pitch = pitch;
         }
     }
 

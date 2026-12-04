@@ -119,13 +119,22 @@ public final class Clip {
          * @throws IllegalArgumentException if the rig has no such part or the channel is already animated
          */
         public Builder channel(String part, Channel channel, UnaryOperator<Track.Builder> keys) {
+            return channel(part, channel, keys.apply(Track.builder()).build());
+        }
+
+        /**
+         * Animates one channel of a part with a ready track (to share a curve with other code).
+         *
+         * @throws IllegalArgumentException if the rig has no such part or the channel is already animated
+         */
+        public Builder channel(String part, Channel channel, Track track) {
             int index = rig.part(part);
             for (Binding binding : bindings) {
                 if (binding.part() == index && binding.channel() == channel) {
                     throw new IllegalArgumentException("Channel " + part + "." + channel + " animated twice");
                 }
             }
-            bindings.add(new Binding(index, channel, keys.apply(Track.builder()).build()));
+            bindings.add(new Binding(index, channel, track));
             return this;
         }
 

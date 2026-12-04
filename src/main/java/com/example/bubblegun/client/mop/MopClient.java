@@ -3,6 +3,7 @@ package com.example.bubblegun.client.mop;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModItems;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.client.anim.motion.MopMotion;
 import com.example.bubblegun.mop.MopAnimation;
 import com.example.bubblegun.mop.MopAnimationPayload;
 import com.example.bubblegun.mop.MopCooldownPayload;
@@ -17,7 +18,6 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 
@@ -74,8 +74,8 @@ public final class MopClient {
             }
             // Soap drops fly off the head in the middle of a swing.
             float swing = player.getHandSwingProgress(1.0f);
-            if (swing > 0.3f && swing < 0.6f) {
-                float yaw = MathHelper.lerp((swing - 0.3f) / 0.3f, -0.7f, 1.0f);
+            if (MopMotion.swingStriking(swing)) {
+                float yaw = MopMotion.swingSweep(swing);
                 Vec3d across = look.rotateY(-yaw);
                 Vec3d at = eye.add(across.multiply(HEAD_DISTANCE)).add(0.0, -0.4, 0.0);
                 for (int i = 0; i < 2; i++) {

@@ -1,6 +1,7 @@
 package com.example.bubblegun.mixin.client;
 
 import com.example.bubblegun.ModItems;
+import com.example.bubblegun.client.GunHandAnimation;
 import com.example.bubblegun.client.GunRecoil;
 import com.example.bubblegun.client.GunSway;
 import com.example.bubblegun.client.blower.BlowerHandAnimation;
@@ -29,7 +30,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <ul>
  *   <li>Weight and recoil: right before the held item is drawn, after the game has placed it in the hand,
- *       the gun is swayed by its inertia (see {@link GunSway}) and kicked back and up (see {@link GunRecoil}).</li>
+ *       the gun is swayed by its inertia (see {@link GunSway}) and kicked back and up (see {@link GunRecoil});
+ *       {@link GunHandAnimation} applies both.</li>
  *   <li>Steady hand: once the gun is fully raised it stays raised. Otherwise the vanilla hand would
  *       lower and raise it again after every shot, as if the gun had been put away and taken out.
  *       Switching to or from the gun still plays the normal animation.</li>
@@ -110,8 +112,7 @@ public abstract class HeldItemRendererMixin {
                                               Hand hand, float swingProgress, ItemStack item, float equipProgress,
                                               MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light,
                                               CallbackInfo ci) {
-        GunSway.applyFirstPerson(matrices, item, tickDelta);
-        GunRecoil.applyFirstPerson(matrices, hand, item, tickDelta);
+        GunHandAnimation.applyFirstPerson(matrices, hand, item, tickDelta);
         BlowerHandAnimation.applyFirstPerson(matrices, player, hand, item, tickDelta);
     }
 

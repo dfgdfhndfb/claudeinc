@@ -3,6 +3,9 @@ package com.example.bubblegun.client.armor;
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.armor.SummonerArmorItem;
 import com.example.bubblegun.armor.SummonerArmorTier;
+import com.example.bubblegun.client.anim.Pose;
+import com.example.bubblegun.client.anim.motion.HatMotion;
+import com.example.bubblegun.client.model.RigModels;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ModelPart;
@@ -18,14 +21,14 @@ import net.minecraft.client.render.entity.model.ModelWithHead;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
 
 import java.util.EnumMap;
 import java.util.Map;
 
 /**
  * Draws the bubble hat of a summoner helmet on top of the wearer's head: it turns with the head, grows with
- * the armour set, wobbles with the wearer's movement ({@link BubbleHatWobble}) and gets a crown in the top set.
+ * the armour set, wobbles with the wearer's movement ({@link BubbleHatWobble}) and breathes at rest
+ * ({@link HatMotion}), and gets a crown in the top set.
  */
 @Environment(EnvType.CLIENT)
 public class BubbleHatFeatureRenderer<T extends LivingEntity, M extends EntityModel<T>> extends FeatureRenderer<T, M> {
@@ -35,8 +38,6 @@ public class BubbleHatFeatureRenderer<T extends LivingEntity, M extends EntityMo
     /** Bubble size of the first set, and how much bigger every next set's bubble is. */
     private static final float BASE_SIZE = 0.85f;
     private static final float SIZE_STEP = 0.12f;
-    /** Squash spreads the bubble sideways by this share of how much it flattens. */
-    private static final float SQUASH_SPREAD = 0.5f;
 
     private static final Map<SummonerArmorTier, Identifier> TEXTURES = new EnumMap<>(SummonerArmorTier.class);
 
@@ -47,11 +48,16 @@ public class BubbleHatFeatureRenderer<T extends LivingEntity, M extends EntityMo
         }
     }
 
-    private final BubbleHatModel.Parts hat;
+    private final ModelPart root;
+    private final ModelPart[] parts;
+    private final ModelPart crown;
+    private final Pose pose = new Pose(HatMotion.RIG);
 
     public BubbleHatFeatureRenderer(FeatureRendererContext<T, M> context, EntityModelLoader models) {
         super(context);
-        this.hat = BubbleHatModel.Parts.of(models.getModelPart(BubbleHatModel.LAYER));
+        this.root = models.getModelPart(BubbleHatModel.LAYER);
+        this.parts = RigModels.bind(root, HatMotion.SPEC);
+        this.crown = parts[HatMotion.RIG.part("crown")];
     }
 
     @Override
@@ -63,26 +69,18 @@ public class BubbleHatFeatureRenderer<T extends LivingEntity, M extends EntityMo
             return;
         }
         SummonerArmorTier tier = helmet.getTier();
-        BubbleHatWobble.Pose pose = BubbleHatWobble.pose(entity, tickDelta);
-        VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(TEXTURES.get(tier)));
-
-        matrices.push();
-        ModelPart head = withHead.getHead();
-        head.rotate(matrices);
-        matrices.translate(0.0f, HEAD_TOP, 0.0f);
-        hat.band().render(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
-
-        // The bubble turns and squashes around where it sits on the band.
+        BubbleHatWobble.Pose wobble = BubbleHatWobble.pose(entity, tickDelta);
         float size = BASE_SIZE + SIZE_STEP * tier.ordinal();
-        matrices.multiply(RotationAxis.POSITIVE_X.rotation(-pose.forwardLean()));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotation(-pose.sideLean()));
-        float squash = pose.squash();
-        float spread = size * (1.0f + SQUASH_SPREAD * squash);
-        matrices.scale(spread, size * (1.0f - squash), spread);
-        hat.bubble().render(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
-        if (tier == SummonerArmorTier.BUBBLE_KING) {
-            hat.crown().render(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
-        }
+        HatMotion.pose(new HatMotion.Input(wobble.forwardLean(), wobble.sideLean(), wobble.squash(), size,
+                animationProgress), pose);
+        RigModels.apply(pose, parts, HatMotion.SPEC);
+        crown.visible = tier == SummonerArmorTier.BUBBLE_KING;
+
+        VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(TEXTURES.get(tier)));
+        matrices.push();
+        withHead.getHead().rotate(matrices);
+        matrices.translate(0.0f, HEAD_TOP, 0.0f);
+        root.render(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
         matrices.pop();
     }
 }

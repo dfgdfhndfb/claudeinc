@@ -66,6 +66,9 @@ public final class MopMotion {
     private static final int ITEM = FIRST_PERSON.part("item");
 
     private static final float SWING_TICKS = 10.0f;
+    /** Where in a swing (of {@link #SWING_TICKS}) the wind-up ends and the sweep across ends. */
+    private static final float SWING_WIND_UP = 2.5f;
+    private static final float SWING_STRIKE_END = 5.5f;
 
     // ---- Third person clips (radians; Z is the arm pivot moving forward/back in pixels; the pole's PITCH is its
     // elevation above the horizon, up positive, which the game turns into a turn of the mop in the hand) ----
@@ -122,8 +125,11 @@ public final class MopMotion {
             .channel("support_arm", Channel.YAW, k -> k.key(0, 0.35f))
             .channel("pole", Channel.PITCH, k -> k.key(0, 0.0f))
             .build();
+    /** The sweep of a swing (main arm yaw): wound out, swept across, back; also aims the swing's soap spray. */
+    private static final Track SWING_YAW = Track.builder().key(0, 0.0f).key(SWING_WIND_UP, -0.7f)
+            .key(SWING_STRIKE_END, 1.0f).key(SWING_TICKS, 0.0f).build();
     private static final Clip SWING_3P = Clip.builder(THIRD_PERSON, SWING_TICKS)
-            .channel("main_arm", Channel.YAW, k -> k.key(0, 0.0f).key(2.5f, -0.7f).key(5.5f, 1.0f).key(10, 0.0f))
+            .channel("main_arm", Channel.YAW, SWING_YAW)
             .channel("main_arm", Channel.PITCH, k -> k.key(0, -0.7f).key(2, -1.25f).key(7, -1.25f)
                     .key(10, -0.85f))
             .channel("support_arm", Channel.YAW, k -> k.key(0, 0.5f).key(2.5f, -0.2f).key(5.5f, 1.5f)
@@ -169,6 +175,10 @@ public final class MopMotion {
             .channel("item", Channel.Y, k -> k.key(0, 0.0f).key(2.5f, 0.45f).key(4, 0.0f).key(6, 0.8f)
                     .key(10, 0.0f))
             .build();
+
+    /** Squash of the mop head over a hit, 0..1 of its length. */
+    private static final Track HIT_SQUASH = Track.builder().key(0, 0.0f).key(0.12f, 1.0f, Ease.QUAD_OUT)
+            .key(0.45f, 0.15f).key(0.65f, 0.3f).key(1.0f, 0.0f).build();
 
     private static final float WALK_FREQUENCY = 0.6662f;
     private static final float WALK_SWAY = 0.25f;
@@ -306,7 +316,8 @@ public final class MopMotion {
         if (input.swinging()) {
             SWING_1P.apply(out, input.swing() * SWING_TICKS);
         }
-        out.add(ITEM, Channel.PITCH, KICK_PITCH * Math.max(0.0f, input.kick()));
+        // A hit jolts the mop with the same snap and bounce as the head's squash.
+        out.add(ITEM, Channel.PITCH, KICK_PITCH * hitSquash(1.0f - Math.max(0.0f, Math.min(1.0f, input.kick()))));
     }
 
     /**
@@ -316,6 +327,25 @@ public final class MopMotion {
      */
     public static float gripAngle(Pose thirdPerson) {
         return thirdPerson.get(POLE, Channel.PITCH) + thirdPerson.get(MAIN, Channel.PITCH);
+    }
+
+    /** Sideways angle of the swing at a swing progress, radians (negative wound out, positive swept across). */
+    public static float swingSweep(float progress) {
+        return SWING_YAW.sample(progress * SWING_TICKS);
+    }
+
+    /** Whether the swing at this progress is sweeping across (between wind-up and follow-through). */
+    public static boolean swingStriking(float progress) {
+        float tick = progress * SWING_TICKS;
+        return tick > SWING_WIND_UP && tick < SWING_STRIKE_END;
+    }
+
+    /**
+     * How squashed the mop head is over a hit (0 = the hit, 1 = over): squashed at once, springing back with a
+     * small second bounce.
+     */
+    public static float hitSquash(float progress) {
+        return HIT_SQUASH.sample(progress);
     }
 
     /** Spin of the whole body around its vertical axis during a Bubble Sweep, in radians (0 otherwise). */

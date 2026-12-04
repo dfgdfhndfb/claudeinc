@@ -1,10 +1,16 @@
 package com.example.bubblegun.preview;
 
 import com.example.bubblegun.client.anim.Channel;
+import com.example.bubblegun.client.anim.Follower;
 import com.example.bubblegun.client.anim.Inertializer;
 import com.example.bubblegun.client.anim.Pose;
 import com.example.bubblegun.client.anim.Rig;
 import com.example.bubblegun.client.anim.motion.BlowerMotion;
+import com.example.bubblegun.client.anim.motion.BubbleMotion;
+import com.example.bubblegun.client.anim.motion.CapeMotion;
+import com.example.bubblegun.client.anim.motion.GrenadeMotion;
+import com.example.bubblegun.client.anim.motion.GunMotion;
+import com.example.bubblegun.client.anim.motion.HatMotion;
 import com.example.bubblegun.client.anim.motion.JellyfishMotion;
 import com.example.bubblegun.client.anim.motion.MopMotion;
 import com.example.bubblegun.client.anim.motion.SlimeMotion;
@@ -64,6 +70,11 @@ public final class AnimPreview {
             preview.mopFirstPerson();
             preview.blowerThirdPerson();
             preview.blowerFirstPerson();
+            preview.gunFirstPerson();
+            preview.bubbleHat();
+            preview.cape();
+            preview.grenade();
+            preview.bubbleTiming();
         } catch (IOException failure) {
             System.err.println("error: " + failure.getMessage());
             System.exit(1);
@@ -291,6 +302,234 @@ public final class AnimPreview {
             frames.add(label(frame, "bubble blower, first person", t, input.blowing() ? "blowing" : "idle"));
         }
         finish("blower_first_person", frames, plot);
+    }
+
+    private void gunFirstPerson() throws IOException {
+        List<PreviewModels.Element> gun = PreviewModels.itemElements(assets, "bubble_gun_small_full_0", "toy_parts");
+        GunMotion.Sway sway = new GunMotion.Sway();
+        Pose pose = new Pose(GunMotion.FIRST_PERSON);
+        int item = GunMotion.FIRST_PERSON.part("item");
+        SoftRenderer renderer = new SoftRenderer(480, 270);
+        CurvePlot plot = new CurvePlot("bubble gun, first person: sway and recoil");
+        plot.mark(20, "turn right");
+        plot.mark(45, "strafe");
+        plot.mark(70, "single");
+        plot.mark(90, "burst");
+        plot.mark(115, "big bubble");
+        List<BufferedImage> frames = new ArrayList<>();
+        int steppedTicks = 0;
+        float lastStrafe = 0.0f;
+        for (float t = 0.0f; t < 145.0f; t += TICKS_PER_FRAME) {
+            while (steppedTicks < (int) t) {
+                steppedTicks++;
+                float turn = steppedTicks >= 20 && steppedTicks < 30 ? 6.0f : 0.0f;
+                float strafe = steppedTicks >= 45 && steppedTicks < 60 ? 0.15f : 0.0f;
+                sway.step(turn, 0.0f, strafe, strafe - lastStrafe);
+                lastStrafe = strafe;
+            }
+            float delta = t - (int) t;
+            GunMotion.Input input = gunInput(t, sway, delta);
+            GunMotion.firstPerson(input, pose);
+            for (Channel channel : new Channel[] {Channel.Z, Channel.Y, Channel.PITCH, Channel.YAW, Channel.ROLL}) {
+                plot.add(channel.name().toLowerCase(), t, pose.get(item, channel));
+            }
+            plot.add("soap slosh", t, sway.soap(delta));
+            renderer.perspective(Mat4.identity(), 70.0);
+            Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72);
+            itemPose(transform, pose, item);
+            transform.translate(1.5 / 16.0, 1.0 / 16.0, -3.0 / 16.0).rotateY(Math.toRadians(4.0))
+                    .scale(0.45, 0.45, 0.45);
+            PreviewModels.drawElements(renderer, gun, transform);
+            BufferedImage frame = renderer.render(0x5A7FA8, 0x2C3A52);
+            crosshair(frame);
+            frames.add(label(frame, "bubble gun, first person", t, gunState(t)));
+        }
+        finish("gun_first_person", frames, plot);
+    }
+
+    /** Shots: a single at 70, a burst at 90, the big bubble at 115. */
+    private static GunMotion.Input gunInput(float t, GunMotion.Sway sway, float delta) {
+        float yaw = sway.yaw(delta);
+        float pitch = sway.pitch(delta);
+        float roll = sway.roll(delta);
+        if (t >= 115.0f) {
+            return new GunMotion.Input(yaw, pitch, roll, t - 115.0f, 1, 0.0f, 1.6f, true);
+        }
+        if (t >= 90.0f) {
+            return new GunMotion.Input(yaw, pitch, roll, t - 90.0f, 3, 2.0f, 0.75f, false);
+        }
+        if (t >= 70.0f) {
+            return new GunMotion.Input(yaw, pitch, roll, t - 70.0f, 1, 0.0f, 1.0f, false);
+        }
+        return new GunMotion.Input(yaw, pitch, roll, -1.0f, 0, 0.0f, 0.0f, false);
+    }
+
+    private static String gunState(float t) {
+        if (t >= 115.0f) {
+            return "big bubble";
+        }
+        if (t >= 90.0f) {
+            return "burst";
+        }
+        if (t >= 70.0f) {
+            return "single shot";
+        }
+        if (t >= 45.0f && t < 60.0f) {
+            return "strafing";
+        }
+        return t >= 20.0f && t < 30.0f ? "turning" : "idle";
+    }
+
+    private void bubbleHat() throws IOException {
+        SoftRenderer.Texture hatTexture =
+                SoftRenderer.Texture.load(assets.resolve("textures/models/armor/bubble_king_bubble_hat.png"));
+        HatMotion.Wobble wobble = new HatMotion.Wobble();
+        Pose hat = new Pose(HatMotion.RIG);
+        Pose biped = new Pose(PreviewModels.BIPED.rig());
+        SoftRenderer renderer = new SoftRenderer(320, 320);
+        CurvePlot plot = new CurvePlot("bubble hat: jelly springs");
+        plot.mark(15, "run");
+        plot.mark(45, "stop");
+        plot.mark(60, "jump");
+        plot.mark(85, "strafe");
+        List<BufferedImage> frames = new ArrayList<>();
+        int steppedTicks = 0;
+        double height = 0.0;
+        double verticalSpeed = 0.0;
+        float walkPhase = 0.0f;
+        for (float t = 0.0f; t < 130.0f; t += TICKS_PER_FRAME) {
+            while (steppedTicks < (int) t) {
+                steppedTicks++;
+                double forward = steppedTicks >= 15 && steppedTicks < 45 ? 0.28 : 0.0;
+                double side = steppedTicks >= 85 && steppedTicks < 100 ? 0.2 : 0.0;
+                if (steppedTicks == 60) {
+                    verticalSpeed = 0.42;
+                }
+                double before = height;
+                if (height > 0.0 || verticalSpeed > 0.0) {
+                    height = Math.max(0.0, height + verticalSpeed);
+                    verticalSpeed = height > 0.0 ? (verticalSpeed - 0.08) * 0.98 : 0.0;
+                }
+                wobble.step(forward, side, height - before, 0.0f);
+            }
+            float delta = t - (int) t;
+            boolean running = t >= 15.0f && t < 45.0f;
+            walkPhase += running ? TICKS_PER_FRAME * 0.9f : 0.0f;
+            HatMotion.pose(new HatMotion.Input(wobble.forwardLean(delta), wobble.sideLean(delta),
+                    wobble.squash(delta), 1.33f, t), hat);
+            int bubble = HatMotion.RIG.part("bubble");
+            plot.add("forward lean", t, hat.get(bubble, Channel.PITCH));
+            plot.add("side lean", t, hat.get(bubble, Channel.ROLL));
+            plot.add("height", t, hat.get(bubble, Channel.SCALE_Y));
+            biped.reset();
+            walkLegs(biped, walkPhase, running ? 0.9f : 0.0f);
+            renderer.orthographic(orbit(0.0, 1.6, 0.0, 60.0, 10.0), 110.0);
+            ground(renderer);
+            Mat4 base = Mat4.identity().translate(0.0, height, 0.0).rotateY(Math.PI).scale(-1.0, -1.0, 1.0)
+                    .scale(0.9375, 0.9375, 0.9375).translate(0.0, -1.501, 0.0);
+            BoxMesh.draw(renderer, PreviewModels.BIPED, biped, base, null, PreviewModels::bipedColor,
+                    SoftRenderer.Material.OPAQUE, Set.of());
+            BoxMesh.draw(renderer, HatMotion.SPEC, hat, base.copy().translate(0.0, -0.5, 0.0), hatTexture,
+                    part -> 0, SoftRenderer.Material.TRANSLUCENT, Set.of());
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), "bubble hat", t,
+                    running ? "running" : t >= 60 && t < 80 ? "jump" : t >= 85 && t < 100 ? "strafing" : "idle"));
+        }
+        finish("bubble_hat", frames, plot);
+    }
+
+    private void cape() throws IOException {
+        PreviewModels.LoadedRig decor = PreviewModels.boxModel(assets.resolve("armor_decor/summoner.json"),
+                List.of("chest_body"), assets.resolve("textures/models/armor/bubble_king_decor.png"),
+                Integer.MAX_VALUE);
+        Pose decorPose = new Pose(decor.spec().rig());
+        Pose biped = new Pose(PreviewModels.BIPED.rig());
+        Follower lift = new Follower(CapeMotion.FOLLOW_TICKS);
+        SoftRenderer renderer = new SoftRenderer(320, 320);
+        CurvePlot plot = new CurvePlot("cape: lift follows speed");
+        plot.mark(15, "walk");
+        plot.mark(40, "sprint");
+        plot.mark(65, "stop");
+        plot.mark(90, "sneak");
+        List<BufferedImage> frames = new ArrayList<>();
+        float walkPhase = 0.0f;
+        for (float t = 0.0f; t < 120.0f; t += TICKS_PER_FRAME) {
+            float speed = t >= 15.0f && t < 40.0f ? 0.22f : t >= 40.0f && t < 65.0f ? 0.36f : 0.0f;
+            float limbs = speed > 0.0f ? Math.min(1.0f, speed * 3.5f) : 0.0f;
+            boolean sneaking = t >= 90.0f && t < 110.0f;
+            walkPhase += limbs * TICKS_PER_FRAME;
+            float smoothed = lift.update(CapeMotion.targetLift(speed, limbs, sneaking), t);
+            float pitch = CapeMotion.pitch(smoothed, limbs, t);
+            plot.add("target lift", t, CapeMotion.targetLift(speed, limbs, sneaking));
+            plot.add("cape pitch", t, pitch);
+            decorPose.copyFrom(decor.rest());
+            for (int i = 0; i < decor.spec().parts().size(); i++) {
+                if (decor.spec().parts().get(i).name().startsWith("cape_")) {
+                    decorPose.set(i, Channel.PITCH, pitch);
+                }
+            }
+            biped.reset();
+            walkLegs(biped, walkPhase, limbs);
+            renderer.orthographic(orbit(0.0, 1.0, 0.0, 120.0, 12.0), 120.0);
+            ground(renderer);
+            Mat4 base = Mat4.identity().rotateY(Math.PI).scale(-1.0, -1.0, 1.0).scale(0.9375, 0.9375, 0.9375)
+                    .translate(0.0, -1.501, 0.0);
+            BoxMesh.draw(renderer, PreviewModels.BIPED, biped, base, null, PreviewModels::bipedColor,
+                    SoftRenderer.Material.OPAQUE, Set.of());
+            BoxMesh.draw(renderer, decor.spec(), decorPose, base, decor.texture(), part -> 0,
+                    SoftRenderer.Material.TRANSLUCENT, Set.of());
+            String state = sneaking ? "sneaking" : speed > 0.3f ? "sprinting" : speed > 0.0f ? "walking" : "idle";
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), "summoner cape", t, state));
+        }
+        finish("cape", frames, plot);
+    }
+
+    private void grenade() throws IOException {
+        List<PreviewModels.Element> model = PreviewModels.itemElements(assets, "soap_grenade", "toy_parts");
+        Pose pose = new Pose(GrenadeMotion.RIG);
+        int part = GrenadeMotion.RIG.part("grenade");
+        SoftRenderer renderer = new SoftRenderer(400, 300);
+        CurvePlot plot = new CurvePlot("soap grenade: tumble");
+        List<BufferedImage> frames = new ArrayList<>();
+        float spin = 0.0f;
+        float spinSpeed = 30.0f;
+        for (float t = 0.0f; t < 40.0f; t += TICKS_PER_FRAME) {
+            spinSpeed *= (float) Math.pow(0.985, TICKS_PER_FRAME);
+            spin += spinSpeed * TICKS_PER_FRAME;
+            GrenadeMotion.pose(90.0f, spin, pose);
+            plot.add("tumble", t, pose.get(part, Channel.PITCH) % (float) (Math.PI * 2.0));
+            plot.add("rock", t, pose.get(part, Channel.ROLL));
+            double x = -1.4 + t * 0.07;
+            double y = 0.4 + 0.09 * t - 0.0042 * t * t;
+            renderer.orthographic(orbit(0.0, 0.8, 0.0, 0.0, 8.0), 110.0);
+            ground(renderer);
+            Mat4 transform = Mat4.identity().translate(x, y, 0.0)
+                    .rotateY(pose.get(part, Channel.YAW)).rotateX(pose.get(part, Channel.PITCH))
+                    .rotateZ(pose.get(part, Channel.ROLL)).scale(0.7, 0.7, 0.7);
+            PreviewModels.drawElements(renderer, model, transform);
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), "soap grenade", t, "flying"));
+        }
+        finish("grenade", frames, plot);
+    }
+
+    /** Charts of the film bubble timing (no frames: the film itself is drawn by the game's own mesh code). */
+    private void bubbleTiming() throws IOException {
+        CurvePlot plot = new CurvePlot("film bubbles: release, omen, held, burst droplet");
+        for (float t = 0.0f; t <= 30.0f; t += 0.25f) {
+            BubbleMotion.Floating floating = BubbleMotion.floating(t, 6.0f, 0.5f);
+            plot.add("release: detach", t, floating.detach());
+            plot.add("release: wobble", t, floating.wobble());
+            plot.add("release: pull", t, floating.pull());
+            BubbleMotion.Held held = BubbleMotion.held(t, Math.min(1.0f, t / 30.0f));
+            plot.add("held: tremble", t, held.tremble());
+            BubbleMotion.Omen omen = BubbleMotion.omen(t / 30.0f, t / 6.0f);
+            plot.add("omen: shrink (0..1 over chart)", t, omen.shrink());
+            BubbleMotion.Droplet droplet = BubbleMotion.droplet(t / 30.0f);
+            plot.add("droplet: spread", t, droplet.spread());
+            plot.add("droplet: rise", t, droplet.rise());
+        }
+        Files.createDirectories(output);
+        plot.write(output.resolve("bubble_timing_curves.png"));
+        report.append("bubble_timing (chart only)\n").append(plot.roughness());
     }
 
     // ---- Helpers ----

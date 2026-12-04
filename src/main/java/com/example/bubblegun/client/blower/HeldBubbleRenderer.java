@@ -4,6 +4,7 @@ import com.example.bubblegun.ModAttributes;
 import com.example.bubblegun.ModItems;
 import com.example.bubblegun.blower.BlowerMath;
 import com.example.bubblegun.blower.BubbleEffects;
+import com.example.bubblegun.client.anim.motion.BubbleMotion;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -31,10 +32,6 @@ import org.joml.Vector3f;
  */
 @Environment(EnvType.CLIENT)
 public final class HeldBubbleRenderer {
-
-    /** The new film trembles during its first half second. */
-    private static final float TREMBLE_TICKS = 10.0f;
-    private static final float START_TREMBLE = 0.06f;
 
     private HeldBubbleRenderer() {
     }
@@ -86,11 +83,10 @@ public final class HeldBubbleRenderer {
             int light = BlownBubbleEntityRenderer.brighten(
                     WorldRenderer.getLightmapCoordinates(world, BlockPos.ofFloored(center)));
             float time = (player.age + tickDelta) / 20.0f;
-            float tremble = START_TREMBLE * Math.max(0.0f, 1.0f - (float) ticks / TREMBLE_TICKS) + 0.012f * growth;
-            float wobble = 0.015f + 0.02f * growth + 0.03f * growth * growth;
+            BubbleMotion.Held motion = BubbleMotion.held((float) ticks, growth);
             float shimmer = (float) player.getAttributeValue(ModAttributes.BUBBLE_SHIMMER);
-            BubbleShell.Look look = new BubbleShell.Look(time, wobble, tremble, shimmer + 0.4f * growth, 1.0f, sky,
-                    0.0f, false);
+            BubbleShell.Look look = new BubbleShell.Look(time, motion.wobble(), motion.tremble(),
+                    shimmer + 0.4f * growth, 1.0f, sky, 0.0f, false);
             Vector3f cameraLocal = cameraPos.subtract(center).toVector3f();
             Vector3f ring = mouth.subtract(center).toVector3f();
             Vector3f towardRing = ring.lengthSquared() > 1.0E-6f ? new Vector3f(ring).normalize()

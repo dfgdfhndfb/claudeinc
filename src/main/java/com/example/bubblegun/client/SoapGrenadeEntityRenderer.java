@@ -1,5 +1,8 @@
 package com.example.bubblegun.client;
 
+import com.example.bubblegun.client.anim.Channel;
+import com.example.bubblegun.client.anim.Pose;
+import com.example.bubblegun.client.anim.motion.GrenadeMotion;
 import com.example.bubblegun.entity.SoapGrenadeEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -24,10 +27,10 @@ public class SoapGrenadeEntityRenderer extends EntityRenderer<SoapGrenadeEntity>
 
     /** The model is about half a block wide at scale 1; this makes it match the grenade's hitbox. */
     private static final float RENDER_SCALE = 0.7f;
-    /** How far, in degrees, the grenade rocks around its flight direction while tumbling. */
-    private static final float WOBBLE_DEGREES = 20.0f;
+    private static final int GRENADE = GrenadeMotion.RIG.part("grenade");
 
     private final ItemRenderer itemRenderer;
+    private final Pose pose = new Pose(GrenadeMotion.RIG);
 
     public SoapGrenadeEntityRenderer(EntityRendererFactory.Context context) {
         super(context);
@@ -37,15 +40,15 @@ public class SoapGrenadeEntityRenderer extends EntityRenderer<SoapGrenadeEntity>
     @Override
     public void render(SoapGrenadeEntity entity, float yaw, float tickDelta, MatrixStack matrices,
                        VertexConsumerProvider vertexConsumers, int light) {
-        float spin = entity.getSpin(tickDelta);
         float flightYaw = MathHelper.lerpAngleDegrees(tickDelta, entity.prevYaw, entity.getYaw());
+        GrenadeMotion.pose(flightYaw, entity.getSpin(tickDelta), pose);
 
         matrices.push();
         matrices.translate(0.0f, entity.getHeight() / 2.0f, 0.0f);
         // Face the flight direction (the game keeps a projectile's yaw along its velocity), then tumble forward.
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(flightYaw));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(spin));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(WOBBLE_DEGREES * MathHelper.sin(spin * MathHelper.RADIANS_PER_DEGREE)));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotation(pose.get(GRENADE, Channel.YAW)));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotation(pose.get(GRENADE, Channel.PITCH)));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotation(pose.get(GRENADE, Channel.ROLL)));
         matrices.scale(RENDER_SCALE, RENDER_SCALE, RENDER_SCALE);
         this.itemRenderer.renderItem(entity.getStack(), ModelTransformationMode.NONE, light, OverlayTexture.DEFAULT_UV,
                 matrices, vertexConsumers, entity.getWorld(), entity.getId());

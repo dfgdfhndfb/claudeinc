@@ -1,58 +1,36 @@
 package com.example.bubblegun.client;
 
 import com.example.bubblegun.ModItems;
+import com.example.bubblegun.client.anim.motion.GunMotion;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Makes the bubble gun in the local player's hand feel heavy, and the soap in its tank slosh.
  *
- * <p>Every client tick the turning speed and the sideways speed of the player drive damped springs:
+ * <p>Every client tick the turning speed and the sideways speed of the player drive the damped springs of
+ * {@link GunMotion.Sway}:
  * the gun lags behind when the view turns, dips when looking up or down and leans away from a strafe,
  * then settles back. A second, softer spring with little damping is the soap: it is shoved by changes
  * of motion and keeps swinging for a moment after the player stops. The first person transform is applied
- * by {@code HeldItemRendererMixin}; the soap value picks one of the slosh frames of the model through the
+ * by {@link GunHandAnimation}; the soap value picks one of the slosh frames of the model through the
  * {@code bubblegun:slosh} item predicate.
  */
 @Environment(EnvType.CLIENT)
 public final class GunSway {
 
-    /** How strongly the gun lags behind turning: degrees of sway per degree of turn per tick. */
-    private static final float TURN_LAG = 0.45f;
-    private static final float PITCH_LAG = 0.35f;
-    /** Degrees of lean per block per tick of sideways speed, and per degree per tick of turning. */
-    private static final float STRAFE_LEAN = 60.0f;
-    private static final float TURN_LEAN = 0.25f;
-    /** No sway angle ever goes past this many degrees. */
-    private static final float MAX_SWAY_DEGREES = 14.0f;
-
-    /** Gun springs: stiff and well damped, so the gun settles without wobbling. */
-    private static final float GUN_STIFFNESS = 0.3f;
-    private static final float GUN_DAMPING = 0.55f;
-    /** Soap spring: soft and lightly damped, so it keeps swinging for a while. */
-    private static final float SOAP_STIFFNESS = 0.18f;
-    private static final float SOAP_DAMPING = 0.88f;
-    /** How hard changes of motion shove the soap: per block/tick of sideways speed change, per degree of turn. */
-    private static final float SOAP_STRAFE_PUSH = 4.0f;
-    private static final float SOAP_TURN_PUSH = 0.02f;
-
     /** Predicate value of level soap; the predicate runs from 0 (hard left) to 1 (hard right). */
     public static final float LEVEL_SLOSH = 0.5f;
 
-    private static final Spring YAW = new Spring(GUN_STIFFNESS, GUN_DAMPING);
-    private static final Spring PITCH = new Spring(GUN_STIFFNESS, GUN_DAMPING);
-    private static final Spring ROLL = new Spring(GUN_STIFFNESS, GUN_DAMPING);
-    private static final Spring SOAP = new Spring(SOAP_STIFFNESS, SOAP_DAMPING);
+    private static final GunMotion.Sway SWAY = new GunMotion.Sway();
 
     private static boolean tracking;
     private static float lastYaw;
@@ -60,41 +38,6 @@ public final class GunSway {
     private static double lastStrafe;
 
     private GunSway() {
-    }
-
-    /** A damped spring pulled towards a target; keeps its previous value for smooth rendering between ticks. */
-    private static final class Spring {
-        private final float stiffness;
-        private final float damping;
-        private float value;
-        private float previous;
-        private float velocity;
-
-        Spring(float stiffness, float damping) {
-            this.stiffness = stiffness;
-            this.damping = damping;
-        }
-
-        /** Moves one tick towards {@code target}, after an extra {@code push} to the velocity. */
-        void step(float target, float push) {
-            previous = value;
-            velocity = (velocity + (target - value) * stiffness + push) * damping;
-            value += velocity;
-        }
-
-        void clamp(float limit) {
-            value = MathHelper.clamp(value, -limit, limit);
-        }
-
-        float get(float tickDelta) {
-            return MathHelper.lerp(tickDelta, previous, value);
-        }
-
-        void reset() {
-            value = 0.0f;
-            previous = 0.0f;
-            velocity = 0.0f;
-        }
     }
 
     /** Starts the simulation. Call once from the client entrypoint. */
@@ -106,10 +49,7 @@ public final class GunSway {
         ClientPlayerEntity player = client.player;
         if (player == null || !isHoldingGun(player)) {
             tracking = false;
-            YAW.reset();
-            PITCH.reset();
-            ROLL.reset();
-            SOAP.reset();
+            SWAY.reset();
             return;
         }
 
@@ -130,32 +70,24 @@ public final class GunSway {
         lastPitch = pitch;
         lastStrafe = strafe;
 
-        // Turning right swings the muzzle left, looking up drops it, strafing right leans it left.
-        YAW.step(MathHelper.clamp(turn * TURN_LAG, -MAX_SWAY_DEGREES, MAX_SWAY_DEGREES), 0.0f);
-        PITCH.step(MathHelper.clamp(tilt * PITCH_LAG, -MAX_SWAY_DEGREES, MAX_SWAY_DEGREES), 0.0f);
-        float lean = (float) strafe * STRAFE_LEAN + turn * TURN_LEAN;
-        ROLL.step(MathHelper.clamp(lean, -MAX_SWAY_DEGREES, MAX_SWAY_DEGREES), 0.0f);
-        YAW.clamp(MAX_SWAY_DEGREES);
-        PITCH.clamp(MAX_SWAY_DEGREES);
-        ROLL.clamp(MAX_SWAY_DEGREES);
+        SWAY.step(turn, tilt, (float) strafe, strafeChange);
+    }
 
-        // The soap lags the other way: a push to the right throws it to the left wall of the tank.
-        SOAP.step(0.0f, -(strafeChange * SOAP_STRAFE_PUSH + turn * SOAP_TURN_PUSH));
-        SOAP.clamp(1.0f);
+    /** Sway angles of the gun, degrees. */
+    public record Sway(float yaw, float pitch, float roll) {
+        public static final Sway NONE = new Sway(0.0f, 0.0f, 0.0f);
     }
 
     /**
-     * Applies the sway to the gun drawn in first person. Does nothing for other items.
+     * The sway of the gun drawn in first person this frame, or {@link Sway#NONE} for other items.
      *
      * @param tickDelta progress through the current tick, 0 to 1
      */
-    public static void applyFirstPerson(MatrixStack matrices, ItemStack stack, float tickDelta) {
+    public static Sway firstPerson(ItemStack stack, float tickDelta) {
         if (!tracking || !stack.isOf(ModItems.BUBBLE_GUN)) {
-            return;
+            return Sway.NONE;
         }
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(YAW.get(tickDelta)));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(PITCH.get(tickDelta)));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(ROLL.get(tickDelta)));
+        return new Sway(SWAY.yaw(tickDelta), SWAY.pitch(tickDelta), SWAY.roll(tickDelta));
     }
 
     /**
@@ -167,7 +99,7 @@ public final class GunSway {
         if (holder == null || holder != client.player || !tracking) {
             return LEVEL_SLOSH;
         }
-        return LEVEL_SLOSH + SOAP.get(client.getRenderTickCounter().getTickDelta(false)) * LEVEL_SLOSH;
+        return LEVEL_SLOSH + SWAY.soap(client.getRenderTickCounter().getTickDelta(false)) * LEVEL_SLOSH;
     }
 
     private static boolean isHoldingGun(ClientPlayerEntity player) {

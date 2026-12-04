@@ -2,6 +2,7 @@ package com.example.bubblegun.client.mop;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModAttributes;
+import com.example.bubblegun.client.anim.motion.MopMotion;
 import com.example.bubblegun.client.blower.BubbleShell;
 import com.example.bubblegun.client.model.JsonBoxModels;
 import com.example.bubblegun.mop.BubbleMopItem;
@@ -116,8 +117,8 @@ public final class MopItemRenderer implements BuiltinItemRendererRegistry.Dynami
             shimmer = (float) holder.getAttributeValue(ModAttributes.BUBBLE_SHIMMER);
             MopAnimations.Playing flash = MopAnimations.flash(holder, tickDelta);
             if (flash != null) {
-                float left = 1.0f - flash.elapsed(holder, tickDelta) / flash.kind().ticks();
-                squash = MathHelper.clamp(left, 0.0f, 1.0f) * (flash.power() > 0.5f ? 1.0f : 0.7f);
+                float progress = flash.elapsed(holder, tickDelta) / flash.kind().ticks();
+                squash = MopMotion.hitSquash(progress) * (flash.power() > 0.5f ? 1.0f : 0.7f);
                 flare = flash.kind() == MopAnimation.CRIT;
             }
             MopAnimations.Playing move = MopAnimations.move(holder, tickDelta);

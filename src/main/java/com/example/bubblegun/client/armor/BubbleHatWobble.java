@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.armor;
 
 import com.example.bubblegun.armor.SummonerArmorItem;
+import com.example.bubblegun.client.anim.motion.HatMotion;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -19,68 +20,23 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Jelly physics of the bubble hats: every creature wearing one gets three soft springs, driven by how it
- * moves. Running forward makes the bubble lean back, strafing and turning tip it sideways, and jumping or landing
- * squashes and stretches it; after that it wobbles back to rest.
+ * Jelly physics of the bubble hats: every creature wearing one gets the three soft springs of
+ * {@link HatMotion.Wobble}, driven by how it moves. Running forward makes the bubble lean back, strafing and
+ * turning tip it sideways, and jumping or landing squashes and stretches it; after that it wobbles back to rest.
  *
  * <p>Motion is taken from position changes between ticks, which the client knows for every entity it sees.
  */
 @Environment(EnvType.CLIENT)
 public final class BubbleHatWobble {
 
-    /** Lean, in radians, per block per tick of speed. */
-    private static final float SPEED_LEAN = 2.0f;
-    /** Extra push, per block per tick squared of acceleration. */
-    private static final float ACCELERATION_PUSH = 1.5f;
-    /** Sideways push per degree of turn per tick. */
-    private static final float TURN_PUSH = 0.004f;
-    /** Squash push per block per tick squared of vertical acceleration. */
-    private static final float SQUASH_PUSH = 2.5f;
-    private static final float MAX_LEAN = 0.6f;
-    private static final float MAX_SQUASH = 0.3f;
-    /** Soft, lightly damped springs: the bubble overshoots and jiggles a few times. */
-    private static final float LEAN_STIFFNESS = 0.22f;
-    private static final float LEAN_DAMPING = 0.82f;
-    private static final float SQUASH_STIFFNESS = 0.3f;
-    private static final float SQUASH_DAMPING = 0.78f;
-
     private static final Map<Integer, State> STATES = new HashMap<>();
 
     private BubbleHatWobble() {
     }
 
-    /** A damped spring with its previous value for smooth rendering between ticks. */
-    private static final class Spring {
-        private final float stiffness;
-        private final float damping;
-        private float value;
-        private float previous;
-        private float velocity;
-
-        Spring(float stiffness, float damping) {
-            this.stiffness = stiffness;
-            this.damping = damping;
-        }
-
-        void step(float target, float push, float limit) {
-            previous = value;
-            velocity = (velocity + (target - value) * stiffness + push) * damping;
-            value = MathHelper.clamp(value + velocity, -limit, limit);
-        }
-
-        float get(float tickDelta) {
-            return MathHelper.lerp(tickDelta, previous, value);
-        }
-    }
-
-    /** Springs and last motion of one creature. */
+    /** Springs and last facing of one creature. */
     private static final class State {
-        private final Spring forward = new Spring(LEAN_STIFFNESS, LEAN_DAMPING);
-        private final Spring side = new Spring(LEAN_STIFFNESS, LEAN_DAMPING);
-        private final Spring squash = new Spring(SQUASH_STIFFNESS, SQUASH_DAMPING);
-        private double lastForward;
-        private double lastSide;
-        private double lastVertical;
+        private final HatMotion.Wobble wobble = new HatMotion.Wobble();
         private float lastYaw;
         private boolean started;
     }
@@ -115,7 +71,8 @@ public final class BubbleHatWobble {
         if (state == null) {
             return Pose.REST;
         }
-        return new Pose(state.forward.get(tickDelta), state.side.get(tickDelta), state.squash.get(tickDelta));
+        return new Pose(state.wobble.forwardLean(tickDelta), state.wobble.sideLean(tickDelta),
+                state.wobble.squash(tickDelta));
     }
 
     private static void onClientTick(MinecraftClient client) {
@@ -144,23 +101,9 @@ public final class BubbleHatWobble {
         double side = -dx * MathHelper.cos(yawRadians) - dz * MathHelper.sin(yawRadians);
         if (!state.started) {
             state.started = true;
-            state.lastForward = forward;
-            state.lastSide = side;
-            state.lastVertical = dy;
             state.lastYaw = yaw;
         }
-        float turn = MathHelper.wrapDegrees(yaw - state.lastYaw);
-        float forwardPush = (float) -(forward - state.lastForward) * ACCELERATION_PUSH;
-        float sidePush = (float) -(side - state.lastSide) * ACCELERATION_PUSH - turn * TURN_PUSH;
-        float squashPush = (float) -(dy - state.lastVertical) * SQUASH_PUSH;
-
-        state.forward.step((float) -forward * SPEED_LEAN, forwardPush, MAX_LEAN);
-        state.side.step((float) -side * SPEED_LEAN, sidePush, MAX_LEAN);
-        state.squash.step(0.0f, squashPush, MAX_SQUASH);
-
-        state.lastForward = forward;
-        state.lastSide = side;
-        state.lastVertical = dy;
+        state.wobble.step(forward, side, dy, MathHelper.wrapDegrees(yaw - state.lastYaw));
         state.lastYaw = yaw;
     }
 }
