@@ -15,13 +15,18 @@ import net.minecraft.util.StringIdentifiable;
  * {@code bubblegun:accessory_rarity} component; without it the vanilla item rarity is used.
  */
 public enum AccessoryRarity implements StringIdentifiable {
-    COMMON("common", 0xFF9AA3AE),
-    UNCOMMON("uncommon", 0xFF6EE07A),
-    RARE("rare", 0xFF5AA8FF),
-    EPIC("epic", 0xFFBCA8FF),
-    LEGENDARY("legendary", 0xFFFFC94A),
-    /** Shimmers through the rainbow; its colour here is only the base. */
-    MYTHIC("mythic", 0xFFF4B5E8);
+    /** Calm grey and natural tones. */
+    COMMON("common", 0xFFA7A39A),
+    /** Green. */
+    UNCOMMON("uncommon", 0xFF5FCB6A),
+    /** Rich blue. */
+    RARE("rare", 0xFF3E8EF0),
+    /** Violet. */
+    EPIC("epic", 0xFFA060E8),
+    /** Gold and amber. */
+    LEGENDARY("legendary", 0xFFF0B040),
+    /** Mother-of-pearl shimmering through the rainbow; its colour here is only the base. */
+    MYTHIC("mythic", 0xFFF2E6FA);
 
     public static final Codec<AccessoryRarity> CODEC = StringIdentifiable.createCodec(AccessoryRarity::values);
     public static final PacketCodec<ByteBuf, AccessoryRarity> PACKET_CODEC =

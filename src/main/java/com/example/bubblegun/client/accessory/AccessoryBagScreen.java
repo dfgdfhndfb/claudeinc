@@ -184,7 +184,7 @@ public class AccessoryBagScreen extends HandledScreen<AccessoryBagScreenHandler>
     private static void drawWornMarker(DrawContext context, int equipmentIndex, boolean worn, int slotX, int slotY) {
         boolean leftColumn = equipmentIndex < AccessoryBagLayout.EQUIPMENT_PER_COLUMN;
         int dotX = leftColumn ? slotX + 19 : slotX - 4;
-        int color = worn ? BubbleGui.TURQUOISE : 0xFF3A4E66;
+        int color = worn ? BubbleGui.TURQUOISE : 0xFF3A3866;
         context.fill(dotX, slotY + 6, dotX + 2, slotY + 10, color);
         if (worn) {
             context.fill(dotX, slotY + 6, dotX + 1, slotY + 7, 0xFFFFFFFF);

@@ -100,7 +100,7 @@ final class AccessoryInfoPanel {
         int top = y + PADDING + 1;
 
         // Big icon in a rarity frame.
-        context.fill(left, top, left + ICON_BOX, top + ICON_BOX, 0xE00D1726);
+        context.fill(left, top, left + ICON_BOX, top + ICON_BOX, 0xE00E1028);
         context.drawBorder(left, top, ICON_BOX, ICON_BOX, rarityColor);
         if (rarity.glows()) {
             float pulse = 0.35f + 0.25f * (float) Math.sin(time * 3.0f);
@@ -244,9 +244,9 @@ final class AccessoryInfoPanel {
     }
 
     private void drawButton(DrawContext context, Action action, boolean hovered, int[] bounds) {
-        int fill = action == Action.EQUIP ? 0xFF2F8C92 : 0xFF8A4A7E;
+        int fill = action == Action.EQUIP ? 0xFF2F8C92 : 0xFF6A4A9E;
         if (hovered) {
-            fill = action == Action.EQUIP ? 0xFF3FB3B8 : 0xFFB062A1;
+            fill = action == Action.EQUIP ? 0xFF3FB3B8 : 0xFF8A62C0;
         }
         context.fill(bounds[0] + 1, bounds[1], bounds[2] - 1, bounds[3], fill);
         context.fill(bounds[0], bounds[1] + 1, bounds[2], bounds[3] - 1, fill);

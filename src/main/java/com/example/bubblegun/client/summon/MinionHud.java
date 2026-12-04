@@ -49,7 +49,7 @@ public final class MinionHud {
 
     private static final int PADDING = 4;
     private static final int GAP = 4;
-    private static final int TEXT_COLOR = 0xFF1E5A64;
+    private static final int TEXT_COLOR = 0xFFEDE6F7;
     /** Top of the panel, counted up from the bottom of the screen: just above the action bar line. */
     private static final int OFFSET_FROM_BOTTOM = 92;
 

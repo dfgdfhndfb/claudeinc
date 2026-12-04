@@ -26,7 +26,7 @@ public final class MopHud {
     private static final int CHARGE_RADIUS = 10;
     private static final int SWEEP_COLOR = 0xFF71E5E8;
     private static final int STRIKE_COLOR = 0xFFF4B5E8;
-    private static final int EMPTY_COLOR = 0x66263E5C;
+    private static final int EMPTY_COLOR = 0x6624244E;
     private static final int CHARGE_COLOR = 0xFFA8F3FF;
     private static final int FULL_COLOR = 0xFFFFFFFF;
 

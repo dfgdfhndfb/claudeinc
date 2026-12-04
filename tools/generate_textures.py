@@ -747,10 +747,10 @@ HUD_CORNER_RADIUS = 5.0
 HUD_ICON = (0, 24, 16)
 HUD_SLOT_FULL = (16, 24, 9)
 HUD_SLOT_EMPTY = (25, 24, 9)
-HUD_TOP: RGBA = (214, 250, 240, 235)
-HUD_BOTTOM: RGBA = (170, 222, 250, 235)
-HUD_OUTLINE: RGBA = (30, 110, 120, 255)
-HUD_SHEEN_ALPHA = 70
+HUD_TOP: RGBA = (48, 46, 96, 235)
+HUD_BOTTOM: RGBA = (24, 22, 58, 235)
+HUD_OUTLINE: RGBA = (226, 218, 240, 255)
+HUD_SHEEN_ALPHA = 30
 HUD_EMPTY_SLOT: RGBA = (255, 255, 255, 120)
 HUD_DECOR_BUBBLE: RGBA = (90, 170, 205, 210)
 
@@ -1097,13 +1097,13 @@ def build_puddle_blot(seed: int) -> Pixels:
 # Accessory bag icons: a cartoon soap pouch tied with a pink string that swells over FILL_STAGES + 1 stages,
 # with accessories peeking out and sparkles once it is full. Mirrors AccessoryBagItem.FILL_STAGES.
 BAG_FILL_STAGES = 5
-BAG_DARK: RGB = (34, 104, 146)
-BAG_LIGHT: RGB = (150, 232, 240)
-BAG_RIM: RGB = (244, 181, 232)
+BAG_DARK: RGB = (70, 44, 30)
+BAG_LIGHT: RGB = (176, 124, 84)
+BAG_RIM: RGB = (226, 218, 240)
 BAG_OUTLINE: RGBA = (20, 36, 58, 255)
-BAG_STRING: RGBA = (236, 120, 196, 255)
-BAG_STRING_DARK: RGBA = (176, 70, 150, 255)
-BAG_RUFFLE: RGBA = (176, 240, 246, 255)
+BAG_STRING: RGBA = (150, 90, 210, 255)
+BAG_STRING_DARK: RGBA = (96, 50, 150, 255)
+BAG_RUFFLE: RGBA = (226, 218, 240, 255)
 BAG_GOLD: RGBA = (255, 206, 74, 255)
 BAG_GOLD_DARK: RGBA = (196, 140, 30, 255)
 BAG_GEM: RGBA = (188, 168, 255, 255)
@@ -1273,19 +1273,66 @@ def build_slot_icon(slot: str) -> Pixels:
 ACCESSORY_SLOTS = ("head", "neck", "chest", "back", "left_hand", "right_hand", "finger", "special")
 
 
-# Bubble amulets (16x16): a golden chain with a pendant of the amulet's kind.
-AMULET_CHAIN: RGBA = (255, 206, 74, 255)
-AMULET_CHAIN_DARK: RGBA = (196, 140, 30, 255)
+# Amulets (16x16): RPG jewellery. The chain and setting show the rarity (silver with green, blue or violet
+# studs for uncommon, rare and epic; gold and amber for legendary; mother-of-pearl for mythic); the cut gem in the
+# middle shows what the amulet does.
+SILVER_LIGHT: RGBA = (236, 240, 248, 255)
+SILVER_DARK: RGBA = (140, 150, 170, 255)
+GOLD_LIGHT: RGBA = (255, 222, 120, 255)
+GOLD_DARK: RGBA = (184, 124, 36, 255)
+PEARL_LIGHT: RGBA = (255, 250, 246, 255)
+PEARL_DARK: RGBA = (196, 184, 214, 255)
+RARITY_STUDS: dict[str, RGBA] = {
+    "uncommon": (90, 210, 110, 255), "rare": (70, 140, 240, 255), "epic": (170, 100, 240, 255),
+    "legendary": (255, 170, 50, 255), "mythic": (255, 150, 220, 255),
+}
+AMULET_RARITY = {"swiftness": "uncommon", "endurance": "rare", "strength": "rare", "growth": "epic",
+                 "wind": "legendary", "rainbow": "mythic"}
 
 
-def _amulet_chain(canvas: Canvas) -> None:
-    """The chain: two strands from the top corners down to the pendant's loop."""
+def _metal(rarity: str) -> tuple[RGBA, RGBA]:
+    """Light and dark tones of the chain and setting metal of a rarity."""
+    if rarity == "legendary":
+        return GOLD_LIGHT, GOLD_DARK
+    if rarity == "mythic":
+        return PEARL_LIGHT, PEARL_DARK
+    return SILVER_LIGHT, SILVER_DARK
+
+
+def _amulet_chain(canvas: Canvas, rarity: str) -> None:
+    """The chain: two strands of alternating links from the top corners down to the pendant's bail."""
+    light, dark = _metal(rarity)
     for i in range(6):
-        color = AMULET_CHAIN if i % 2 == 0 else AMULET_CHAIN_DARK
+        color = light if i % 2 == 0 else dark
         canvas.set(2 + i, 1 + i, color)
         canvas.set(13 - i, 1 + i, color)
-    canvas.set(7, 6, AMULET_CHAIN)
-    canvas.set(8, 6, AMULET_CHAIN)
+    canvas.set(7, 6, light)
+    canvas.set(8, 6, light)
+
+
+def _setting(canvas: Canvas, rarity: str, cx: float, cy: float, radius: float) -> None:
+    """A round metal bezel (lit at the top left) with four rarity-coloured studs."""
+    light, dark = _metal(rarity)
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            distance = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+            if radius - 1.1 <= distance <= radius:
+                lit = (x + 0.5 - cx) + (y + 0.5 - cy) < 0
+                canvas.set(x, y, light if lit else dark)
+    stud = RARITY_STUDS[rarity]
+    for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+        canvas.set(round(cx - 0.5 + dx * (radius - 0.5)), round(cy - 0.5 + dy * (radius - 0.5)), stud)
+
+
+def _gem(canvas: Canvas, cx: float, cy: float, radius: float, light: RGBA, base: RGBA, dark: RGBA) -> None:
+    """A cut gem: lit facet at the top left, deep facet at the bottom right, a white glint."""
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            if math.hypot(dx, dy) <= radius:
+                facet = dx + dy
+                canvas.set(x, y, light if facet < -radius * 0.6 else dark if facet > radius * 0.7 else base)
+    canvas.set(round(cx - radius * 0.55 - 0.5), round(cy - radius * 0.55 - 0.5), WHITE)
 
 
 def build_amulet(kind: str) -> Pixels:
@@ -1294,56 +1341,51 @@ def build_amulet(kind: str) -> Pixels:
     Raises:
         ValueError: for an unknown kind.
     """
+    if kind not in AMULET_RARITY:
+        raise ValueError(f"unknown amulet kind {kind!r}")
+    rarity = AMULET_RARITY[kind]
     canvas = Canvas(SIZE)
-    _amulet_chain(canvas)
-    if kind == "growth":
-        # A violet gem holding a big bubble, with a small one beside it.
-        canvas.draw_soap_bubble(8.0, 11.0, 4.2, 1.2, 255, 120)
-        for y in range(9, 13):
-            for x in range(6, 10):
-                if canvas.pixels[y][x][3] < 200:
-                    canvas.set(x, y, (188, 168, 255, 230))
-        canvas.set(7, 9, WHITE)
-        canvas.draw_soap_bubble(13.0, 13.5, 1.8, 1.0, 255, 80)
-    elif kind == "endurance":
-        # A golden shield with an amber honeycomb heart.
+    _amulet_chain(canvas, rarity)
+    cx, cy = 8.0, 11.0
+    if kind == "endurance":
+        # A silver kite shield with a sapphire heart.
+        light, dark = _metal(rarity)
         for y in range(7, 15):
             half = 4 if y < 11 else 4 - (y - 10)
             for x in range(8 - half, 8 + half):
                 edge = x in (8 - half, 8 + half - 1) or y == 7
-                canvas.set(x, y, AMULET_CHAIN_DARK if edge else AMULET_CHAIN)
-        canvas.rect(6, 9, 9, 11, (236, 150, 40, 255))
-        canvas.set(7, 10, (255, 220, 120, 255))
-        canvas.set(6, 8, WHITE)
+                canvas.set(x, y, dark if edge else light)
+        _gem(canvas, 8.0, 10.0, 1.8, (180, 220, 255, 255), (60, 120, 230, 255), (24, 50, 140, 255))
+        canvas.set(5, 8, RARITY_STUDS[rarity])
+        canvas.set(10, 8, RARITY_STUDS[rarity])
+    elif kind == "growth":
+        # An amethyst holding a soap bubble, with a little bubble beside the setting.
+        _setting(canvas, rarity, cx, cy, 4.2)
+        _gem(canvas, cx, cy, 3.1, (220, 190, 255, 255), (150, 90, 230, 255), (80, 40, 150, 255))
+        canvas.draw_soap_bubble(13.2, 7.8, 1.5, 1.0, 255, 80)
     elif kind == "rainbow":
-        # A shimmering soap disc ringed with every film colour.
-        canvas.draw_soap_bubble(8.0, 11.0, 4.5, 2.0, 255, 170)
+        # A mother-of-pearl setting round a rainbow soap opal.
+        _setting(canvas, rarity, cx, cy, 4.5)
+        canvas.draw_soap_bubble(cx, cy, 3.4, 1.6, 255, 200)
         canvas.set(6, 9, WHITE)
-        canvas.set(7, 8, WHITE)
     elif kind == "strength":
-        # A red-gold flame gem.
-        for y in range(7, 15):
-            for x in range(4, 12):
-                if math.hypot(x + 0.5 - 8.0, (y + 0.5 - 11.0) * 1.1) <= 3.8:
-                    canvas.set(x, y, (236, 90, 60, 255))
-        for x, y in ((8, 9), (7, 10), (8, 10), (9, 11), (8, 11), (7, 12), (8, 12)):
+        # A ruby with a golden flame inside.
+        _setting(canvas, rarity, cx, cy, 4.2)
+        _gem(canvas, cx, cy, 3.1, (255, 170, 150, 255), (220, 60, 50, 255), (130, 20, 30, 255))
+        for x, y in ((8, 10), (7, 11), (8, 11), (8, 12)):
             canvas.set(x, y, (255, 206, 74, 255))
-        canvas.set(6, 9, WHITE)
     elif kind == "swiftness":
-        # A pale yellow bubble with a lightning streak.
-        canvas.draw_soap_bubble(8.0, 11.0, 4.2, 1.2, 255, 200)
-        for x, y in ((9, 8), (8, 9), (7, 10), (8, 10), (9, 10), (8, 11), (7, 12), (6, 13)):
-            canvas.set(x, y, (255, 236, 120, 255))
-    elif kind == "wind":
-        # A turquoise disc with a white swirl.
-        for y in range(7, 15):
-            for x in range(4, 12):
-                if math.hypot(x + 0.5 - 8.0, y + 0.5 - 11.0) <= 4.0:
-                    canvas.set(x, y, (113, 229, 232, 255))
-        for x, y in ((8, 9), (9, 9), (10, 10), (10, 11), (9, 12), (8, 12), (7, 11), (7, 10), (6, 13), (5, 12)):
-            canvas.set(x, y, WHITE)
+        # A peridot with a lightning streak.
+        _setting(canvas, rarity, cx, cy, 4.2)
+        _gem(canvas, cx, cy, 3.1, (220, 255, 190, 255), (150, 220, 90, 255), (70, 140, 40, 255))
+        for x, y in ((9, 9), (8, 10), (7, 11), (8, 11), (7, 12)):
+            canvas.set(x, y, (255, 246, 170, 255))
     else:
-        raise ValueError(f"unknown amulet kind {kind!r}")
+        # Wind: a golden setting round a turquoise disc with a white swirl.
+        _setting(canvas, rarity, cx, cy, 4.5)
+        _gem(canvas, cx, cy, 3.4, (190, 250, 250, 255), (90, 210, 220, 255), (30, 130, 150, 255))
+        for x, y in ((8, 9), (9, 10), (9, 11), (8, 12), (7, 11), (7, 10)):
+            canvas.set(x, y, WHITE)
     canvas.add_outline(OUTLINE)
     return canvas.pixels
 

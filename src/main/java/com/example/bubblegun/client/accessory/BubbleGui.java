@@ -8,28 +8,31 @@ import net.minecraft.util.Util;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * Pixel-art drawing helpers of the "bubble fantasy" accessory bag window: the palette, panels with cut
+ * Pixel-art drawing helpers of the RPG-styled accessory bag window (deep indigo panels, mother-of-pearl
+ * outlines, rarity-coloured item frames): the palette, panels with cut
  * corners, 3D slot frames, rarity frames, pixel soap bubbles and the shimmering rainbow line.
  * Colours are ARGB.
  */
 @Environment(EnvType.CLIENT)
 public final class BubbleGui {
 
-    public static final int DEEP_BLUE = 0xFF17243A;
-    public static final int GLASS_BLUE = 0xCC263E5C;
+    public static final int DEEP_BLUE = 0xFF161A38;
+    public static final int GLASS_BLUE = 0xCC24244E;
     public static final int TURQUOISE = 0xFF71E5E8;
     public static final int ICE_BLUE = 0xFFA8F3FF;
     public static final int PINK = 0xFFF4B5E8;
     public static final int VIOLET = 0xFFBCA8FF;
-    public static final int OUTLINE = 0x99A8F3FF;
+    /** Mother-of-pearl: panel outlines and accents. */
+    public static final int PEARL = 0xFFEDE6F7;
+    public static final int OUTLINE = 0xB0E6DDF5;
     public static final int TEXT = 0xFFFFFFFF;
     public static final int SILVER = 0xFFC9D6E3;
-    public static final int DIM_TEXT = 0xFF8EA4BD;
+    public static final int DIM_TEXT = 0xFF9A9CC4;
 
-    private static final int SLOT_FILL = 0xE00D1726;
-    private static final int SLOT_DARK_EDGE = 0xFF08101C;
-    private static final int SLOT_LIGHT_EDGE = 0xFF4A6E96;
-    private static final int SLOT_INNER_GLOW = 0x3071E5E8;
+    private static final int SLOT_FILL = 0xE00E1028;
+    private static final int SLOT_DARK_EDGE = 0xFF070818;
+    private static final int SLOT_LIGHT_EDGE = 0xFF56508A;
+    private static final int SLOT_INNER_GLOW = 0x30E6DDF5;
     private static final int GLINT = 0xCCFFFFFF;
     private static final int SHADOW = 0x66000000;
 
@@ -184,9 +187,9 @@ public final class BubbleGui {
     public static int keyCap(DrawContext context, TextRenderer font, String key,
                              int x, int y) {
         int width = font.getWidth(key) + 6;
-        context.fill(x + 1, y, x + width - 1, y + 10, 0xFF2E4A6E);
-        context.fill(x, y + 1, x + width, y + 9, 0xFF2E4A6E);
-        context.fill(x + 1, y + 9, x + width - 1, y + 10, 0xFF132033);
+        context.fill(x + 1, y, x + width - 1, y + 10, 0xFF2E2C5E);
+        context.fill(x, y + 1, x + width, y + 9, 0xFF2E2C5E);
+        context.fill(x + 1, y + 9, x + width - 1, y + 10, 0xFF141332);
         context.fill(x + 1, y, x + width - 1, y + 1, fade(ICE_BLUE, 0.7f));
         context.drawText(font, key, x + 3, y + 1, TEXT, false);
         return width;
