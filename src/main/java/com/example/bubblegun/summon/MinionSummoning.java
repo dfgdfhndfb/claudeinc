@@ -58,13 +58,31 @@ public final class MinionSummoning {
         List<MinionEntity> minions = minionsOf(world, player);
         int used = minions.stream().mapToInt(MinionEntity::slotCost).sum();
         for (int i = 0; i < minions.size() && used + cost > slots; i++) {
-            used -= minions.get(i).slotCost();
-            minions.get(i).pop();
+            MinionEntity oldest = minions.get(i);
+            if (oldest.slotCost() > 0) {
+                used -= oldest.slotCost();
+                oldest.pop();
+            }
         }
         minion.setOwner(player);
         minion.onSummoned(player);
         world.spawnEntity(minion);
         return true;
+    }
+
+    /**
+     * Spawns a follower minion that takes no slot of its own (such as the bees that come with the hive's leader
+     * bee); it lives only as long as the minion it follows.
+     *
+     * @throws IllegalArgumentException if the minion does take slots
+     */
+    public static void summonFollower(ServerWorld world, PlayerEntity player, MinionEntity follower) {
+        if (follower.slotCost() != 0) {
+            throw new IllegalArgumentException("a follower must not take minion slots, got " + follower.slotCost());
+        }
+        follower.setOwner(player);
+        follower.onSummoned(player);
+        world.spawnEntity(follower);
     }
 
     /**

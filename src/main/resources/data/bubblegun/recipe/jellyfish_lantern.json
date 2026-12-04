@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " P ",
+    "GLG",
+    " C "
+  ],
+  "key": {
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    },
+    "G": {
+      "item": "minecraft:glow_ink_sac"
+    },
+    "L": {
+      "item": "minecraft:lantern"
+    },
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    }
+  },
+  "result": {
+    "id": "bubblegun:jellyfish_lantern",
+    "count": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "FFF",
+    "F F"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "F": {
+      "item": "bubblegun:dense_foam"
+    }
+  },
+  "result": {
+    "id": "bubblegun:foam_bell",
+    "count": 1
+  }
+}

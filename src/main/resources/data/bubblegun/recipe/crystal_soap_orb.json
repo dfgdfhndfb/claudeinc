@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CRC",
+    "CDC",
+    "PIP"
+  ],
+  "key": {
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    },
+    "R": {
+      "item": "bubblegun:rainbow_dust"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:crystal_soap_orb",
+    "count": 1
+  }
+}

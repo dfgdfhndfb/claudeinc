@@ -355,5 +355,212 @@
         "pitch": 1.0
       }
     ]
+  },
+  "bubble_wand.summon": {
+    "subtitle": "subtitles.bubblegun.bubble_wand.summon",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_wand/summon",
+        "stream": false
+      }
+    ]
+  },
+  "bubbleling.shoot": {
+    "subtitle": "subtitles.bubblegun.bubbleling.shoot",
+    "sounds": [
+      {
+        "name": "bubblegun:bubbleling/shoot",
+        "stream": false
+      }
+    ]
+  },
+  "bubbleling.hurt": {
+    "subtitle": "subtitles.bubblegun.bubbleling.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:bubbleling/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "bubbleling.death": {
+    "subtitle": "subtitles.bubblegun.bubbleling.death",
+    "sounds": [
+      {
+        "name": "bubblegun:bubbleling/death",
+        "stream": false
+      }
+    ]
+  },
+  "foam_bell.summon": {
+    "subtitle": "subtitles.bubblegun.foam_bell.summon",
+    "sounds": [
+      {
+        "name": "bubblegun:foam_bell/summon",
+        "stream": false
+      }
+    ]
+  },
+  "foam_ram.butt": {
+    "subtitle": "subtitles.bubblegun.foam_ram.butt",
+    "sounds": [
+      {
+        "name": "bubblegun:foam_ram/butt",
+        "stream": false
+      }
+    ]
+  },
+  "foam_ram.hurt": {
+    "subtitle": "subtitles.bubblegun.foam_ram.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:foam_ram/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "foam_ram.death": {
+    "subtitle": "subtitles.bubblegun.foam_ram.death",
+    "sounds": [
+      {
+        "name": "bubblegun:foam_ram/death",
+        "stream": false
+      }
+    ]
+  },
+  "jellyfish_lantern.summon": {
+    "subtitle": "subtitles.bubblegun.jellyfish_lantern.summon",
+    "sounds": [
+      {
+        "name": "bubblegun:jellyfish_lantern/summon",
+        "stream": false
+      }
+    ]
+  },
+  "glow_jellyfish.zap": {
+    "subtitle": "subtitles.bubblegun.glow_jellyfish.zap",
+    "sounds": [
+      {
+        "name": "bubblegun:glow_jellyfish/zap",
+        "stream": false
+      }
+    ]
+  },
+  "glow_jellyfish.hurt": {
+    "subtitle": "subtitles.bubblegun.glow_jellyfish.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:glow_jellyfish/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "glow_jellyfish.death": {
+    "subtitle": "subtitles.bubblegun.glow_jellyfish.death",
+    "sounds": [
+      {
+        "name": "bubblegun:glow_jellyfish/death",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_hive.summon": {
+    "subtitle": "subtitles.bubblegun.bubble_hive.summon",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_hive/summon",
+        "stream": false
+      }
+    ]
+  },
+  "soap_bee.sting": {
+    "subtitle": "subtitles.bubblegun.soap_bee.sting",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_bee/sting",
+        "stream": false
+      }
+    ]
+  },
+  "soap_bee.hurt": {
+    "subtitle": "subtitles.bubblegun.soap_bee.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_bee/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "soap_bee.death": {
+    "subtitle": "subtitles.bubblegun.soap_bee.death",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_bee/death",
+        "stream": false
+      }
+    ]
+  },
+  "crystal_orb.summon": {
+    "subtitle": "subtitles.bubblegun.crystal_orb.summon",
+    "sounds": [
+      {
+        "name": "bubblegun:crystal_orb/summon",
+        "stream": false
+      }
+    ]
+  },
+  "crystal_guardian.blast": {
+    "subtitle": "subtitles.bubblegun.crystal_guardian.blast",
+    "sounds": [
+      {
+        "name": "bubblegun:crystal_guardian/blast",
+        "stream": false
+      }
+    ]
+  },
+  "crystal_guardian.hurt": {
+    "subtitle": "subtitles.bubblegun.crystal_guardian.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:crystal_guardian/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "crystal_guardian.death": {
+    "subtitle": "subtitles.bubblegun.crystal_guardian.death",
+    "sounds": [
+      {
+        "name": "bubblegun:crystal_guardian/death",
+        "stream": false
+      }
+    ]
+  },
+  "minion.recall": {
+    "subtitle": "subtitles.bubblegun.minion.recall",
+    "sounds": [
+      {
+        "name": "bubblegun:minion/recall",
+        "stream": false
+      }
+    ]
+  },
+  "minion_projectile.spark": {
+    "subtitle": "subtitles.bubblegun.minion_projectile.spark",
+    "sounds": [
+      {
+        "name": "bubblegun:minion_projectile/spark",
+        "stream": false
+      }
+    ]
+  },
+  "minion_projectile.crystal": {
+    "subtitle": "subtitles.bubblegun.minion_projectile.crystal",
+    "sounds": [
+      {
+        "name": "bubblegun:minion_projectile/crystal",
+        "stream": false
+      }
+    ]
   }
 }

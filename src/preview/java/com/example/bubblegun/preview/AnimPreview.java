@@ -5,15 +5,22 @@ import com.example.bubblegun.client.anim.Follower;
 import com.example.bubblegun.client.anim.Inertializer;
 import com.example.bubblegun.client.anim.Pose;
 import com.example.bubblegun.client.anim.Rig;
+import com.example.bubblegun.client.anim.RigSpec;
 import com.example.bubblegun.client.anim.motion.BlowerMotion;
 import com.example.bubblegun.client.anim.motion.BubbleMotion;
+import com.example.bubblegun.client.anim.motion.BubblelingMotion;
 import com.example.bubblegun.client.anim.motion.CapeMotion;
+import com.example.bubblegun.client.anim.motion.CreatureInput;
+import com.example.bubblegun.client.anim.motion.CrystalGuardianMotion;
+import com.example.bubblegun.client.anim.motion.FoamRamMotion;
+import com.example.bubblegun.client.anim.motion.GlowJellyfishMotion;
 import com.example.bubblegun.client.anim.motion.GrenadeMotion;
 import com.example.bubblegun.client.anim.motion.GunMotion;
 import com.example.bubblegun.client.anim.motion.HatMotion;
 import com.example.bubblegun.client.anim.motion.JellyfishMotion;
 import com.example.bubblegun.client.anim.motion.MopMotion;
 import com.example.bubblegun.client.anim.motion.SlimeMotion;
+import com.example.bubblegun.client.anim.motion.SoapBeeMotion;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -26,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -45,6 +53,16 @@ public final class AnimPreview {
     private static final int GROUND = 0xFF2A3146;
     private static final int SHEET_COLUMNS = 4;
     private static final int SHEET_ROWS = 3;
+    /** The creature script, in ticks. */
+    private static final float CREATURE_MOVE_START = 20.0f;
+    private static final float CREATURE_MOVE_END = 56.0f;
+    private static final float CREATURE_ATTACK = 62.0f;
+    private static final float CREATURE_SPECIAL = 80.0f;
+    private static final float CREATURE_HURT = 98.0f;
+    private static final float CREATURE_DEATH = 112.0f;
+    private static final float CREATURE_LENGTH = 140.0f;
+    /** Ticks the attack and special animations last (CombatMinionEntity.ACTION_ANIMATION_TICKS). */
+    private static final float CREATURE_ACTION_TICKS = 12.0f;
 
     private final Path assets;
     private final Path output;
@@ -66,6 +84,16 @@ public final class AnimPreview {
             preview.jellyfish("jellyfish", false);
             preview.jellyfish("kamikaze_jellyfish", true);
             preview.slime();
+            preview.creature("bubbleling", BubblelingMotion.SPEC, BubblelingMotion::pose, true, 0.4, 260.0,
+                    "body", Channel.SCALE_Y);
+            preview.creature("foam_ram", FoamRamMotion.SPEC, FoamRamMotion::pose, false, 0.45, 230.0,
+                    "head", Channel.PITCH);
+            preview.creature("glow_jellyfish", GlowJellyfishMotion.SPEC, GlowJellyfishMotion::pose, true, 0.6,
+                    200.0, "bell", Channel.SCALE_X);
+            preview.creature("soap_bee", SoapBeeMotion.SPEC, SoapBeeMotion::pose, false, 0.25, 420.0,
+                    "wing_left", Channel.ROLL);
+            preview.creature("crystal_guardian", CrystalGuardianMotion.SPEC, CrystalGuardianMotion::pose, true,
+                    0.8, 170.0, "hand_left", Channel.Z);
             preview.mopThirdPerson();
             preview.mopFirstPerson();
             preview.blowerThirdPerson();
@@ -117,6 +145,81 @@ public final class AnimPreview {
                     t >= 40 && t < 54 ? "sting" : moving > 0.05f ? "swimming" : "idle"));
         }
         finish(name, frames, plot);
+    }
+
+    /** A summoner-expansion creature's motion, as in the creature's motion class. */
+    @FunctionalInterface
+    private interface CreatureMotion {
+        void pose(CreatureInput input, Pose out);
+    }
+
+    /**
+     * One scene for every summoner-expansion creature, running the same script: idle, moving, an attack, its
+     * special ability, a hit, and death.
+     *
+     * @param glows       whether the creature has a glow layer ({@code <name>_glow.png})
+     * @param lookHeight  camera target height, in blocks
+     * @param zoom        pixels per block
+     * @param plotPart    part whose {@code plotChannel} is charted
+     */
+    private void creature(String name, RigSpec spec, CreatureMotion motion, boolean glows, double lookHeight,
+                          double zoom, String plotPart, Channel plotChannel) throws IOException {
+        SoftRenderer.Texture skin = SoftRenderer.Texture.load(assets.resolve("textures/entity/" + name + ".png"));
+        SoftRenderer.Texture glow = glows
+                ? SoftRenderer.Texture.load(assets.resolve("textures/entity/" + name + "_glow.png")) : null;
+        Pose pose = new Pose(spec.rig());
+        int plotted = spec.rig().part(plotPart);
+        SoftRenderer renderer = new SoftRenderer(320, 320);
+        CurvePlot plot = new CurvePlot(name + ": " + plotPart + " " + plotChannel.name().toLowerCase(Locale.ROOT));
+        plot.mark(CREATURE_MOVE_START, "moves");
+        plot.mark(CREATURE_ATTACK, "attack");
+        plot.mark(CREATURE_SPECIAL, "special");
+        plot.mark(CREATURE_HURT, "hurt");
+        plot.mark(CREATURE_DEATH, "death");
+        List<BufferedImage> frames = new ArrayList<>();
+        float walked = 0.0f;
+        for (float t = 0.0f; t < CREATURE_LENGTH; t += TICKS_PER_FRAME) {
+            float moving = t >= CREATURE_MOVE_START && t < CREATURE_MOVE_END
+                    ? (float) Math.sin((t - CREATURE_MOVE_START) / (CREATURE_MOVE_END - CREATURE_MOVE_START) * Math.PI)
+                    : 0.0f;
+            walked += moving * TICKS_PER_FRAME;
+            float attack = countdown(t, CREATURE_ATTACK);
+            float special = countdown(t, CREATURE_SPECIAL);
+            float hurt = t >= CREATURE_HURT ? Math.max(0.0f, 1.0f - (t - CREATURE_HURT) / 10.0f) : 0.0f;
+            float death = t >= CREATURE_DEATH ? Math.min(1.0f, (t - CREATURE_DEATH) / 20.0f) : 0.0f;
+            motion.pose(new CreatureInput(t, walked * 0.6f, moving, attack, special, hurt, death, 0.0f, 0.0f), pose);
+            plot.add(plotPart, t, pose.get(plotted, plotChannel));
+            renderer.orthographic(orbit(0.0, lookHeight, 0.0, 30.0, 14.0), zoom);
+            ground(renderer);
+            Mat4 base = Mat4.identity().rotateY(Math.PI).scale(-1.0, -1.0, 1.0).translate(0.0, -1.501, 0.0);
+            BoxMesh.draw(renderer, spec, pose, base, skin, part -> 0, SoftRenderer.Material.TRANSLUCENT, Set.of());
+            if (glow != null) {
+                BoxMesh.draw(renderer, spec, pose, base, glow, part -> 0, SoftRenderer.Material.GLOW, Set.of());
+            }
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), name, t, creatureState(t, moving)));
+        }
+        finish(name, frames, plot);
+    }
+
+    /** An action value that starts at 1 at {@code start} and runs down to 0, as the entities send it. */
+    private static float countdown(float t, float start) {
+        return t >= start ? Math.max(0.0f, 1.0f - (t - start) / CREATURE_ACTION_TICKS) : 0.0f;
+    }
+
+    private static String creatureState(float t, float moving) {
+        if (t >= CREATURE_DEATH) {
+            return "death";
+        }
+        if (t >= CREATURE_HURT) {
+            return "hurt";
+        }
+        if (t >= CREATURE_SPECIAL && t < CREATURE_SPECIAL + CREATURE_ACTION_TICKS) {
+            return "special";
+        }
+        if (t >= CREATURE_ATTACK && t < CREATURE_ATTACK + CREATURE_ACTION_TICKS) {
+            return "attack";
+        }
+        return moving > 0.05f ? "moving" : "idle";
     }
 
     private void slime() throws IOException {

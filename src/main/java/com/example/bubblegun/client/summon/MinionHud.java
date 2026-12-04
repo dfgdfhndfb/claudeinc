@@ -75,7 +75,7 @@ public final class MinionHud {
         int count = 0;
         for (Entity entity : client.world.getEntities()) {
             if (entity instanceof MinionEntity minion && minion.isAlive() && minion.isOwnedBy(player)) {
-                count++;
+                count += minion.slotCost();
             }
         }
         minionCount = count;

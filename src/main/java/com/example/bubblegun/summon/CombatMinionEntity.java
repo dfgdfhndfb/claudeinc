@@ -114,6 +114,23 @@ public abstract class CombatMinionEntity extends MinionEntity {
         return owner.getPos().add(Math.cos(angle) * 1.8, height, Math.sin(angle) * 1.8);
     }
 
+    /** Whether the minion wants to fight right now; while not, it stays by its owner. */
+    protected boolean canFight() {
+        return true;
+    }
+
+    /** Walking minions: how fast they chase {@code target}, as a multiple of their speed. */
+    protected double chaseSpeed(LivingEntity target) {
+        return 1.0;
+    }
+
+    /** A point {@code distance} blocks from {@code target}, on the minion's side and a little above it. */
+    protected Vec3d standOff(LivingEntity target, double distance, double height) {
+        Vec3d away = getPos().subtract(target.getPos()).multiply(1.0, 0.0, 1.0);
+        Vec3d direction = away.lengthSquared() > 1.0e-4 ? away.normalize() : new Vec3d(1.0, 0.0, 0.0);
+        return target.getPos().add(direction.multiply(distance)).add(0.0, target.getHeight() * 0.5 + height, 0.0);
+    }
+
     @Override
     public int slotCost() {
         return stats().slotCost();
@@ -172,7 +189,9 @@ public abstract class CombatMinionEntity extends MinionEntity {
             attackCooldown -= (float) attackSpeedMultiplier;
         }
         int retarget = Math.max(2, (int) Math.round(BASE_RETARGET_INTERVAL_TICKS / responsiveness));
-        if (!isValidTarget(owner, target, detectRange()) || age % retarget == 0) {
+        if (!canFight()) {
+            target = null;
+        } else if (!isValidTarget(owner, target, detectRange()) || age % retarget == 0) {
             target = findTarget(owner, detectRange());
         }
         steer(owner);
@@ -211,7 +230,8 @@ public abstract class CombatMinionEntity extends MinionEntity {
                 setHeadYaw(yaw);
             }
         } else if (age % 5 == 0 || getNavigation().isIdle()) {
-            getNavigation().startMovingTo(goal.x, goal.y, goal.z, 1.0 + 0.25 * (responsiveness - 1.0));
+            double speed = target != null ? chaseSpeed(target) : 1.0;
+            getNavigation().startMovingTo(goal.x, goal.y, goal.z, speed + 0.25 * (responsiveness - 1.0));
         }
         if (target != null) {
             getLookControl().lookAt(target, 30.0f, 30.0f);

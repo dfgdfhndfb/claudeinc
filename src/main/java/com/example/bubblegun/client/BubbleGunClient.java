@@ -18,6 +18,7 @@ import com.example.bubblegun.client.armor.BubbleHatFeatureRenderer;
 import com.example.bubblegun.client.armor.BubbleHatModel;
 import com.example.bubblegun.client.armor.BubbleHatWobble;
 import com.example.bubblegun.client.summon.MinionRenderers;
+import com.example.bubblegun.client.summoner.SummonerRenderers;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -91,6 +92,7 @@ public final class BubbleGunClient implements ClientModInitializer {
                     () -> ArmorDecorModel.getTexturedModelData("warrior", tier.ordinal()));
         }
         MinionRenderers.register();
+        SummonerRenderers.register();
         AccessoryBagClient.register();
         EntityRendererRegistry.register(ModEntities.BLOWN_BUBBLE, BlownBubbleEntityRenderer::new);
         HeldBubbleRenderer.register();
