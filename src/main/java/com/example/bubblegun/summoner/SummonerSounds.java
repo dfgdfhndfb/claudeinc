@@ -41,6 +41,34 @@ public final class SummonerSounds {
     public static final SoundEvent CRYSTAL_GUARDIAN_HURT = register("crystal_guardian.hurt");
     public static final SoundEvent CRYSTAL_GUARDIAN_DEATH = register("crystal_guardian.death");
 
+    public static final SoundEvent FOAM_CAULDRON_SUMMON = register("foam_cauldron.summon");
+    public static final SoundEvent FOAM_BUBBLER_BOIL = register("foam_bubbler.boil");
+    public static final SoundEvent FOAM_BUBBLER_TAUNT = register("foam_bubbler.taunt");
+    public static final SoundEvent FOAM_BUBBLER_HURT = register("foam_bubbler.hurt");
+    public static final SoundEvent FOAM_BUBBLER_DEATH = register("foam_bubbler.death");
+
+    public static final SoundEvent RAINBOW_MARIONETTE_SUMMON = register("rainbow_marionette.summon");
+    public static final SoundEvent RAINBOW_PUPPET_STRING = register("rainbow_puppet.string");
+    public static final SoundEvent RAINBOW_PUPPET_HURT = register("rainbow_puppet.hurt");
+    public static final SoundEvent RAINBOW_PUPPET_DEATH = register("rainbow_puppet.death");
+
+    public static final SoundEvent STORM_STAFF_SUMMON = register("storm_bubble_staff.summon");
+    public static final SoundEvent STORM_BUBBLE_THUNDER = register("storm_bubble.thunder");
+    public static final SoundEvent STORM_BUBBLE_HURT = register("storm_bubble.hurt");
+    public static final SoundEvent STORM_BUBBLE_DEATH = register("storm_bubble.death");
+
+    public static final SoundEvent ABYSSAL_EGG_SUMMON = register("abyssal_bubble_egg.summon");
+    public static final SoundEvent ABYSSAL_ANGLER_BITE = register("abyssal_angler.bite");
+    public static final SoundEvent ABYSSAL_ANGLER_HURT = register("abyssal_angler.hurt");
+    public static final SoundEvent ABYSSAL_ANGLER_DEATH = register("abyssal_angler.death");
+
+    public static final SoundEvent CELESTIAL_CORE_SUMMON = register("celestial_soap_core.summon");
+    public static final SoundEvent CELESTIAL_SPIRIT_BEAM = register("celestial_spirit.beam");
+    public static final SoundEvent CELESTIAL_SPIRIT_STARFALL = register("celestial_spirit.starfall");
+    public static final SoundEvent CELESTIAL_SPIRIT_HURT = register("celestial_spirit.hurt");
+    public static final SoundEvent CELESTIAL_SPIRIT_DEATH = register("celestial_spirit.death");
+    public static final SoundEvent PROJECTILE_STAR = register("minion_projectile.star");
+
     private SummonerSounds() {
     }
 

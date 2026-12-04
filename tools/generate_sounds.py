@@ -299,6 +299,221 @@ def crystal_hit(rng: np.random.Generator) -> Signal:
     return finish(pop(t, 300.0, rng, 0.8) + bell(t, 1400.0, (1.0, 2.76), 0.15, rng) * 0.5)
 
 
+def pluck(t: Signal, pitch_hz: float, rng: np.random.Generator, damping: float = 0.996) -> Signal:
+    """A plucked string (Karplus-Strong): a burst of noise circulating in a delay line that loses its highs."""
+    period = max(2, int(RATE / pitch_hz))
+    line = rng.uniform(-1.0, 1.0, period)
+    out = np.empty(len(t))
+    for i in range(len(t)):
+        index = i % period
+        following = line[(i + 1) % period]
+        out[i] = line[index]
+        line[index] = damping * 0.5 * (line[index] + following)
+    return out
+
+
+def gurgle(t: Signal, rng: np.random.Generator, rate: float, low_hz: float, high_hz: float) -> Signal:
+    """Boiling liquid: a stream of little pops at random pitches, about ``rate`` per second."""
+    total = len(t)
+    out = np.zeros(total)
+    count = max(1, int(rate * total / RATE))
+    for _ in range(count):
+        start = rng.uniform(0.0, max(0.0, total / RATE - 0.06))
+        out += at(pop(timeline(0.08), rng.uniform(low_hz, high_hz), rng, 0.2), start, total) * rng.uniform(0.3, 1.0)
+    return out
+
+
+def cauldron_summon(rng: np.random.Generator) -> Signal:
+    """Foam Cauldron: a pot coming to the boil and a hollow lid clang."""
+    t = timeline(1.1)
+    boil = gurgle(t, rng, 26.0, 160.0, 420.0) * np.clip(t / 0.6, 0.0, 1.0)
+    clang = at(bell(timeline(0.6), 240.0, (1.0, 2.32, 4.25), 0.3, rng), 0.7, len(t)) * 0.8
+    return finish(boil + clang)
+
+
+def bubbler_boil(rng: np.random.Generator) -> Signal:
+    """Foam Bubbler boiling over: a foamy whoosh full of gurgles."""
+    t = timeline(0.7)
+    whoosh = lowpass(noise(t, rng), 1400.0) * envelope(t, 0.08, 0.25)
+    return finish(whoosh + 0.8 * gurgle(t, rng, 40.0, 140.0, 380.0))
+
+
+def bubbler_taunt(rng: np.random.Generator) -> Signal:
+    """Foam Bubbler taunt: two hollow bongs on its pot."""
+    t = timeline(0.8)
+    bong = bell(timeline(0.5), 180.0, (1.0, 2.32, 4.25), 0.25, rng)
+    return finish(at(bong, 0.0, len(t)) + 0.8 * at(bong, 0.22, len(t)))
+
+
+def bubbler_hurt(rng: np.random.Generator) -> Signal:
+    """Foam Bubbler hurt: a dull metal clank and a slosh."""
+    t = timeline(0.35)
+    clank = bell(t, 520.0, (1.0, 2.7, 5.1), 0.07, rng)
+    slosh = lowpass(noise(t, rng), 700.0) * envelope(t, 0.01, 0.1)
+    return finish(clank + slosh, 0.65)
+
+
+def bubbler_death(rng: np.random.Generator) -> Signal:
+    """Foam Bubbler death: the pot tips over, spills with a gurgle and clatters."""
+    t = timeline(1.0)
+    total = len(t)
+    spill = gurgle(t, rng, 30.0, 120.0, 300.0) * envelope(t, 0.05, 0.35)
+    clatter = sum(at(bell(timeline(0.3), 300.0 + 40.0 * k, (1.0, 2.6), 0.06, rng), 0.45 + 0.07 * k, total)
+                  for k in range(3))
+    return finish(spill + clatter)
+
+
+def marionette_summon(rng: np.random.Generator) -> Signal:
+    """Rainbow Marionette: a music-box arpeggio up a major chord."""
+    t = timeline(1.0)
+    out = np.zeros(len(t))
+    for index, pitch in enumerate((1047.0, 1319.0, 1568.0, 2093.0)):
+        out += at(bell(timeline(0.5), pitch, (1.0, 3.0, 5.2), 0.2, rng), 0.1 * index, len(t))
+    return finish(out, 0.7)
+
+
+def puppet_string(rng: np.random.Generator) -> Signal:
+    """Rainbow Puppet casting its strings: a bright twang with a little glissando."""
+    t = timeline(0.5)
+    twang = pluck(t, 660.0, rng, 0.994)
+    shimmer = sweep(t, 1400.0, 2100.0) * envelope(t, 0.005, 0.08) * 0.25
+    return finish(twang + shimmer, 0.65)
+
+
+def puppet_hurt(rng: np.random.Generator) -> Signal:
+    """Rainbow Puppet hurt: a hollow wooden clack."""
+    t = timeline(0.2)
+    clack = bell(t, 900.0, (1.0, 1.6, 2.9), 0.025, rng)
+    return finish(clack + highpass(noise(t, rng), 1500.0) * envelope(t, 0.0005, 0.01), 0.6)
+
+
+def puppet_death(rng: np.random.Generator) -> Signal:
+    """Rainbow Puppet death: its strings snap one by one and the wooden limbs clatter down."""
+    t = timeline(0.9)
+    total = len(t)
+    out = np.zeros(total)
+    for index, pitch in enumerate((880.0, 740.0, 990.0)):
+        out += at(pluck(timeline(0.25), pitch, rng, 0.97), 0.08 * index, total)
+    for index in range(4):
+        out += at(bell(timeline(0.15), rng.uniform(600.0, 1000.0), (1.0, 1.6), 0.02, rng), 0.4 + 0.08 * index,
+                  total)
+    return finish(out, 0.7)
+
+
+def storm_summon(rng: np.random.Generator) -> Signal:
+    """Storm Bubble Staff: distant rumble and a rising wind."""
+    t = timeline(1.4)
+    rumble = lowpass(noise(t, rng), 120.0) * envelope(t, 0.3, 0.6) * 3.0
+    wind = highpass(lowpass(noise(t, rng), 2500.0), 500.0) * np.clip(t / 1.2, 0.0, 1.0) * 0.5
+    return finish(rumble + wind)
+
+
+def storm_thunder(rng: np.random.Generator) -> Signal:
+    """Storm Bubble lightning: a sharp crackle and a short boom."""
+    t = timeline(0.9)
+    crackle = highpass(noise(t, rng), 2500.0) * envelope(t, 0.001, 0.05)
+    crackle *= (rng.uniform(0, 1, len(t)) > 0.6)
+    boom = lowpass(noise(t, rng), 180.0) * envelope(t, 0.02, 0.3) * 4.0
+    return finish(crackle + boom)
+
+
+def storm_hurt(rng: np.random.Generator) -> Signal:
+    """Storm Bubble hurt: a gusty whine."""
+    t = timeline(0.35)
+    gust = highpass(lowpass(noise(t, rng), 1800.0), 600.0) * envelope(t, 0.05, 0.1)
+    whine = sweep(t, 700.0, 450.0) * envelope(t, 0.02, 0.12) * 0.4
+    return finish(gust + whine, 0.6)
+
+
+def storm_death(rng: np.random.Generator) -> Signal:
+    """Storm Bubble death: a rolling thunder fading out, then the bubble pops."""
+    t = timeline(1.2)
+    roll = lowpass(noise(t, rng), 160.0) * envelope(t, 0.05, 0.45) * (1.0 + 0.5 * np.sin(2 * np.pi * 5 * t)) * 3.0
+    return finish(roll + at(pop(timeline(0.2), 320.0, rng, 0.6), 0.85, len(t)))
+
+
+def egg_summon(rng: np.random.Generator) -> Signal:
+    """Abyssal Bubble Egg: a deep underwater gurgle, then the egg cracks open."""
+    t = timeline(1.2)
+    deep = sweep(t, 70.0, 50.0) * envelope(t, 0.2, 0.5) * 0.6
+    bubbles = gurgle(t, rng, 14.0, 90.0, 220.0) * 0.8
+    crack = at(highpass(noise(timeline(0.1), rng), 1800.0) * envelope(timeline(0.1), 0.001, 0.02), 0.85, len(t))
+    return finish(deep + bubbles + crack)
+
+
+def angler_bite(rng: np.random.Generator) -> Signal:
+    """Abyssal Angler bite: a heavy chomp with a click of teeth."""
+    t = timeline(0.3)
+    chomp = sweep(t, 160.0, 70.0, 0.5) * envelope(t, 0.003, 0.07)
+    click = highpass(noise(t, rng), 3000.0) * envelope(t, 0.0005, 0.006)
+    return finish(chomp + 0.8 * click)
+
+
+def angler_hurt(rng: np.random.Generator) -> Signal:
+    """Abyssal Angler hurt: a bubbly low grunt."""
+    t = timeline(0.35)
+    grunt = lowpass(np.sign(np.sin(2 * np.pi * 95 * t)), 600.0) * envelope(t, 0.01, 0.1)
+    return finish(grunt + 0.5 * gurgle(t, rng, 20.0, 150.0, 300.0), 0.6)
+
+
+def angler_death(rng: np.random.Generator) -> Signal:
+    """Abyssal Angler death: it sinks away with a falling moan and rising bubbles."""
+    t = timeline(1.2)
+    moan = sweep(t, 140.0, 55.0, 0.8) * envelope(t, 0.05, 0.5)
+    bubbles = gurgle(t, rng, 18.0, 300.0, 900.0) * np.clip(t / 0.8, 0.0, 1.0) * 0.6
+    return finish(moan + bubbles)
+
+
+def core_summon(rng: np.random.Generator) -> Signal:
+    """Celestial Soap Core: a soft choir-like chord swelling up under a shimmer of chimes."""
+    t = timeline(1.8)
+    chord = sum(np.sin(2 * np.pi * pitch * t) + 0.3 * np.sin(2 * np.pi * pitch * 2.0 * t)
+                for pitch in (392.0, 494.0, 587.0, 784.0))
+    pad = chord * envelope(t, 0.6, 0.7) * (1.0 + 0.03 * np.sin(2 * np.pi * 5 * t))
+    shimmer = bell(t, 3136.0, (1.0, 1.5, 2.0), 0.4, rng) * envelope(t, 0.5, 0.6) * 0.5
+    return finish(pad + shimmer)
+
+
+def spirit_beam(rng: np.random.Generator) -> Signal:
+    """Celestial Spirit star shot: a clear high ping with a shimmering tail."""
+    t = timeline(0.5)
+    ping = bell(t, 2349.0, (1.0, 2.0, 3.0), 0.15, rng)
+    tail = sweep(t, 3000.0, 4200.0) * envelope(t, 0.01, 0.15) * 0.2
+    return finish(ping + tail, 0.6)
+
+
+def spirit_starfall(rng: np.random.Generator) -> Signal:
+    """Celestial Spirit starfall: a cascade of falling sparkles."""
+    t = timeline(1.3)
+    out = np.zeros(len(t))
+    for index in range(9):
+        pitch = 3500.0 - 220.0 * index + rng.uniform(-80.0, 80.0)
+        out += at(bell(timeline(0.4), pitch, (1.0, 2.0), 0.12, rng), 0.1 * index, len(t))
+    return finish(out, 0.7)
+
+
+def spirit_hurt(rng: np.random.Generator) -> Signal:
+    """Celestial Spirit hurt: a glassy tone that bends down."""
+    t = timeline(0.35)
+    return finish(sweep(t, 1800.0, 1300.0) * envelope(t, 0.005, 0.12) + bell(t, 2600.0, (1.0,), 0.05, rng) * 0.4,
+                  0.55)
+
+
+def spirit_death(rng: np.random.Generator) -> Signal:
+    """Celestial Spirit death: a great shimmering chord fading into silence."""
+    t = timeline(2.0)
+    chord = sum(bell(t, pitch, (1.0, 2.0, 3.0), 1.0, rng) for pitch in (784.0, 988.0, 1175.0, 1568.0))
+    sparkle = highpass(noise(t, rng), 6000.0) * envelope(t, 0.3, 0.6) * 0.15
+    return finish(chord * envelope(t, 0.02, 0.9) + sparkle)
+
+
+def star_hit(rng: np.random.Generator) -> Signal:
+    """A star bolt bursting: a twinkle and a soft pop."""
+    t = timeline(0.4)
+    twinkle = bell(t, 2794.0, (1.0, 1.5, 2.0), 0.1, rng)
+    return finish(twinkle + 0.6 * pop(t, 600.0, rng, 0.3), 0.6)
+
+
 SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "bubble_wand.summon": (wand_summon, "Bubbleling summoned"),
     "bubbleling.shoot": (bubbleling_shoot, "Bubbleling shoots"),
@@ -323,6 +538,29 @@ SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "minion.recall": (minion_recall, "Minions recalled"),
     "minion_projectile.spark": (spark_hit, "Spark bursts"),
     "minion_projectile.crystal": (crystal_hit, "Energy bubble bursts"),
+    "foam_cauldron.summon": (cauldron_summon, "Foam Cauldron boils"),
+    "foam_bubbler.boil": (bubbler_boil, "Foam Bubbler boils over"),
+    "foam_bubbler.taunt": (bubbler_taunt, "Foam Bubbler taunts"),
+    "foam_bubbler.hurt": (bubbler_hurt, "Foam Bubbler clanks"),
+    "foam_bubbler.death": (bubbler_death, "Foam Bubbler spills"),
+    "rainbow_marionette.summon": (marionette_summon, "Music box plays"),
+    "rainbow_puppet.string": (puppet_string, "Rainbow Puppet casts strings"),
+    "rainbow_puppet.hurt": (puppet_hurt, "Rainbow Puppet clacks"),
+    "rainbow_puppet.death": (puppet_death, "Rainbow Puppet's strings snap"),
+    "storm_bubble_staff.summon": (storm_summon, "Storm gathers"),
+    "storm_bubble.thunder": (storm_thunder, "Storm Bubble strikes"),
+    "storm_bubble.hurt": (storm_hurt, "Storm Bubble gusts"),
+    "storm_bubble.death": (storm_death, "Storm Bubble fades"),
+    "abyssal_bubble_egg.summon": (egg_summon, "Abyssal egg hatches"),
+    "abyssal_angler.bite": (angler_bite, "Abyssal Angler bites"),
+    "abyssal_angler.hurt": (angler_hurt, "Abyssal Angler grunts"),
+    "abyssal_angler.death": (angler_death, "Abyssal Angler sinks"),
+    "celestial_soap_core.summon": (core_summon, "Celestial chord swells"),
+    "celestial_spirit.beam": (spirit_beam, "Celestial Spirit fires"),
+    "celestial_spirit.starfall": (spirit_starfall, "Stars fall"),
+    "celestial_spirit.hurt": (spirit_hurt, "Celestial Spirit hurts"),
+    "celestial_spirit.death": (spirit_death, "Celestial Spirit fades"),
+    "minion_projectile.star": (star_hit, "Star bursts"),
 }
 
 

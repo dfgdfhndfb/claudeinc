@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GPG",
+    "GSG",
+    "GGG"
+  ],
+  "key": {
+    "G": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    },
+    "S": {
+      "item": "minecraft:prismarine_crystals"
+    }
+  },
+  "result": {
+    "id": "bubblegun:abyssal_bubble_egg",
+    "count": 1
+  }
+}

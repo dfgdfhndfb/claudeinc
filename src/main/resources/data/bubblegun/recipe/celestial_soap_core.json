@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "DRD",
+    "GCG",
+    "DND"
+  ],
+  "key": {
+    "D": {
+      "item": "bubblegun:celestial_droplet"
+    },
+    "R": {
+      "item": "bubblegun:rainbow_dust"
+    },
+    "G": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "id": "bubblegun:celestial_soap_core",
+    "count": 1
+  }
+}

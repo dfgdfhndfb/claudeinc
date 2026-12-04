@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "F F",
+    "FAF",
+    "FCF"
+  ],
+  "key": {
+    "F": {
+      "item": "bubblegun:dense_foam"
+    },
+    "A": {
+      "item": "bubblegun:amber_essence"
+    },
+    "C": {
+      "item": "minecraft:cauldron"
+    }
+  },
+  "result": {
+    "id": "bubblegun:foam_cauldron",
+    "count": 1
+  }
+}

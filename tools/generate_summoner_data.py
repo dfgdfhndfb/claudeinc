@@ -66,6 +66,19 @@ RECIPES: tuple[Recipe, ...] = (
     Recipe("crystal_soap_orb", ("CRC", "CDC", "PIP"),
            {"C": mod("bubble_crystal"), "R": mod("rainbow_dust"), "D": "minecraft:diamond",
             "P": mod("pearl_fragment"), "I": "minecraft:iron_ingot"}, mod("rainbow_dust")),
+    Recipe("foam_cauldron", ("F F", "FAF", "FCF"),
+           {"F": mod("dense_foam"), "A": mod("amber_essence"), "C": "minecraft:cauldron"}, mod("amber_essence")),
+    Recipe("rainbow_marionette", ("RSR", " P ", "S S"),
+           {"R": mod("rainbow_dust"), "S": "minecraft:string", "P": mod("pearl_fragment")}, mod("rainbow_dust")),
+    Recipe("storm_bubble_staff", (" L ", "CRC", " B "),
+           {"L": "minecraft:lightning_rod", "C": mod("bubble_crystal"), "R": mod("rainbow_dust"),
+            "B": "minecraft:blaze_rod"}, mod("rainbow_dust")),
+    Recipe("abyssal_bubble_egg", ("GPG", "GSG", "GGG"),
+           {"G": mod("abyssal_gel"), "P": mod("pearl_fragment"), "S": "minecraft:prismarine_crystals"},
+           mod("abyssal_gel")),
+    Recipe("celestial_soap_core", ("DRD", "GCG", "DND"),
+           {"D": mod("celestial_droplet"), "R": mod("rainbow_dust"), "G": mod("abyssal_gel"),
+            "C": mod("bubble_crystal"), "N": "minecraft:nether_star"}, mod("celestial_droplet")),
 )
 
 

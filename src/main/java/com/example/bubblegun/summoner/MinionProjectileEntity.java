@@ -44,7 +44,9 @@ public class MinionProjectileEntity extends ThrownItemEntity {
         /** The Glow Jellyfish's electric bubble: damage, a shock over time and a glow that shows the target. */
         SPARK(() -> SummonerItems.SPARK_BUBBLE, 0.0, () -> SummonerSounds.PROJECTILE_SPARK),
         /** The Crystal Guardian's heavy energy bubble: big damage that splashes around the hit. */
-        CRYSTAL(() -> SummonerItems.CRYSTAL_BOLT, 1.75, () -> SummonerSounds.PROJECTILE_CRYSTAL);
+        CRYSTAL(() -> SummonerItems.CRYSTAL_BOLT, 1.75, () -> SummonerSounds.PROJECTILE_CRYSTAL),
+        /** The Celestial Spirit's star bolt: damage that splashes a little, in a shower of sparks. */
+        STAR(() -> SummonerItems.STAR_BOLT, 1.5, () -> SummonerSounds.PROJECTILE_STAR);
 
         private final Supplier<Item> item;
         private final double splashRadius;
@@ -132,6 +134,7 @@ public class MinionProjectileEntity extends ThrownItemEntity {
             case BUBBLE -> ModParticles.SOAP_BUBBLE;
             case SPARK -> ParticleTypes.ELECTRIC_SPARK;
             case CRYSTAL -> ParticleTypes.END_ROD;
+            case STAR -> ParticleTypes.FIREWORK;
         };
     }
 
@@ -199,6 +202,8 @@ public class MinionProjectileEntity extends ThrownItemEntity {
             world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 8, 0.2, 0.2, 0.2, 0.2);
         } else if (kind == Kind.CRYSTAL) {
             world.spawnParticles(ParticleTypes.END_ROD, getX(), getY(), getZ(), 10, 0.2, 0.2, 0.2, 0.12);
+        } else if (kind == Kind.STAR) {
+            world.spawnParticles(ParticleTypes.FIREWORK, getX(), getY(), getZ(), 14, 0.2, 0.2, 0.2, 0.15);
         }
         if (kind.hitSound != null) {
             world.playSound(null, getX(), getY(), getZ(), kind.hitSound.get(), SoundCategory.PLAYERS, 0.7f,

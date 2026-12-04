@@ -4,11 +4,16 @@ import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.summon.MinionEntity;
 import com.example.bubblegun.summon.MinionStats;
 import com.example.bubblegun.summon.MinionVariant;
+import com.example.bubblegun.summoner.minion.AbyssalAnglerEntity;
 import com.example.bubblegun.summoner.minion.BubblelingEntity;
+import com.example.bubblegun.summoner.minion.CelestialSpiritEntity;
 import com.example.bubblegun.summoner.minion.CrystalGuardianEntity;
+import com.example.bubblegun.summoner.minion.FoamBubblerEntity;
 import com.example.bubblegun.summoner.minion.FoamRamEntity;
 import com.example.bubblegun.summoner.minion.GlowJellyfishEntity;
+import com.example.bubblegun.summoner.minion.RainbowPuppetEntity;
 import com.example.bubblegun.summoner.minion.SoapBeeEntity;
+import com.example.bubblegun.summoner.minion.StormBubbleEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.particle.ParticleTypes;
@@ -47,10 +52,36 @@ public final class SummonerItems {
             weaponSettings(Rarity.RARE),
             variant("crystal_guardian", CrystalGuardianEntity.STATS, () -> SummonerEntities.CRYSTAL_GUARDIAN),
             CrystalGuardianEntity.STATS.role(), SummonerSounds.CRYSTAL_ORB_SUMMON, ParticleTypes.END_ROD));
+    /** Defensive weapon: a boiling pot that guards its owner and draws monsters onto itself, two slots. */
+    public static final Item FOAM_CAULDRON = register("foam_cauldron", new SummonerWeaponItem(
+            weaponSettings(Rarity.UNCOMMON),
+            variant("foam_bubbler", FoamBubblerEntity.STATS, () -> SummonerEntities.FOAM_BUBBLER),
+            FoamBubblerEntity.STATS.role(), SummonerSounds.FOAM_CAULDRON_SUMMON, ParticleTypes.CLOUD));
+    /** Control weapon: a marionette that slows, weakens and tangles enemies. */
+    public static final Item RAINBOW_MARIONETTE = register("rainbow_marionette", new SummonerWeaponItem(
+            weaponSettings(Rarity.RARE),
+            variant("rainbow_puppet", RainbowPuppetEntity.STATS, () -> SummonerEntities.RAINBOW_PUPPET),
+            RainbowPuppetEntity.STATS.role(), SummonerSounds.RAINBOW_MARIONETTE_SUMMON, ParticleTypes.NOTE));
+    /** Area weapon: a storm bubble with chain lightning, two slots. */
+    public static final Item STORM_BUBBLE_STAFF = register("storm_bubble_staff", new SummonerWeaponItem(
+            weaponSettings(Rarity.RARE),
+            variant("storm_bubble", StormBubbleEntity.STATS, () -> SummonerEntities.STORM_BUBBLE),
+            StormBubbleEntity.STATS.role(), SummonerSounds.STORM_STAFF_SUMMON, ParticleTypes.ELECTRIC_SPARK));
+    /** Late melee weapon: a deep-sea hunter that finishes off the wounded, two slots. */
+    public static final Item ABYSSAL_BUBBLE_EGG = register("abyssal_bubble_egg", new SummonerWeaponItem(
+            weaponSettings(Rarity.EPIC),
+            variant("abyssal_angler", AbyssalAnglerEntity.STATS, () -> SummonerEntities.ABYSSAL_ANGLER),
+            AbyssalAnglerEntity.STATS.role(), SummonerSounds.ABYSSAL_EGG_SUMMON, ParticleTypes.SQUID_INK));
+    /** Mythic weapon: a star spirit with star bolts and starfall, three slots. */
+    public static final Item CELESTIAL_SOAP_CORE = register("celestial_soap_core", new SummonerWeaponItem(
+            weaponSettings(Rarity.EPIC),
+            variant("celestial_spirit", CelestialSpiritEntity.STATS, () -> SummonerEntities.CELESTIAL_SPIRIT),
+            CelestialSpiritEntity.STATS.role(), SummonerSounds.CELESTIAL_CORE_SUMMON, ParticleTypes.FIREWORK));
 
     /** Summoner weapons, in progression order. */
     public static final List<Item> WEAPONS = List.of(BUBBLE_WAND, FOAM_BELL, JELLYFISH_LANTERN, BUBBLE_HIVE,
-            CRYSTAL_SOAP_ORB);
+            FOAM_CAULDRON, CRYSTAL_SOAP_ORB, RAINBOW_MARIONETTE, STORM_BUBBLE_STAFF, ABYSSAL_BUBBLE_EGG,
+            CELESTIAL_SOAP_CORE);
 
     /** Look of the Bubbleling's shot (never obtainable). */
     public static final Item MINION_BUBBLE = register("minion_bubble", new Item(new Item.Settings()));
@@ -58,6 +89,8 @@ public final class SummonerItems {
     public static final Item SPARK_BUBBLE = register("spark_bubble", new Item(new Item.Settings()));
     /** Look of the Crystal Guardian's energy bubble (never obtainable). */
     public static final Item CRYSTAL_BOLT = register("crystal_bolt", new Item(new Item.Settings()));
+    /** Look of the Celestial Spirit's star bolt (never obtainable). */
+    public static final Item STAR_BOLT = register("star_bolt", new Item(new Item.Settings()));
 
     private SummonerItems() {
     }

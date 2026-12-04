@@ -11,16 +11,22 @@ import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * Base of the summoner's battle minions: unlike the first minions they can be hurt and killed. Each kind has
@@ -167,6 +173,22 @@ public abstract class CombatMinionEntity extends MinionEntity {
     /** Hurts {@code victim} as this minion's attack, credited to the owner. */
     protected boolean hurt(ServerWorld world, PlayerEntity owner, LivingEntity victim, float amount) {
         return victim.damage(world.getDamageSources().mobProjectile(this, owner), amount);
+    }
+
+    /**
+     * Enemies within {@code radius} of {@code center}: monsters, plus whoever the minion or its owner is fighting,
+     * never the owner's side; nearest first.
+     */
+    protected List<LivingEntity> enemiesAround(PlayerEntity owner, Vec3d center, double radius) {
+        LivingEntity fought = owner.getAttacking();
+        LivingEntity attacker = owner.getAttacker();
+        List<LivingEntity> enemies = new ArrayList<>(getWorld().getEntitiesByClass(LivingEntity.class,
+                Box.of(center, radius * 2.0, radius * 2.0, radius * 2.0),
+                entity -> entity.squaredDistanceTo(center) <= radius * radius
+                        && (entity instanceof Monster || entity == target || entity == fought || entity == attacker)
+                        && isValidTarget(owner, entity, detectRange())));
+        enemies.sort(Comparator.comparingDouble(entity -> entity.squaredDistanceTo(center)));
+        return enemies;
     }
 
     /** Tells clients to play the special ability animation. */
