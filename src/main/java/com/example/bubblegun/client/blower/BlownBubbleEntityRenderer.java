@@ -37,9 +37,9 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
 
     private static final float SETTLE_TICKS = 20.0f;
     /** Little bubbles of a burst: a few always, more per block of radius, never more than the maximum. */
-    private static final int CLUSTER_BASE = 8;
-    private static final int CLUSTER_PER_BLOCK = 26;
-    private static final int MAX_CLUSTER = 44;
+    private static final int CLUSTER_BASE = 14;
+    private static final int CLUSTER_PER_BLOCK = 40;
+    private static final int MAX_CLUSTER = 72;
     private static final float MIN_CLUSTER_RADIUS = 0.04f;
     private static final int CLUSTER_DETAIL = 6;
 

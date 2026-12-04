@@ -16,6 +16,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -39,8 +40,9 @@ public class BubbleBlowerItem extends Item {
     private static final double STRETCH_FROM_GROWTH = 0.5;
     /** Ticks before the next bubble can be started. */
     private static final int COOLDOWN_TICKS = 4;
-    /** Launch speed of a tiny bubble; bigger ones leave the ring more gently. */
-    private static final double LAUNCH_SPEED = 0.12;
+    /** Launch speed (blocks per tick) of a tiny bubble and of a giant one: blown off the ring with a puff. */
+    private static final double LAUNCH_SPEED = 0.6;
+    private static final double GIANT_LAUNCH_SPEED = 0.25;
     /** Share of the player's own movement the bubble takes along. */
     private static final double CARRY_PLAYER_VELOCITY = 0.6;
 
@@ -114,7 +116,7 @@ public class BubbleBlowerItem extends Item {
         double lifetimeSeconds = (config.baseLifetimeSeconds() + config.extraLifetimeSecondsAtMax() * share)
                 * player.getAttributeValue(ModAttributes.BUBBLE_LIFETIME);
         Vec3d center = BlowerMath.bubbleCenter(player, radius, 1.0f);
-        Vec3d velocity = player.getRotationVec(1.0f).multiply(LAUNCH_SPEED / (1.0 + 4.0 * radius))
+        Vec3d velocity = player.getRotationVec(1.0f).multiply(MathHelper.lerp(share, LAUNCH_SPEED, GIANT_LAUNCH_SPEED))
                 .add(player.getVelocity().multiply(CARRY_PLAYER_VELOCITY));
         BlownBubbleEntity bubble = new BlownBubbleEntity(world, player, (float) radius,
                 (int) Math.round(lifetimeSeconds * 20.0),

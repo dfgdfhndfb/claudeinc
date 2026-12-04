@@ -4,6 +4,8 @@ import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModAttributes;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModSounds;
+import com.example.bubblegun.entity.SoapSplash;
+import com.example.bubblegun.entity.SplashProfile;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -17,6 +19,7 @@ import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.sound.SoundCategory;
@@ -37,7 +40,7 @@ import java.util.List;
  * A soap bubble blown with the bubble blower, floating freely.
  *
  * <p><b>Physics</b> (run on both sides from the same deterministic inputs, so the client stays smooth between
- * the server's position updates): the bubble rises towards a terminal speed, small bubbles faster; its
+ * the server's position updates): released with a puff, the bubble first flies straight on, then rises towards a terminal speed, small bubbles faster; its
  * horizontal speed is pulled towards the slowly turning world wind, big bubbles more strongly (so small ones
  * keep their launch speed and big ones drift with the wind); it sways on its own little swirl; with the wind
  * amulet it follows its blower's crosshair. Bumping into blocks bounces it a few times; it squeezes through
@@ -82,6 +85,10 @@ public class BlownBubbleEntity extends Entity {
     private static final double SMALL_WIND_RESPONSE = 0.015;
     private static final double BIG_WIND_RESPONSE = 0.07;
     private static final double SWAY_FORCE = 0.0015;
+    /** Ticks of straight flight after release, before buoyancy and wind fully take over. */
+    private static final int FLIGHT_TICKS = 40;
+    /** Air drag during the straight flight, per tick. */
+    private static final double FLIGHT_DRAG = 0.02;
     private static final double STEERING_FORCE = 0.006;
     private static final double MAX_STEERING_DISTANCE = 48.0;
     private static final double BOUNCE_KEEP = 0.5;
@@ -217,11 +224,17 @@ public class BlownBubbleEntity extends Entity {
         }
     }
 
-    /** Buoyancy, wind and the bubble's own sway. */
+    /**
+     * Buoyancy, wind and the bubble's own sway. Right after release the bubble flies on in a straight line;
+     * over {@link #FLIGHT_TICKS} it slows down and gives in to buoyancy and wind.
+     */
     private Vec3d drift(Vec3d velocity, double size) {
         World world = getWorld();
+        double settle = Math.min(1.0, age / (double) FLIGHT_TICKS);
+        settle *= settle;
         double rise = MathHelper.lerp(size, SMALL_RISE, BIG_RISE);
-        double windResponse = MathHelper.lerp(size, SMALL_WIND_RESPONSE, BIG_WIND_RESPONSE);
+        double windResponse = MathHelper.lerp(size, SMALL_WIND_RESPONSE, BIG_WIND_RESPONSE) * settle
+                + FLIGHT_DRAG * (1.0 - settle);
         long time = world.getTime();
         double windAngle = time * 0.0007 + 1.3 * Math.sin(time * 0.0011);
         double windSpeed = BlowerConfig.get().windSpeed();
@@ -230,7 +243,7 @@ public class BlownBubbleEntity extends Entity {
         double phase = getId() * 0.618 + age * 0.15 / (0.5 + getRadius());
         return new Vec3d(
                 velocity.x + (windX - velocity.x) * windResponse + SWAY_FORCE * Math.sin(phase),
-                velocity.y + (rise - velocity.y) * RISE_RESPONSE + SWAY_FORCE * 0.6 * Math.sin(phase * 0.7),
+                velocity.y + (rise - velocity.y) * RISE_RESPONSE * settle + SWAY_FORCE * 0.6 * Math.sin(phase * 0.7),
                 velocity.z + (windZ - velocity.z) * windResponse + SWAY_FORCE * Math.cos(phase * 1.3));
     }
 
@@ -385,6 +398,7 @@ public class BlownBubbleEntity extends Entity {
         if (isTouchingWater()) {
             playPopSound(SoundEvents.ENTITY_GENERIC_SPLASH, 0.4f, 1.4f);
         }
+        splashSoap(radius);
         double reach = (radius + 0.5) * BlowerConfig.get().chainReactionReach();
         Vec3d center = getCenter();
         for (BlownBubbleEntity other : getWorld().getEntitiesByClass(BlownBubbleEntity.class,
@@ -394,6 +408,23 @@ public class BlownBubbleEntity extends Entity {
                 other.schedulePop(CHAIN_DELAY_TICKS + (int) Math.max(0.0, gap * 2.0));
             }
         }
+    }
+
+    /**
+     * The soap of the burst lands around: like a grenade, on a smaller scale. Creatures nearby get soaped
+     * (no damage), soap blobs fly out and leave blots and puddles where they land, droplets and a fountain of
+     * little bubbles fly up; all of it more for bigger bubbles.
+     */
+    private void splashSoap(float radius) {
+        if (!(getWorld() instanceof ServerWorld world)) {
+            return;
+        }
+        Vec3d center = getCenter();
+        SplashProfile profile = new SplashProfile(1.0 + 2.0 * radius, 0.0f, 0, false, 0.0,
+                Math.round(10 + 24 * radius), Math.round(16 + 40 * radius), 0.4 + 1.6 * radius,
+                Math.round(2 + 7 * radius));
+        SoapSplash.splash(world, center, profile, this, getOwner(), null);
+        SoapSplash.fountain(world, center, Math.round(12 + 40 * radius));
     }
 
     private void playPopSound(SoundEvent sound, float volume, float pitch) {
