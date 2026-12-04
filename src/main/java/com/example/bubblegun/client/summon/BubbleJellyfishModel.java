@@ -16,7 +16,7 @@ import net.minecraft.util.Identifier;
 
 /**
  * Model of the jellyfish minions. Geometry and motion live in {@link JellyfishMotion} (shared with the animation
- * preview); the kamikaze also wears the bomb belt ({@link #setBombBelt}).
+ * preview); the kamikaze also wears its explosive gear ({@link #setKamikaze}).
  */
 @Environment(EnvType.CLIENT)
 public class BubbleJellyfishModel extends SinglePartEntityModel<BubbleJellyfishEntity> {
@@ -28,15 +28,16 @@ public class BubbleJellyfishModel extends SinglePartEntityModel<BubbleJellyfishE
 
     private final ModelPart root;
     private final ModelPart[] parts;
-    private final ModelPart belt;
+    private final ModelPart[] kamikazeParts;
     private final Pose pose = new Pose(JellyfishMotion.RIG);
 
     public BubbleJellyfishModel(ModelPart root) {
         super(RenderLayer::getEntityTranslucent);
         this.root = root;
         this.parts = RigModels.bind(root, JellyfishMotion.SPEC);
-        this.belt = parts[JellyfishMotion.RIG.part("belt")];
-        belt.visible = false;
+        this.kamikazeParts = JellyfishMotion.KAMIKAZE_PARTS.stream()
+                .map(name -> parts[JellyfishMotion.RIG.part(name)]).toArray(ModelPart[]::new);
+        setKamikaze(false);
     }
 
     /** The boxes of the model and where they sit in the texture. */
@@ -44,9 +45,11 @@ public class BubbleJellyfishModel extends SinglePartEntityModel<BubbleJellyfishE
         return RigModels.texturedModelData(JellyfishMotion.SPEC);
     }
 
-    /** Shows or hides the kamikaze's bomb belt. */
-    public void setBombBelt(boolean shown) {
-        belt.visible = shown;
+    /** Shows or hides the kamikaze's explosive gear (bomb belt, lit fuse). */
+    public void setKamikaze(boolean kamikaze) {
+        for (ModelPart part : kamikazeParts) {
+            part.visible = kamikaze;
+        }
     }
 
     @Override

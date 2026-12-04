@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-import pg3d_style
+import art_style
 from generate_textures import RGBA, WHITE, TextureCanvas, encode_png, film_tint
 
 DEFAULT_MODELS_DIR = Path("src/main/resources/assets/bubblegun/models/item")
@@ -236,7 +236,7 @@ LOOKS: dict[str, tuple[str, tuple[str, ...]]] = {
 
 
 def paint_face(canvas: TextureCanvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
-    """Paint one face region (atlas texels) in the shared painted toy-shooter look (see ``pg3d_style``).
+    """Paint one face region (atlas texels) in the shared painted toy-shooter look (see ``art_style``).
 
     Raises:
         ValueError: for a style with an unknown pattern.
@@ -250,7 +250,7 @@ def paint_face(canvas: TextureCanvas, left: int, top: int, width: int, height: i
     if cap:
         details = tuple(detail for detail in details if detail != "seam")
     scale = canvas.scale
-    pg3d_style.paint_face(canvas, left * scale, top * scale, width * scale, height * scale,
+    art_style.paint_face(canvas, left * scale, top * scale, width * scale, height * scale,
                           (style.light, style.base, style.dark, style.outline), finish, details, left + top,
                           scale * TEXELS_PER_PIXEL)
 

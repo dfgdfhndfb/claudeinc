@@ -52,7 +52,7 @@ public final class MinionRenderers {
 
     /**
      * Draws a jellyfish; the variants share the model and differ in colour, glowing eyes and (for the
-     * kamikaze) the bomb belt.
+     * kamikaze) the bomb belt and lit fuse.
      */
     @Environment(EnvType.CLIENT)
     public static class JellyfishRenderer extends MobEntityRenderer<BubbleJellyfishEntity, BubbleJellyfishModel> {
@@ -60,10 +60,10 @@ public final class MinionRenderers {
         private final Identifier texture;
 
         public JellyfishRenderer(EntityRendererFactory.Context context, Identifier texture, Identifier eyes,
-                                 boolean bombBelt) {
+                                 boolean kamikaze) {
             super(context, new BubbleJellyfishModel(context.getPart(BubbleJellyfishModel.LAYER)), JELLYFISH_SHADOW);
             this.texture = texture;
-            getModel().setBombBelt(bombBelt);
+            getModel().setKamikaze(kamikaze);
             addFeature(new GlowingEyesFeatureRenderer<>(this, eyes));
         }
 

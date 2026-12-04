@@ -89,7 +89,7 @@ public final class AnimPreview {
         SoftRenderer.Texture skin = SoftRenderer.Texture.load(assets.resolve("textures/entity/" + texture + ".png"));
         SoftRenderer.Texture eyes =
                 SoftRenderer.Texture.load(assets.resolve("textures/entity/" + texture + "_eyes.png"));
-        Set<String> hidden = kamikaze ? Set.of() : Set.of("belt");
+        Set<String> hidden = kamikaze ? Set.of() : JellyfishMotion.KAMIKAZE_PARTS;
         Pose pose = new Pose(JellyfishMotion.RIG);
         SoftRenderer renderer = new SoftRenderer(320, 320);
         CurvePlot plot = new CurvePlot(name + ": dome, bob, tentacle tip");
@@ -105,7 +105,7 @@ public final class AnimPreview {
             plot.add("body bob", t, pose.get(JellyfishMotion.RIG.part("body"), Channel.Y));
             plot.add("tentacle tip bend", t,
                     pose.get(JellyfishMotion.RIG.part(JellyfishMotion.segmentName(0, 2)), Channel.PITCH));
-            renderer.orthographic(orbit(0.0, 0.8, 0.0, 30.0, 14.0), 150.0);
+            renderer.orthographic(orbit(0.0, 0.75, 0.0, 30.0, 14.0), 190.0);
             ground(renderer);
             Mat4 base = Mat4.identity().translate(0.0, 0.35, 0.0).rotateY(Math.PI).scale(-1.0, -1.0, 1.0)
                     .scale(0.7, 0.7, 0.7).translate(0.0, -1.501, 0.0);
@@ -139,7 +139,7 @@ public final class AnimPreview {
             plot.add("height", t, pose.get(body, Channel.SCALE_Y));
             plot.add("lift", t, pose.get(body, Channel.Y));
             plot.add("core height", t, pose.get(SlimeMotion.RIG.part("core"), Channel.SCALE_Y));
-            renderer.orthographic(orbit(0.0, 0.3, 0.0, 30.0, 16.0), 260.0);
+            renderer.orthographic(orbit(0.0, 0.32, 0.0, 30.0, 16.0), 300.0);
             ground(renderer);
             Mat4 base = Mat4.identity().rotateY(Math.PI).scale(-1.0, -1.0, 1.0).translate(0.0, -1.501, 0.0);
             BoxMesh.draw(renderer, SlimeMotion.SPEC, pose, base, skin, part -> 0, SoftRenderer.Material.TRANSLUCENT,

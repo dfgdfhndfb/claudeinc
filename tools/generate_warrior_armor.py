@@ -39,7 +39,7 @@ from generate_armor_assets import (
     write_json,
     write_png,
 )
-import pg3d_style
+import art_style
 from generate_textures import Canvas, Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
 
 DEFAULT_RESOURCES = Path("src/main/resources")
@@ -254,7 +254,7 @@ def build_icon(tier: WarriorTier, piece: str) -> Pixels:
             palette = palettes[cell]
             canvas.set(x, y, lerp_color(palette[0], palette[2], (x + y) / (2 * ICON_SIZE)))
     canvas.add_outline(tier.plate[3])
-    return pg3d_style.hd_icon(canvas.pixels)
+    return art_style.hd_icon(canvas.pixels)
 
 
 def recipe(tier: WarriorTier, piece: str) -> dict[str, object]:

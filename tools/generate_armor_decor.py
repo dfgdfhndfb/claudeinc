@@ -30,7 +30,7 @@ import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-import pg3d_style
+import art_style
 from generate_armor_assets import MOD_ID, TIERS, paint_bubble_face, write_json, write_png
 from generate_textures import Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
 from generate_warrior_armor import WARRIOR_TIERS
@@ -263,7 +263,7 @@ def paint_foam(canvas: TextureCanvas, left: int, top: int, width: int, height: i
                colour: tuple[int, int, int], seed: int) -> None:
     """Thick foam (model pixels), painted smoothly with little bubble rings."""
     scale = canvas.scale
-    pg3d_style.paint_foam(canvas, left * scale, top * scale, width * scale, height * scale, colour, FOAM_ALPHA, seed)
+    art_style.paint_foam(canvas, left * scale, top * scale, width * scale, height * scale, colour, FOAM_ALPHA, seed)
 
 
 def palettes_for(style: str, tier: object) -> dict[str, Palette]:

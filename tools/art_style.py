@@ -1,20 +1,24 @@
-"""Hand-painted, glossy texture style in the spirit of Pixel Gun 3D, shared by all texture generators.
+"""Hand-painted fantasy RPG texture style, shared by all texture generators.
 
-Textures are painted at ``HD_SCALE`` texels per model pixel, so shading can be smooth like the painted textures
-of toy shooters instead of stepping pixel by pixel. Minecraft samples model textures by their UV coordinates,
-so a texture ``HD_SCALE`` times bigger fits the same models and UV layouts unchanged.
+Textures are painted at ``HD_SCALE`` texels per model pixel, so shading can be smooth and painterly instead of
+stepping pixel by pixel. Minecraft samples model textures by their UV coordinates, so a texture ``HD_SCALE``
+times bigger fits the same models and UV layouts unchanged.
 
-The look:
+The look (stylized RPG, still blocky Minecraft):
 
-* rich saturated colours; a smooth light-to-shadow gradient down every face and a soft glossy highlight, the
-  "painted plastic" look;
-* chrome-like specular stripes and a dark reflection band on metal; clear glass with white streaks; soft wood
-  grain; faceted gems with sparkles;
-* a thin coloured outline and a bevel (lit top-left, shaded bottom-right) around every face;
-* item icons upscaled with rounded edges, a coloured outline, a puffy bevel and a glossy highlight.
+* rich but balanced colours; light is warm and shadows are cool (every face is lit warm from above and falls
+  into a bluish-violet shadow below), with soft ambient occlusion along the edges of each face;
+* visible brushwork: low-frequency, slightly streaky value noise, as if painted by hand;
+* materials painted the RPG way: enamel and leather with broad soft highlights, metal with strong contrast,
+  a soft specular band and bright worn edges, glass with an inner glow and bright rims, wood with painted
+  grain, gems with facets, an inner glow and a sparkle, cloth with a fine weave;
+* a thin dark edge and a warm rim of light along the top of each face, for clean readable silhouettes;
+* item icons upscaled with rounded edges, a dark outline, painted shading lit from the top left, a warm rim
+  light, brushwork and a small soft highlight.
 
 Entry points: :func:`paint_face` (one box face of a model texture), :func:`paint_bubble_face`,
-:func:`paint_foam` and :func:`hd_icon` (a finished pixel-art icon, repainted at ``HD_SCALE``).
+:func:`paint_foam`, :func:`hd_icon` (a finished pixel-art icon, repainted at ``HD_SCALE``),
+:func:`shade_shape` and :func:`gloss_spot`.
 """
 
 from __future__ import annotations
@@ -32,18 +36,26 @@ Pixels = list[list[RGBA]]
 HD_SCALE = 4
 """Texels per model pixel of every HD texture."""
 
-FINISHES = ("plastic", "metal", "glass", "wood", "gem", "rubber")
+FINISHES = ("plastic", "metal", "glass", "wood", "gem", "rubber", "pearl", "soap")
+"""Materials: "plastic" is painted enamel or leather, "rubber" is cloth or a soft wrap, "pearl" is nacre with a
+pastel shimmer, "soap" is see-through soap film with rainbow swirls."""
 DETAILS = ("seam", "rivets", "ridges", "vent", "stripes", "bubbles")
 
-SATURATION_BOOST = 1.3
+SATURATION_BOOST = 1.12
 WHITE: RGBA = (255, 255, 255, 255)
+WARM_LIGHT: RGBA = (255, 236, 196, 255)
+"""Light is tinted warm..."""
+COOL_SHADOW: RGBA = (46, 36, 92, 255)
+"""...and shadows cool."""
 GLASS_ALPHA_LIMIT = 230
 """Palettes whose base is more see-through than this are painted as glass."""
 
+BRUSH_STRENGTH = 0.07
+EDGE_SHADOW = 0.32
 ICON_OUTLINE_TEXELS = 2
-ICON_BEVEL_TEXELS = 6
-ICON_BEVEL_STRENGTH = 0.38
-ICON_GRADIENT = 0.12
+ICON_BEVEL_TEXELS = 5
+ICON_BEVEL_STRENGTH = 0.3
+ICON_GRADIENT = 0.14
 
 
 class Paintable(Protocol):
@@ -79,18 +91,34 @@ def saturate(color: RGBA, factor: float = SATURATION_BOOST, value_shift: float =
 
 
 def vivid(palette: Palette) -> Palette:
-    """A palette pushed to the style: brighter lights, saturated bases, deeper coloured shadows and outlines."""
+    """A palette pushed to the style: warm bright lights, rich bases, deep cool shadows and dark outlines."""
     light, base, dark, outline = palette
     return (
-        saturate(light, 1.15, 0.05),
+        mix(saturate(light, 1.05, 0.04), with_alpha(WARM_LIGHT, light[3]), 0.12),
         saturate(base, SATURATION_BOOST),
-        saturate(dark, SATURATION_BOOST + 0.1, -0.05),
-        saturate(outline, SATURATION_BOOST + 0.2, -0.1),
+        mix(saturate(dark, SATURATION_BOOST, -0.04), with_alpha(COOL_SHADOW, dark[3]), 0.18),
+        mix(saturate(outline, 1.1, -0.18), with_alpha(COOL_SHADOW, outline[3]), 0.3),
     )
 
 
+def lit(color: RGBA, amount: float) -> RGBA:
+    """The colour brightened towards warm light."""
+    return mix(color, with_alpha(WARM_LIGHT, color[3]), amount)
+
+
+def shaded(color: RGBA, amount: float) -> RGBA:
+    """The colour darkened towards cool shadow."""
+    return mix(color, with_alpha(COOL_SHADOW, color[3]), amount)
+
+
+def rainbow(hue: float, saturation: float = 0.5, value: float = 1.0) -> RGBA:
+    """An opaque colour of the soap-film rainbow at ``hue`` (0..1, wrapping)."""
+    r, g, b = colorsys.hsv_to_rgb(hue % 1.0, max(0.0, min(1.0, saturation)), max(0.0, min(1.0, value)))
+    return (_clamp(r * 255), _clamp(g * 255), _clamp(b * 255), 255)
+
+
 def finish_for(palette: Palette) -> str:
-    """The finish a palette implies when none is given: glass if see-through, else plastic."""
+    """The finish a palette implies when none is given: glass if see-through, else painted enamel."""
     return "glass" if palette[1][3] < GLASS_ALPHA_LIMIT else "plastic"
 
 
@@ -106,17 +134,42 @@ def _band(x: float, centre: float, width: float) -> float:
     return math.exp(-((x - centre) / width) ** 2)
 
 
+def _hash(x: int, y: int, seed: int) -> float:
+    """A repeatable pseudo-random number in -1..1 for a lattice point."""
+    n = (x * 374761393 + y * 668265263 + seed * 1442695041) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 32767.5 - 1.0
+
+
+def noise(x: float, y: float, seed: int = 0) -> float:
+    """Smooth value noise in -1..1 (one lattice cell per unit)."""
+    x0, y0 = math.floor(x), math.floor(y)
+    tx, ty = x - x0, y - y0
+    sx, sy = tx * tx * (3.0 - 2.0 * tx), ty * ty * (3.0 - 2.0 * ty)
+    top = _hash(x0, y0, seed) + (_hash(x0 + 1, y0, seed) - _hash(x0, y0, seed)) * sx
+    bottom = _hash(x0, y0 + 1, seed) + (_hash(x0 + 1, y0 + 1, seed) - _hash(x0, y0 + 1, seed)) * sx
+    return top + (bottom - top) * sy
+
+
+def brush(px: float, py: float, scale: int, seed: int) -> float:
+    """Painted brushwork at a texel, -1..1: broad strokes, a little streaky sideways, plus fine grain."""
+    cell = max(1.0, float(scale))
+    broad = noise(px / (cell * 2.6), py / (cell * 1.3), seed)
+    fine = noise(px / (cell * 0.8), py / (cell * 0.55), seed + 17)
+    return 0.7 * broad + 0.3 * fine
+
+
 def paint_face(canvas: Paintable, left: int, top: int, width: int, height: int, palette: Palette,
                finish: str | None = None, details: tuple[str, ...] = (), seed: int = 0,
                scale: int = HD_SCALE) -> None:
     """Paint one box face in the style. Coordinates and sizes are in texels (already scaled).
 
     Args:
-        finish: "plastic" (default for opaque palettes), "metal", "glass" (default for see-through ones),
-            "wood", "gem" or "rubber".
+        finish: "plastic" (painted enamel or leather, default for opaque palettes), "metal", "glass" (default
+            for see-through ones), "wood", "gem" or "rubber" (cloth or a soft wrap).
         details: painted details on top: "seam", "rivets", "ridges", "vent", "stripes", "bubbles".
-        seed: varies wood grain and bubbles between faces.
-        scale: texels per model pixel, for the size of details.
+        seed: varies brushwork, grain and bubbles between faces.
+        scale: texels per model pixel, for the size of details and brush strokes.
 
     Raises:
         ValueError: for an unknown finish or detail, or a negative size.
@@ -132,73 +185,113 @@ def paint_face(canvas: Paintable, left: int, top: int, width: int, height: int, 
         if detail not in DETAILS:
             raise ValueError(f"unknown detail {detail!r}")
     light, base, dark, outline = vivid(palette)
-    top_tone = mix(base, light, 0.55)
-    bottom_tone = mix(base, dark, 0.7)
-    # Faces thinner than about one and a half model pixels would be nothing but frame: they keep their colour.
+    # Faces thinner than about one and a half model pixels would be nothing but edge: they keep their colour.
     framed = min(width, height) >= max(4, round(scale * 1.5))
+    unit = max(1.0, float(scale))
 
     for py in range(height):
         for px in range(width):
             u = (px + 0.5) / width
             v = (py + 0.5) / height
-            color = mix(top_tone, base, v * 2.0) if v < 0.5 else mix(base, bottom_tone, (v - 0.5) * 2.0)
-            color = mix(color, dark, 0.22 * _smoothstep(0.7, 1.0, u))
-            color = mix(color, light, 0.15 * _smoothstep(0.3, 0.0, u))
-            color = _finish(color, finish, u, v, width, height, light, dark, seed)
+            # Warm light from above, cool shadow below.
+            color = lit(mix(base, light, 0.5 * (1.0 - _smoothstep(0.0, 0.6, v))), 0.1 * (1.0 - v))
+            color = mix(color, shaded(dark, 0.15), 0.6 * _smoothstep(0.4, 1.05, v))
+            # Soft ambient occlusion along the edges, stronger at the bottom and the right.
+            edge_distance = min(px + 0.5, width - px - 0.5, py + 0.5, height - py - 0.5) / unit
+            occlusion = 1.0 - _smoothstep(0.0, 1.1, edge_distance)
+            bias = 0.6 + 0.4 * max(u, v)
+            if framed:
+                color = shaded(color, EDGE_SHADOW * occlusion * bias)
+            color = _finish(color, finish, u, v, px, py, width, height, light, dark, seed, unit, framed)
+            color = _brushed(color, brush(left + px, top + py, scale, seed), finish)
             canvas.set_texel(left + px, top + py, color)
 
     for detail in details:
         _detail(canvas, detail, left, top, width, height, light, dark, outline, seed, scale)
 
     if framed:
-        # Bevel: a lit line along the top and left, a shaded one along the bottom and right.
+        # A warm rim of light along the top, a thin dark edge all round.
         for px in range(1, width - 1):
-            canvas.set_texel(left + px, top + 1, mix(light, WHITE, 0.25) if finish != "glass"
-                             else with_alpha(WHITE, 200))
-            canvas.set_texel(left + px, top + height - 2, dark)
-        for py in range(1, height - 1):
-            canvas.set_texel(left + 1, top + py, light if finish != "glass" else with_alpha(WHITE, 150))
-            canvas.set_texel(left + width - 2, top + py, dark)
+            rim = lit(light, 0.35) if finish != "glass" else with_alpha(WHITE, 190)
+            canvas.set_texel(left + px, top + 1, rim)
+        edge = mix(outline, dark, 0.35)
         for px in range(width):
-            canvas.set_texel(left + px, top, outline)
-            canvas.set_texel(left + px, top + height - 1, outline)
+            canvas.set_texel(left + px, top, with_alpha(edge, max(edge[3], 200)))
+            canvas.set_texel(left + px, top + height - 1, with_alpha(edge, max(edge[3], 200)))
         for py in range(height):
-            canvas.set_texel(left, top + py, outline)
-            canvas.set_texel(left + width - 1, top + py, outline)
+            canvas.set_texel(left, top + py, with_alpha(edge, max(edge[3], 200)))
+            canvas.set_texel(left + width - 1, top + py, with_alpha(edge, max(edge[3], 200)))
 
 
-def _finish(color: RGBA, finish: str, u: float, v: float, width: int, height: int, light: RGBA, dark: RGBA,
-            seed: int) -> RGBA:
-    """The material's look at one point of a face (u, v in 0..1)."""
-    diagonal = u * 0.7 + v
+def _brushed(color: RGBA, stroke: float, finish: str) -> RGBA:
+    """Brushwork over a painted colour: lighter and darker dabs (softer on glass and gems)."""
+    strength = BRUSH_STRENGTH * (0.5 if finish in ("glass", "gem", "soap", "pearl") else 1.0)
+    if stroke >= 0.0:
+        return lit(color, strength * stroke)
+    return shaded(color, strength * -stroke * 1.2)
+
+
+def _finish(color: RGBA, finish: str, u: float, v: float, px: int, py: int, width: int, height: int,
+            light: RGBA, dark: RGBA, seed: int, unit: float, framed: bool) -> RGBA:
+    """The material's look at one point of a face (u, v in 0..1, px, py in texels)."""
+    diagonal = u * 0.6 + v
+    edge_distance = min(px + 0.5, width - px - 0.5, py + 0.5, height - py - 0.5) / unit
     if finish == "plastic":
-        gloss = _band(u, 0.28, 0.16) * _band(v, 0.22, 0.12)
-        return mix(color, with_alpha(WHITE, color[3]), 0.55 * gloss)
+        sheen = _band(u, 0.3, 0.22) * _band(v, 0.25, 0.16)
+        return lit(color, 0.32 * sheen)
     if finish == "rubber":
-        return mix(color, dark, 0.15 * _smoothstep(0.4, 1.0, v))
+        weave = 0.5 + 0.5 * math.sin(px * 1.9) * math.sin(py * 1.9)
+        return shaded(color, 0.08 * weave + 0.12 * _smoothstep(0.4, 1.0, v))
     if finish == "metal":
-        color = mix(color, with_alpha(WHITE, color[3]), 0.85 * _band(diagonal, 0.42, 0.07))
-        color = mix(color, with_alpha(WHITE, color[3]), 0.55 * _band(diagonal, 0.62, 0.025))
-        return mix(color, dark, 0.45 * _band(diagonal, 0.95, 0.1))
+        color = lit(color, 0.55 * _band(diagonal, 0.45, 0.12))
+        color = mix(color, with_alpha(WHITE, color[3]), 0.35 * _band(diagonal, 0.4, 0.035))
+        color = shaded(color, 0.35 * _band(diagonal, 1.05, 0.14))
+        if framed and edge_distance < 0.9:
+            # Bright worn edges: the signature of painted fantasy metal.
+            color = lit(mix(color, light, 0.6), 0.25 * (1.0 - edge_distance / 0.9))
+        return color
     if finish == "glass":
-        streak = max(_band(diagonal, 0.35, 0.05), 0.7 * _band(diagonal, 0.52, 0.02))
-        if streak > 0.25:
-            return mix(color, with_alpha(WHITE, 235), streak)
+        glow = _band(u, 0.5, 0.35) * _band(v, 0.55, 0.35)
+        color = lit(color, 0.18 * glow)
+        if framed:
+            rim = 1.0 - _smoothstep(0.0, 0.7, edge_distance)
+            color = mix(color, with_alpha(lit(light, 0.3), max(color[3], 170)), 0.45 * rim)
+        stroke = max(_band(diagonal, 0.36, 0.045), 0.6 * _band(diagonal, 0.5, 0.02))
+        if stroke > 0.3 and u < 0.75:
+            color = mix(color, with_alpha(WHITE, 230), stroke * 0.85)
         return color
     if finish == "wood":
-        wave = math.sin((v * height * 0.55 + 1.6 * math.sin(u * 5.0 + seed)) * 1.1)
-        grain = _smoothstep(0.6, 0.95, wave)
-        return mix(color, dark, 0.35 * grain)
+        along = noise(u * 2.0 + seed, v * height / unit * 0.35, seed)
+        grain = _smoothstep(0.25, 0.8, abs(math.sin((v * height / unit) * 0.9 + along * 2.4)))
+        color = shaded(color, 0.28 * (1.0 - grain))
+        knot = _band(u, 0.3 + 0.4 * ((seed * 13) % 7) / 7.0, 0.08) * _band(v, 0.6, 0.08)
+        return shaded(color, 0.4 * knot)
+    if finish == "pearl":
+        hue = (u * 0.6 + v * 0.9 + 0.15 * noise(u * 3.0, v * 3.0, seed)) % 1.0
+        shimmer = rainbow(hue, 0.25, 1.0)
+        color = mix(color, with_alpha(shimmer, color[3]), 0.3 + 0.15 * _band(diagonal, 0.5, 0.3))
+        return lit(color, 0.3 * _band(u, 0.32, 0.2) * _band(v, 0.28, 0.18))
+    if finish == "soap":
+        hue = (u * 0.8 + v * 0.5 + 0.35 * noise(u * 2.5 + seed, v * 2.5, seed)) % 1.0
+        color = mix(color, with_alpha(rainbow(hue, 0.45, 1.0), color[3]), 0.28)
+        if framed:
+            rim = 1.0 - _smoothstep(0.0, 0.8, edge_distance)
+            color = mix(color, with_alpha(lit(light, 0.4), max(color[3], 190)), 0.4 * rim)
+        stroke = _band(diagonal, 0.34, 0.04)
+        if stroke > 0.3 and u < 0.7:
+            color = mix(color, with_alpha(WHITE, 235), stroke * 0.9)
+        return color
     if finish == "gem":
         if u + v < 0.75:
-            facet = mix(light, WHITE, 0.2)
+            facet = lit(mix(light, WHITE, 0.15), 0.1)
         elif u + v > 1.35:
             facet = dark
         elif u > v:
             facet = mix(color, light, 0.35)
         else:
             facet = color
-        if _band(u, 0.25, 0.08) * _band(v, 0.25, 0.08) > 0.5:
+        facet = lit(facet, 0.3 * _band(u, 0.5, 0.25) * _band(v, 0.5, 0.25))
+        if _band(u, 0.27, 0.07) * _band(v, 0.27, 0.07) > 0.5:
             facet = WHITE
         return with_alpha(facet, color[3])
     raise ValueError(f"unknown finish {finish!r}")
@@ -296,8 +389,9 @@ def paint_foam(canvas: Paintable, left: int, top: int, width: int, height: int, 
 
 
 def hd_icon(pixels: Pixels, scale: int = HD_SCALE) -> Pixels:
-    """Repaint a finished pixel-art icon at ``scale``: the same silhouette with rounded edges, a coloured outline,
-    a puffy bevel lit from the top left, a gentle top-to-bottom gradient and a glossy highlight.
+    """Repaint a finished pixel-art icon at ``scale`` in the painted RPG item style: the same silhouette with
+    rounded edges, a dark cool outline, painted shading lit warm from the top left and falling into cool shadow,
+    brushwork, and a small soft highlight.
 
     The icon's own outline pixels (opaque pixels touching transparency) only shape the silhouette; their colour
     is replaced by a darker shade of the colour inside. See-through pixels keep their alpha.
@@ -356,7 +450,7 @@ def hd_icon(pixels: Pixels, scale: int = HD_SCALE) -> Pixels:
             color = saturate(base)
             d = distance[hy][hx]
             if d <= ICON_OUTLINE_TEXELS:
-                result[hy][hx] = with_alpha(saturate(color, 1.2, -0.42), 255)
+                result[hy][hx] = with_alpha(shaded(saturate(color, 1.1, -0.35), 0.45), 255)
                 continue
             # Bevel: the slope of the distance field tells which way the edge faces.
             gx = _distance_at(distance, hx + 1, hy) - _distance_at(distance, hx - 1, hy)
@@ -366,19 +460,20 @@ def hd_icon(pixels: Pixels, scale: int = HD_SCALE) -> Pixels:
                 facing = -(gx * light_x + gy * light_y) / length
                 strength = ICON_BEVEL_STRENGTH * (1.0 - (d - ICON_OUTLINE_TEXELS) / ICON_BEVEL_TEXELS)
                 if facing > 0:
-                    color = mix(color, with_alpha(WHITE, color[3]), strength * facing)
+                    color = lit(color, strength * facing * 1.2)
                 else:
-                    color = mix(color, (0, 0, 0, color[3]), strength * -facing * 0.8)
+                    color = shaded(color, strength * -facing)
             v = hy / max(1, big_h - 1)
-            color = mix(color, with_alpha(WHITE, color[3]), ICON_GRADIENT * (1.0 - v))
-            color = mix(color, (0, 0, 0, color[3]), ICON_GRADIENT * v)
+            color = lit(color, ICON_GRADIENT * (1.0 - v))
+            color = shaded(color, ICON_GRADIENT * 1.3 * v)
+            color = _brushed(color, brush(hx, hy, scale, 7), "plastic")
             result[hy][hx] = color
     _icon_gloss(result, inside, distance, scale)
     return result
 
 
 def _icon_gloss(result: Pixels, inside: list[list[bool]], distance: list[list[float]], scale: int) -> None:
-    """A soft white gloss spot at the upper left of the biggest inner area."""
+    """A small soft highlight at the upper left of the biggest inner area."""
     big_h = len(result)
     big_w = len(result[0])
     best = None
@@ -399,7 +494,7 @@ def _icon_gloss(result: Pixels, inside: list[list[bool]], distance: list[list[fl
             glow = _band(hx + 0.5, cx, scale * 0.9) * _band(hy + 0.5, cy, scale * 0.6)
             if glow > 0.05:
                 pixel = result[hy][hx]
-                result[hy][hx] = mix(pixel, with_alpha(WHITE, max(pixel[3], 220)), min(0.85, glow))
+                result[hy][hx] = mix(pixel, with_alpha(lit(WHITE, 0.3), max(pixel[3], 220)), min(0.6, glow * 0.8))
 
 
 def _distance_at(distance: list[list[float]], x: int, y: int) -> float:
@@ -436,7 +531,8 @@ def _distance_to_outside(inside: list[list[bool]], border_is_outside: bool = Tru
 
 def shade_shape(pixels: Pixels, outline: RGBA, outline_texels: float = 2.0, bevel_texels: float = 6.0,
                 border_is_outside: bool = True, bevel_strength: float = ICON_BEVEL_STRENGTH) -> Pixels:
-    """Paint a finished HD shape (anything with alpha) in the style, in place, and return it.
+    """Paint a finished HD shape (anything with alpha) in the style, in place, and return it: an outline and a
+    painted bevel lit warm from the top left, shaded cool towards the bottom right.
 
     Texels within ``outline_texels`` of the outside become the outline colour (keeping the shape's alpha if it
     is lower); texels within ``bevel_texels`` get a bevel lit from the top left and shaded towards the bottom
@@ -467,9 +563,9 @@ def shade_shape(pixels: Pixels, outline: RGBA, outline_texels: float = 2.0, beve
             facing = -(gx * light_x + gy * light_y) / length
             strength = bevel_strength * (1.0 - (d - outline_texels) / bevel_texels)
             if facing > 0:
-                pixels[y][x] = mix(color, with_alpha(WHITE, max(color[3], 220)), strength * facing)
+                pixels[y][x] = lit(color, strength * facing * 1.2)
             else:
-                pixels[y][x] = mix(color, (0, 0, 0, color[3]), strength * -facing * 0.7)
+                pixels[y][x] = shaded(color, strength * -facing * 0.9)
     return pixels
 
 

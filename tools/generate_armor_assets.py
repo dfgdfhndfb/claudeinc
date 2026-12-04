@@ -26,7 +26,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-import pg3d_style
+import art_style
 from generate_textures import (
     WHITE,
     Canvas,
@@ -227,7 +227,7 @@ def build_layer_1(tier: Tier) -> Pixels:
             angle = math.atan2(ty + 0.5 - cy, tx + 0.5 - cx)
             if radius - 0.6 * scale < distance <= radius:
                 canvas.set_texel(tx, ty, (*TOY_BUBBLE_OUTLINE[:3], 255) if distance > radius - 0.25 * scale
-                                 else pg3d_style.saturate((*toy_rim_tint(angle), 255)))
+                                 else art_style.saturate((*toy_rim_tint(angle), 255)))
             elif distance <= radius - 0.6 * scale:
                 inside = canvas.pixels[ty][tx]
                 glint = math.hypot(tx + 0.5 - (cx - radius * 0.35), ty + 0.5 - (cy - radius * 0.35)) < scale * 0.6
@@ -263,21 +263,21 @@ def build_inlay(tier: Tier) -> Pixels:
     a smooth painted gradient from the bright lit top faces to the deep shaded sides, with sparkles; it works
     for boxes of any small size."""
     canvas = TextureCanvas(INLAY_TEXTURE_WIDTH, INLAY_TEXTURE_HEIGHT)
-    light, base, dark, outline = pg3d_style.vivid(tier.gem)
+    light, base, dark, outline = art_style.vivid(tier.gem)
     total = INLAY_TEXTURE_HEIGHT * canvas.scale
     for ty in range(total):
         v = ty / canvas.scale
         if v < 1.0:
-            colour = pg3d_style.mix(pg3d_style.WHITE, light, v)
+            colour = art_style.mix(art_style.WHITE, light, v)
         elif v < 3.0:
-            colour = pg3d_style.mix(light, base, (v - 1.0) / 2.0)
+            colour = art_style.mix(light, base, (v - 1.0) / 2.0)
         elif v < 6.0:
-            colour = pg3d_style.mix(base, dark, (v - 3.0) / 3.0)
+            colour = art_style.mix(base, dark, (v - 3.0) / 3.0)
         else:
-            colour = pg3d_style.mix(dark, outline, min(1.0, (v - 6.0) / 4.0))
+            colour = art_style.mix(dark, outline, min(1.0, (v - 6.0) / 4.0))
         for tx in range(INLAY_TEXTURE_WIDTH * canvas.scale):
             sparkle = (tx // canvas.scale * 7 + ty // canvas.scale * 3) % 11 == 0 and v < 4.0
-            canvas.set_texel(tx, ty, pg3d_style.mix(colour, pg3d_style.WHITE, 0.8) if sparkle else colour)
+            canvas.set_texel(tx, ty, art_style.mix(colour, art_style.WHITE, 0.8) if sparkle else colour)
     return canvas.pixels
 
 
@@ -286,7 +286,7 @@ def paint_bubble_face(canvas: TextureCanvas, left: int, top: int, width: int, he
     """A cartoon bubble face (model pixels): see-through tinted film, a band of toy colours inside a teal
     outline and a soft glint, painted smoothly at the canvas scale."""
     scale = canvas.scale
-    pg3d_style.paint_bubble_face(canvas, left * scale, top * scale, width * scale, height * scale, tint,
+    art_style.paint_bubble_face(canvas, left * scale, top * scale, width * scale, height * scale, tint,
                                  toy_rim_tint, TOY_BUBBLE_OUTLINE[:3], HAT_FILM_ALPHA, seed)
 
 
@@ -334,7 +334,7 @@ def build_icon(tier: Tier, piece: str) -> Pixels:
         if canvas.is_opaque(x - 1, y - 1):
             canvas.set(x - 1, y - 1, tier.gem[0])
     canvas.add_outline(tier.main[3])
-    return pg3d_style.hd_icon(canvas.pixels)
+    return art_style.hd_icon(canvas.pixels)
 
 
 def item_model(tier: Tier, piece: str) -> dict[str, object]:

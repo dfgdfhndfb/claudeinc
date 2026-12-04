@@ -23,13 +23,14 @@ import sys
 import zlib
 from pathlib import Path
 
-import pg3d_style
+import art_style
 
 RGB = tuple[int, int, int]
 RGBA = tuple[int, int, int, int]
 Pixels = list[list[RGBA]]
+Palette = tuple[RGBA, RGBA, RGBA, RGBA]
 
-FX_SCALE = pg3d_style.HD_SCALE
+FX_SCALE = art_style.HD_SCALE
 """Texels per pixel of the particles, soap blots, puddles and fog."""
 DEFAULT_OUT_DIR = Path("src/main/resources/assets/bubblegun/textures")
 SIZE = 16
@@ -265,7 +266,7 @@ def build_soap_fog() -> Pixels:
             shade = round(205 + 50 * min(1.0, facing))
             canvas.set(x, y, (shade, shade, min(255, shade + 4), alpha))
     pixels = canvas.pixels
-    pg3d_style.gloss_spot(pixels, 11.0 * FX_SCALE, 9.5 * FX_SCALE, 2.2 * FX_SCALE, 1.4 * FX_SCALE, 0.5)
+    art_style.gloss_spot(pixels, 11.0 * FX_SCALE, 9.5 * FX_SCALE, 2.2 * FX_SCALE, 1.4 * FX_SCALE, 0.5)
     return pixels
 
 
@@ -323,10 +324,10 @@ def build_soap_coat() -> Pixels:
             px, py = (x + 0.5) / FX_SCALE, (y + 0.5) / FX_SCALE
             if inside(px, py):
                 canvas.set(x, y, (*soap_colour(sheen + (px + py) / (2 * size), 0.15), PUDDLE_ALPHA))
-    pixels = pg3d_style.shade_shape(canvas.pixels, PUDDLE_OUTLINE, outline_texels=1.2 * FX_SCALE / 2,
+    pixels = art_style.shade_shape(canvas.pixels, PUDDLE_OUTLINE, outline_texels=1.2 * FX_SCALE / 2,
                                     bevel_texels=1.5 * FX_SCALE)
     for cx, cy, radius, _ in blots:
-        pg3d_style.gloss_spot(pixels, (cx - radius * 0.35) * FX_SCALE, (cy - radius * 0.4) * FX_SCALE,
+        art_style.gloss_spot(pixels, (cx - radius * 0.35) * FX_SCALE, (cy - radius * 0.4) * FX_SCALE,
                               radius * 0.3 * FX_SCALE, radius * 0.18 * FX_SCALE)
     return pixels
 
@@ -353,25 +354,49 @@ MINION_TEXTURE_WIDTH = 64
 MINION_TEXTURE_HEIGHT = 32
 JELLYFISH_TEXTURE_HEIGHT = 64
 
-# Jellyfish: an iridescent blue-violet jelly; the kamikaze is fiery orange with a bomb belt.
-JELLY_DOME: Palette = ((205, 232, 255, 205), (110, 150, 255, 150), (130, 80, 230, 175), (60, 40, 160, 225))
-JELLY_SKIRT: Palette = ((215, 242, 255, 220), (140, 200, 255, 190), (150, 110, 240, 205), (70, 50, 170, 230))
-JELLY_TENTACLE: Palette = ((195, 222, 255, 205), (120, 160, 255, 175), (150, 100, 240, 195), (80, 50, 170, 225))
-JELLY_TIP: Palette = ((235, 215, 255, 210), (190, 140, 255, 180), (160, 90, 230, 200), (90, 40, 160, 230))
-JELLY_EYE: RGBA = (255, 232, 120, 255)
-KAMIKAZE_DOME: Palette = ((255, 232, 150, 220), (255, 150, 50, 195), (220, 70, 30, 210), (130, 30, 10, 235))
-KAMIKAZE_SKIRT: Palette = ((255, 236, 170, 225), (255, 180, 70, 205), (225, 100, 35, 215), (140, 40, 10, 235))
-KAMIKAZE_TENTACLE: Palette = ((255, 240, 170, 215), (255, 175, 60, 190), (230, 100, 30, 205), (140, 50, 10, 230))
-KAMIKAZE_TIP: Palette = ((255, 250, 200, 220), (255, 215, 90, 200), (235, 140, 40, 210), (150, 70, 10, 235))
-KAMIKAZE_EYE: RGBA = (255, 70, 30, 255)
-BELT: Palette = ((95, 95, 108, 255), (48, 48, 56, 255), (28, 28, 34, 255), (10, 10, 14, 255))
-BUCKLE: Palette = ((240, 244, 250, 255), (170, 180, 196, 255), (110, 118, 136, 255), (50, 54, 66, 255))
-BOMB: Palette = ((255, 130, 115, 255), (225, 45, 40, 255), (155, 20, 20, 255), (80, 10, 10, 255))
+# Jellyfish (RPG): a glass dome shading from sky blue through violet to a pink cap around a glowing cyan core,
+# violet-to-pink tentacles with glowing tips. The kamikaze is amber and orange with brass bands, a bomb belt and a
+# lit fuse.
+JELLY_DOME: Palette = ((210, 235, 255, 195), (110, 150, 250, 140), (120, 80, 220, 170), (55, 40, 150, 220))
+JELLY_MIDDLE: Palette = ((225, 215, 255, 195), (150, 120, 245, 140), (120, 70, 210, 170), (60, 30, 140, 220))
+JELLY_CAP: Palette = ((255, 215, 240, 205), (235, 140, 220, 155), (170, 80, 190, 180), (90, 30, 120, 225))
+JELLY_CORE: Palette = ((235, 255, 255, 245), (140, 235, 255, 235), (70, 170, 240, 235), (30, 90, 170, 240))
+JELLY_SKIRT: Palette = ((215, 235, 255, 215), (160, 170, 255, 185), (140, 100, 230, 200), (70, 40, 160, 230))
+JELLY_FLAP: Palette = ((240, 220, 255, 210), (200, 150, 250, 175), (150, 90, 220, 195), (80, 40, 150, 225))
+JELLY_TENTACLE: Palette = ((215, 210, 255, 210), (150, 130, 250, 180), (140, 90, 230, 200), (70, 40, 160, 225))
+JELLY_TENTACLE_LOW: Palette = ((240, 210, 255, 210), (200, 130, 240, 180), (160, 80, 210, 200), (90, 30, 140, 225))
+JELLY_TIP: Palette = ((255, 235, 250, 240), (255, 170, 230, 225), (220, 100, 190, 225), (130, 40, 120, 235))
+JELLY_ARM: Palette = ((250, 225, 255, 205), (225, 160, 245, 170), (170, 100, 220, 190), (90, 40, 150, 225))
+JELLY_EYE: RGBA = (230, 200, 90, 255)
+# The glow layer is added on top of the lit model, so glow colours are kept dark: a soft light, not a blaze.
+JELLY_TIP_GLOW: RGBA = (130, 50, 110, 255)
+KAMIKAZE_DOME: Palette = ((255, 236, 170, 225), (255, 165, 60, 205), (225, 95, 35, 215), (130, 45, 15, 235))
+KAMIKAZE_MIDDLE: Palette = ((255, 225, 150, 225), (255, 140, 50, 205), (215, 75, 30, 215), (120, 35, 10, 235))
+KAMIKAZE_CAP: Palette = ((255, 210, 140, 230), (245, 110, 45, 210), (200, 60, 25, 220), (110, 30, 10, 240))
+KAMIKAZE_CORE: Palette = ((255, 255, 225, 250), (255, 225, 110, 240), (250, 150, 40, 240), (160, 70, 10, 245))
+KAMIKAZE_SKIRT: Palette = ((255, 232, 170, 220), (255, 175, 70, 195), (225, 100, 35, 210), (140, 40, 10, 235))
+KAMIKAZE_TENTACLE: Palette = ((255, 236, 170, 215), (255, 170, 60, 190), (230, 100, 30, 205), (140, 50, 10, 230))
+KAMIKAZE_TIP: Palette = ((255, 250, 210, 240), (255, 215, 90, 225), (240, 150, 40, 230), (150, 70, 10, 240))
+KAMIKAZE_EYE: RGBA = (240, 60, 25, 255)
+KAMIKAZE_TIP_GLOW: RGBA = (140, 80, 20, 255)
+SPARK_GLOW: RGBA = (230, 190, 90, 255)
+BRASS: Palette = ((255, 236, 160, 255), (214, 160, 64, 255), (150, 96, 32, 255), (70, 40, 14, 255))
+BELT: Palette = ((120, 90, 70, 255), (78, 54, 40, 255), (48, 32, 24, 255), (20, 12, 8, 255))
+BOMB: Palette = ((120, 120, 140, 255), (56, 56, 70, 255), (30, 30, 40, 255), (10, 10, 16, 255))
+BOMB_BAND: Palette = ((255, 130, 115, 255), (210, 45, 40, 255), (140, 20, 20, 255), (70, 10, 10, 255))
+FUSE: Palette = ((210, 180, 130, 255), (150, 110, 70, 255), (100, 70, 40, 255), (50, 30, 15, 255))
+SPARK: Palette = ((255, 255, 235, 255), (255, 230, 120, 255), (255, 160, 40, 255), (200, 90, 10, 255))
+ORBIT_BUBBLE: Palette = ((240, 255, 255, 170), (190, 230, 255, 90), (150, 170, 255, 130), (90, 120, 200, 200))
 FACE_DARK: RGBA = (20, 18, 52, 235)
-# Soap slime: an iridescent see-through cube around a denser core.
-SLIME_SHELL: Palette = ((205, 242, 255, 195), (90, 170, 255, 145), (110, 90, 240, 170), (40, 60, 160, 225))
-SLIME_CORE: Palette = ((150, 212, 255, 230), (60, 122, 232, 215), (52, 62, 182, 225), (25, 30, 110, 235))
-IRIDESCENCE = 0.28
+TEETH: RGBA = (250, 245, 230, 255)
+BLUSH: RGBA = (255, 140, 190, 170)
+# Soap slime (RPG): see-through soap in blues and turquoise with rainbow swirls, around a softly glowing core.
+SLIME_BASE: Palette = ((200, 250, 255, 195), (80, 200, 230, 145), (60, 120, 210, 170), (25, 70, 140, 220))
+SLIME_MAIN: Palette = ((205, 245, 255, 190), (90, 180, 250, 140), (80, 110, 230, 165), (30, 60, 150, 220))
+SLIME_TOP: Palette = ((215, 255, 250, 195), (110, 225, 235, 145), (70, 150, 220, 170), (30, 80, 150, 220))
+SLIME_KNOT: Palette = ((225, 255, 255, 215), (120, 235, 240, 175), (70, 160, 225, 195), (30, 90, 160, 225))
+SLIME_CORE: Palette = ((210, 255, 250, 235), (110, 230, 230, 215), (50, 160, 200, 225), (20, 90, 130, 235))
+SLIME_EYE_GLOW: RGBA = (120, 170, 190, 255)
 
 
 class TextureCanvas:
@@ -381,7 +406,7 @@ class TextureCanvas:
     works on single texels. Everything is bounds-checked.
     """
 
-    def __init__(self, width: int, height: int, scale: int = pg3d_style.HD_SCALE) -> None:
+    def __init__(self, width: int, height: int, scale: int = art_style.HD_SCALE) -> None:
         if width <= 0 or height <= 0 or scale <= 0:
             raise ValueError(f"texture size must be positive, got {width}x{height} at scale {scale}")
         self.width = width
@@ -438,11 +463,11 @@ class TextureCanvas:
 
 def paint_face_rect(canvas: TextureCanvas, left: int, top: int, width: int, height: int, palette: Palette,
                     finish: str | None = None, details: tuple[str, ...] = (), seed: int = 0) -> None:
-    """Paint one box face (given in model pixels) in the shared painted style (see ``pg3d_style.paint_face``)."""
+    """Paint one box face (given in model pixels) in the shared painted style (see ``art_style.paint_face``)."""
     canvas.require_inside(left, top)
     canvas.require_inside(left + width - 1, top + height - 1)
     s = canvas.scale
-    pg3d_style.paint_face(canvas, left * s, top * s, width * s, height * s, palette, finish, details, seed, s)
+    art_style.paint_face(canvas, left * s, top * s, width * s, height * s, palette, finish, details, seed, s)
 
 
 def paint_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int], palette: Palette,
@@ -462,74 +487,107 @@ def paint_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int],
             paint_face_rect(canvas, left, top, face_width, face_height, palette, finish, details, left + top)
 
 
-def iridesce(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int], amount: float = IRIDESCENCE) -> None:
-    """Wash the painted faces of a box with the soap-film rainbow, keeping their alpha: a jelly sheen."""
-    width, height, depth = size
-    scale = canvas.scale
-    span = (2 * (width + depth) + depth + height) * scale
-    for ty in range(v * scale, (v + depth + height) * scale):
-        for tx in range(u * scale, (u + 2 * (width + depth)) * scale):
-            pixel = canvas.pixels[ty][tx]
-            if pixel[3] == 0:
-                continue
-            tint = film_tint((tx - u * scale + ty - v * scale) / span * 1.5)
-            canvas.set_texel(tx, ty, lerp_color(pixel, (*tint, pixel[3]), amount))
-
-
-def jelly_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int], palette: Palette) -> None:
-    """A see-through glossy jelly box with a rainbow sheen."""
-    paint_box(canvas, u, v, size, palette, "glass")
-    iridesce(canvas, u, v, size)
-
-
 def front_face(u: int, v: int, size: tuple[int, int, int]) -> tuple[int, int]:
     """Top-left model pixel of the front face of a box."""
     return u + size[2], v + size[2]
 
 
-JELLY_DOME_BOX = (0, 0, (10, 5, 10))
-JELLY_MIDDLE_BOX = (0, 15, (8, 2, 8))
-JELLY_CAP_BOX = (32, 15, (6, 1, 6))
+def soap_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int], palette: Palette) -> None:
+    """A see-through soap-film box: glassy, with rainbow swirls and bright rims."""
+    paint_box(canvas, u, v, size, palette, "soap")
+
+
+# Box layouts (u, v, size) matching JellyfishMotion and SlimeMotion.
+JELLY_DOME_BOX = (0, 0, (10, 4, 10))
+JELLY_MIDDLE_BOX = (0, 14, (8, 3, 8))
+JELLY_CAP_BOX = (32, 14, (6, 2, 6))
+JELLY_CORE_BOX = (40, 0, (4, 3, 4))
 JELLY_SKIRT_BOX = (0, 25, (12, 1, 12))
 JELLY_BELT_BOX = (0, 38, (12, 2, 12))
 JELLY_BOMB_BOX = (48, 38, (4, 4, 2))
-JELLY_SEGMENTS = ((48, 0), (52, 0), (56, 0))
-SLIME_SHELL_BOX = (0, 0, (8, 8, 8))
-SLIME_CORE_BOX = (0, 16, (6, 6, 6))
+JELLY_FLAP_BOX = (0, 52, (4, 2, 1))
+JELLY_BUBBLE_BOX = (10, 52, (2, 2, 2))
+JELLY_FUSE_BOX = (18, 52, (1, 3, 1))
+JELLY_SPARK_BOX = (22, 52, (2, 2, 2))
+JELLY_TIP_BOX = (56, 10, (2, 2, 2))
+JELLY_SEGMENT_BOXES = ((56, 0, (1, 4, 1)), (60, 0, (1, 4, 1)), (56, 5, (1, 4, 1)))
+JELLY_ARM_BOXES = ((48, 44, (2, 5, 2)), (56, 44, (2, 5, 2)))
+SLIME_BODY_BOX = (0, 0, (8, 7, 8))
+SLIME_BULGE_X_BOX = (0, 15, (10, 5, 6))
+SLIME_BULGE_Z_BOX = (32, 16, (6, 5, 10))
+SLIME_TOP_BOX = (32, 0, (6, 2, 6))
+SLIME_CORE_BOX = (32, 8, (4, 4, 4))
+SLIME_KNOT_BOX = (48, 8, (2, 2, 2))
+SLIME_KNOT_TIP_BOX = (56, 8, (1, 1, 1))
+SLIME_BUBBLE_BOX = (56, 10, (1, 1, 1))
 
 
-def _jellyfish(dome: Palette, skirt: Palette, tentacle: Palette, tip: Palette, kamikaze: bool) -> Pixels:
-    """Texture of a jellyfish minion (see BubbleJellyfishModel): dome tiers, skirt, tentacle segments, the face,
-    and for the kamikaze the bomb belt."""
+def box_faces(u: int, v: int, size: tuple[int, int, int]) -> tuple[tuple[int, int, int, int], ...]:
+    """The four side faces (left, top, width, height) of a box, in model pixels."""
+    width, height, depth = size
+    return ((u, v + depth, depth, height), (u + depth, v + depth, width, height),
+            (u + depth + width, v + depth, depth, height), (u + 2 * depth + width, v + depth, width, height))
+
+
+def _brass_band(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, int]]) -> None:
+    """A riveted brass band round the bottom row of a box's sides (the kamikaze's bomb casing)."""
+    u, v, size = box
+    for left, top, width, height in box_faces(u, v, size):
+        if width < 2:
+            continue
+        paint_face_rect(canvas, left, top + height - 1, width, 1, BRASS, "metal")
+        for x in range(left + 1, left + width - 1, 3):
+            canvas.dot(x, top + height - 1, BRASS[0])
+
+
+def _jellyfish(kamikaze: bool) -> Pixels:
+    """Texture of a jellyfish minion (see JellyfishMotion): the tiered glass dome around a glowing core, the
+    skirt and its flaps, tentacles with glowing tips, ribbon oral arms, orbiting bubbles and the face; the kamikaze
+    adds brass bands, the bomb belt and the lit fuse."""
     canvas = TextureCanvas(MINION_TEXTURE_WIDTH, JELLYFISH_TEXTURE_HEIGHT)
-    for box, palette in ((JELLY_DOME_BOX, dome), (JELLY_MIDDLE_BOX, dome), (JELLY_CAP_BOX, dome),
-                         (JELLY_SKIRT_BOX, skirt)):
-        jelly_box(canvas, box[0], box[1], box[2], palette)
-    for index, (u, v) in enumerate(JELLY_SEGMENTS):
-        jelly_box(canvas, u, v, (1, 4, 1), tip if index == len(JELLY_SEGMENTS) - 1 else tentacle)
-    # Shiny spots on the dome.
-    for x, y in ((12, 2), (15, 4), (3, 12), (25, 11), (33, 12), (5, 18), (12, 19)):
-        canvas.dot(x, y, (255, 255, 255, 235))
+    dome, middle, cap, core, skirt = ((KAMIKAZE_DOME, KAMIKAZE_MIDDLE, KAMIKAZE_CAP, KAMIKAZE_CORE, KAMIKAZE_SKIRT)
+                                      if kamikaze else (JELLY_DOME, JELLY_MIDDLE, JELLY_CAP, JELLY_CORE, JELLY_SKIRT))
+    tentacle = KAMIKAZE_TENTACLE if kamikaze else JELLY_TENTACLE
+    tentacle_low = KAMIKAZE_TENTACLE if kamikaze else JELLY_TENTACLE_LOW
+    tip = KAMIKAZE_TIP if kamikaze else JELLY_TIP
+    arm = KAMIKAZE_SKIRT if kamikaze else JELLY_ARM
+    flap = KAMIKAZE_SKIRT if kamikaze else JELLY_FLAP
+    for box, palette in ((JELLY_DOME_BOX, dome), (JELLY_MIDDLE_BOX, middle), (JELLY_CAP_BOX, cap),
+                         (JELLY_SKIRT_BOX, skirt), (JELLY_FLAP_BOX, flap)):
+        soap_box(canvas, box[0], box[1], box[2], palette)
+    paint_box(canvas, *JELLY_CORE_BOX[:2], JELLY_CORE_BOX[2], core, "gem")
+    for index, (u, v, size) in enumerate(JELLY_SEGMENT_BOXES):
+        soap_box(canvas, u, v, size, tentacle_low if index == 2 else tentacle)
+    paint_box(canvas, *JELLY_TIP_BOX[:2], JELLY_TIP_BOX[2], tip, "gem")
+    for u, v, size in JELLY_ARM_BOXES:
+        paint_box(canvas, u, v, size, arm, "soap", ("stripes",))
+    soap_box(canvas, *JELLY_BUBBLE_BOX[:2], JELLY_BUBBLE_BOX[2], ORBIT_BUBBLE)
     left, top = front_face(*JELLY_DOME_BOX[:2], JELLY_DOME_BOX[2])
     if kamikaze:
-        # Angry brows over the eyes and a frown.
-        for x, y in ((1, 0), (2, 1), (8, 0), (7, 1)):
+        _brass_band(canvas, JELLY_DOME_BOX)
+        # Angry slanted brows, and a jagged grin with teeth.
+        for x, y in ((1, 0), (2, 0), (7, 0), (8, 0)):
             canvas.set(left + x, top + y, FACE_DARK)
-        for x in (4, 5):
-            canvas.set(left + x, top + 4, FACE_DARK)
-        canvas.set(left + 3, top + 3, FACE_DARK)
-        canvas.set(left + 6, top + 3, FACE_DARK)
+        for x in range(3, 7):
+            canvas.set(left + x, top + 3, FACE_DARK)
+        canvas.set(left + 4, top + 3, TEETH)
+        canvas.set(left + 6, top + 3, TEETH)
         paint_box(canvas, *JELLY_BELT_BOX[:2], JELLY_BELT_BOX[2], BELT, "rubber")
         belt_left, belt_top = front_face(*JELLY_BELT_BOX[:2], JELLY_BELT_BOX[2])
-        for x in (1, 10):
-            paint_face_rect(canvas, belt_left + x, belt_top, 1, 2, BUCKLE, "metal")
-        paint_box(canvas, *JELLY_BOMB_BOX[:2], JELLY_BOMB_BOX[2], BOMB, "plastic")
+        for x in (1, 5, 10):
+            paint_face_rect(canvas, belt_left + x, belt_top, 1, 2, BRASS, "metal")
+        paint_box(canvas, *JELLY_BOMB_BOX[:2], JELLY_BOMB_BOX[2], BOMB, "metal")
         bomb_left, bomb_top = front_face(*JELLY_BOMB_BOX[:2], JELLY_BOMB_BOX[2])
-        _cross(canvas, bomb_left, bomb_top, 4, 4)
+        paint_face_rect(canvas, bomb_left, bomb_top + 3, 4, 1, BOMB_BAND, "plastic")
+        _cross(canvas, bomb_left, bomb_top, 4, 3)
+        paint_box(canvas, *JELLY_FUSE_BOX[:2], JELLY_FUSE_BOX[2], FUSE, "rubber")
+        paint_box(canvas, *JELLY_SPARK_BOX[:2], JELLY_SPARK_BOX[2], SPARK, "gem")
     else:
-        # A small smile.
-        for x, y in ((3, 3), (4, 4), (5, 4), (6, 3)):
+        # A small smile and rosy cheeks.
+        for x, y in ((4, 3), (5, 3)):
             canvas.set(left + x, top + y, FACE_DARK)
+        canvas.dot(left + 1, top + 3, BLUSH)
+        canvas.dot(left + 8, top + 3, BLUSH)
     for x, y in _eye_pixels(left, top):
         canvas.set(x, y, FACE_DARK)
     return canvas.pixels
@@ -546,63 +604,81 @@ def _cross(canvas: TextureCanvas, left: int, top: int, width: int, height: int) 
     scale = canvas.scale
     inset = scale // 2
     span = min(width, height) * scale
+    offset = (width * scale - span) // 2
     for t in range(inset, span - inset):
         for dx in (0, 1):
-            x = left * scale + t + dx
-            if x >= (left + width) * scale:
-                continue
+            x = left * scale + offset + t + dx
             canvas.set_texel(x, top * scale + t, (250, 250, 250, 255))
             canvas.set_texel(x, top * scale + span - 1 - t, (250, 250, 250, 255))
 
 
-def _eyes(height: int, pixels: tuple[tuple[int, int], ...], colour: RGBA) -> Pixels:
-    """A glow texture: only the given pixels, as soft glowing dots, everything else black (adds nothing)."""
-    canvas = TextureCanvas(MINION_TEXTURE_WIDTH, height)
-    for x, y in pixels:
-        canvas.dot(x, y, colour)
-    return canvas.pixels
+def _glow_box(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, int]], colour: RGBA) -> None:
+    """Make every face of a box glow in one colour (on the glow layer, drawn at full brightness)."""
+    u, v, (width, height, depth) = box
+    scale = canvas.scale
+    for ty in range(v * scale, (v + depth + height) * scale):
+        for tx in range(u * scale, (u + 2 * (width + depth)) * scale):
+            canvas.set_texel(tx, ty, colour)
 
 
 def build_jellyfish() -> Pixels:
-    """Texture of the bubble jellyfish: an iridescent blue-violet jelly with a cute face."""
-    return _jellyfish(JELLY_DOME, JELLY_SKIRT, JELLY_TENTACLE, JELLY_TIP, kamikaze=False)
+    """Texture of the bubble jellyfish: a blue-violet-pink glass jellyfish with a cute face."""
+    return _jellyfish(kamikaze=False)
 
 
 def build_kamikaze_jellyfish() -> Pixels:
-    """Texture of the kamikaze jellyfish: a fiery orange jelly with an angry face and a bomb belt."""
-    return _jellyfish(KAMIKAZE_DOME, KAMIKAZE_SKIRT, KAMIKAZE_TENTACLE, KAMIKAZE_TIP, kamikaze=True)
+    """Texture of the kamikaze jellyfish: an amber jellyfish with an angry face, brass bands, bomb and fuse."""
+    return _jellyfish(kamikaze=True)
 
 
-def build_jellyfish_eyes(colour: RGBA) -> Pixels:
-    """Glowing eyes of a jellyfish, for the eyes layer drawn at full brightness."""
+def build_jellyfish_eyes(kamikaze: bool) -> Pixels:
+    """The glow layer of a jellyfish (drawn at full brightness, added on top): the eyes, the tentacle tips and,
+    for the kamikaze, the fuse spark. The core inside the dome is painted bright instead: the see-through dome
+    in front of it would hide a glow layer."""
+    canvas = TextureCanvas(MINION_TEXTURE_WIDTH, JELLYFISH_TEXTURE_HEIGHT)
+    if kamikaze:
+        _glow_box(canvas, JELLY_SPARK_BOX, SPARK_GLOW)
+        _glow_box(canvas, JELLY_TIP_BOX, KAMIKAZE_TIP_GLOW)
+    else:
+        _glow_box(canvas, JELLY_TIP_BOX, JELLY_TIP_GLOW)
     left, top = front_face(*JELLY_DOME_BOX[:2], JELLY_DOME_BOX[2])
-    return _eyes(JELLYFISH_TEXTURE_HEIGHT, _eye_pixels(left, top), colour)
+    for x, y in _eye_pixels(left, top):
+        canvas.dot(x, y, KAMIKAZE_EYE if kamikaze else JELLY_EYE)
+    return canvas.pixels
 
 
-def _slime_face(left: int, top: int) -> tuple[tuple[int, int], ...]:
-    """Eyes (2x3 each) and mouth of the slime on its shell front."""
-    eyes = tuple((left + x, top + y) for x in (1, 2, 5, 6) for y in (2, 3, 4))
-    mouth = ((left + 3, top + 6), (left + 4, top + 6))
-    return eyes + mouth
+def _slime_eyes(left: int, top: int) -> tuple[tuple[int, int], ...]:
+    """The two tall eyes of the slime on its front bulge."""
+    return tuple((left + x, top + y) for x in (1, 4) for y in (1, 2))
 
 
 def build_slug() -> Pixels:
-    """Texture of the soap slime (see SoapSlugModel): an iridescent see-through shell with a face, a denser core."""
+    """Texture of the soap slime (see SlimeMotion): a rounded soap-film mound in blue and turquoise, a curled
+    droplet, a bright core with inner bubbles, and a cute face with sparkling eyes and rosy cheeks."""
     canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
-    jelly_box(canvas, *SLIME_SHELL_BOX[:2], SLIME_SHELL_BOX[2], SLIME_SHELL)
-    jelly_box(canvas, *SLIME_CORE_BOX[:2], SLIME_CORE_BOX[2], SLIME_CORE)
-    left, top = front_face(*SLIME_SHELL_BOX[:2], SLIME_SHELL_BOX[2])
-    for x, y in _slime_face(left, top):
+    for box, palette in ((SLIME_BODY_BOX, SLIME_MAIN), (SLIME_BULGE_X_BOX, SLIME_BASE),
+                         (SLIME_BULGE_Z_BOX, SLIME_BASE), (SLIME_TOP_BOX, SLIME_TOP),
+                         (SLIME_KNOT_BOX, SLIME_KNOT), (SLIME_KNOT_TIP_BOX, SLIME_KNOT)):
+        soap_box(canvas, box[0], box[1], box[2], palette)
+    paint_box(canvas, *SLIME_CORE_BOX[:2], SLIME_CORE_BOX[2], SLIME_CORE, "gem")
+    soap_box(canvas, *SLIME_BUBBLE_BOX[:2], SLIME_BUBBLE_BOX[2], ORBIT_BUBBLE)
+    left, top = front_face(*SLIME_BULGE_Z_BOX[:2], SLIME_BULGE_Z_BOX[2])
+    for x, y in _slime_eyes(left, top):
         canvas.set(x, y, FACE_DARK)
-    for x, y in ((9, 1), (2, 9), (19, 10), (27, 12), (12, 18)):
-        canvas.dot(x, y, (255, 255, 255, 235))
+    canvas.set(left + 2, top + 3, FACE_DARK)
+    canvas.set(left + 3, top + 3, FACE_DARK)
+    canvas.dot(left, top + 3, BLUSH)
+    canvas.dot(left + 5, top + 3, BLUSH)
     return canvas.pixels
 
 
 def build_slug_eyes() -> Pixels:
-    """A white sparkle in each eye of the slime, glowing in the dark."""
-    left, top = front_face(*SLIME_SHELL_BOX[:2], SLIME_SHELL_BOX[2])
-    return _eyes(MINION_TEXTURE_HEIGHT, ((left + 1, top + 2), (left + 5, top + 2)), (200, 240, 255, 255))
+    """The slime's glow layer: a soft sparkle in each eye."""
+    canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
+    left, top = front_face(*SLIME_BULGE_Z_BOX[:2], SLIME_BULGE_Z_BOX[2])
+    for x, y in ((left + 1, top + 1), (left + 4, top + 1)):
+        canvas.dot(x, y, SLIME_EYE_GLOW)
+    return canvas.pixels
 
 
 # Summoner weapon icons (32x32).
@@ -766,9 +842,9 @@ def build_soap_blob() -> Pixels:
                 distance = math.hypot((x + 0.5) / FX_SCALE - cx, (y + 0.5) / FX_SCALE - cy)
                 if abs(distance - r) <= 0.35:
                     canvas.set(x, y, lerp_color(GOO_LIGHT, WHITE, 0.5))
-    pixels = pg3d_style.shade_shape(canvas.pixels, GOO_OUTLINE, outline_texels=FX_SCALE,
+    pixels = art_style.shade_shape(canvas.pixels, GOO_OUTLINE, outline_texels=FX_SCALE,
                                     bevel_texels=2.5 * FX_SCALE)
-    pg3d_style.gloss_spot(pixels, 12.5 * FX_SCALE, 14.0 * FX_SCALE, 1.8 * FX_SCALE, 1.2 * FX_SCALE)
+    art_style.gloss_spot(pixels, 12.5 * FX_SCALE, 14.0 * FX_SCALE, 1.8 * FX_SCALE, 1.2 * FX_SCALE)
     return pixels
 
 
@@ -934,7 +1010,7 @@ def build_puddle_piece(fill: Pixels, mask: list[list[bool]]) -> Pixels:
     """
     size = len(mask)
     pixels: Pixels = [[fill[y][x] if mask[y][x] else TRANSPARENT for x in range(size)] for y in range(size)]
-    return pg3d_style.shade_shape(pixels, PUDDLE_OUTLINE, outline_texels=FX_SCALE * 0.75,
+    return art_style.shade_shape(pixels, PUDDLE_OUTLINE, outline_texels=FX_SCALE * 0.75,
                                   bevel_texels=FX_SCALE * 1.5, border_is_outside=False)
 
 
@@ -1005,9 +1081,9 @@ def build_puddle_blot(seed: int) -> Pixels:
             # Lighter towards the upper left, like the bubbles.
             light = max(0.0, 0.35 - ((px - centre) + (py - centre)) / (4 * radius))
             canvas.set(x, y, (*soap_colour(sheen + (px + py) / (4 * size), light), PUDDLE_ALPHA))
-    pixels = pg3d_style.shade_shape(canvas.pixels, PUDDLE_OUTLINE, outline_texels=FX_SCALE * 0.75,
+    pixels = art_style.shade_shape(canvas.pixels, PUDDLE_OUTLINE, outline_texels=FX_SCALE * 0.75,
                                     bevel_texels=FX_SCALE * 1.5)
-    pg3d_style.gloss_spot(pixels, (centre - radius * 0.4) * FX_SCALE, (centre - radius * 0.45) * FX_SCALE,
+    art_style.gloss_spot(pixels, (centre - radius * 0.4) * FX_SCALE, (centre - radius * 0.45) * FX_SCALE,
                           radius * 0.28 * FX_SCALE, radius * 0.16 * FX_SCALE)
     return pixels
 
@@ -1335,11 +1411,11 @@ def main(argv: list[str] | None = None) -> int:
             Path("entity") / "bubble_jellyfish.png": build_jellyfish(),
             Path("entity") / "soap_slug.png": build_slug(),
             Path("entity") / "kamikaze_jellyfish.png": build_kamikaze_jellyfish(),
-            Path("entity") / "bubble_jellyfish_eyes.png": build_jellyfish_eyes(JELLY_EYE),
-            Path("entity") / "kamikaze_jellyfish_eyes.png": build_jellyfish_eyes(KAMIKAZE_EYE),
+            Path("entity") / "bubble_jellyfish_eyes.png": build_jellyfish_eyes(kamikaze=False),
+            Path("entity") / "kamikaze_jellyfish_eyes.png": build_jellyfish_eyes(kamikaze=True),
             Path("entity") / "soap_slug_eyes.png": build_slug_eyes(),
-            Path("item") / "jellyfish_staff.png": pg3d_style.hd_icon(build_jellyfish_staff()),
-            Path("item") / "slug_bell.png": pg3d_style.hd_icon(build_slug_bell()),
+            Path("item") / "jellyfish_staff.png": art_style.hd_icon(build_jellyfish_staff()),
+            Path("item") / "slug_bell.png": art_style.hd_icon(build_slug_bell()),
             Path("gui") / "minion_hud.png": build_minion_hud(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
             Path("block") / "soap_puddle_fill.png": puddle_fill,
@@ -1352,11 +1428,11 @@ def main(argv: list[str] | None = None) -> int:
                 build_puddle_piece(puddle_fill, puddle_mask(frozenset({"west", "east"}), 0)),
             **{Path("block") / f"soap_puddle_thin_{variant}.png": build_puddle_blot(variant * 7 + 2)
                for variant in range(PUDDLE_VARIANTS)},
-            **{Path("item") / f"accessory_bag_{stage}.png": pg3d_style.hd_icon(build_accessory_bag(stage))
+            **{Path("item") / f"accessory_bag_{stage}.png": art_style.hd_icon(build_accessory_bag(stage))
                for stage in range(BAG_FILL_STAGES + 1)},
             **{Path("item") / f"empty_accessory_slot_{slot}.png": build_slot_icon(slot)
                for slot in ACCESSORY_SLOTS},
-            **{Path("item") / f"{name}.png": pg3d_style.hd_icon(build_amulet(kind)) for name, kind in AMULETS.items()},
+            **{Path("item") / f"{name}.png": art_style.hd_icon(build_amulet(kind)) for name, kind in AMULETS.items()},
             Path("entity") / "bubble_film.png": build_bubble_film(),
         }
         for relative, pixels in textures.items():
