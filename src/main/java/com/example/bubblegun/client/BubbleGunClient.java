@@ -3,6 +3,9 @@ package com.example.bubblegun.client;
 import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.armor.SummonerArmorTier;
+import com.example.bubblegun.client.armor.ArmorInlayFeatureRenderer;
+import com.example.bubblegun.client.armor.ArmorInlayModel;
 import com.example.bubblegun.client.armor.BubbleHatFeatureRenderer;
 import com.example.bubblegun.client.armor.BubbleHatModel;
 import com.example.bubblegun.client.armor.BubbleHatWobble;
@@ -20,6 +23,7 @@ import net.minecraft.client.render.entity.EmptyEntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.render.entity.model.ModelWithHead;
 import net.minecraft.entity.LivingEntity;
@@ -65,6 +69,10 @@ public final class BubbleGunClient implements ClientModInitializer {
         SoapCoatTracker.initialize();
         BubbleHatWobble.initialize();
         EntityModelLayerRegistry.registerModelLayer(BubbleHatModel.LAYER, BubbleHatModel::getTexturedModelData);
+        for (SummonerArmorTier tier : SummonerArmorTier.values()) {
+            EntityModelLayerRegistry.registerModelLayer(ArmorInlayModel.layer(tier),
+                    () -> ArmorInlayModel.getTexturedModelData(tier));
+        }
         MinionRenderers.register();
         // Every living creature, modded ones included, can be covered with the soap film.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
@@ -89,5 +97,26 @@ public final class BubbleGunClient implements ClientModInitializer {
         if (renderer.getModel() instanceof ModelWithHead) {
             registrationHelper.register(new BubbleHatFeatureRenderer<>(renderer, context.getModelLoader()));
         }
+        if (renderer.getModel() instanceof BipedEntityModel<?>) {
+            addArmorInlays(asBipedRenderer(renderer), registrationHelper, context);
+        }
+    }
+
+    /**
+     * The same renderer typed with its biped model. Safe: only called after checking that the model is a
+     * {@link BipedEntityModel}, and a renderer's model is fixed for its whole life.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T extends LivingEntity> LivingEntityRenderer<T, BipedEntityModel<T>> asBipedRenderer(
+            LivingEntityRenderer<T, ?> renderer) {
+        return (LivingEntityRenderer<T, BipedEntityModel<T>>) renderer;
+    }
+
+    /** Adds the 3D inlays of the summoner armour to a biped renderer. */
+    private static <T extends LivingEntity> void addArmorInlays(
+            LivingEntityRenderer<T, BipedEntityModel<T>> renderer,
+            LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper,
+            EntityRendererFactory.Context context) {
+        registrationHelper.register(new ArmorInlayFeatureRenderer<>(renderer, context.getModelLoader()));
     }
 }

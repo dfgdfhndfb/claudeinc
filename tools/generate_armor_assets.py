@@ -9,6 +9,7 @@ Files written below the resources root:
 
 * ``assets/bubblegun/textures/models/armor/<tier>_layer_1.png`` / ``_layer_2.png``: armour on the body (64x32);
 * ``assets/bubblegun/textures/models/armor/<tier>_bubble_hat.png``: the bubble hat (128x64, see BubbleHatModel);
+* ``assets/bubblegun/textures/models/armor/<tier>_inlay.png``: shading of the 3D inlays (see ArmorInlayModel);
 * ``assets/bubblegun/textures/item/<tier>_<piece>.png`` and ``models/item/<tier>_<piece>.json``: item icons;
 * ``data/bubblegun/recipe/<tier>_<piece>.json``: crafting recipes in the usual armour shapes.
 
@@ -48,17 +49,20 @@ HAT_TEXTURE_HEIGHT = 64
 ICON_SIZE = 16
 HAT_FILM_ALPHA = 70
 HAT_RIM_ALPHA = 225
+INLAY_TEXTURE_WIDTH = 32
+INLAY_TEXTURE_HEIGHT = 16
 
 
 @dataclass(frozen=True)
 class Tier:
-    """One armour set: its id, crafting material and colours (main parts, trim, bubble tint)."""
+    """One armour set: its id, crafting material and colours (main parts, trim, bubble tint, gems)."""
 
     id: str
     material: str
     main: Palette
     trim: Palette
     bubble: tuple[int, int, int]
+    gem: Palette
 
 
 GOLD: Palette = ((255, 248, 184, 255), (255, 212, 64, 255), (205, 135, 25, 255), (120, 70, 10, 255))
@@ -66,23 +70,28 @@ TIERS = (
     Tier("foam", "minecraft:slime_ball",
          ((255, 255, 255, 255), (236, 244, 250, 255), (190, 210, 228, 255), (90, 120, 150, 255)),
          ((210, 245, 255, 255), (140, 210, 245, 255), (80, 150, 205, 255), (40, 90, 140, 255)),
-         (240, 250, 255)),
+         (240, 250, 255),
+         ((200, 255, 180, 230), (130, 220, 110, 205), (70, 160, 60, 215), (35, 95, 30, 230))),
     Tier("jelly", "minecraft:amethyst_shard",
          ((255, 214, 236, 255), (255, 150, 205, 255), (215, 90, 160, 255), (150, 40, 110, 255)),
          ((205, 255, 240, 255), (120, 230, 205, 255), (60, 170, 150, 255), (30, 110, 100, 255)),
-         (255, 190, 225)),
+         (255, 190, 225),
+         ((230, 200, 255, 255), (170, 110, 230, 255), (110, 60, 170, 255), (60, 30, 100, 255))),
     Tier("pearl", "minecraft:prismarine_shard",
          ((255, 255, 250, 255), (238, 236, 246, 255), (196, 190, 220, 255), (110, 100, 150, 255)),
          ((255, 220, 240, 255), (240, 170, 215, 255), (190, 120, 175, 255), (120, 60, 110, 255)),
-         (235, 230, 255)),
+         (235, 230, 255),
+         ((190, 255, 240, 255), (90, 190, 170, 255), (45, 120, 110, 255), (20, 70, 65, 255))),
     Tier("rainbow", "minecraft:diamond",
          ((200, 255, 245, 255), (110, 220, 230, 255), (60, 150, 190, 255), (30, 80, 120, 255)),
          ((255, 240, 180, 255), (255, 190, 90, 255), (220, 120, 60, 255), (130, 60, 30, 255)),
-         (200, 240, 255)),
+         (200, 240, 255),
+         ((230, 255, 255, 255), (110, 235, 230, 255), (50, 170, 180, 255), (20, 90, 110, 255))),
     Tier("bubble_king", "minecraft:echo_shard",
          ((214, 180, 255, 255), (150, 100, 236, 255), (95, 58, 175, 255), (48, 26, 96, 255)),
          GOLD,
-         (255, 235, 170)),
+         (255, 235, 170),
+         ((120, 255, 250, 255), (40, 150, 160, 255), (15, 60, 70, 255), (5, 25, 35, 255))),
 )
 
 # Box texture positions of the vanilla biped armour model (64x32).
@@ -232,6 +241,34 @@ def build_layer_2(tier: Tier) -> Pixels:
     return canvas.pixels
 
 
+# Gem pixels on the item icons, per piece: where the set's material shows on the icon.
+ICON_GEMS: dict[str, tuple[tuple[int, int], ...]] = {
+    "helmet": ((4, 11), (8, 12), (11, 11), (6, 11)),
+    "chestplate": ((3, 3), (12, 3), (7, 8), (9, 11), (5, 6), (10, 7)),
+    "leggings": ((4, 5), (11, 7), (5, 9), (10, 3), (4, 11)),
+    "boots": ((3, 7), (11, 9), (2, 10), (12, 11)),
+}
+
+
+def build_inlay(tier: Tier) -> Pixels:
+    """Shading of the 3D inlays (see ArmorInlayModel): every gem box reads the top-left corner, so the rows go
+    from the lit top faces to the darker sides, with sparkles; it works for boxes of any small size."""
+    canvas = TextureCanvas(INLAY_TEXTURE_WIDTH, INLAY_TEXTURE_HEIGHT)
+    light, base, dark, outline = tier.gem
+    for y in range(INLAY_TEXTURE_HEIGHT):
+        for x in range(INLAY_TEXTURE_WIDTH):
+            if y <= 1:
+                colour = light
+            elif y <= 4:
+                colour = lerp_color(base, dark, (y - 2) / 3)
+            else:
+                colour = lerp_color(dark, outline, min(1.0, (y - 5) / 6))
+            if (x * 7 + y * 3) % 11 == 0:
+                colour = lerp_color(colour, light, 0.7)
+            canvas.set(x, y, colour)
+    return canvas.pixels
+
+
 def paint_bubble_face(canvas: TextureCanvas, left: int, top: int, width: int, height: int, tint: tuple[int, int, int],
                       seed: int) -> None:
     """A bubble face: see-through tinted film, a shimmering toy-coloured rim and a glint."""
@@ -287,6 +324,10 @@ def build_icon(tier: Tier, piece: str) -> Pixels:
                     canvas.set(x, y, (*toy_rim_tint(math.atan2(y - 6.0, x - 7.5)), 255))
         canvas.set(5, 3, WHITE)
         canvas.set(4, 4, WHITE)
+    for x, y in ICON_GEMS[piece]:
+        canvas.set(x, y, tier.gem[1])
+        if canvas.is_opaque(x - 1, y - 1):
+            canvas.set(x - 1, y - 1, tier.gem[0])
     canvas.add_outline(tier.main[3])
     return canvas.pixels
 
@@ -339,7 +380,8 @@ def main(argv: list[str] | None = None) -> int:
             write_png(armor / f"{tier.id}_layer_1.png", build_layer_1(tier))
             write_png(armor / f"{tier.id}_layer_2.png", build_layer_2(tier))
             write_png(armor / f"{tier.id}_bubble_hat.png", build_bubble_hat(tier))
-            written += 3
+            write_png(armor / f"{tier.id}_inlay.png", build_inlay(tier))
+            written += 4
             for piece in PIECES:
                 write_png(assets / "textures" / "item" / f"{tier.id}_{piece}.png", build_icon(tier, piece))
                 write_json(assets / "models" / "item" / f"{tier.id}_{piece}.json", item_model(tier, piece))
