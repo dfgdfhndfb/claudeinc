@@ -408,17 +408,18 @@ def _distance_at(distance: list[list[float]], x: int, y: int) -> float:
     return 0.0
 
 
-def _distance_to_outside(inside: list[list[bool]]) -> list[list[float]]:
-    """Chamfer distance (in texels) from every inside texel to the nearest outside one."""
+def _distance_to_outside(inside: list[list[bool]], border_is_outside: bool = True) -> list[list[float]]:
+    """Chamfer distance (in texels) from every inside texel to the nearest outside one; with
+    ``border_is_outside`` the picture border counts as outside too."""
     height = len(inside)
     width = len(inside[0]) if height else 0
     infinity = float(width + height)
     distance = [[0.0 if not inside[y][x] else infinity for x in range(width)] for y in range(height)]
     queue: deque[tuple[int, int]] = deque((x, y) for y in range(height) for x in range(width) if not inside[y][x])
-    # Texels at the border of the picture count as next to the outside.
+    # Texels at the border of the picture count as next to the outside, unless the picture tiles.
     for y in range(height):
         for x in range(width):
-            if inside[y][x] and (x in (0, width - 1) or y in (0, height - 1)):
+            if border_is_outside and inside[y][x] and (x in (0, width - 1) or y in (0, height - 1)):
                 distance[y][x] = 1.0
                 queue.append((x, y))
     steps = ((1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0),
@@ -431,3 +432,54 @@ def _distance_to_outside(inside: list[list[bool]]) -> list[list[float]]:
                 distance[ny][nx] = distance[y][x] + cost
                 queue.append((nx, ny))
     return distance
+
+
+def shade_shape(pixels: Pixels, outline: RGBA, outline_texels: float = 2.0, bevel_texels: float = 6.0,
+                border_is_outside: bool = True, bevel_strength: float = ICON_BEVEL_STRENGTH) -> Pixels:
+    """Paint a finished HD shape (anything with alpha) in the style, in place, and return it.
+
+    Texels within ``outline_texels`` of the outside become the outline colour (keeping the shape's alpha if it
+    is lower); texels within ``bevel_texels`` get a bevel lit from the top left and shaded towards the bottom
+    right. With ``border_is_outside`` false, the picture border does not count as outside, so tiling textures
+    get no outline or bevel where they continue into the next tile.
+    """
+    height = len(pixels)
+    width = len(pixels[0]) if height else 0
+    inside = [[pixels[y][x][3] > 0 for x in range(width)] for y in range(height)]
+    distance = _distance_to_outside(inside, border_is_outside)
+    light_x, light_y = -0.70710678, -0.70710678
+    for y in range(height):
+        for x in range(width):
+            if not inside[y][x]:
+                continue
+            color = pixels[y][x]
+            d = distance[y][x]
+            if d <= outline_texels:
+                pixels[y][x] = with_alpha(outline, max(color[3], outline[3]))
+                continue
+            if d >= outline_texels + bevel_texels:
+                continue
+            gx = _distance_at(distance, x + 1, y) - _distance_at(distance, x - 1, y)
+            gy = _distance_at(distance, x, y + 1) - _distance_at(distance, x, y - 1)
+            length = math.hypot(gx, gy)
+            if length == 0:
+                continue
+            facing = -(gx * light_x + gy * light_y) / length
+            strength = bevel_strength * (1.0 - (d - outline_texels) / bevel_texels)
+            if facing > 0:
+                pixels[y][x] = mix(color, with_alpha(WHITE, max(color[3], 220)), strength * facing)
+            else:
+                pixels[y][x] = mix(color, (0, 0, 0, color[3]), strength * -facing * 0.7)
+    return pixels
+
+
+def gloss_spot(pixels: Pixels, cx: float, cy: float, rx: float, ry: float, strength: float = 0.9) -> None:
+    """A soft white gloss ellipse on the opaque part of a picture (texel coordinates)."""
+    for y in range(max(0, math.floor(cy - ry * 2)), min(len(pixels), math.ceil(cy + ry * 2))):
+        row = pixels[y]
+        for x in range(max(0, math.floor(cx - rx * 2)), min(len(row), math.ceil(cx + rx * 2))):
+            if row[x][3] == 0:
+                continue
+            glow = _band(x + 0.5, cx, rx) * _band(y + 0.5, cy, ry)
+            if glow > 0.05:
+                row[x] = mix(row[x], with_alpha(WHITE, max(row[x][3], 230)), min(1.0, glow * strength * 1.4))

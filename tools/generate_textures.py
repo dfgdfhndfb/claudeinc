@@ -29,6 +29,8 @@ RGB = tuple[int, int, int]
 RGBA = tuple[int, int, int, int]
 Pixels = list[list[RGBA]]
 
+FX_SCALE = pg3d_style.HD_SCALE
+"""Texels per pixel of the particles, soap blots, puddles and fog."""
 DEFAULT_OUT_DIR = Path("src/main/resources/assets/bubblegun/textures")
 SIZE = 16
 # Bubbles and blobs fly close to the camera, so they get twice the detail.
@@ -220,16 +222,16 @@ def draw_toy_bubble(canvas: Canvas, radius: float, outline: float, rim: float) -
 
 
 def build_bubble() -> Pixels:
-    """Build the flying bubble (32x32, also used for the big bubble): a cartoon bubble with a thick rim."""
-    canvas = Canvas(BUBBLE_TEXTURE_SIZE)
-    draw_toy_bubble(canvas, radius=15.5, outline=1.6, rim=3.0)
+    """Build the flying bubble sprite (item model of the shot), painted at the HD scale."""
+    canvas = Canvas(BUBBLE_TEXTURE_SIZE * FX_SCALE)
+    draw_toy_bubble(canvas, radius=15.5 * FX_SCALE, outline=1.2 * FX_SCALE, rim=2.6 * FX_SCALE)
     return canvas.pixels
 
 
 def build_soap_particle() -> Pixels:
-    """Build the particle sprite: the same cartoon bubble, small."""
-    canvas = Canvas()
-    draw_toy_bubble(canvas, radius=7.8, outline=1.0, rim=1.6)
+    """Build the particle sprite: the same cartoon bubble, small, painted at the HD scale."""
+    canvas = Canvas(SIZE * FX_SCALE)
+    draw_toy_bubble(canvas, radius=7.8 * FX_SCALE, outline=1.0 * FX_SCALE, rim=1.6 * FX_SCALE)
     return canvas.pixels
 
 
@@ -246,19 +248,25 @@ FOG_HIGHLIGHT = 0.35
 
 
 def build_soap_fog() -> Pixels:
-    """Build the fog puff: overlapping lumps with soft edges, a touch lighter on top, mostly see-through."""
-    canvas = Canvas(FOG_TEXTURE_SIZE)
+    """Build the fog puff: a cartoon cloud of round lumps, each shaded like a soft ball lit from the top left,
+    with soft see-through edges; the game tints every puff. Painted at the HD scale."""
+    canvas = Canvas(FOG_TEXTURE_SIZE * FX_SCALE)
     for y in range(canvas.size):
         for x in range(canvas.size):
-            px, py = x + 0.5, y + 0.5
-            # Density: how deep the point is inside the deepest lump, 0 at the edge and 1 in the middle.
-            density = max(max(0.0, 1.0 - math.hypot(px - cx, py - cy) / r) for cx, cy, r in FOG_LUMPS)
+            px, py = (x + 0.5) / FX_SCALE, (y + 0.5) / FX_SCALE
+            # The lump the point is deepest in decides the shading, like overlapping balls of cotton.
+            best = max(((1.0 - math.hypot(px - cx, py - cy) / r, cx, cy, r) for cx, cy, r in FOG_LUMPS))
+            density, cx, cy, r = best
             if density <= 0.0:
                 continue
-            alpha = round(FOG_MAX_ALPHA * smoothstep(min(1.0, density * 1.6)))
-            shade = round(255 - 40 * (1 - FOG_HIGHLIGHT * (1 - py / canvas.size)) * (py / canvas.size))
-            canvas.set(x, y, (shade, shade, shade, alpha))
-    return canvas.pixels
+            alpha = round(FOG_MAX_ALPHA * smoothstep(min(1.0, density * 2.2)))
+            nx, ny = (px - cx) / r, (py - cy) / r
+            facing = max(0.0, -(nx + ny) * 0.7071 + 0.35)
+            shade = round(205 + 50 * min(1.0, facing))
+            canvas.set(x, y, (shade, shade, min(255, shade + 4), alpha))
+    pixels = canvas.pixels
+    pg3d_style.gloss_spot(pixels, 11.0 * FX_SCALE, 9.5 * FX_SCALE, 2.2 * FX_SCALE, 1.4 * FX_SCALE, 0.5)
+    return pixels
 
 
 # Soap blots over soaped creatures. The game draws them with each creature's own texture layout and only on
@@ -279,7 +287,8 @@ SHEEN_SHARPNESS = 3
 
 
 def build_soap_coat() -> Pixels:
-    """Soap blots for soaped creatures: wavy cartoon blots with droplets, a bright rim, a dark outline and glints."""
+    """Soap blots for soaped creatures: wavy cartoon blots with droplets, a bevel, a dark outline and glossy
+    glints, painted at the HD scale."""
     rng = random.Random(COAT_SEED)
     size = COAT_TEXTURE_SIZE
     blots: list[tuple[float, float, float, list[tuple[float, float]]]] = []
@@ -307,29 +316,24 @@ def build_soap_coat() -> Pixels:
                 return True
         return any(math.hypot(px - x, py - y) <= r for x, y, r in drops)
 
-    canvas = Canvas(size)
+    canvas = Canvas(size * FX_SCALE)
     sheen = rng.random()
-    for y in range(size):
-        for x in range(size):
-            if inside(x + 0.5, y + 0.5):
-                canvas.set(x, y, (*soap_colour(sheen + (x + y) / (2 * size), 0.1), PUDDLE_ALPHA))
-    rim = [
-        (x, y) for y in range(size) for x in range(size)
-        if canvas.is_opaque(x, y) and (not canvas.is_opaque(x - 1, y) or not canvas.is_opaque(x, y - 1))
-    ]
-    for x, y in rim:
-        canvas.set(x, y, PUDDLE_RIM)
-    canvas.add_outline(PUDDLE_OUTLINE)
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            px, py = (x + 0.5) / FX_SCALE, (y + 0.5) / FX_SCALE
+            if inside(px, py):
+                canvas.set(x, y, (*soap_colour(sheen + (px + py) / (2 * size), 0.15), PUDDLE_ALPHA))
+    pixels = pg3d_style.shade_shape(canvas.pixels, PUDDLE_OUTLINE, outline_texels=1.2 * FX_SCALE / 2,
+                                    bevel_texels=1.5 * FX_SCALE)
     for cx, cy, radius, _ in blots:
-        glint_x, glint_y = int(cx - radius * 0.35), int(cy - radius * 0.35)
-        if 0 <= glint_x < size and 0 <= glint_y < size and canvas.is_opaque(glint_x, glint_y):
-            canvas.set(glint_x, glint_y, WHITE)
-    return canvas.pixels
+        pg3d_style.gloss_spot(pixels, (cx - radius * 0.35) * FX_SCALE, (cy - radius * 0.4) * FX_SCALE,
+                              radius * 0.3 * FX_SCALE, radius * 0.18 * FX_SCALE)
+    return pixels
 
 
 def build_soap_sheen() -> Pixels:
     """The sliding sheen: black (adds nothing) with soft diagonal rainbow stripes that repeat seamlessly."""
-    canvas = Canvas(COAT_TEXTURE_SIZE)
+    canvas = Canvas(COAT_TEXTURE_SIZE * FX_SCALE)
     size = canvas.size
     for y in range(size):
         for x in range(size):
@@ -631,30 +635,30 @@ def build_minion_hud() -> Pixels:
 
 
 def build_soap_blob() -> Pixels:
-    """Build the flying soap blob (32x32): a drop of mint soap goo with a glint and tiny bubbles inside."""
-    canvas = Canvas(BUBBLE_TEXTURE_SIZE)
+    """Build the flying soap blob: a glossy drop of mint soap goo with tiny bubbles inside, painted at the HD scale."""
+    canvas = Canvas(BUBBLE_TEXTURE_SIZE * FX_SCALE)
     centre_x, centre_y, radius = 16.0, 19.5, 9.5
     tip_y = 4.0
     for y in range(canvas.size):
         for x in range(canvas.size):
-            px, py = x + 0.5, y + 0.5
+            px, py = (x + 0.5) / FX_SCALE, (y + 0.5) / FX_SCALE
             in_ball = math.hypot(px - centre_x, py - centre_y) <= radius
             # The drop narrows into a point at the top.
             in_tip = tip_y <= py <= centre_y and abs(px - centre_x) <= (py - tip_y) * radius / (centre_y - tip_y)
             if not (in_ball or in_tip):
                 continue
-            # Lit from the upper left.
             shade = ((px - centre_x) + (py - centre_y)) / (2 * radius) * 0.5 + 0.5
             canvas.set(x, y, lerp_color(GOO_LIGHT, GOO_DARK, shade))
-    canvas.add_outline(GOO_OUTLINE)
-    for x, y in ((11, 14), (11, 15), (12, 13), (13, 13), (12, 14)):
-        canvas.set(x, y, WHITE)
     for cx, cy, r in ((19.5, 22.5, 2.2), (15.0, 24.5, 1.4)):
         for y in range(canvas.size):
             for x in range(canvas.size):
-                if abs(math.hypot(x + 0.5 - cx, y + 0.5 - cy) - r) <= 0.5:
+                distance = math.hypot((x + 0.5) / FX_SCALE - cx, (y + 0.5) / FX_SCALE - cy)
+                if abs(distance - r) <= 0.35:
                     canvas.set(x, y, lerp_color(GOO_LIGHT, WHITE, 0.5))
-    return canvas.pixels
+    pixels = pg3d_style.shade_shape(canvas.pixels, GOO_OUTLINE, outline_texels=FX_SCALE,
+                                    bevel_texels=2.5 * FX_SCALE)
+    pg3d_style.gloss_spot(pixels, 12.5 * FX_SCALE, 14.0 * FX_SCALE, 1.8 * FX_SCALE, 1.2 * FX_SCALE)
+    return pixels
 
 
 # Soap puddles look like a cartoon spill, not like a carpet. Connected puddle blocks are solid soap with soft
@@ -807,31 +811,20 @@ def puddle_mask(connected: frozenset[str], seed: int) -> list[list[bool]]:
             return abs(py - corner_y) <= EDGE_END_HEIGHT
         return math.hypot(px - corner_x, py - corner_y) <= EDGE_END_HEIGHT
 
-    size = PUDDLE_TEXTURE_SIZE
-    return [[soap(x + 0.5, y + 0.5) for x in range(size)] for y in range(size)]
+    size = PUDDLE_TEXTURE_SIZE * FX_SCALE
+    return [[soap((x + 0.5) / FX_SCALE, (y + 0.5) / FX_SCALE) for x in range(size)] for y in range(size)]
 
 
 def build_puddle_piece(fill: Pixels, mask: list[list[bool]]) -> Pixels:
-    """Cut a puddle shape out of the fill texture, with a bright rim inside its edge and a dark outline outside.
+    """Cut a puddle shape out of the fill texture, with a bevel inside its edge and a dark outline.
 
-    Texels beyond the tile count as soap, so no rim or outline is drawn along the tile border, where
-    the puddle continues into the next block.
+    The tile border does not count as an edge, so nothing is drawn along it where the puddle continues into
+    the next block.
     """
     size = len(mask)
-    canvas = Canvas(size)
-
-    def wet(x: int, y: int) -> bool:
-        return not (0 <= x < size and 0 <= y < size) or mask[y][x]
-
-    for y in range(size):
-        for x in range(size):
-            near_dry = any(not wet(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            if mask[y][x]:
-                canvas.set(x, y, PUDDLE_RIM if near_dry else fill[y][x])
-            elif any(wet(x + dx, y + dy) and 0 <= x + dx < size and 0 <= y + dy < size
-                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                canvas.set(x, y, PUDDLE_OUTLINE)
-    return canvas.pixels
+    pixels: Pixels = [[fill[y][x] if mask[y][x] else TRANSPARENT for x in range(size)] for y in range(size)]
+    return pg3d_style.shade_shape(pixels, PUDDLE_OUTLINE, outline_texels=FX_SCALE * 0.75,
+                                  bevel_texels=FX_SCALE * 1.5, border_is_outside=False)
 
 
 def build_puddle_inside(seed: int) -> Pixels:
@@ -839,16 +832,17 @@ def build_puddle_inside(seed: int) -> Pixels:
     rng = random.Random(seed)
     swirl = [(PeriodicNoise(rng, cells), weight) for cells, weight in NOISE_OCTAVES]
     hue = [(PeriodicNoise(rng, cells), weight) for cells, weight in NOISE_OCTAVES]
-    canvas = Canvas(PUDDLE_TEXTURE_SIZE)
+    canvas = Canvas(PUDDLE_TEXTURE_SIZE * FX_SCALE)
     size = canvas.size
     for y in range(size):
         for x in range(size):
             u, v = (x + 0.5) / size, (y + 0.5) / size
             level = fractal_noise(swirl, u, v)
             if level > PUDDLE_GLINT_LEVEL:
-                canvas.set(x, y, (*PUDDLE_SOAP_LIGHT, 240))
+                canvas.set(x, y, (250, 254, 255, 240))
                 continue
-            light = 0.55 if level > PUDDLE_SWIRL_LEVEL else 0.15 * level
+            # Painted swirls: a soft rise into the lighter soap instead of a hard step.
+            light = 0.15 * level + 0.45 * smoothstep(min(1.0, max(0.0, (level - PUDDLE_SWIRL_LEVEL + 0.04) / 0.08)))
             canvas.set(x, y, (*soap_colour(fractal_noise(hue, u, v) * 2.0, light), PUDDLE_ALPHA))
     return canvas.pixels
 
@@ -860,8 +854,7 @@ def build_puddle_blot(seed: int) -> Pixels:
     and small round droplets scattered around it, all kept inside the tile.
     """
     rng = random.Random(seed)
-    canvas = Canvas(PUDDLE_TEXTURE_SIZE)
-    size = canvas.size
+    size = PUDDLE_TEXTURE_SIZE
     centre = size / 2
     limit = centre - BLOT_MARGIN
     radius = BLOT_MIN_RADIUS + rng.random() * BLOT_RADIUS_JITTER
@@ -891,29 +884,21 @@ def build_puddle_blot(seed: int) -> Pixels:
             return True
         return any(math.hypot(px - x, py - y) <= r for x, y, r in drops)
 
+    canvas = Canvas(size * FX_SCALE)
     sheen = rng.random()
-    for y in range(size):
-        for x in range(size):
-            px, py = x + 0.5, y + 0.5
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            px, py = (x + 0.5) / FX_SCALE, (y + 0.5) / FX_SCALE
             if not inside(px, py):
                 continue
             # Lighter towards the upper left, like the bubbles.
             light = max(0.0, 0.35 - ((px - centre) + (py - centre)) / (4 * radius))
             canvas.set(x, y, (*soap_colour(sheen + (px + py) / (4 * size), light), PUDDLE_ALPHA))
-    # Bright rim along the upper-left inner edge, then the dark outline around everything.
-    rim = [
-        (x, y) for y in range(size) for x in range(size)
-        if canvas.is_opaque(x, y) and (not canvas.is_opaque(x - 1, y) or not canvas.is_opaque(x, y - 1))
-    ]
-    for x, y in rim:
-        canvas.set(x, y, PUDDLE_RIM)
-    canvas.add_outline(PUDDLE_OUTLINE)
-    # A glint on the blot.
-    gx, gy = int(centre - radius * 0.4), int(centre - radius * 0.4)
-    for x, y in ((gx, gy), (gx + 1, gy), (gx, gy + 1)):
-        if canvas.is_opaque(x, y):
-            canvas.set(x, y, WHITE)
-    return canvas.pixels
+    pixels = pg3d_style.shade_shape(canvas.pixels, PUDDLE_OUTLINE, outline_texels=FX_SCALE * 0.75,
+                                    bevel_texels=FX_SCALE * 1.5)
+    pg3d_style.gloss_spot(pixels, (centre - radius * 0.4) * FX_SCALE, (centre - radius * 0.45) * FX_SCALE,
+                          radius * 0.28 * FX_SCALE, radius * 0.16 * FX_SCALE)
+    return pixels
 
 
 # Accessory bag icons: a cartoon soap pouch tied with a pink string that swells over FILL_STAGES + 1 stages,
