@@ -6,6 +6,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.TypeFilter;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -25,8 +26,8 @@ public final class MinionSummoning {
 
     /** All minions of the player in this world, oldest first. */
     public static List<MinionEntity> minionsOf(ServerWorld world, PlayerEntity player) {
-        List<MinionEntity> minions = world.getEntitiesByType(TypeFilter.instanceOf(MinionEntity.class),
-                minion -> minion.isAlive() && minion.isOwnedBy(player));
+        List<MinionEntity> minions = new ArrayList<>(world.getEntitiesByType(TypeFilter.instanceOf(MinionEntity.class),
+                minion -> minion.isAlive() && minion.isOwnedBy(player)));
         minions.sort(Comparator.comparingLong(MinionEntity::getSummonedAt));
         return minions;
     }
