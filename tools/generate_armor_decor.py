@@ -125,6 +125,9 @@ def summoner_boxes() -> list[Box]:
         Box("chest_body", "trim", (-4.0, 13.2, 3.1), (8, 1, 1), (0.0, -0.5, 3.5), inflate=-0.1, min_tier=2,
             cape=True),
         Box("chest_body", "gem", (-1.0, 2.0, 3.8), (2, 2, 1), (0.0, -0.5, 3.5), min_tier=3, cape=True),
+        # Mother-of-pearl clasps holding the cape at the shoulders.
+        *both_sides(Box("chest_body", "pearl", (-4.4, -0.6, 3.6), (2, 2, 1), (0.0, -0.5, 3.5), inflate=-0.2,
+                        cape=True)),
         # Soap flasks on the belt and a buckle.
         *both_sides(
             Box("legs_body", "film", (-6.4, 9.3, -1.0), (2, 3, 2)),
@@ -132,7 +135,8 @@ def summoner_boxes() -> list[Box]:
             Box("legs_body", "trim", (-5.9, 8.4, -0.5), (1, 1, 1)),
             Box("legs_body", "film", (-4.0, 9.3, 2.7), (2, 3, 2), min_tier=1),
         ),
-        Box("legs_body", "trim", (-1.5, 9.5, -3.3), (3, 2, 1)),
+        Box("legs_body", "brass", (-1.5, 9.5, -3.3), (3, 2, 1)),
+        Box("legs_body", "pearl", (-0.5, 9.8, -3.7), (1, 1, 1), inflate=0.1),
         # Bubble knee guards.
         *both_sides(
             Box(leg, "film", (-1.5, 4.0, -3.4), (3, 3, 1)),
@@ -180,6 +184,7 @@ def warrior_boxes() -> list[Box]:
             Box(arm, "trim", (-2.0, -7.5, -2.5), (1, 2, 1), min_tier=3),
             Box(arm, "trim", (-2.0, -7.5, 1.5), (1, 2, 1), min_tier=3),
             Box(arm, "gem", (-6.6, -4.0, -1.0), (1, 2, 2), min_tier=4),
+            Box(arm, "pearl", (-6.3, -4.6, -2.5), (1, 1, 5), inflate=-0.15, min_tier=1),
             Box(arm, "main", (-4.0, 5.0, -3.0), (6, 4, 6), inflate=0.25),
             Box(arm, "trim", (-4.5, 4.6, -3.5), (7, 1, 7)),
             Box(arm, "dark", (-4.5, 7.6, -3.5), (7, 1, 7), inflate=-0.1),
@@ -188,6 +193,7 @@ def warrior_boxes() -> list[Box]:
         # Gorget, raised chest emblem with a soap gem.
         Box("chest_body", "main", (-5.0, -2.0, -3.5), (10, 2, 7)),
         Box("chest_body", "trim", (-3.0, 1.5, -4.0), (6, 5, 1)),
+        Box("chest_body", "pearl", (-2.0, 2.0, -4.3), (4, 4, 1), inflate=-0.15),
         Box("chest_body", "gem", (-1.0, 3.0, -4.6), (2, 2, 1)),
         # Pressurised foam tank on the back: body, caps, foam window, gauge with a needle, pipes to the shoulders.
         Box("chest_body", "main", (-3.0, 0.0, 3.2), (6, 9, 3)),
@@ -200,7 +206,7 @@ def warrior_boxes() -> list[Box]:
         Box("chest_body", "trim", (-0.5, -3.0, 4.2), (1, 2, 1), min_tier=2),
         # Belt plate, buckle, tassets.
         Box("legs_body", "main", (-5.5, 9.0, -3.5), (11, 2, 7), inflate=-0.1),
-        Box("legs_body", "trim", (-1.5, 8.5, -4.3), (3, 3, 1)),
+        Box("legs_body", "brass", (-1.5, 8.5, -4.3), (3, 3, 1)),
         *both_sides(
             Box("legs_body", "main", (-4.5, 11.0, -3.9), (4, 5, 1), (-2.5, 11.0, -3.5), (12.0, 0.0, 0.0)),
             Box("legs_body", "trim", (-4.5, 15.5, -3.9), (4, 1, 1), (-2.5, 11.0, -3.5), (12.0, 0.0, 0.0)),

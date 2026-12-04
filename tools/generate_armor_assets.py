@@ -67,34 +67,41 @@ class Tier:
     gem: Palette
 
 
-GOLD: Palette = ((255, 248, 184, 255), (255, 212, 64, 255), (205, 135, 25, 255), (120, 70, 10, 255))
+# Rarity colours run through the sets, from the first to the top one: common (natural linen and steel),
+# uncommon (green), rare (sapphire blue), epic (violet) and legendary (midnight with gold and amber).
+GOLD: Palette = ((255, 240, 170, 255), (226, 170, 60, 255), (160, 104, 28, 255), (76, 42, 10, 255))
+SILVER: Palette = ((240, 244, 250, 255), (186, 196, 212, 255), (122, 132, 152, 255), (52, 58, 74, 255))
+STEEL_TRIM: Palette = ((230, 236, 242, 255), (166, 176, 190, 255), (108, 118, 134, 255), (48, 54, 68, 255))
+BRASS_TRIM: Palette = ((255, 236, 170, 255), (210, 160, 70, 255), (142, 94, 34, 255), (66, 38, 12, 255))
 TIERS = (
     Tier("foam", "minecraft:slime_ball",
-         ((255, 255, 255, 255), (236, 244, 250, 255), (190, 210, 228, 255), (90, 120, 150, 255)),
-         ((210, 245, 255, 255), (140, 210, 245, 255), (80, 150, 205, 255), (40, 90, 140, 255)),
-         (240, 250, 255),
-         ((200, 255, 180, 230), (130, 220, 110, 205), (70, 160, 60, 215), (35, 95, 30, 230))),
+         ((246, 240, 226, 255), (214, 204, 184, 255), (160, 148, 128, 255), (80, 72, 60, 255)),
+         STEEL_TRIM,
+         (240, 248, 255),
+         ((240, 246, 250, 235), (200, 214, 226, 215), (140, 156, 176, 220), (70, 84, 104, 230))),
     Tier("jelly", "minecraft:amethyst_shard",
-         ((255, 214, 236, 255), (255, 150, 205, 255), (215, 90, 160, 255), (150, 40, 110, 255)),
-         ((205, 255, 240, 255), (120, 230, 205, 255), (60, 170, 150, 255), (30, 110, 100, 255)),
-         (255, 190, 225),
-         ((230, 200, 255, 255), (170, 110, 230, 255), (110, 60, 170, 255), (60, 30, 100, 255))),
+         ((176, 222, 170, 255), (84, 150, 96, 255), (44, 96, 60, 255), (20, 48, 30, 255)),
+         BRASS_TRIM,
+         (210, 255, 225),
+         ((200, 255, 210, 235), (70, 210, 120, 215), (30, 140, 80, 220), (10, 70, 40, 230))),
     Tier("pearl", "minecraft:prismarine_shard",
-         ((255, 255, 250, 255), (238, 236, 246, 255), (196, 190, 220, 255), (110, 100, 150, 255)),
-         ((255, 220, 240, 255), (240, 170, 215, 255), (190, 120, 175, 255), (120, 60, 110, 255)),
-         (235, 230, 255),
-         ((190, 255, 240, 255), (90, 190, 170, 255), (45, 120, 110, 255), (20, 70, 65, 255))),
+         ((170, 206, 255, 255), (56, 110, 200, 255), (30, 62, 140, 255), (12, 28, 72, 255)),
+         SILVER,
+         (225, 235, 255),
+         ((210, 250, 255, 240), (110, 200, 240, 220), (50, 130, 200, 225), (20, 60, 120, 235))),
     Tier("rainbow", "minecraft:diamond",
-         ((200, 255, 245, 255), (110, 220, 230, 255), (60, 150, 190, 255), (30, 80, 120, 255)),
-         ((255, 240, 180, 255), (255, 190, 90, 255), (220, 120, 60, 255), (130, 60, 30, 255)),
-         (200, 240, 255),
-         ((230, 255, 255, 255), (110, 235, 230, 255), (50, 170, 180, 255), (20, 90, 110, 255))),
+         ((214, 180, 250, 255), (124, 72, 196, 255), (74, 38, 130, 255), (34, 14, 66, 255)),
+         SILVER,
+         (235, 220, 255),
+         ((255, 220, 250, 240), (220, 120, 230, 220), (150, 60, 170, 225), (70, 20, 90, 235))),
     Tier("bubble_king", "minecraft:echo_shard",
-         ((214, 180, 255, 255), (150, 100, 236, 255), (95, 58, 175, 255), (48, 26, 96, 255)),
+         ((150, 150, 220, 255), (52, 48, 120, 255), (30, 26, 76, 255), (12, 10, 36, 255)),
          GOLD,
          (255, 235, 170),
-         ((120, 255, 250, 255), (40, 150, 160, 255), (15, 60, 70, 255), (5, 25, 35, 255))),
+         ((255, 240, 180, 245), (255, 180, 60, 230), (200, 110, 20, 235), (110, 50, 8, 240))),
 )
+
+BOOT_LEATHER: Palette = ((170, 124, 90, 255), (116, 78, 52, 255), (76, 48, 30, 255), (36, 20, 12, 255))
 
 # Box texture positions of the vanilla biped armour model (64x32).
 HEAD_BOX = (0, 0, (8, 8, 8))
@@ -211,14 +218,16 @@ def paint_side_rows(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, 
 
 
 def build_layer_1(tier: Tier) -> Pixels:
-    """Chestplate and boots (and the helmet slot, left empty: the bubble hat is drawn separately)."""
+    """Robe (chestplate) and leather boots (the helmet slot stays empty: the bubble hat is drawn separately)."""
     canvas = TextureCanvas(ARMOR_TEXTURE_WIDTH, ARMOR_TEXTURE_HEIGHT)
     u, v, size = BODY_BOX
-    paint_box(canvas, u, v, size, tier.main)
-    paint_box(canvas, *ARM_BOX[:2], ARM_BOX[2], tier.main)
-    # A trim band at the shoulders of the arms, and a big bubble emblem on the chest front.
+    # A mage's robe: woven cloth with metal-trimmed shoulders and cuffs and an embroidered front opening.
+    paint_box(canvas, u, v, size, tier.main, "rubber")
+    paint_box(canvas, *ARM_BOX[:2], ARM_BOX[2], tier.main, "rubber")
     paint_side_rows(canvas, ARM_BOX, 0, 2, tier.trim, "metal")
+    paint_side_rows(canvas, ARM_BOX, 10, 11, tier.trim, "metal")
     left, top, width, height = box_faces(u, v, size)["front"]
+    paint_face_rect(canvas, left + width // 2 - 1, top + 7, 2, height - 7, tier.trim, "plastic")
     scale = canvas.scale
     cx, cy, radius = (left + width / 2) * scale, (top + 4.5) * scale, 2.6 * scale
     for ty in range(top * scale, (top + height) * scale):
@@ -226,14 +235,14 @@ def build_layer_1(tier: Tier) -> Pixels:
             distance = math.hypot(tx + 0.5 - cx, ty + 0.5 - cy)
             angle = math.atan2(ty + 0.5 - cy, tx + 0.5 - cx)
             if radius - 0.6 * scale < distance <= radius:
-                canvas.set_texel(tx, ty, (*TOY_BUBBLE_OUTLINE[:3], 255) if distance > radius - 0.25 * scale
-                                 else art_style.saturate((*toy_rim_tint(angle), 255)))
+                rim = art_style.mix(tier.trim[0], tier.trim[2], 0.5 + 0.5 * math.sin(angle))
+                canvas.set_texel(tx, ty, tier.trim[3] if distance > radius - 0.25 * scale else rim)
             elif distance <= radius - 0.6 * scale:
                 inside = canvas.pixels[ty][tx]
                 glint = math.hypot(tx + 0.5 - (cx - radius * 0.35), ty + 0.5 - (cy - radius * 0.35)) < scale * 0.6
                 canvas.set_texel(tx, ty, WHITE if glint else lerp_color(inside, (230, 250, 255, 255), 0.35))
     # Boots: the lower rows of the legs with a trim cuff, and the soles.
-    paint_side_rows(canvas, LEG_BOX, 8, 11, tier.main)
+    paint_side_rows(canvas, LEG_BOX, 8, 11, BOOT_LEATHER, "rubber")
     paint_side_rows(canvas, LEG_BOX, 8, 8, tier.trim, "metal")
     lu, lv, lsize = LEG_BOX
     sole = box_faces(lu, lv, lsize)["bottom"]
@@ -242,10 +251,16 @@ def build_layer_1(tier: Tier) -> Pixels:
 
 
 def build_layer_2(tier: Tier) -> Pixels:
-    """Leggings: the legs down to the boots, and a trim belt around the waist."""
+    """Leggings: cloth legs down to the boots, and a leather belt with a metal band and a gem buckle."""
     canvas = TextureCanvas(ARMOR_TEXTURE_WIDTH, ARMOR_TEXTURE_HEIGHT)
-    paint_side_rows(canvas, LEG_BOX, 0, 8, tier.main)
-    paint_side_rows(canvas, BODY_BOX, 9, 11, tier.trim, "metal")
+    paint_side_rows(canvas, LEG_BOX, 0, 8, tier.main, "rubber")
+    paint_side_rows(canvas, BODY_BOX, 9, 11, BOOT_LEATHER, "rubber")
+    paint_side_rows(canvas, BODY_BOX, 10, 10, tier.trim, "metal")
+    # A gem set in the belt buckle.
+    left, top, width, _height = box_faces(*BODY_BOX[:2], BODY_BOX[2])["front"]
+    paint_face_rect(canvas, left + width // 2 - 1, top + 9, 2, 3, tier.trim, "metal")
+    canvas.dot(left + width // 2 - 1, top + 10, tier.gem[1])
+    canvas.dot(left + width // 2, top + 10, tier.gem[0])
     return canvas.pixels
 
 
