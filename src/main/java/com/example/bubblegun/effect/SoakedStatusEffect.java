@@ -21,10 +21,13 @@ public class SoakedStatusEffect extends StatusEffect {
     private static final double SLOWDOWN = -0.35;
     /** On land the game gives air back every tick; this is the amount it adds. */
     private static final int LAND_AIR_RECOVERY = 4;
-    /** Net air loss per tick on top of the recovery above. */
-    private static final int NET_AIR_LOSS = 6;
+    /**
+     * Net air loss per tick on top of the recovery above: a full air bar (300) lasts 7.5 seconds, longer than
+     * one soaking, so only repeated soaking makes a creature choke.
+     */
+    private static final int NET_AIR_LOSS = 2;
     private static final int DROWN_INTERVAL_TICKS = 20;
-    private static final float DROWN_DAMAGE = 2.0f;
+    private static final float DROWN_DAMAGE = 1.0f;
 
     public SoakedStatusEffect() {
         super(StatusEffectCategory.HARMFUL, COLOR);

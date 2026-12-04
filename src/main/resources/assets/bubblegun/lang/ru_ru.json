@@ -17,9 +17,7 @@
   "item.bubblegun.soap_blob": "Мыльная капля",
   "entity.bubblegun.soap_zone": "Мыльная зона",
   "item.bubblegun.jellyfish_staff": "Посох медузы",
-  "item.bubblegun.jellyfish_staff.desc": "Призывает пузырь-медузу, которая жалит и намыливает врагов",
   "item.bubblegun.slug_bell": "Колокольчик слизня",
-  "item.bubblegun.slug_bell.desc": "Призывает мыльного слизня: прыгает на врагов и оставляет мыльный след",
   "entity.bubblegun.bubble_jellyfish": "Пузырь-медуза",
   "entity.bubblegun.soap_slug": "Мыльный слизень",
   "attribute.name.bubblegun.minion_slots": "Слоты миньонов",
@@ -27,6 +25,16 @@
   "tooltip.bubblegun.summoner_class": "Оружие призывателя",
   "tooltip.bubblegun.minion_damage": "Урон миньона: %s",
   "tooltip.bubblegun.minion_slot": "Занимает 1 слот миньона",
-  "message.bubblegun.minions": "Миньоны: %s/%s",
-  "message.bubblegun.no_minion_slots": "У тебя нет слотов для миньонов"
+  "message.bubblegun.no_minion_slots": "У тебя нет слотов для миньонов",
+  "minion.bubblegun.stinging_jellyfish": "Жалящая медуза",
+  "minion.bubblegun.stinging_jellyfish.desc": "Пикирует на врагов и жалит мыльными щупальцами",
+  "minion.bubblegun.kamikaze_jellyfish": "Медуза-камикадзе",
+  "minion.bubblegun.kamikaze_jellyfish.desc": "Взрывается на враге мыльным взрывом и через 3 с надувается рядом с тобой",
+  "minion.bubblegun.soap_slug": "Мыльный слизень",
+  "minion.bubblegun.soap_slug.desc": "Прыгает на врагов и оставляет мыльный след",
+  "entity.bubblegun.kamikaze_jellyfish": "Медуза-камикадзе",
+  "message.bubblegun.variant": "Миньон: %s",
+  "tooltip.bubblegun.variant": "Миньон: %s",
+  "tooltip.bubblegun.variant_hint": "Shift + ПКМ — сменить миньона",
+  "hud.bubblegun.minions": "Миньоны %s/%s"
 }

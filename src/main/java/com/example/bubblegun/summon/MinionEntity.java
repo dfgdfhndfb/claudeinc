@@ -5,6 +5,9 @@ import com.example.bubblegun.ModParticles;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.passive.TameableEntity;
@@ -20,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -46,8 +50,10 @@ public abstract class MinionEntity extends PathAwareEntity {
     private static final double TARGET_LEASH_FACTOR = 1.5;
     private static final int POP_PARTICLES = 20;
 
-    @Nullable
-    private UUID ownerId;
+    /** The owner, synced so that the client can count the player's own minions for the HUD. */
+    private static final TrackedData<Optional<UUID>> OWNER =
+            DataTracker.registerData(MinionEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
+
     /** World time of the summon; the oldest minion makes room when the owner runs out of slots. */
     private long summonedAt;
 
@@ -57,15 +63,21 @@ public abstract class MinionEntity extends PathAwareEntity {
         setPersistent();
     }
 
+    @Override
+    protected void initDataTracker(DataTracker.Builder builder) {
+        super.initDataTracker(builder);
+        builder.add(OWNER, Optional.empty());
+    }
+
     /** Makes {@code owner} the owner of this freshly summoned minion. */
     public void setOwner(PlayerEntity owner) {
-        this.ownerId = owner.getUuid();
+        dataTracker.set(OWNER, Optional.of(owner.getUuid()));
         this.summonedAt = owner.getWorld().getTime();
     }
 
-    /** Whether {@code entity} is this minion's owner. */
+    /** Whether {@code entity} is this minion's owner; works on the client too. */
     public boolean isOwnedBy(Entity entity) {
-        return ownerId != null && ownerId.equals(entity.getUuid());
+        return dataTracker.get(OWNER).map(entity.getUuid()::equals).orElse(false);
     }
 
     /** World time at which the minion was summoned. */
@@ -76,6 +88,7 @@ public abstract class MinionEntity extends PathAwareEntity {
     /** The owner if they are in this world and alive; always {@code null} on the client. */
     @Nullable
     public PlayerEntity getOwner() {
+        UUID ownerId = dataTracker.get(OWNER).orElse(null);
         if (ownerId == null || !(getWorld() instanceof ServerWorld world)) {
             return null;
         }
@@ -169,16 +182,14 @@ public abstract class MinionEntity extends PathAwareEntity {
     @Override
     public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
-        if (ownerId != null) {
-            nbt.putUuid(NBT_OWNER, ownerId);
-        }
+        dataTracker.get(OWNER).ifPresent(owner -> nbt.putUuid(NBT_OWNER, owner));
         nbt.putLong(NBT_SUMMONED_AT, summonedAt);
     }
 
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        ownerId = nbt.containsUuid(NBT_OWNER) ? nbt.getUuid(NBT_OWNER) : null;
+        dataTracker.set(OWNER, nbt.containsUuid(NBT_OWNER) ? Optional.of(nbt.getUuid(NBT_OWNER)) : Optional.empty());
         summonedAt = nbt.getLong(NBT_SUMMONED_AT);
     }
 }

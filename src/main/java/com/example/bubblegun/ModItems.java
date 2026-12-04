@@ -4,7 +4,9 @@ import com.example.bubblegun.item.BubbleGunItem;
 import com.example.bubblegun.item.FireMode;
 import com.example.bubblegun.item.SoapGrenadeItem;
 import com.example.bubblegun.summon.BubbleJellyfishEntity;
+import com.example.bubblegun.summon.KamikazeJellyfishEntity;
 import com.example.bubblegun.summon.MinionSummonItem;
+import com.example.bubblegun.summon.MinionVariant;
 import com.example.bubblegun.summon.SoapSlugEntity;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.item.Item;
@@ -13,6 +15,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
+
+import java.util.List;
 
 /**
  * Registry of the items added by the mod.
@@ -34,17 +38,22 @@ public final class ModItems {
             "soap_grenade",
             new SoapGrenadeItem(new Item.Settings().maxCount(GRENADE_STACK_SIZE)));
 
-    /** Summoner weapon: summons a bubble jellyfish minion. */
+    /** Summoner weapon: summons a bubble jellyfish; sneak + right click picks a stinging or a kamikaze one. */
     public static final Item JELLYFISH_STAFF = register(
             "jellyfish_staff",
-            new MinionSummonItem(new Item.Settings().maxCount(1), () -> ModEntities.BUBBLE_JELLYFISH,
-                    SoundEvents.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, BubbleJellyfishEntity.BASE_DAMAGE));
+            new MinionSummonItem(new Item.Settings().maxCount(1), List.of(
+                    new MinionVariant("stinging_jellyfish", () -> ModEntities.BUBBLE_JELLYFISH,
+                            BubbleJellyfishEntity.BASE_DAMAGE),
+                    new MinionVariant("kamikaze_jellyfish", () -> ModEntities.KAMIKAZE_JELLYFISH,
+                            KamikazeJellyfishEntity.BASE_DAMAGE)),
+                    SoundEvents.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE));
 
     /** Summoner weapon: summons a soap slug minion. */
     public static final Item SLUG_BELL = register(
             "slug_bell",
-            new MinionSummonItem(new Item.Settings().maxCount(1), () -> ModEntities.SOAP_SLUG,
-                    SoundEvents.BLOCK_BELL_USE, SoapSlugEntity.BASE_DAMAGE));
+            new MinionSummonItem(new Item.Settings().maxCount(1), List.of(
+                    new MinionVariant("soap_slug", () -> ModEntities.SOAP_SLUG, SoapSlugEntity.BASE_DAMAGE)),
+                    SoundEvents.BLOCK_BELL_USE));
 
     /** Technical item: only used as the visual model of the flying bubble. */
     public static final Item BUBBLE_SHOT = register("bubble_shot", new Item(new Item.Settings()));

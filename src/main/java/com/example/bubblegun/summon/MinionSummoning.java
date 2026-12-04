@@ -33,8 +33,8 @@ public final class MinionSummoning {
     }
 
     /**
-     * Spawns {@code minion} for {@code player}, popping their oldest minions if the slots are full,
-     * and shows the new minion count above the hotbar.
+     * Spawns {@code minion} for {@code player}, popping their oldest minions if the slots are full.
+     * The client shows the new minion count in its HUD.
      *
      * @return {@code false} if the player has no minion slots at all (nothing is spawned then)
      */
@@ -51,8 +51,6 @@ public final class MinionSummoning {
         }
         minion.setOwner(player);
         world.spawnEntity(minion);
-        int count = minions.size() - Math.max(0, toPop) + 1;
-        player.sendMessage(Text.translatable("message.bubblegun.minions", count, slots), true);
         return true;
     }
 }

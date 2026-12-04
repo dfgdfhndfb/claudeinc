@@ -23,6 +23,17 @@ public final class ModComponents {
                     .packetCodec(PacketCodecs.VAR_INT)
                     .build());
 
+    private static final String MINION_VARIANT_ID = "minion_variant";
+
+    /** Index of the minion variant a summoner weapon summons; switched with sneak + right click. */
+    public static final ComponentType<Integer> MINION_VARIANT = Registry.register(
+            Registries.DATA_COMPONENT_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, MINION_VARIANT_ID),
+            ComponentType.<Integer>builder()
+                    .codec(Codec.INT)
+                    .packetCodec(PacketCodecs.VAR_INT)
+                    .build());
+
     private ModComponents() {
     }
 
@@ -31,6 +42,6 @@ public final class ModComponents {
      * at a well-defined point of mod initialization.
      */
     public static void initialize() {
-        BubbleGunMod.LOGGER.debug("Registered data component {}", FIRE_MODE_ID);
+        BubbleGunMod.LOGGER.debug("Registered data components {}, {}", FIRE_MODE_ID, MINION_VARIANT_ID);
     }
 }

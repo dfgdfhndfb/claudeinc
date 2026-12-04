@@ -17,9 +17,7 @@
   "item.bubblegun.soap_blob": "Soap Blob",
   "entity.bubblegun.soap_zone": "Soap Zone",
   "item.bubblegun.jellyfish_staff": "Jellyfish Staff",
-  "item.bubblegun.jellyfish_staff.desc": "Summons a bubble jellyfish that stings and soaps your foes",
   "item.bubblegun.slug_bell": "Slug Bell",
-  "item.bubblegun.slug_bell.desc": "Summons a soap slug that leaps at foes and leaves a soap trail",
   "entity.bubblegun.bubble_jellyfish": "Bubble Jellyfish",
   "entity.bubblegun.soap_slug": "Soap Slug",
   "attribute.name.bubblegun.minion_slots": "Minion Slots",
@@ -27,6 +25,16 @@
   "tooltip.bubblegun.summoner_class": "Summoner weapon",
   "tooltip.bubblegun.minion_damage": "Minion damage: %s",
   "tooltip.bubblegun.minion_slot": "Takes 1 minion slot",
-  "message.bubblegun.minions": "Minions: %s/%s",
-  "message.bubblegun.no_minion_slots": "You have no minion slots"
+  "message.bubblegun.no_minion_slots": "You have no minion slots",
+  "minion.bubblegun.stinging_jellyfish": "Stinging jellyfish",
+  "minion.bubblegun.stinging_jellyfish.desc": "Dives at foes and stings them with soapy tentacles",
+  "minion.bubblegun.kamikaze_jellyfish": "Kamikaze jellyfish",
+  "minion.bubblegun.kamikaze_jellyfish.desc": "Bursts on a foe in a soapy explosion and re-inflates by you 3 s later",
+  "minion.bubblegun.soap_slug": "Soap slug",
+  "minion.bubblegun.soap_slug.desc": "Leaps at foes and leaves a soap trail",
+  "entity.bubblegun.kamikaze_jellyfish": "Kamikaze Jellyfish",
+  "message.bubblegun.variant": "Minion: %s",
+  "tooltip.bubblegun.variant": "Minion: %s",
+  "tooltip.bubblegun.variant_hint": "Sneak + right click to switch minion",
+  "hud.bubblegun.minions": "Minions %s/%s"
 }

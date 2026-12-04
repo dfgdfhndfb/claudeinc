@@ -13,13 +13,15 @@ import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.util.Identifier;
 
 /**
- * Client registration of the summoner minions: model layers and renderers.
+ * Client registration of the summoner minions: model layers, renderers and the minion HUD.
  */
 @Environment(EnvType.CLIENT)
 public final class MinionRenderers {
 
     private static final Identifier JELLYFISH_TEXTURE =
             Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/bubble_jellyfish.png");
+    private static final Identifier KAMIKAZE_TEXTURE =
+            Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/kamikaze_jellyfish.png");
     private static final Identifier SLUG_TEXTURE =
             Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/soap_slug.png");
     private static final float JELLYFISH_SHADOW = 0.3f;
@@ -32,21 +34,28 @@ public final class MinionRenderers {
     public static void register() {
         EntityModelLayerRegistry.registerModelLayer(BubbleJellyfishModel.LAYER, BubbleJellyfishModel::getTexturedModelData);
         EntityModelLayerRegistry.registerModelLayer(SoapSlugModel.LAYER, SoapSlugModel::getTexturedModelData);
-        EntityRendererRegistry.register(ModEntities.BUBBLE_JELLYFISH, JellyfishRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BUBBLE_JELLYFISH,
+                context -> new JellyfishRenderer(context, JELLYFISH_TEXTURE));
+        EntityRendererRegistry.register(ModEntities.KAMIKAZE_JELLYFISH,
+                context -> new JellyfishRenderer(context, KAMIKAZE_TEXTURE));
         EntityRendererRegistry.register(ModEntities.SOAP_SLUG, SlugRenderer::new);
+        MinionHud.initialize();
     }
 
-    /** Draws the bubble jellyfish. */
+    /** Draws a bubble jellyfish; the variants share the model and differ in colour. */
     @Environment(EnvType.CLIENT)
     public static class JellyfishRenderer extends MobEntityRenderer<BubbleJellyfishEntity, BubbleJellyfishModel> {
 
-        public JellyfishRenderer(EntityRendererFactory.Context context) {
+        private final Identifier texture;
+
+        public JellyfishRenderer(EntityRendererFactory.Context context, Identifier texture) {
             super(context, new BubbleJellyfishModel(context.getPart(BubbleJellyfishModel.LAYER)), JELLYFISH_SHADOW);
+            this.texture = texture;
         }
 
         @Override
         public Identifier getTexture(BubbleJellyfishEntity entity) {
-            return JELLYFISH_TEXTURE;
+            return texture;
         }
     }
 

@@ -1,6 +1,6 @@
 package com.example.bubblegun.summon;
 
-import net.minecraft.entity.EntityType;
+import com.example.bubblegun.ModComponents;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -8,49 +8,73 @@ import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
- * A summoner weapon: right click summons one minion of the given type next to the player.
+ * A summoner weapon: right click summons one minion next to the player.
+ *
+ * <p>A weapon may offer several minion variants; sneak + right click switches between them (like the gun's
+ * fire modes) and the chosen one is stored in the stack.
  */
 public class MinionSummonItem extends Item {
 
     private static final int COOLDOWN_TICKS = 20;
+    private static final int SWITCH_COOLDOWN_TICKS = 6;
+    private static final float SWITCH_VOLUME = 0.5f;
+    private static final float SWITCH_PITCH = 1.4f;
     /** The minion appears this high above the player's feet. */
     private static final double SPAWN_HEIGHT = 1.0;
 
-    private final Supplier<? extends EntityType<? extends MinionEntity>> minionType;
+    private final List<MinionVariant> variants;
     private final SoundEvent summonSound;
-    private final float minionDamage;
 
     /**
-     * @param minionType   the minion to summon; a supplier, because the entity types are registered after the items
-     * @param summonSound  played when the minion appears
-     * @param minionDamage base damage of one hit of the minion, shown in the tooltip
+     * @param variants    the minions this weapon can summon, in switching order; the first is the default
+     * @param summonSound played when a minion appears
+     * @throws IllegalArgumentException if no variant is given
      */
-    public MinionSummonItem(Settings settings, Supplier<? extends EntityType<? extends MinionEntity>> minionType,
-                            SoundEvent summonSound, float minionDamage) {
-        super(settings);
-        this.minionType = minionType;
+    public MinionSummonItem(Settings settings, List<MinionVariant> variants, SoundEvent summonSound) {
+        super(settings.component(ModComponents.MINION_VARIANT, 0));
+        if (variants.isEmpty()) {
+            throw new IllegalArgumentException("a summoner weapon needs at least one minion variant");
+        }
+        this.variants = List.copyOf(variants);
         this.summonSound = summonSound;
-        this.minionDamage = minionDamage;
+    }
+
+    /** The variant currently chosen on this stack (the first one for stacks without a valid choice). */
+    public MinionVariant getVariant(ItemStack stack) {
+        int index = stack.getOrDefault(ModComponents.MINION_VARIANT, 0);
+        return variants.get(MathHelper.floorMod(index, variants.size()));
+    }
+
+    private boolean hasVariants() {
+        return variants.size() > 1;
     }
 
     @Override
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
+        if (user.isSneaking() && hasVariants()) {
+            if (!world.isClient()) {
+                switchVariant(world, user, stack);
+            }
+            user.getItemCooldownManager().set(this, SWITCH_COOLDOWN_TICKS);
+            return TypedActionResult.consume(stack);
+        }
         if (!(world instanceof ServerWorld serverWorld)) {
             return TypedActionResult.success(stack, true);
         }
-        MinionEntity minion = minionType.get().create(serverWorld);
+        MinionEntity minion = getVariant(stack).type().get().create(serverWorld);
         if (minion == null) {
             return TypedActionResult.fail(stack);
         }
@@ -64,13 +88,30 @@ public class MinionSummonItem extends Item {
         return TypedActionResult.success(stack, false);
     }
 
+    private void switchVariant(World world, PlayerEntity user, ItemStack stack) {
+        int next = MathHelper.floorMod(stack.getOrDefault(ModComponents.MINION_VARIANT, 0) + 1, variants.size());
+        stack.set(ModComponents.MINION_VARIANT, next);
+        user.sendMessage(Text.translatable("message.bubblegun.variant",
+                Text.translatable(variants.get(next).translationKey())), true);
+        world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.BLOCK_LEVER_CLICK,
+                SoundCategory.PLAYERS, SWITCH_VOLUME, SWITCH_PITCH);
+    }
+
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
+        MinionVariant variant = getVariant(stack);
         tooltip.add(Text.translatable("tooltip.bubblegun.summoner_class").formatted(Formatting.LIGHT_PURPLE));
-        tooltip.add(Text.translatable("tooltip.bubblegun.minion_damage", formatDamage(minionDamage))
+        if (hasVariants()) {
+            tooltip.add(Text.translatable("tooltip.bubblegun.variant", Text.translatable(variant.translationKey()))
+                    .formatted(Formatting.AQUA));
+        }
+        tooltip.add(Text.translatable("tooltip.bubblegun.minion_damage", formatDamage(variant.damage()))
                 .formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.bubblegun.minion_slot").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable(getTranslationKey() + ".desc").formatted(Formatting.DARK_AQUA));
+        tooltip.add(Text.translatable(variant.translationKey() + ".desc").formatted(Formatting.DARK_AQUA));
+        if (hasVariants()) {
+            tooltip.add(Text.translatable("tooltip.bubblegun.variant_hint").formatted(Formatting.DARK_GRAY));
+        }
     }
 
     private static String formatDamage(float damage) {

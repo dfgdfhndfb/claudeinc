@@ -6,6 +6,7 @@ import com.example.bubblegun.entity.SoapBlobEntity;
 import com.example.bubblegun.entity.SoapGrenadeEntity;
 import com.example.bubblegun.entity.SoapZoneEntity;
 import com.example.bubblegun.summon.BubbleJellyfishEntity;
+import com.example.bubblegun.summon.KamikazeJellyfishEntity;
 import com.example.bubblegun.summon.SoapSlugEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.entity.EntityType;
@@ -26,6 +27,7 @@ public final class ModEntities {
     private static final String SOAP_ZONE_ID = "soap_zone";
     private static final String BUBBLE_JELLYFISH_ID = "bubble_jellyfish";
     private static final String SOAP_SLUG_ID = "soap_slug";
+    private static final String KAMIKAZE_JELLYFISH_ID = "kamikaze_jellyfish";
 
     public static final EntityType<BubbleProjectileEntity> BUBBLE_PROJECTILE = Registry.register(
             Registries.ENTITY_TYPE,
@@ -92,6 +94,16 @@ public final class ModEntities {
                     .maxTrackingRange(8)
                     .build(BUBBLE_JELLYFISH_ID));
 
+    /** Summoner minion: a jellyfish that bursts on its target and re-inflates by its owner. */
+    public static final EntityType<KamikazeJellyfishEntity> KAMIKAZE_JELLYFISH = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, KAMIKAZE_JELLYFISH_ID),
+            EntityType.Builder.<KamikazeJellyfishEntity>create(KamikazeJellyfishEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.7f)
+                    .makeFireImmune()
+                    .maxTrackingRange(8)
+                    .build(KAMIKAZE_JELLYFISH_ID));
+
     /** Summoner minion: a soap slug that crawls after enemies, leaves a soap trail and leaps at them. */
     public static final EntityType<SoapSlugEntity> SOAP_SLUG = Registry.register(
             Registries.ENTITY_TYPE,
@@ -106,6 +118,7 @@ public final class ModEntities {
     public static void initialize() {
         FabricDefaultAttributeRegistry.register(BUBBLE_JELLYFISH, BubbleJellyfishEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(SOAP_SLUG, SoapSlugEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(KAMIKAZE_JELLYFISH, BubbleJellyfishEntity.createAttributes());
         BubbleGunMod.LOGGER.debug("Registered entity types, last {}", SOAP_SLUG_ID);
     }
 }

@@ -18,7 +18,7 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The bubble jellyfish minion: floats over its owner's shoulder, drifts through walls like the bubble it is,
+ * The stinging bubble jellyfish minion: floats over its owner's shoulder, drifts through walls like the bubble it is,
  * dives at targets and stings them with soapy tentacles (damage, a little knockback and the soaped effect),
  * then bounces back off for the next dive.
  */
@@ -85,7 +85,9 @@ public class BubbleJellyfishEntity extends MinionEntity {
         if (stingCooldown > 0) {
             stingCooldown--;
         }
-        if (!isValidTarget(owner, target, TARGET_RANGE) || age % RETARGET_INTERVAL_TICKS == 0) {
+        if (!isReady()) {
+            target = null;
+        } else if (!isValidTarget(owner, target, TARGET_RANGE) || age % RETARGET_INTERVAL_TICKS == 0) {
             target = findTarget(owner, TARGET_RANGE);
         }
 
@@ -117,11 +119,17 @@ public class BubbleJellyfishEntity extends MinionEntity {
 
         if (target != null && stingCooldown == 0
                 && getBoundingBox().expand(STING_REACH).intersects(target.getBoundingBox())) {
-            sting(owner, target);
+            strike(owner, target);
         }
     }
 
-    private void sting(PlayerEntity owner, LivingEntity victim) {
+    /** Whether the jellyfish can attack right now; while not, it just hovers by its owner. */
+    protected boolean isReady() {
+        return true;
+    }
+
+    /** Hits {@code victim} once it has been reached: a sting, then a bounce back for the next dive. */
+    protected void strike(PlayerEntity owner, LivingEntity victim) {
         if (!(getWorld() instanceof ServerWorld world)) {
             return;
         }

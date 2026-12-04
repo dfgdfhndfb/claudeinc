@@ -10,7 +10,7 @@ Usage:
     python3 tools/generate_textures.py [--out DIR]
 
 ``DIR`` is the ``textures`` root of the mod assets; files are written into its
-``item``, ``particle``, ``entity``, ``mob_effect`` and ``block`` subdirectories.
+``item``, ``particle``, ``entity``, ``gui``, ``mob_effect`` and ``block`` subdirectories.
 """
 
 from __future__ import annotations
@@ -349,6 +349,9 @@ Palette = tuple[RGBA, RGBA, RGBA, RGBA]
 JELLY_BELL: Palette = ((255, 214, 236, 215), (255, 150, 205, 175), (215, 90, 160, 195), (150, 40, 110, 230))
 JELLY_RIM: Palette = ((205, 255, 240, 225), (120, 230, 205, 195), (60, 170, 150, 210), (30, 110, 100, 235))
 JELLY_TENTACLE: Palette = ((255, 200, 230, 230), (255, 120, 190, 215), (200, 60, 140, 225), (130, 30, 95, 240))
+KAMIKAZE_BELL: Palette = ((255, 236, 170, 220), (255, 170, 70, 185), (225, 105, 40, 200), (150, 55, 20, 235))
+KAMIKAZE_RIM: Palette = ((255, 220, 235, 225), (255, 120, 180, 200), (200, 60, 130, 215), (130, 30, 90, 235))
+KAMIKAZE_TENTACLE: Palette = ((255, 245, 190, 230), (255, 205, 70, 215), (210, 140, 25, 225), (140, 80, 10, 240))
 SLUG_BODY: Palette = ((205, 255, 240, 255), (96, 222, 196, 255), (40, 150, 140, 255), (20, 84, 90, 255))
 SLUG_STALK: Palette = ((255, 248, 184, 255), (255, 212, 64, 255), (190, 124, 20, 255), (120, 70, 10, 255))
 SLUG_EYE: Palette = ((255, 255, 255, 255), (245, 248, 255, 255), (200, 210, 225, 255), (40, 40, 60, 255))
@@ -423,6 +426,18 @@ def build_jellyfish() -> Pixels:
     return canvas.pixels
 
 
+def build_kamikaze_jellyfish() -> Pixels:
+    """Texture of the kamikaze jellyfish (same model): a fizzy orange bell with yellow spots, pink rim, yellow tentacles."""
+    canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
+    paint_box(canvas, 0, 0, (8, 5, 8), KAMIKAZE_BELL)
+    paint_box(canvas, 0, 13, (10, 1, 10), KAMIKAZE_RIM)
+    paint_box(canvas, 40, 0, (1, 7, 1), KAMIKAZE_TENTACLE)
+    # Fizz: little light bubbles all over the bell.
+    for x, y in ((10, 2), (12, 4), (14, 6), (9, 5), (2, 10), (5, 11), (12, 10), (18, 9), (21, 11), (26, 10), (29, 9)):
+        canvas.set(x, y, KAMIKAZE_BELL[0])
+    return canvas.pixels
+
+
 def build_slug() -> Pixels:
     """Texture of the soap slug (see SoapSlugModel): mint body and head, yellow stalks, eyes, a soap bubble."""
     canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
@@ -485,6 +500,98 @@ def build_slug_bell() -> Pixels:
     canvas.add_outline(ICON_OUTLINE)
     canvas.set(13, 11, WHITE)
     canvas.set(13, 12, WHITE)
+    return canvas.pixels
+
+
+# Minion HUD sheet (128x64): a soap-bubble panel drawn in three slices (left cap, a stretchable middle whose
+# columns are all the same, right cap), a jellyfish icon, and full and empty slot bubbles.
+# The layout constants are mirrored in client/summon/MinionHud.java.
+HUD_SHEET_WIDTH = 128
+HUD_SHEET_HEIGHT = 64
+HUD_PANEL_WIDTH = 64
+HUD_PANEL_HEIGHT = 20
+HUD_CAP_WIDTH = 8
+HUD_CORNER_RADIUS = 5.0
+HUD_ICON = (0, 24, 16)
+HUD_SLOT_FULL = (16, 24, 9)
+HUD_SLOT_EMPTY = (25, 24, 9)
+HUD_TOP: RGBA = (214, 250, 240, 235)
+HUD_BOTTOM: RGBA = (170, 222, 250, 235)
+HUD_OUTLINE: RGBA = (30, 110, 120, 255)
+HUD_SHEEN_ALPHA = 70
+HUD_EMPTY_SLOT: RGBA = (255, 255, 255, 120)
+HUD_DECOR_BUBBLE: RGBA = (90, 170, 205, 210)
+
+
+def inside_rounded_rect(px: float, py: float, width: float, height: float, radius: float) -> bool:
+    """Whether the point lies inside a rounded rectangle anchored at the origin."""
+    cx = min(max(px, radius), width - radius)
+    cy = min(max(py, radius), height - radius)
+    return math.hypot(px - cx, py - cy) <= radius
+
+
+def build_minion_hud() -> Pixels:
+    """The minion HUD sheet: soap panel with rainbow sheen and corner bubbles, jellyfish icon, slot bubbles."""
+    canvas = TextureCanvas(HUD_SHEET_WIDTH, HUD_SHEET_HEIGHT)
+    width, height = HUD_PANEL_WIDTH, HUD_PANEL_HEIGHT
+
+    def in_panel(x: int, y: int) -> bool:
+        return 0 <= x < width and 0 <= y < height and inside_rounded_rect(x + 0.5, y + 0.5, width, height,
+                                                                          HUD_CORNER_RADIUS)
+
+    for y in range(height):
+        # Colour depends on the row only, so every column of the middle slice is the same and can be stretched.
+        row = lerp_color(HUD_TOP, HUD_BOTTOM, y / (height - 1))
+        if 3 <= y <= 5:
+            sheen = film_tint(y / 6)
+            row = lerp_color(row, (*sheen, 255), HUD_SHEEN_ALPHA / 255)
+        for x in range(width):
+            if in_panel(x, y):
+                edge = any(not in_panel(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                canvas.set(x, y, HUD_OUTLINE if edge else row)
+    # A few tiny bubbles in the caps only, so the stretched middle stays clean.
+    for cx, cy, r in ((3.5, 14.0, 1.6), (5.5, 9.5, 1.0), (width - 4.0, 13.5, 1.8), (width - 5.5, 7.5, 1.0)):
+        for y in range(height):
+            for x in range(width):
+                if in_panel(x, y) and abs(math.hypot(x + 0.5 - cx, y + 0.5 - cy) - r) <= 0.45:
+                    canvas.set(x, y, HUD_DECOR_BUBBLE)
+
+    # Jellyfish icon: a pink dome with spots and wavy tentacles.
+    ix, iy, isize = HUD_ICON
+    for y in range(isize):
+        for x in range(isize):
+            px, py = x + 0.5, y + 0.5
+            if py <= 9 and math.hypot((px - 8) / 6.5, (py - 9) / 6.5) <= 1.0:
+                outline = math.hypot((px - 8) / 6.5, (py - 9) / 6.5) > 0.82 or py > 8
+                canvas.set(ix + x, iy + y, JELLY_BELL[3] if outline else lerp_color(JELLY_BELL[0], JELLY_BELL[1], py / 9))
+    for tentacle_x in (4, 7, 10, 12):
+        for y in range(10, 15):
+            wiggle = 1 if (y + tentacle_x) % 4 < 2 else 0
+            canvas.set(ix + tentacle_x + wiggle - 1, iy + y, JELLY_TENTACLE[2])
+    canvas.set(ix + 5, iy + 4, WHITE)
+    canvas.set(ix + 9, iy + 6, JELLY_BELL[0])
+
+    # Slot bubbles: a toy bubble for a taken slot, a faint ring for a free one.
+    for (sx, sy, size), full in ((HUD_SLOT_FULL, True), (HUD_SLOT_EMPTY, False)):
+        centre, radius = size / 2, size / 2 - 0.3
+        for y in range(size):
+            for x in range(size):
+                dx, dy = x + 0.5 - centre, y + 0.5 - centre
+                distance = math.hypot(dx, dy)
+                if distance > radius:
+                    continue
+                if full:
+                    if distance > radius - 1.0:
+                        colour = TOY_BUBBLE_OUTLINE
+                    elif distance > radius - 2.2:
+                        colour = (*toy_rim_tint(math.atan2(dy, dx)), TOY_RIM_ALPHA)
+                    else:
+                        colour = (220, 248, 255, 150)
+                    canvas.set(sx + x, sy + y, colour)
+                elif distance > radius - 1.0:
+                    canvas.set(sx + x, sy + y, HUD_EMPTY_SLOT)
+        if full:
+            canvas.set(sx + 3, sy + 3, WHITE)
     return canvas.pixels
 
 
@@ -825,8 +932,10 @@ def main(argv: list[str] | None = None) -> int:
             Path("entity") / "soap_sheen.png": build_soap_sheen(),
             Path("entity") / "bubble_jellyfish.png": build_jellyfish(),
             Path("entity") / "soap_slug.png": build_slug(),
+            Path("entity") / "kamikaze_jellyfish.png": build_kamikaze_jellyfish(),
             Path("item") / "jellyfish_staff.png": build_jellyfish_staff(),
             Path("item") / "slug_bell.png": build_slug_bell(),
+            Path("gui") / "minion_hud.png": build_minion_hud(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
             Path("block") / "soap_puddle_fill.png": puddle_fill,
             **{Path("block") / f"soap_puddle_edge_{variant}.png":
