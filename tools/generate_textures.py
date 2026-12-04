@@ -259,13 +259,17 @@ def build_soap_fog() -> Pixels:
     return canvas.pixels
 
 
-# Soap film over soaped creatures. The game draws it with each creature's own texture layout, so it is an
-# even pattern that looks right wherever it lands: see-through soap with small bubbles and glints.
+# Soap blots over soaped creatures. The game draws them with each creature's own texture layout and only on
+# faces looking up, so the pattern is many small puddle-style blots spread evenly: wherever the top of a
+# head or a back lands in the texture, a few blots and droplets land on it.
 COAT_TEXTURE_SIZE = 64
-COAT_FILM: RGBA = (150, 222, 250, 95)
-COAT_BUBBLES = 22
-COAT_BUBBLE_MIN_RADIUS = 1.5
-COAT_BUBBLE_RADIUS_JITTER = 2.0
+# Blots are placed on a jittered grid of this many cells per side.
+COAT_GRID = 4
+COAT_BLOT_MIN_RADIUS = 3.0
+COAT_BLOT_RADIUS_JITTER = 3.0
+COAT_DROPS_PER_BLOT = 3
+COAT_DROP_MIN_RADIUS = 0.8
+COAT_DROP_RADIUS_JITTER = 0.9
 COAT_SEED = 5
 # The sheen slides across the creature (drawn additively), so it repeats seamlessly: soft rainbow stripes.
 SHEEN_STRIPES = 3
@@ -273,24 +277,51 @@ SHEEN_SHARPNESS = 3
 
 
 def build_soap_coat() -> Pixels:
-    """The soap film: an even see-through layer of soap with scattered little bubbles and glints."""
+    """Soap blots for soaped creatures: wavy cartoon blots with droplets, a bright rim, a dark outline and glints."""
     rng = random.Random(COAT_SEED)
-    canvas = Canvas(COAT_TEXTURE_SIZE)
-    size = canvas.size
+    size = COAT_TEXTURE_SIZE
+    blots: list[tuple[float, float, float, list[tuple[float, float]]]] = []
+    drops: list[tuple[float, float, float]] = []
+    # One blot per cell of an even grid, jittered inside its cell, so no part of the texture stays bare.
+    cell = size / COAT_GRID
+    for index in range(COAT_GRID * COAT_GRID):
+        radius = COAT_BLOT_MIN_RADIUS + rng.random() * COAT_BLOT_RADIUS_JITTER
+        cx = (index % COAT_GRID + rng.uniform(0.3, 0.7)) * cell
+        cy = (index // COAT_GRID + rng.uniform(0.3, 0.7)) * cell
+        waves = [(rng.uniform(-BLOT_WAVE_STRENGTH, BLOT_WAVE_STRENGTH), rng.uniform(0, 2 * math.pi)) for _ in BLOT_WAVES]
+        blots.append((cx, cy, radius, waves))
+        for _ in range(COAT_DROPS_PER_BLOT):
+            angle = rng.uniform(0, 2 * math.pi)
+            distance = radius * rng.uniform(1.4, 2.0)
+            drops.append((cx + math.cos(angle) * distance, cy + math.sin(angle) * distance,
+                          COAT_DROP_MIN_RADIUS + rng.random() * COAT_DROP_RADIUS_JITTER))
+
+    def inside(px: float, py: float) -> bool:
+        for cx, cy, radius, waves in blots:
+            dx, dy = px - cx, py - cy
+            angle = math.atan2(dy, dx)
+            edge = radius * (1 + sum(a * math.sin(k * angle + phase) for k, (a, phase) in zip(BLOT_WAVES, waves)))
+            if math.hypot(dx, dy) <= edge:
+                return True
+        return any(math.hypot(px - x, py - y) <= r for x, y, r in drops)
+
+    canvas = Canvas(size)
+    sheen = rng.random()
     for y in range(size):
         for x in range(size):
-            canvas.set(x, y, COAT_FILM)
-    for _ in range(COAT_BUBBLES):
-        radius = COAT_BUBBLE_MIN_RADIUS + rng.random() * COAT_BUBBLE_RADIUS_JITTER
-        cx = rng.uniform(radius + 1, size - radius - 1)
-        cy = rng.uniform(radius + 1, size - radius - 1)
-        for y in range(math.floor(cy - radius), math.ceil(cy + radius) + 1):
-            for x in range(math.floor(cx - radius), math.ceil(cx + radius) + 1):
-                distance = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
-                if abs(distance - (radius - 0.5)) <= 0.5:
-                    angle = math.atan2(y + 0.5 - cy, x + 0.5 - cx)
-                    canvas.set(x, y, (*toy_rim_tint(angle), 210))
-        canvas.set(int(cx - radius * 0.4), int(cy - radius * 0.4), WHITE)
+            if inside(x + 0.5, y + 0.5):
+                canvas.set(x, y, (*soap_colour(sheen + (x + y) / (2 * size), 0.1), PUDDLE_ALPHA))
+    rim = [
+        (x, y) for y in range(size) for x in range(size)
+        if canvas.is_opaque(x, y) and (not canvas.is_opaque(x - 1, y) or not canvas.is_opaque(x, y - 1))
+    ]
+    for x, y in rim:
+        canvas.set(x, y, PUDDLE_RIM)
+    canvas.add_outline(PUDDLE_OUTLINE)
+    for cx, cy, radius, _ in blots:
+        glint_x, glint_y = int(cx - radius * 0.35), int(cy - radius * 0.35)
+        if 0 <= glint_x < size and 0 <= glint_y < size and canvas.is_opaque(glint_x, glint_y):
+            canvas.set(glint_x, glint_y, WHITE)
     return canvas.pixels
 
 

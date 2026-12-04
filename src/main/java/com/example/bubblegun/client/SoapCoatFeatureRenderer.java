@@ -17,20 +17,21 @@ import net.minecraft.util.math.ColorHelper;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * Draws soap solution over a soaped creature, like a second skin: the creature's own model is drawn again
- * with a see-through soapy film texture, then with a shimmering rainbow sheen that slowly slides across it
- * (the way the charged creeper's glow does). It fades out as the effect runs out.
+ * Draws soap solution poured over a soaped creature: the creature's own model is drawn again with cartoon
+ * soap blots in the style of the puddles, only on the faces that look up (the top of the head, shoulders,
+ * back; see {@link TopFacingVertexConsumer}), then the whole body gets a faint wet rainbow sheen that slowly
+ * slides across it (the way the charged creeper's glow does). It all fades out as the effect runs out.
  */
 @Environment(EnvType.CLIENT)
 public class SoapCoatFeatureRenderer<T extends LivingEntity, M extends EntityModel<T>> extends FeatureRenderer<T, M> {
 
-    private static final Identifier FILM_TEXTURE = Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/soap_coat.png");
+    private static final Identifier BLOT_TEXTURE = Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/soap_coat.png");
     private static final Identifier SHEEN_TEXTURE = Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/soap_sheen.png");
     /** How fast the sheen slides, in texture widths per tick, along each axis. */
     private static final float SHEEN_SPEED_U = 0.004f;
     private static final float SHEEN_SPEED_V = 0.0025f;
     /** Brightness of the sheen at full strength; it is added on top, so it must stay subtle. */
-    private static final float SHEEN_BRIGHTNESS = 0.6f;
+    private static final float SHEEN_BRIGHTNESS = 0.3f;
 
     public SoapCoatFeatureRenderer(FeatureRendererContext<T, M> context) {
         super(context);
@@ -49,9 +50,10 @@ public class SoapCoatFeatureRenderer<T extends LivingEntity, M extends EntityMod
         }
         M model = getContextModel();
 
-        int filmColor = ColorHelper.Argb.getArgb(MathHelper.floor(255 * strength), 255, 255, 255);
-        model.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(FILM_TEXTURE)),
-                light, LivingEntityRenderer.getOverlay(entity, 0.0f), filmColor);
+        int blotColor = ColorHelper.Argb.getArgb(MathHelper.floor(255 * strength), 255, 255, 255);
+        TopFacingVertexConsumer blots =
+                new TopFacingVertexConsumer(vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(BLOT_TEXTURE)));
+        model.render(matrices, blots, light, LivingEntityRenderer.getOverlay(entity, 0.0f), blotColor);
 
         float u = (animationProgress * SHEEN_SPEED_U) % 1.0f;
         float v = (animationProgress * SHEEN_SPEED_V) % 1.0f;
