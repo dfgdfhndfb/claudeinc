@@ -1060,6 +1060,82 @@ def build_slot_icon(slot: str) -> Pixels:
 ACCESSORY_SLOTS = ("head", "neck", "chest", "back", "left_hand", "right_hand", "finger", "special")
 
 
+# Bubble amulets (16x16): a golden chain with a pendant of the amulet's kind.
+AMULET_CHAIN: RGBA = (255, 206, 74, 255)
+AMULET_CHAIN_DARK: RGBA = (196, 140, 30, 255)
+
+
+def _amulet_chain(canvas: Canvas) -> None:
+    """The chain: two strands from the top corners down to the pendant's loop."""
+    for i in range(6):
+        color = AMULET_CHAIN if i % 2 == 0 else AMULET_CHAIN_DARK
+        canvas.set(2 + i, 1 + i, color)
+        canvas.set(13 - i, 1 + i, color)
+    canvas.set(7, 6, AMULET_CHAIN)
+    canvas.set(8, 6, AMULET_CHAIN)
+
+
+def build_amulet(kind: str) -> Pixels:
+    """Icon of a bubble amulet: ``growth``, ``endurance``, ``rainbow`` or ``wind``.
+
+    Raises:
+        ValueError: for an unknown kind.
+    """
+    canvas = Canvas(SIZE)
+    _amulet_chain(canvas)
+    if kind == "growth":
+        # A violet gem holding a big bubble, with a small one beside it.
+        canvas.draw_soap_bubble(8.0, 11.0, 4.2, 1.2, 255, 120)
+        for y in range(9, 13):
+            for x in range(6, 10):
+                if canvas.pixels[y][x][3] < 200:
+                    canvas.set(x, y, (188, 168, 255, 230))
+        canvas.set(7, 9, WHITE)
+        canvas.draw_soap_bubble(13.0, 13.5, 1.8, 1.0, 255, 80)
+    elif kind == "endurance":
+        # A golden shield with an amber honeycomb heart.
+        for y in range(7, 15):
+            half = 4 if y < 11 else 4 - (y - 10)
+            for x in range(8 - half, 8 + half):
+                edge = x in (8 - half, 8 + half - 1) or y == 7
+                canvas.set(x, y, AMULET_CHAIN_DARK if edge else AMULET_CHAIN)
+        canvas.rect(6, 9, 9, 11, (236, 150, 40, 255))
+        canvas.set(7, 10, (255, 220, 120, 255))
+        canvas.set(6, 8, WHITE)
+    elif kind == "rainbow":
+        # A shimmering soap disc ringed with every film colour.
+        canvas.draw_soap_bubble(8.0, 11.0, 4.5, 2.0, 255, 170)
+        canvas.set(6, 9, WHITE)
+        canvas.set(7, 8, WHITE)
+    elif kind == "wind":
+        # A turquoise disc with a white swirl.
+        for y in range(7, 15):
+            for x in range(4, 12):
+                if math.hypot(x + 0.5 - 8.0, y + 0.5 - 11.0) <= 4.0:
+                    canvas.set(x, y, (113, 229, 232, 255))
+        for x, y in ((8, 9), (9, 9), (10, 10), (10, 11), (9, 12), (8, 12), (7, 11), (7, 10), (6, 13), (5, 12)):
+            canvas.set(x, y, WHITE)
+    else:
+        raise ValueError(f"unknown amulet kind {kind!r}")
+    canvas.add_outline(OUTLINE)
+    return canvas.pixels
+
+
+AMULETS = {
+    "amulet_of_growth": "growth",
+    "amulet_of_endurance": "endurance",
+    "rainbow_amulet": "rainbow",
+    "wind_amulet": "wind",
+}
+
+
+def build_bubble_film() -> Pixels:
+    """Plain white texture of the blown bubbles: their colours come from the vertices."""
+    canvas = Canvas(SIZE)
+    canvas.rect(0, 0, SIZE - 1, SIZE - 1, WHITE)
+    return canvas.pixels
+
+
 def _chunk(tag: bytes, data: bytes) -> bytes:
     """Encode a single PNG chunk (length, tag, data, CRC)."""
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
@@ -1130,6 +1206,8 @@ def main(argv: list[str] | None = None) -> int:
                for stage in range(BAG_FILL_STAGES + 1)},
             **{Path("item") / f"empty_accessory_slot_{slot}.png": build_slot_icon(slot)
                for slot in ACCESSORY_SLOTS},
+            **{Path("item") / f"{name}.png": build_amulet(kind) for name, kind in AMULETS.items()},
+            Path("entity") / "bubble_film.png": build_bubble_film(),
         }
         for relative, pixels in textures.items():
             target = out_dir / relative

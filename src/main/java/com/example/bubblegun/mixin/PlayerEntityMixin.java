@@ -9,13 +9,20 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Gives every player the summoner class attributes (minion slots and summon damage).
+ * Gives every player the mod's attributes: the summoner class ones (minion slots, summon damage) and the
+ * bubble blower ones (bubble size, lifetime, shimmer, steering).
  */
 @Mixin(PlayerEntity.class)
 public abstract class PlayerEntityMixin {
 
     @Inject(method = "createPlayerAttributes", at = @At("RETURN"))
-    private static void bubblegun$addSummonerAttributes(CallbackInfoReturnable<DefaultAttributeContainer.Builder> cir) {
-        cir.getReturnValue().add(ModAttributes.MINION_SLOTS).add(ModAttributes.SUMMON_DAMAGE);
+    private static void bubblegun$addModAttributes(CallbackInfoReturnable<DefaultAttributeContainer.Builder> cir) {
+        cir.getReturnValue()
+                .add(ModAttributes.MINION_SLOTS)
+                .add(ModAttributes.SUMMON_DAMAGE)
+                .add(ModAttributes.BUBBLE_SIZE)
+                .add(ModAttributes.BUBBLE_LIFETIME)
+                .add(ModAttributes.BUBBLE_SHIMMER)
+                .add(ModAttributes.BUBBLE_STEERING);
     }
 }

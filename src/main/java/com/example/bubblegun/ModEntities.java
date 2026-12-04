@@ -1,5 +1,6 @@
 package com.example.bubblegun;
 
+import com.example.bubblegun.blower.BlownBubbleEntity;
 import com.example.bubblegun.entity.BigBubbleEntity;
 import com.example.bubblegun.entity.BubbleProjectileEntity;
 import com.example.bubblegun.entity.SoapBlobEntity;
@@ -113,6 +114,20 @@ public final class ModEntities {
                     .makeFireImmune()
                     .maxTrackingRange(8)
                     .build(SOAP_SLUG_ID));
+
+    private static final String BLOWN_BUBBLE_ID = "blown_bubble";
+
+    /** A soap bubble blown with the bubble blower; its size is set per bubble. Never saved. */
+    public static final EntityType<BlownBubbleEntity> BLOWN_BUBBLE = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, BLOWN_BUBBLE_ID),
+            EntityType.Builder.<BlownBubbleEntity>create(BlownBubbleEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.2f, 0.2f)
+                    .disableSaving()
+                    .disableSummon()
+                    .maxTrackingRange(8)
+                    .trackingTickInterval(2)
+                    .build(BLOWN_BUBBLE_ID));
 
     /** Registers the entity types (via class loading) and the attributes of the minions. */
     public static void initialize() {

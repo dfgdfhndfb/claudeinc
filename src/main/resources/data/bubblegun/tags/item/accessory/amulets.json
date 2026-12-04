@@ -1,4 +1,9 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "bubblegun:amulet_of_growth",
+    "bubblegun:amulet_of_endurance",
+    "bubblegun:rainbow_amulet",
+    "bubblegun:wind_amulet"
+  ]
 }

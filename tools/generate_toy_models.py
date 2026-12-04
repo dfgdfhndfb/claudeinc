@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the 3D item models of the Bubble Gun mod (the pistol and the soap grenade) and paint their texture.
+"""Generate the 3D item models of the Bubble Gun mod (the pistol, the soap grenade and the bubble blower) and paint
+their texture.
 
 Both are chunky cartoon toys built from cubes, Blockbench style, detailed the way voxel shooter
 weapons are: every face of every cube gets its own pixel-art in one shared 128x128 atlas, with a dark
@@ -41,6 +42,7 @@ TEXTURE_ID = "bubblegun:item/toy_parts"
 MOD_ID = "bubblegun"
 BASE_MODEL = "bubble_gun"
 GRENADE_MODEL = "soap_grenade"
+BLOWER_MODEL = "bubble_blower"
 DISPLAY_PARENT = "bubble_gun_display"
 SIDE_FACES = ("north", "south", "east", "west")
 CAP_FACES = ("up", "down")
@@ -91,6 +93,8 @@ STYLES: dict[str, Style] = {
     "glass": Style((250, 254, 255, 210), (205, 238, 255, 60), (150, 205, 235, 150), (120, 180, 220, 200), "glass"),
     "liquid": Style((190, 250, 255, 235), (90, 210, 250, 215), (50, 140, 225, 230), (40, 110, 200, 235), "liquid"),
     "film": Style(WHITE, WHITE, WHITE, WHITE, "film"),
+    "violet_glass": Style((245, 235, 255, 215), (200, 185, 255, 80), (160, 140, 235, 160), (130, 110, 210, 210),
+                          "glass"),
 }
 SHARED_MATERIALS = frozenset({"liquid", "film"})
 FILM_ALPHA = 185
@@ -468,6 +472,43 @@ def grenade_model(atlas: Atlas) -> dict[str, object]:
     }
 
 
+def blower_cubes() -> list[Cube]:
+    """The bubble blower, pointing north like the gun with its handle where the gun's grip is.
+
+    A violet glass tube ends in a round-cornered golden ring with a soap film; behind it a glass reservoir of
+    soap with rising bubbles, a ridged violet handle with a pink gem, and a golden mouthpiece.
+    """
+    return [
+        # Ring with cut corners, and the film inside it.
+        Cube((6.0, 7.0, 0.25), (10.0, 8.0, 1.0), "trim"),
+        Cube((6.0, 2.0, 0.25), (10.0, 3.0, 1.0), "trim"),
+        Cube((5.0, 3.0, 0.25), (6.0, 7.0, 1.0), "trim"),
+        Cube((10.0, 3.0, 0.25), (11.0, 7.0, 1.0), "trim"),
+        Cube((6.0, 3.0, 0.5), (10.0, 7.0, 0.7), "film"),
+        # Collar and glass tube.
+        Cube((7.25, 4.25, 1.0), (8.75, 5.75, 1.5), "trim"),
+        Cube((7.5, 4.5, 1.5), (8.5, 5.5, 5.0), "violet_glass"),
+        # Reservoir: a golden cap, the glass bulb and the soap in it.
+        Cube((6.5, 3.5, 5.0), (9.5, 6.5, 5.5), "trim"),
+        Cube((6.25, 3.25, 5.5), (9.75, 6.75, 8.5), "violet_glass"),
+        Cube((6.75, 3.5, 6.0), (9.25, 5.25, 8.0), "liquid"),
+        # Golden band, ridged handle with a pink gem, and the mouthpiece with its pink rim.
+        Cube((6.5, 3.5, 8.5), (9.5, 6.5, 9.0), "trim"),
+        Cube((6.75, 3.75, 9.0), (9.25, 6.25, 13.0), "grip"),
+        Cube((7.5, 6.25, 10.5), (8.5, 6.75, 11.5), "accent"),
+        Cube((7.0, 4.0, 13.0), (9.0, 6.0, 13.5), "accent"),
+        Cube((7.25, 4.25, 13.5), (8.75, 5.75, 15.5), "trim"),
+    ]
+
+
+def blower_model(atlas: Atlas) -> dict[str, object]:
+    """The blower model; held, shown and framed exactly like the gun (same parent)."""
+    return {
+        "parent": f"{MOD_ID}:item/{DISPLAY_PARENT}",
+        "elements": [cube.to_json(atlas) for cube in blower_cubes()],
+    }
+
+
 def variant_name(ring: str, fill: Fill, slosh: Slosh) -> str:
     """File name (without extension) of a variant."""
     return f"{BASE_MODEL}_{ring}_{fill.name}_{slosh.name}"
@@ -513,6 +554,7 @@ def build(atlas: Atlas) -> dict[str, dict[str, object]]:
     base["overrides"] = overrides()
     models[BASE_MODEL] = base
     models[GRENADE_MODEL] = grenade_model(atlas)
+    models[BLOWER_MODEL] = blower_model(atlas)
     return models
 
 

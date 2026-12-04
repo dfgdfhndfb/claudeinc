@@ -3,6 +3,7 @@ package com.example.bubblegun.mixin.client;
 import com.example.bubblegun.ModItems;
 import com.example.bubblegun.client.GunRecoil;
 import com.example.bubblegun.client.GunSway;
+import com.example.bubblegun.client.blower.BlowerHandAnimation;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -20,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * First person tweaks for the bubble gun.
+ * First person tweaks for the bubble gun and the bubble blower.
  *
  * <ul>
  *   <li>Weight and recoil: right before the held item is drawn, after the game has placed it in the hand,
@@ -28,6 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   <li>Steady hand: once the gun is fully raised it stays raised. Otherwise the vanilla hand would
  *       lower and raise it again after every shot, as if the gun had been put away and taken out.
  *       Switching to or from the gun still plays the normal animation.</li>
+ *   <li>Bubble blower: idle bob, and raising it to the mouth while blowing (see {@link BlowerHandAnimation}).</li>
  * </ul>
  */
 @Mixin(HeldItemRenderer.class)
@@ -74,6 +76,7 @@ public abstract class HeldItemRendererMixin {
                                               CallbackInfo ci) {
         GunSway.applyFirstPerson(matrices, item, tickDelta);
         GunRecoil.applyFirstPerson(matrices, hand, item, tickDelta);
+        BlowerHandAnimation.applyFirstPerson(matrices, player, hand, item, tickDelta);
     }
 
     @Inject(method = "updateHeldItems", at = @At("HEAD"))

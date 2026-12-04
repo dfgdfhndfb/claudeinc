@@ -1,6 +1,7 @@
 package com.example.bubblegun;
 
 import com.example.bubblegun.accessory.ModAccessories;
+import com.example.bubblegun.blower.BlowerConfig;
 import com.example.bubblegun.armor.ModArmor;
 import com.example.bubblegun.item.ShotScheduler;
 import com.example.bubblegun.network.SoakedSync;
@@ -18,7 +19,9 @@ public final class BubbleGunMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        BlowerConfig.load();
         ModAttributes.initialize();
+        ModSounds.initialize();
         ModComponents.initialize();
         ModEffects.initialize();
         ModParticles.initialize();

@@ -1,5 +1,6 @@
 package com.example.bubblegun;
 
+import com.example.bubblegun.blower.BubbleBlowerItem;
 import com.example.bubblegun.item.BubbleGunItem;
 import com.example.bubblegun.item.FireMode;
 import com.example.bubblegun.item.SoapGrenadeItem;
@@ -52,6 +53,14 @@ public final class ModItems {
             new MinionSummonItem(new Item.Settings().maxCount(1), List.of(
                     new MinionVariant("soap_slug", () -> ModEntities.SOAP_SLUG, SoapSlugEntity.BASE_DAMAGE)),
                     SoundEvents.BLOCK_BELL_USE));
+
+    /** Soap (durability) of the bubble blower; a bubble uses one or more depending on how long it was blown. */
+    private static final int BUBBLE_BLOWER_SOAP = 200;
+
+    /** Hold right click to blow a soap bubble that grows the longer you blow; let go to set it free. */
+    public static final Item BUBBLE_BLOWER = register(
+            "bubble_blower",
+            new BubbleBlowerItem(new Item.Settings().maxDamage(BUBBLE_BLOWER_SOAP)));
 
     /** Technical item: only used as the visual model of the flying bubble. */
     public static final Item BUBBLE_SHOT = register("bubble_shot", new Item(new Item.Settings()));

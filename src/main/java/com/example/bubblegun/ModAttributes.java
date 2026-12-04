@@ -8,9 +8,15 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.util.Identifier;
 
 /**
- * Player attributes of the summoner class, Terraria style: how many minions a player can have at once and how
- * hard they hit. Summoner armour and accessories raise them with attribute modifiers; the values are synced
- * to the client so tooltips and the HUD can show them.
+ * Player attributes added by the mod, all synced to the client so tooltips, the HUD and the bubble rendering
+ * can use them:
+ *
+ * <ul>
+ *   <li>summoner class, Terraria style: how many minions a player can have at once and how hard they hit,
+ *       raised by summoner armour and accessories;</li>
+ *   <li>bubble blower: how big blown bubbles can get, how long they live, how much they shimmer and whether
+ *       the player can steer them, raised by the bubble amulets.</li>
+ * </ul>
  *
  * <p>The attributes are added to every player by {@code PlayerEntityMixin}.
  */
@@ -31,6 +37,30 @@ public final class ModAttributes {
             new ClampedEntityAttribute("attribute.name.bubblegun.summon_damage",
                     DEFAULT_SUMMON_DAMAGE, 0.0, MAX_SUMMON_DAMAGE).setTracked(true));
 
+    private static final double DEFAULT_MULTIPLIER = 1.0;
+    private static final double MAX_MULTIPLIER = 5.0;
+    private static final double MAX_BUBBLE_BONUS = 5.0;
+
+    /** Multiplier of the largest bubble a bubble blower can blow (and of the time it takes to get there). */
+    public static final RegistryEntry<EntityAttribute> BUBBLE_SIZE = register("bubble_size",
+            new ClampedEntityAttribute("attribute.name.bubblegun.bubble_size",
+                    DEFAULT_MULTIPLIER, 0.25, MAX_MULTIPLIER).setTracked(true));
+
+    /** Multiplier of how long blown bubbles float before they pop. */
+    public static final RegistryEntry<EntityAttribute> BUBBLE_LIFETIME = register("bubble_lifetime",
+            new ClampedEntityAttribute("attribute.name.bubblegun.bubble_lifetime",
+                    DEFAULT_MULTIPLIER, 0.25, MAX_MULTIPLIER).setTracked(true));
+
+    /** Extra iridescence of blown bubbles and their pops: 0 is normal, every point adds colour and sparkle. */
+    public static final RegistryEntry<EntityAttribute> BUBBLE_SHIMMER = register("bubble_shimmer",
+            new ClampedEntityAttribute("attribute.name.bubblegun.bubble_shimmer",
+                    0.0, 0.0, MAX_BUBBLE_BONUS).setTracked(true));
+
+    /** How strongly blown bubbles follow the blower's crosshair; 0 leaves them to the wind. */
+    public static final RegistryEntry<EntityAttribute> BUBBLE_STEERING = register("bubble_steering",
+            new ClampedEntityAttribute("attribute.name.bubblegun.bubble_steering",
+                    0.0, 0.0, MAX_BUBBLE_BONUS).setTracked(true));
+
     private ModAttributes() {
     }
 
@@ -43,6 +73,6 @@ public final class ModAttributes {
      * builder may load this class even earlier, during game bootstrap; registering then is fine as well.
      */
     public static void initialize() {
-        BubbleGunMod.LOGGER.debug("Registered summoner attributes");
+        BubbleGunMod.LOGGER.debug("Registered summoner and bubble blower attributes");
     }
 }
