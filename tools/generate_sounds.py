@@ -514,6 +514,191 @@ def star_hit(rng: np.random.Generator) -> Signal:
     return finish(twinkle + 0.6 * pop(t, 600.0, rng, 0.3), 0.6)
 
 
+
+def clicks(t: Signal, rng: np.random.Generator, count: int, pitch_hz: float) -> Signal:
+    """A few dry clicks spread over the sound, like a crab's claws tapping."""
+    total = len(t)
+    out = np.zeros(total)
+    for _ in range(count):
+        tick = bell(timeline(0.04), pitch_hz * rng.uniform(0.85, 1.2), (1.0, 2.3), 0.008, rng)
+        out += at(tick, rng.uniform(0.0, max(0.0, total / RATE - 0.05)), total)
+    return out
+
+
+def crab_ambient(rng: np.random.Generator) -> Signal:
+    """Bubble Crab idle: claws tapping and a bubble blip."""
+    t = timeline(0.6)
+    return finish(clicks(t, rng, 5, 2400.0) + 0.5 * at(pop(timeline(0.1), 900.0, rng), 0.4, len(t)), 0.5)
+
+
+def crab_pinch(rng: np.random.Generator) -> Signal:
+    """Bubble Crab pinch: a sharp snap."""
+    t = timeline(0.2)
+    snap = bell(t, 1900.0, (1.0, 2.6), 0.02, rng) + highpass(noise(t, rng), 3000.0) * envelope(t, 0.0005, 0.01)
+    return finish(snap, 0.65)
+
+
+def crab_hurt(rng: np.random.Generator) -> Signal:
+    """Bubble Crab hurt: a frantic clatter."""
+    t = timeline(0.3)
+    return finish(clicks(t, rng, 8, 2000.0) + 0.4 * sweep(t, 900.0, 600.0) * envelope(t, 0.005, 0.08), 0.55)
+
+
+def crab_death(rng: np.random.Generator) -> Signal:
+    """Bubble Crab death: a clatter and its bubble popping."""
+    t = timeline(0.6)
+    return finish(clicks(t, rng, 6, 1700.0) + at(pop(timeline(0.2), 420.0, rng, 0.6), 0.25, len(t)))
+
+
+def golem_ambient(rng: np.random.Generator) -> Signal:
+    """Foam Golem idle: a deep squelching groan."""
+    t = timeline(1.0)
+    groan = lowpass(np.sign(np.sin(2 * np.pi * (70 + 8 * np.sin(2 * np.pi * 2 * t)) * t)), 400.0)
+    squelch = gurgle(t, rng, 8.0, 100.0, 200.0) * 0.6
+    return finish(groan * envelope(t, 0.2, 0.35) + squelch, 0.6)
+
+
+def golem_slam(rng: np.random.Generator) -> Signal:
+    """Foam Golem slam: a heavy wet thud."""
+    t = timeline(0.5)
+    thud = sweep(t, 110.0, 45.0, 0.4) * envelope(t, 0.003, 0.12)
+    splat = lowpass(noise(t, rng), 1200.0) * envelope(t, 0.002, 0.1)
+    return finish(thud + splat)
+
+
+def golem_hurt(rng: np.random.Generator) -> Signal:
+    """Foam Golem hurt: a grunt and a splash of foam."""
+    t = timeline(0.4)
+    grunt = lowpass(np.sign(np.sin(2 * np.pi * 85 * t)), 500.0) * envelope(t, 0.01, 0.12)
+    return finish(grunt + gurgle(t, rng, 15.0, 150.0, 300.0) * 0.5, 0.65)
+
+
+def golem_death(rng: np.random.Generator) -> Signal:
+    """Foam Golem death: it collapses into a hissing heap of foam."""
+    t = timeline(1.3)
+    fall = sweep(t, 90.0, 35.0, 0.6) * envelope(t, 0.02, 0.4)
+    hiss = highpass(noise(t, rng), 2500.0) * envelope(t, 0.3, 0.5) * 0.4
+    return finish(fall + hiss + gurgle(t, rng, 20.0, 120.0, 320.0) * 0.5)
+
+
+def hopper_ambient(rng: np.random.Generator) -> Signal:
+    """Amber Hopper idle: a fizzy croak."""
+    t = timeline(0.45)
+    croak = lowpass(np.sign(np.sin(2 * np.pi * 180 * t)), 900.0) * envelope(t, 0.01, 0.12)
+    fizz = highpass(noise(t, rng), 5000.0) * envelope(t, 0.05, 0.2) * 0.3
+    return finish(croak + fizz, 0.55)
+
+
+def hopper_hop(rng: np.random.Generator) -> Signal:
+    """Amber Hopper bite: a sticky splat with a fizz."""
+    t = timeline(0.3)
+    splat = lowpass(noise(t, rng), 1500.0) * envelope(t, 0.002, 0.05)
+    return finish(splat + pop(t, 500.0, rng, 0.3) + highpass(noise(t, rng), 5000.0) * envelope(t, 0.02, 0.1) * 0.3,
+                  0.6)
+
+
+def hopper_hurt(rng: np.random.Generator) -> Signal:
+    """Amber Hopper hurt: a squeaky croak."""
+    t = timeline(0.3)
+    return finish(lowpass(np.sign(sweep(t, 320.0, 240.0)), 1500.0) * envelope(t, 0.005, 0.08), 0.55)
+
+
+def hopper_death(rng: np.random.Generator) -> Signal:
+    """Amber Hopper death: it bursts in a cloud of fizz."""
+    t = timeline(0.9)
+    burst = pop(t, 260.0, rng, 0.8)
+    fizz = highpass(noise(t, rng), 4000.0) * envelope(t, 0.05, 0.4) * 0.5
+    return finish(burst + fizz)
+
+
+def moth_ambient(rng: np.random.Generator) -> Signal:
+    """Soap Moth idle: a soft papery flutter with a faint chime."""
+    t = timeline(0.6)
+    flutter = highpass(lowpass(noise(t, rng), 3000.0), 800.0) * (0.5 + 0.5 * np.sin(2 * np.pi * 28 * t))
+    chime = bell(t, 3520.0, (1.0, 2.0), 0.2, rng) * 0.15
+    return finish(flutter * envelope(t, 0.1, 0.2) + chime, 0.4)
+
+
+def moth_hurt(rng: np.random.Generator) -> Signal:
+    """Soap Moth hurt: a quick startled flutter."""
+    t = timeline(0.25)
+    flutter = highpass(noise(t, rng), 1500.0) * (0.5 + 0.5 * np.sin(2 * np.pi * 45 * t))
+    return finish(flutter * envelope(t, 0.005, 0.08), 0.45)
+
+
+def moth_death(rng: np.random.Generator) -> Signal:
+    """Soap Moth death: a fading flutter and a twinkle of dust."""
+    t = timeline(0.8)
+    flutter = highpass(noise(t, rng), 1200.0) * (0.5 + 0.5 * np.sin(2 * np.pi * 20 * t)) * envelope(t, 0.01, 0.25)
+    twinkle = at(bell(timeline(0.4), 2637.0, (1.0, 1.5, 2.0), 0.15, rng), 0.3, len(t)) * 0.5
+    return finish(flutter + twinkle, 0.5)
+
+
+def turtle_ambient(rng: np.random.Generator) -> Signal:
+    """Pearl Turtle idle: a slow contented hum."""
+    t = timeline(0.7)
+    return finish(sweep(t, 160.0, 140.0) * envelope(t, 0.15, 0.25) * (1.0 + 0.2 * np.sin(2 * np.pi * 6 * t)), 0.45)
+
+
+def turtle_hide(rng: np.random.Generator) -> Signal:
+    """Pearl Turtle hides: a hollow shell clunk with a pearly ring."""
+    t = timeline(0.5)
+    clunk = bell(t, 320.0, (1.0, 2.4), 0.05, rng)
+    ring = bell(t, 2093.0, (1.0, 2.76), 0.2, rng) * 0.4
+    return finish(clunk + ring, 0.6)
+
+
+def turtle_hurt(rng: np.random.Generator) -> Signal:
+    """Pearl Turtle hurt: a low startled grunt."""
+    t = timeline(0.3)
+    return finish(sweep(t, 220.0, 150.0) * envelope(t, 0.005, 0.1), 0.5)
+
+
+def turtle_death(rng: np.random.Generator) -> Signal:
+    """Pearl Turtle death: a sinking hum and a pearl rolling off."""
+    t = timeline(1.0)
+    hum = sweep(t, 180.0, 90.0) * envelope(t, 0.02, 0.35)
+    roll = sum(at(bell(timeline(0.2), 2400.0 - 150.0 * k, (1.0,), 0.05, rng), 0.4 + 0.08 * k, len(t))
+               for k in range(4)) * 0.4
+    return finish(hum + roll)
+
+
+def mimic_reveal(rng: np.random.Generator) -> Signal:
+    """Bubble Mimic reveal: a wet tearing pop and a deep snarl."""
+    t = timeline(0.9)
+    tear = highpass(noise(t, rng), 800.0) * envelope(t, 0.005, 0.12)
+    snarl = lowpass(np.sign(np.sin(2 * np.pi * (60 + 20 * np.sin(2 * np.pi * 9 * t)) * t)), 700.0)
+    return finish(tear + pop(t, 220.0, rng, 0.8) + snarl * envelope(t, 0.1, 0.35) * 0.8)
+
+
+def mimic_chomp(rng: np.random.Generator) -> Signal:
+    """Bubble Mimic bite: a big wet chomp."""
+    t = timeline(0.35)
+    chomp = sweep(t, 130.0, 55.0, 0.5) * envelope(t, 0.002, 0.08)
+    teeth = highpass(noise(t, rng), 2500.0) * envelope(t, 0.0005, 0.01)
+    return finish(chomp + teeth + 0.4 * gurgle(t, rng, 15.0, 150.0, 300.0))
+
+
+def mimic_ambient(rng: np.random.Generator) -> Signal:
+    """Bubble Mimic idle, revealed: a hungry gurgling growl."""
+    t = timeline(1.0)
+    growl = lowpass(np.sign(np.sin(2 * np.pi * (55 + 6 * np.sin(2 * np.pi * 3 * t)) * t)), 500.0)
+    return finish(growl * envelope(t, 0.2, 0.4) + 0.5 * gurgle(t, rng, 10.0, 100.0, 220.0), 0.55)
+
+
+def mimic_hurt(rng: np.random.Generator) -> Signal:
+    """Bubble Mimic hurt: a rubbery squeal."""
+    t = timeline(0.35)
+    return finish(sweep(t, 500.0, 260.0) * envelope(t, 0.005, 0.1) + pop(t, 300.0, rng, 0.3) * 0.5, 0.6)
+
+
+def mimic_death(rng: np.random.Generator) -> Signal:
+    """Bubble Mimic death: a long deflating moan and a big burst."""
+    t = timeline(1.4)
+    moan = sweep(t, 150.0, 40.0, 0.7) * envelope(t, 0.05, 0.5)
+    return finish(moan + at(pop(timeline(0.3), 180.0, rng, 1.0), 0.9, len(t)))
+
+
 SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "bubble_wand.summon": (wand_summon, "Bubbleling summoned"),
     "bubbleling.shoot": (bubbleling_shoot, "Bubbleling shoots"),
@@ -561,6 +746,30 @@ SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "celestial_spirit.hurt": (spirit_hurt, "Celestial Spirit hurts"),
     "celestial_spirit.death": (spirit_death, "Celestial Spirit fades"),
     "minion_projectile.star": (star_hit, "Star bursts"),
+    "bubble_crab.ambient": (crab_ambient, "Bubble Crab clicks"),
+    "bubble_crab.pinch": (crab_pinch, "Bubble Crab pinches"),
+    "bubble_crab.hurt": (crab_hurt, "Bubble Crab hurts"),
+    "bubble_crab.death": (crab_death, "Bubble Crab dies"),
+    "foam_golem.ambient": (golem_ambient, "Foam Golem groans"),
+    "foam_golem.slam": (golem_slam, "Foam Golem slams"),
+    "foam_golem.hurt": (golem_hurt, "Foam Golem hurts"),
+    "foam_golem.death": (golem_death, "Foam Golem collapses"),
+    "amber_hopper.ambient": (hopper_ambient, "Amber Hopper croaks"),
+    "amber_hopper.hop": (hopper_hop, "Amber Hopper bites"),
+    "amber_hopper.hurt": (hopper_hurt, "Amber Hopper hurts"),
+    "amber_hopper.death": (hopper_death, "Amber Hopper bursts"),
+    "soap_moth.ambient": (moth_ambient, "Soap Moth flutters"),
+    "soap_moth.hurt": (moth_hurt, "Soap Moth hurts"),
+    "soap_moth.death": (moth_death, "Soap Moth dies"),
+    "pearl_turtle.ambient": (turtle_ambient, "Pearl Turtle hums"),
+    "pearl_turtle.hide": (turtle_hide, "Pearl Turtle hides"),
+    "pearl_turtle.hurt": (turtle_hurt, "Pearl Turtle hurts"),
+    "pearl_turtle.death": (turtle_death, "Pearl Turtle dies"),
+    "bubble_mimic.reveal": (mimic_reveal, "Bubble Mimic awakens"),
+    "bubble_mimic.chomp": (mimic_chomp, "Bubble Mimic chomps"),
+    "bubble_mimic.ambient": (mimic_ambient, "Bubble Mimic growls"),
+    "bubble_mimic.hurt": (mimic_hurt, "Bubble Mimic hurts"),
+    "bubble_mimic.death": (mimic_death, "Bubble Mimic bursts"),
 }
 
 

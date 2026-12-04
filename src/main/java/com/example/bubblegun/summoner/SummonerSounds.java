@@ -69,6 +69,36 @@ public final class SummonerSounds {
     public static final SoundEvent CELESTIAL_SPIRIT_DEATH = register("celestial_spirit.death");
     public static final SoundEvent PROJECTILE_STAR = register("minion_projectile.star");
 
+    public static final SoundEvent BUBBLE_CRAB_AMBIENT = register("bubble_crab.ambient");
+    public static final SoundEvent BUBBLE_CRAB_PINCH = register("bubble_crab.pinch");
+    public static final SoundEvent BUBBLE_CRAB_HURT = register("bubble_crab.hurt");
+    public static final SoundEvent BUBBLE_CRAB_DEATH = register("bubble_crab.death");
+
+    public static final SoundEvent FOAM_GOLEM_AMBIENT = register("foam_golem.ambient");
+    public static final SoundEvent FOAM_GOLEM_SLAM = register("foam_golem.slam");
+    public static final SoundEvent FOAM_GOLEM_HURT = register("foam_golem.hurt");
+    public static final SoundEvent FOAM_GOLEM_DEATH = register("foam_golem.death");
+
+    public static final SoundEvent AMBER_HOPPER_AMBIENT = register("amber_hopper.ambient");
+    public static final SoundEvent AMBER_HOPPER_HOP = register("amber_hopper.hop");
+    public static final SoundEvent AMBER_HOPPER_HURT = register("amber_hopper.hurt");
+    public static final SoundEvent AMBER_HOPPER_DEATH = register("amber_hopper.death");
+
+    public static final SoundEvent SOAP_MOTH_AMBIENT = register("soap_moth.ambient");
+    public static final SoundEvent SOAP_MOTH_HURT = register("soap_moth.hurt");
+    public static final SoundEvent SOAP_MOTH_DEATH = register("soap_moth.death");
+
+    public static final SoundEvent PEARL_TURTLE_AMBIENT = register("pearl_turtle.ambient");
+    public static final SoundEvent PEARL_TURTLE_HIDE = register("pearl_turtle.hide");
+    public static final SoundEvent PEARL_TURTLE_HURT = register("pearl_turtle.hurt");
+    public static final SoundEvent PEARL_TURTLE_DEATH = register("pearl_turtle.death");
+
+    public static final SoundEvent BUBBLE_MIMIC_REVEAL = register("bubble_mimic.reveal");
+    public static final SoundEvent BUBBLE_MIMIC_CHOMP = register("bubble_mimic.chomp");
+    public static final SoundEvent BUBBLE_MIMIC_AMBIENT = register("bubble_mimic.ambient");
+    public static final SoundEvent BUBBLE_MIMIC_HURT = register("bubble_mimic.hurt");
+    public static final SoundEvent BUBBLE_MIMIC_DEATH = register("bubble_mimic.death");
+
     private SummonerSounds() {
     }
 

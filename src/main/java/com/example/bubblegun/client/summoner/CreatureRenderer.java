@@ -1,12 +1,13 @@
 package com.example.bubblegun.client.summoner;
 
 import com.example.bubblegun.client.summon.GlowingEyesFeatureRenderer;
-import com.example.bubblegun.summon.CombatMinionEntity;
+import com.example.bubblegun.summon.AnimatedCreature;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * @param <T> the creature's entity class
  */
 @Environment(EnvType.CLIENT)
-public class CreatureRenderer<T extends CombatMinionEntity> extends MobEntityRenderer<T, CreatureModel<T>> {
+public class CreatureRenderer<T extends MobEntity & AnimatedCreature> extends MobEntityRenderer<T, CreatureModel<T>> {
 
     private final Identifier texture;
     private final float scale;

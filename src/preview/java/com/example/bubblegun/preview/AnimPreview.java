@@ -7,7 +7,10 @@ import com.example.bubblegun.client.anim.Pose;
 import com.example.bubblegun.client.anim.Rig;
 import com.example.bubblegun.client.anim.RigSpec;
 import com.example.bubblegun.client.anim.motion.AbyssalAnglerMotion;
+import com.example.bubblegun.client.anim.motion.AmberHopperMotion;
 import com.example.bubblegun.client.anim.motion.BlowerMotion;
+import com.example.bubblegun.client.anim.motion.BubbleCrabMotion;
+import com.example.bubblegun.client.anim.motion.BubbleMimicMotion;
 import com.example.bubblegun.client.anim.motion.BubbleMotion;
 import com.example.bubblegun.client.anim.motion.BubblelingMotion;
 import com.example.bubblegun.client.anim.motion.CapeMotion;
@@ -15,6 +18,7 @@ import com.example.bubblegun.client.anim.motion.CelestialSpiritMotion;
 import com.example.bubblegun.client.anim.motion.CreatureInput;
 import com.example.bubblegun.client.anim.motion.CrystalGuardianMotion;
 import com.example.bubblegun.client.anim.motion.FoamBubblerMotion;
+import com.example.bubblegun.client.anim.motion.FoamGolemMotion;
 import com.example.bubblegun.client.anim.motion.FoamRamMotion;
 import com.example.bubblegun.client.anim.motion.GlowJellyfishMotion;
 import com.example.bubblegun.client.anim.motion.GrenadeMotion;
@@ -22,9 +26,11 @@ import com.example.bubblegun.client.anim.motion.GunMotion;
 import com.example.bubblegun.client.anim.motion.HatMotion;
 import com.example.bubblegun.client.anim.motion.JellyfishMotion;
 import com.example.bubblegun.client.anim.motion.MopMotion;
+import com.example.bubblegun.client.anim.motion.PearlTurtleMotion;
 import com.example.bubblegun.client.anim.motion.RainbowPuppetMotion;
 import com.example.bubblegun.client.anim.motion.SlimeMotion;
 import com.example.bubblegun.client.anim.motion.SoapBeeMotion;
+import com.example.bubblegun.client.anim.motion.SoapMothMotion;
 import com.example.bubblegun.client.anim.motion.StormBubbleMotion;
 
 import javax.imageio.ImageIO;
@@ -66,8 +72,10 @@ public final class AnimPreview {
     private static final float CREATURE_HURT = 98.0f;
     private static final float CREATURE_DEATH = 112.0f;
     private static final float CREATURE_LENGTH = 140.0f;
-    /** Ticks the attack and special animations last (CombatMinionEntity.ACTION_ANIMATION_TICKS). */
+    /** Ticks the attack and special animations last (ActionAnimations.ACTION_ANIMATION_TICKS). */
     private static final float CREATURE_ACTION_TICKS = 12.0f;
+    /** Ticks a lasting special state takes to set in. */
+    private static final float CREATURE_STATE_RAMP_TICKS = 8.0f;
 
     private final Path assets;
     private final Path output;
@@ -109,6 +117,18 @@ public final class AnimPreview {
                     230.0, "jaw", Channel.PITCH);
             preview.creature("celestial_spirit", CelestialSpiritMotion.SPEC, CelestialSpiritMotion::pose, true,
                     0.85, 190.0, "body", Channel.SCALE_X);
+            preview.creature("bubble_crab", BubbleCrabMotion.SPEC, BubbleCrabMotion::pose, false, 0.3, 300.0,
+                    "body", Channel.YAW);
+            preview.creature("foam_golem", FoamGolemMotion.SPEC, FoamGolemMotion::pose, true, 0.85, 150.0,
+                    "arm_left", Channel.PITCH);
+            preview.creature("amber_hopper", AmberHopperMotion.SPEC, AmberHopperMotion::pose, true, 0.3, 300.0,
+                    "body", Channel.SCALE_Y);
+            preview.creature("soap_moth", SoapMothMotion.SPEC, SoapMothMotion::pose, true, 0.5, 300.0,
+                    "wing_left", Channel.ROLL);
+            preview.creature("pearl_turtle", PearlTurtleMotion.SPEC, PearlTurtleMotion::pose, true, 0.35, 250.0,
+                    "head", Channel.Z, true);
+            preview.creature("bubble_mimic", BubbleMimicMotion.SPEC, BubbleMimicMotion::pose, true, 0.45, 200.0,
+                    "upper", Channel.PITCH, true);
             preview.mopThirdPerson();
             preview.mopFirstPerson();
             preview.blowerThirdPerson();
@@ -179,6 +199,16 @@ public final class AnimPreview {
      */
     private void creature(String name, RigSpec spec, CreatureMotion motion, boolean glows, double lookHeight,
                           double zoom, String plotPart, Channel plotChannel) throws IOException {
+        creature(name, spec, motion, glows, lookHeight, zoom, plotPart, plotChannel, false);
+    }
+
+    /**
+     * As above; {@code specialIsState} is for creatures whose special value is a lasting state (a turtle hiding,
+     * a mimic revealed): it then rises from 0 to 1 at the special mark and stays.
+     */
+    private void creature(String name, RigSpec spec, CreatureMotion motion, boolean glows, double lookHeight,
+                          double zoom, String plotPart, Channel plotChannel, boolean specialIsState)
+            throws IOException {
         SoftRenderer.Texture skin = SoftRenderer.Texture.load(assets.resolve("textures/entity/" + name + ".png"));
         SoftRenderer.Texture glow = glows
                 ? SoftRenderer.Texture.load(assets.resolve("textures/entity/" + name + "_glow.png")) : null;
@@ -199,7 +229,9 @@ public final class AnimPreview {
                     : 0.0f;
             walked += moving * TICKS_PER_FRAME;
             float attack = countdown(t, CREATURE_ATTACK);
-            float special = countdown(t, CREATURE_SPECIAL);
+            float special = specialIsState
+                    ? Math.max(0.0f, Math.min(1.0f, (t - CREATURE_SPECIAL) / CREATURE_STATE_RAMP_TICKS))
+                    : countdown(t, CREATURE_SPECIAL);
             float hurt = t >= CREATURE_HURT ? Math.max(0.0f, 1.0f - (t - CREATURE_HURT) / 10.0f) : 0.0f;
             float death = t >= CREATURE_DEATH ? Math.min(1.0f, (t - CREATURE_DEATH) / 20.0f) : 0.0f;
             motion.pose(new CreatureInput(t, walked * 0.6f, moving, attack, special, hurt, death, 0.0f, 0.0f), pose);

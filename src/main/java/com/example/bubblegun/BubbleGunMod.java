@@ -13,6 +13,7 @@ import com.example.bubblegun.summoner.SummonerEntities;
 import com.example.bubblegun.summoner.SummonerItems;
 import com.example.bubblegun.summoner.SummonerMaterials;
 import com.example.bubblegun.summoner.SummonerSounds;
+import com.example.bubblegun.summoner.wild.WildCreatures;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +45,7 @@ public final class BubbleGunMod implements ModInitializer {
         SummonerEffects.initialize();
         SummonerEntities.initialize();
         SummonerItems.initialize();
+        WildCreatures.initialize();
         ModItemGroup.initialize();
         ShotScheduler.initialize();
         SoakedSync.initialize();

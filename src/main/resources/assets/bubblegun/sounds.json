@@ -769,5 +769,221 @@
         "stream": false
       }
     ]
+  },
+  "bubble_crab.ambient": {
+    "subtitle": "subtitles.bubblegun.bubble_crab.ambient",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_crab/ambient",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_crab.pinch": {
+    "subtitle": "subtitles.bubblegun.bubble_crab.pinch",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_crab/pinch",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_crab.hurt": {
+    "subtitle": "subtitles.bubblegun.bubble_crab.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_crab/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_crab.death": {
+    "subtitle": "subtitles.bubblegun.bubble_crab.death",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_crab/death",
+        "stream": false
+      }
+    ]
+  },
+  "foam_golem.ambient": {
+    "subtitle": "subtitles.bubblegun.foam_golem.ambient",
+    "sounds": [
+      {
+        "name": "bubblegun:foam_golem/ambient",
+        "stream": false
+      }
+    ]
+  },
+  "foam_golem.slam": {
+    "subtitle": "subtitles.bubblegun.foam_golem.slam",
+    "sounds": [
+      {
+        "name": "bubblegun:foam_golem/slam",
+        "stream": false
+      }
+    ]
+  },
+  "foam_golem.hurt": {
+    "subtitle": "subtitles.bubblegun.foam_golem.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:foam_golem/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "foam_golem.death": {
+    "subtitle": "subtitles.bubblegun.foam_golem.death",
+    "sounds": [
+      {
+        "name": "bubblegun:foam_golem/death",
+        "stream": false
+      }
+    ]
+  },
+  "amber_hopper.ambient": {
+    "subtitle": "subtitles.bubblegun.amber_hopper.ambient",
+    "sounds": [
+      {
+        "name": "bubblegun:amber_hopper/ambient",
+        "stream": false
+      }
+    ]
+  },
+  "amber_hopper.hop": {
+    "subtitle": "subtitles.bubblegun.amber_hopper.hop",
+    "sounds": [
+      {
+        "name": "bubblegun:amber_hopper/hop",
+        "stream": false
+      }
+    ]
+  },
+  "amber_hopper.hurt": {
+    "subtitle": "subtitles.bubblegun.amber_hopper.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:amber_hopper/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "amber_hopper.death": {
+    "subtitle": "subtitles.bubblegun.amber_hopper.death",
+    "sounds": [
+      {
+        "name": "bubblegun:amber_hopper/death",
+        "stream": false
+      }
+    ]
+  },
+  "soap_moth.ambient": {
+    "subtitle": "subtitles.bubblegun.soap_moth.ambient",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_moth/ambient",
+        "stream": false
+      }
+    ]
+  },
+  "soap_moth.hurt": {
+    "subtitle": "subtitles.bubblegun.soap_moth.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_moth/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "soap_moth.death": {
+    "subtitle": "subtitles.bubblegun.soap_moth.death",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_moth/death",
+        "stream": false
+      }
+    ]
+  },
+  "pearl_turtle.ambient": {
+    "subtitle": "subtitles.bubblegun.pearl_turtle.ambient",
+    "sounds": [
+      {
+        "name": "bubblegun:pearl_turtle/ambient",
+        "stream": false
+      }
+    ]
+  },
+  "pearl_turtle.hide": {
+    "subtitle": "subtitles.bubblegun.pearl_turtle.hide",
+    "sounds": [
+      {
+        "name": "bubblegun:pearl_turtle/hide",
+        "stream": false
+      }
+    ]
+  },
+  "pearl_turtle.hurt": {
+    "subtitle": "subtitles.bubblegun.pearl_turtle.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:pearl_turtle/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "pearl_turtle.death": {
+    "subtitle": "subtitles.bubblegun.pearl_turtle.death",
+    "sounds": [
+      {
+        "name": "bubblegun:pearl_turtle/death",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_mimic.reveal": {
+    "subtitle": "subtitles.bubblegun.bubble_mimic.reveal",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_mimic/reveal",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_mimic.chomp": {
+    "subtitle": "subtitles.bubblegun.bubble_mimic.chomp",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_mimic/chomp",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_mimic.ambient": {
+    "subtitle": "subtitles.bubblegun.bubble_mimic.ambient",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_mimic/ambient",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_mimic.hurt": {
+    "subtitle": "subtitles.bubblegun.bubble_mimic.hurt",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_mimic/hurt",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_mimic.death": {
+    "subtitle": "subtitles.bubblegun.bubble_mimic.death",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_mimic/death",
+        "stream": false
+      }
+    ]
   }
 }

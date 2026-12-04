@@ -40,14 +40,7 @@ import java.util.List;
  * attack animation signal for clients. Minions ignore damage from their owner and from the owner's other
  * minions, and never take fall damage.
  */
-public abstract class CombatMinionEntity extends MinionEntity {
-
-    /** Entity status sent to clients when the minion attacks, to start its attack animation. */
-    public static final byte ATTACK_STATUS = 60;
-    /** Entity status sent to clients when the minion uses its special ability. */
-    public static final byte SPECIAL_STATUS = 61;
-    /** Ticks the attack and special animations last on the client. */
-    public static final int ACTION_ANIMATION_TICKS = 12;
+public abstract class CombatMinionEntity extends MinionEntity implements AnimatedCreature {
 
     private static final int REFRESH_INTERVAL_TICKS = 20;
     /** A minion that was not hurt for this long starts healing. */
@@ -68,10 +61,8 @@ public abstract class CombatMinionEntity extends MinionEntity {
     private double attackSpeedMultiplier = 1.0;
     private double rangeMultiplier = 1.0;
     private double responsiveness = 1.0;
-    /** Client only: ticks left of the attack animation. */
-    private int attackAnimation;
-    /** Client only: ticks left of the special animation. */
-    private int specialAnimation;
+    /** Client only: the attack and special animations. */
+    private final ActionAnimations animations = new ActionAnimations();
 
     protected CombatMinionEntity(EntityType<? extends CombatMinionEntity> type, World world) {
         super(type, world);
@@ -193,7 +184,7 @@ public abstract class CombatMinionEntity extends MinionEntity {
 
     /** Tells clients to play the special ability animation. */
     protected void playSpecialAnimation() {
-        getWorld().sendEntityStatus(this, SPECIAL_STATUS);
+        getWorld().sendEntityStatus(this, ActionAnimations.SPECIAL_STATUS);
     }
 
     @Override
@@ -219,7 +210,7 @@ public abstract class CombatMinionEntity extends MinionEntity {
         steer(owner);
         if (target != null && attackCooldown <= 0.0f && inAttackRange(target) && attack(world, owner, target)) {
             attackCooldown = stats().attackInterval();
-            world.sendEntityStatus(this, ATTACK_STATUS);
+            world.sendEntityStatus(this, ActionAnimations.ATTACK_STATUS);
             world.playSound(null, getX(), getY(), getZ(), attackSound(), SoundCategory.PLAYERS, 0.8f,
                     0.9f + random.nextFloat() * 0.2f);
         }
@@ -345,43 +336,34 @@ public abstract class CombatMinionEntity extends MinionEntity {
     public void tick() {
         super.tick();
         if (getWorld().isClient()) {
-            if (attackAnimation > 0) {
-                attackAnimation--;
-            }
-            if (specialAnimation > 0) {
-                specialAnimation--;
-            }
+            animations.tick();
         }
     }
 
     @Override
     public void handleStatus(byte status) {
-        if (status == ATTACK_STATUS) {
-            attackAnimation = ACTION_ANIMATION_TICKS;
-        } else if (status == SPECIAL_STATUS) {
-            specialAnimation = ACTION_ANIMATION_TICKS;
-        } else {
+        if (!animations.handleStatus(status)) {
             super.handleStatus(status);
         }
     }
 
-    /** Client: attack animation left, 1 right at the attack down to 0 when over. */
+    @Override
     public float attackProgress(float tickDelta) {
-        return Math.max(0.0f, attackAnimation - tickDelta) / ACTION_ANIMATION_TICKS;
+        return animations.attack(tickDelta);
     }
 
-    /** Client: special animation left, 1 right at the start down to 0 when over. */
+    @Override
     public float specialProgress(float tickDelta) {
-        return Math.max(0.0f, specialAnimation - tickDelta) / ACTION_ANIMATION_TICKS;
+        return animations.special(tickDelta);
     }
 
-    /** Client: death animation progress, 0 alive up to 1 when the body is removed. */
+    @Override
     public float deathProgress(float tickDelta) {
-        return isDead() ? Math.min(1.0f, (deathTime + tickDelta) / 20.0f) : 0.0f;
+        return ActionAnimations.death(isDead(), deathTime, tickDelta);
     }
 
-    /** Client: hurt flinch, 1 right at the hit down to 0. */
+    @Override
     public float hurtProgress(float tickDelta) {
-        return Math.max(0.0f, hurtTime - tickDelta) / 10.0f;
+        return ActionAnimations.hurt(hurtTime, tickDelta);
     }
 }

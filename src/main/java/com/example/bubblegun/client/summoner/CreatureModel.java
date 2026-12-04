@@ -4,12 +4,13 @@ import com.example.bubblegun.client.anim.Pose;
 import com.example.bubblegun.client.anim.RigSpec;
 import com.example.bubblegun.client.anim.motion.CreatureInput;
 import com.example.bubblegun.client.model.RigModels;
-import com.example.bubblegun.summon.CombatMinionEntity;
+import com.example.bubblegun.summon.AnimatedCreature;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.entity.model.SinglePartEntityModel;
+import net.minecraft.entity.mob.MobEntity;
 
 /**
  * Model of a summoner-expansion creature. Geometry and motion live in the creature's motion class (shared with
@@ -18,7 +19,7 @@ import net.minecraft.client.render.entity.model.SinglePartEntityModel;
  * @param <T> the creature's entity class
  */
 @Environment(EnvType.CLIENT)
-public class CreatureModel<T extends CombatMinionEntity> extends SinglePartEntityModel<T> {
+public class CreatureModel<T extends MobEntity & AnimatedCreature> extends SinglePartEntityModel<T> {
 
     /** A creature's motion: sets its pose for a moment. */
     @FunctionalInterface

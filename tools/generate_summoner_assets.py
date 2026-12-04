@@ -969,6 +969,280 @@ def build_celestial_spirit_glow() -> Pixels:
     return canvas.pixels
 
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# Wild bubble creatures
+# ---------------------------------------------------------------------------------------------------------------
+
+# Bubble Crab (BubbleCrabMotion, 64x32): a coral-red crab with a soap bubble full of crystals on its back.
+CRAB_BODY: Box = (0, 0, (8, 4, 6))
+CRAB_BUBBLE: Box = (28, 0, (6, 5, 5))
+CRAB_EYE: Box = (50, 0, (1, 3, 1))
+CRAB_CLAW: Box = (0, 10, (3, 2, 3))
+CRAB_PINCER: Box = (12, 10, (2, 1, 2))
+CRAB_LEG: Box = (20, 10, (4, 1, 1))
+CRAB_SHELL: Palette = ((255, 190, 160, 255), (235, 120, 95, 255), (180, 70, 65, 255), (80, 25, 30, 255))
+CRAB_CLAW_SHELL: Palette = ((255, 205, 175, 255), (245, 140, 105, 255), (190, 80, 70, 255), (85, 28, 30, 255))
+CRAB_LEGS: Palette = ((250, 170, 140, 255), (215, 105, 85, 255), (160, 60, 55, 255), (70, 22, 25, 255))
+CRAB_FILM: Palette = ((235, 252, 255, 190), (160, 225, 250, 110), (110, 170, 235, 150), (50, 90, 170, 210))
+CRAB_CRYSTAL: RGBA = (150, 240, 250, 255)
+
+
+def build_bubble_crab() -> Pixels:
+    """The Bubble Crab: coral-red shell, pale claws, a clear bubble with cyan crystals inside, beady eyes."""
+    canvas = TextureCanvas(64, 32)
+    box(canvas, CRAB_BODY, CRAB_SHELL, "plastic", ("seam",))
+    soap_box(canvas, *CRAB_BUBBLE[:2], CRAB_BUBBLE[2], CRAB_FILM)
+    u, v, (w, _, d) = CRAB_BUBBLE
+    # Crystals seen through the bubble's sides.
+    for x, y in ((u + 1, v + d + 3), (u + d + 2, v + d + 2), (u + d + 3, v + d + 3), (u + d + w + 2, v + d + 3),
+                 (u + 2 * d + w + 3, v + d + 2), (u + d + 2, v + 2)):
+        canvas.dot(x, y, CRAB_CRYSTAL)
+    box(canvas, CRAB_EYE, CRAB_LEGS, "plastic")
+    eu, ev, (ew, _, ed) = CRAB_EYE
+    canvas.tint(eu, ev, 2 * (ew + ed), ed + 1, (20, 18, 30, 255), 0.85)
+    box(canvas, CRAB_CLAW, CRAB_CLAW_SHELL, "plastic")
+    box(canvas, CRAB_PINCER, CRAB_CLAW_SHELL, "plastic")
+    box(canvas, CRAB_LEG, CRAB_LEGS, "plastic")
+    left, top = face(CRAB_BODY)
+    scale = canvas.scale
+    for x in range(int((left + 3.0) * scale), int((left + 5.0) * scale)):
+        canvas.set_texel(x, int((top + 2.6) * scale), (90, 25, 35, 255))
+    return canvas.pixels
+
+
+# Foam Golem (FoamGolemMotion, 64x64): packed blue-white foam with a dense glowing core.
+GOLEM_TORSO: Box = (0, 0, (12, 10, 8))
+GOLEM_CORE: Box = (32, 34, (3, 3, 1))
+GOLEM_FROTH: Box = (0, 34, (10, 3, 6))
+GOLEM_HEAD: Box = (40, 0, (6, 5, 6))
+GOLEM_ARMS: tuple[Box, ...] = ((0, 18, (4, 12, 4)), (16, 18, (4, 12, 4)))
+GOLEM_LEGS: tuple[Box, ...] = ((32, 18, (4, 10, 4)), (48, 18, (4, 10, 4)))
+GOLEM_FOAM: RGBA = (215, 228, 245, 255)
+GOLEM_FOAM_DARK: RGBA = (170, 190, 222, 255)
+GOLEM_FRESH: RGBA = (250, 252, 255, 255)
+GOLEM_CORE_GEM: Palette = ((230, 250, 255, 255), (120, 210, 250, 255), (50, 130, 210, 255), (15, 50, 110, 255))
+GOLEM_EYE: RGBA = (40, 60, 110, 255)
+GOLEM_CORE_GLOW: RGBA = (40, 90, 130, 255)
+GOLEM_EYE_GLOW: RGBA = (50, 80, 120, 255)
+
+
+def _box_foam(canvas: TextureCanvas, layout: Box, colour: RGBA, seed: int) -> None:
+    u, v, (w, h, d) = layout
+    foam(canvas, u, v, 2 * (w + d), h + d, colour, seed)
+
+
+def _golem_eyes(canvas: TextureCanvas, colour: RGBA) -> None:
+    left, top = face(GOLEM_HEAD)
+    scale = canvas.scale
+    for x in (1.6, 4.4):
+        texel_dot(canvas, (left + x) * scale, (top + 2.3) * scale, 0.5 * scale, colour)
+
+
+def build_foam_golem() -> Pixels:
+    """The Foam Golem: heavy blue-white foam, darker on the limbs, fresh froth on its shoulders, a blue core."""
+    canvas = TextureCanvas(64, 64)
+    _box_foam(canvas, GOLEM_TORSO, GOLEM_FOAM, 1)
+    _box_foam(canvas, GOLEM_HEAD, GOLEM_FOAM, 2)
+    _box_foam(canvas, GOLEM_FROTH, GOLEM_FRESH, 3)
+    for index, layout in enumerate(GOLEM_ARMS + GOLEM_LEGS):
+        _box_foam(canvas, layout, GOLEM_FOAM_DARK, 4 + index)
+    box(canvas, GOLEM_CORE, GOLEM_CORE_GEM, "gem")
+    _golem_eyes(canvas, GOLEM_EYE)
+    return canvas.pixels
+
+
+def build_foam_golem_glow() -> Pixels:
+    """The Foam Golem's glow layer: its core and its eyes."""
+    canvas = TextureCanvas(64, 64)
+    glow_box(canvas, GOLEM_CORE, GOLEM_CORE_GLOW)
+    _golem_eyes(canvas, GOLEM_EYE_GLOW)
+    return canvas.pixels
+
+
+# Amber Hopper (AmberHopperMotion, 64x32): see-through amber jelly around a bright fizzing core.
+HOPPER_CORE: Box = (36, 0, (4, 3, 4))
+HOPPER_BODY: Box = (0, 0, (7, 5, 7))
+HOPPER_EYE: Box = (28, 0, (2, 2, 2))
+HOPPER_BACK_LEG: Box = (0, 12, (2, 4, 3))
+HOPPER_FRONT_LEG: Box = (10, 12, (1, 4, 1))
+HOPPER_JELLY: Palette = ((255, 225, 150, 200), (250, 165, 50, 160), (215, 105, 25, 185), (110, 45, 10, 225))
+HOPPER_CORE_GEM: Palette = ((255, 255, 220, 255), (255, 220, 110, 255), (245, 160, 40, 255), (130, 70, 10, 255))
+HOPPER_LIMB: Palette = ((255, 210, 120, 235), (240, 150, 45, 225), (200, 95, 25, 230), (100, 40, 10, 240))
+HOPPER_EYE_BALL: Palette = ((255, 250, 230, 255), (250, 235, 200, 255), (215, 190, 150, 255), (100, 70, 40, 255))
+HOPPER_CORE_GLOW: RGBA = (130, 90, 30, 255)
+
+
+def build_amber_hopper() -> Pixels:
+    """The Amber Hopper: translucent amber jelly with a glowing core, cream eyes with slit pupils, a wide mouth."""
+    canvas = TextureCanvas(64, 32)
+    box(canvas, HOPPER_CORE, HOPPER_CORE_GEM, "gem")
+    soap_box(canvas, *HOPPER_BODY[:2], HOPPER_BODY[2], HOPPER_JELLY)
+    box(canvas, HOPPER_EYE, HOPPER_EYE_BALL, "pearl")
+    left, top = face(HOPPER_EYE)
+    scale = canvas.scale
+    for ty in range(int((top + 0.3) * scale), int((top + 1.7) * scale)):
+        canvas.set_texel(int((left + 1.0) * scale), ty, (30, 15, 10, 255))
+        canvas.set_texel(int((left + 1.0) * scale) - 1, ty, (30, 15, 10, 255))
+    box(canvas, HOPPER_BACK_LEG, HOPPER_LIMB, "glass")
+    box(canvas, HOPPER_FRONT_LEG, HOPPER_LIMB, "glass")
+    left, top = face(HOPPER_BODY)
+    for tx in range(int((left + 1.0) * scale), int((left + 6.0) * scale)):
+        canvas.set_texel(tx, int((top + 3.4) * scale), (110, 40, 15, 240))
+    return canvas.pixels
+
+
+def build_amber_hopper_glow() -> Pixels:
+    """The Amber Hopper's glow layer: its fizzing core."""
+    canvas = TextureCanvas(64, 32)
+    glow_box(canvas, HOPPER_CORE, HOPPER_CORE_GLOW)
+    return canvas.pixels
+
+
+# Soap Moth (SoapMothMotion, 64x32): a fluffy white body with iridescent soap-film wings.
+MOTH_BODY: Box = (0, 0, (2, 2, 6))
+MOTH_HEAD: Box = (16, 0, (2, 2, 2))
+MOTH_ANTENNA: Box = (24, 0, (1, 3, 1))
+MOTH_WINGS: tuple[Box, ...] = ((0, 8, (8, 1, 6)), (0, 15, (8, 1, 6)))
+MOTH_HIND_WINGS: tuple[Box, ...] = ((28, 8, (5, 1, 4)), (28, 13, (5, 1, 4)))
+MOTH_FLUFF: RGBA = (248, 246, 252, 255)
+MOTH_FUR: Palette = ((255, 255, 255, 255), (240, 236, 248, 255), (200, 192, 225, 255), (110, 100, 150, 255))
+MOTH_FEELER: Palette = ((255, 245, 220, 255), (235, 215, 180, 255), (190, 165, 130, 255), (90, 70, 50, 255))
+MOTH_WING_GLOW: RGBA = (40, 30, 60, 255)
+
+
+def _moth_wing(canvas: TextureCanvas, layout: Box, seed: float) -> None:
+    """A soap-film wing: rainbow swirls fading into pale edges, with an eye spot on top and bottom."""
+    u, v, (w, h, d) = layout
+    scale = canvas.scale
+    for ty in range(v * scale, (v + d + h) * scale):
+        for tx in range(u * scale, (u + 2 * (w + d)) * scale):
+            local_x, local_y = tx / scale - u, ty / scale - v
+            hue = (seed + local_x * 0.06 + local_y * 0.09 + 0.08 * math.sin(local_x * 1.3)) % 1.0
+            canvas.set_texel(tx, ty, art_style.with_alpha(art_style.rainbow(hue, 0.35, 1.0), 165))
+    for cx, cy in ((u + d + w * 0.6, v + d * 0.5), (u + d + w + w * 0.4, v + d * 0.5)):
+        texel_dot(canvas, cx * scale, cy * scale, 0.9 * scale, (90, 70, 150, 220))
+        texel_dot(canvas, cx * scale, cy * scale, 0.45 * scale, (250, 250, 255, 240))
+
+
+def build_soap_moth() -> Pixels:
+    """The Soap Moth: a white furry body and head, cream feelers, dark eyes, rainbow soap-film wings."""
+    canvas = TextureCanvas(64, 32)
+    box(canvas, MOTH_BODY, MOTH_FUR, "rubber")
+    box(canvas, MOTH_HEAD, MOTH_FUR, "rubber")
+    box(canvas, MOTH_ANTENNA, MOTH_FEELER, "rubber")
+    for index, layout in enumerate(MOTH_WINGS + MOTH_HIND_WINGS):
+        _moth_wing(canvas, layout, index * 0.23)
+    left, top = face(MOTH_HEAD)
+    canvas.set(left, top, (30, 25, 50, 255))
+    canvas.set(left + 1, top, (30, 25, 50, 255))
+    return canvas.pixels
+
+
+def build_soap_moth_glow() -> Pixels:
+    """The Soap Moth's glow layer: a faint shimmer of its wings in the dark."""
+    canvas = TextureCanvas(64, 32)
+    for layout in MOTH_WINGS + MOTH_HIND_WINGS:
+        glow_box(canvas, layout, MOTH_WING_GLOW)
+    return canvas.pixels
+
+
+# Pearl Turtle (PearlTurtleMotion, 64x64): a mother-of-pearl shell with a big pearl, sea-green skin.
+TURTLE_BELLY: Box = (0, 28, (9, 2, 11))
+TURTLE_SHELL: Box = (0, 0, (10, 4, 12))
+TURTLE_DOME: Box = (0, 16, (8, 2, 10))
+TURTLE_PEARL: Box = (44, 0, (3, 3, 3))
+TURTLE_HEAD: Box = (44, 6, (4, 3, 4))
+TURTLE_TAIL: Box = (48, 16, (1, 1, 2))
+TURTLE_LEG: Box = (36, 16, (3, 5, 3))
+TURTLE_NACRE: Palette = ((250, 245, 255, 255), (220, 210, 235, 255), (170, 160, 200, 255), (80, 70, 110, 255))
+TURTLE_PLATE: Palette = ((255, 245, 215, 255), (235, 215, 170, 255), (190, 165, 120, 255), (95, 75, 50, 255))
+TURTLE_SKIN: Palette = ((170, 230, 200, 255), (95, 180, 150, 255), (55, 125, 105, 255), (20, 60, 50, 255))
+TURTLE_PEARL_GEM: Palette = ((255, 255, 255, 255), (245, 240, 250, 255), (210, 200, 225, 255), (120, 110, 140, 255))
+TURTLE_PEARL_GLOW: RGBA = (70, 65, 80, 255)
+
+
+def build_pearl_turtle() -> Pixels:
+    """The Pearl Turtle: a nacre shell with plate lines, a cream belly, sea-green skin and a big white pearl."""
+    canvas = TextureCanvas(64, 64)
+    box(canvas, TURTLE_BELLY, TURTLE_PLATE, "plastic", ("seam",))
+    box(canvas, TURTLE_SHELL, TURTLE_NACRE, "pearl", ("ridges",))
+    box(canvas, TURTLE_DOME, TURTLE_NACRE, "pearl", ("seam",))
+    box(canvas, TURTLE_PEARL, TURTLE_PEARL_GEM, "pearl")
+    box(canvas, TURTLE_HEAD, TURTLE_SKIN, "plastic")
+    box(canvas, TURTLE_TAIL, TURTLE_SKIN, "plastic")
+    box(canvas, TURTLE_LEG, TURTLE_SKIN, "plastic")
+    left, top = face(TURTLE_HEAD)
+    scale = canvas.scale
+    for x in (0.9, 3.1):
+        texel_dot(canvas, (left + x) * scale, (top + 1.2) * scale, 0.35 * scale, (15, 25, 25, 255))
+    for tx in range(int((left + 1.5) * scale), int((left + 2.5) * scale)):
+        canvas.set_texel(tx, int((top + 2.2) * scale), (20, 55, 45, 255))
+    return canvas.pixels
+
+
+def build_pearl_turtle_glow() -> Pixels:
+    """The Pearl Turtle's glow layer: a soft shine of its pearl."""
+    canvas = TextureCanvas(64, 64)
+    glow_box(canvas, TURTLE_PEARL, TURTLE_PEARL_GLOW)
+    return canvas.pixels
+
+
+# Bubble Mimic (BubbleMimicMotion, 64x64): a big soap bubble outside, a dark maw with teeth inside.
+MIMIC_LOWER: Box = (0, 0, (12, 6, 12))
+MIMIC_UPPER: Box = (0, 18, (12, 6, 12))
+MIMIC_TEETH: tuple[Box, ...] = ((0, 36, (10, 2, 1)), (0, 39, (10, 2, 1)))
+MIMIC_TONGUE: Box = (24, 36, (4, 1, 6))
+MIMIC_EYE: Box = (48, 0, (3, 3, 3))
+MIMIC_FILM: Palette = ((240, 252, 255, 205), (170, 220, 250, 150), (110, 160, 230, 175), (50, 80, 160, 220))
+MIMIC_MAW: RGBA = (40, 18, 50, 255)
+MIMIC_BONE: Palette = ((255, 255, 245, 255), (240, 235, 220, 255), (200, 190, 175, 255), (100, 90, 80, 255))
+MIMIC_FLESH: Palette = ((255, 150, 190, 255), (225, 85, 140, 255), (170, 50, 100, 255), (80, 15, 45, 255))
+MIMIC_EYE_BALL: Palette = ((255, 255, 240, 255), (250, 245, 210, 255), (220, 205, 160, 255), (110, 95, 60, 255))
+MIMIC_PUPIL: RGBA = (200, 30, 60, 255)
+MIMIC_PUPIL_GLOW: RGBA = (130, 20, 40, 255)
+MIMIC_BAIT: RGBA = (150, 240, 250, 255)
+
+
+def _mimic_pupils(canvas: TextureCanvas, colour: RGBA) -> None:
+    left, top = face(MIMIC_EYE)
+    scale = canvas.scale
+    texel_dot(canvas, (left + 1.5) * scale, (top + 1.5) * scale, 0.6 * scale, colour)
+
+
+def build_bubble_mimic() -> Pixels:
+    """The Bubble Mimic: both halves are shimmering bubble film outside with a bubble crystal painted as if seen
+    inside (the bait); the faces that show when it opens are a dark maw; bone teeth, a pink tongue, red eyes."""
+    canvas = TextureCanvas(64, 64)
+    soap_box(canvas, *MIMIC_LOWER[:2], MIMIC_LOWER[2], MIMIC_FILM)
+    soap_box(canvas, *MIMIC_UPPER[:2], MIMIC_UPPER[2], MIMIC_FILM)
+    # Inside faces: the lower half's top and the upper half's bottom, seen only once it opens.
+    lu, lv, (lw, _, ld) = MIMIC_LOWER
+    canvas.tint(lu + ld, lv, lw, ld, MIMIC_MAW, 0.95)
+    uu, uv, (uw, _, ud) = MIMIC_UPPER
+    canvas.tint(uu + ud + uw, uv, uw, ud, MIMIC_MAW, 0.95)
+    # The bait: a bubble crystal seemingly floating inside, painted on the front faces.
+    for layout, rows in ((MIMIC_UPPER, (4, 5)), (MIMIC_LOWER, (0, 1, 2))):
+        left, top = face(layout)
+        for row in rows:
+            half = 1 if row in (0, 5) else 2
+            for x in range(6 - half, 6 + half):
+                canvas.tint(left + x, top + row, 1, 1, MIMIC_BAIT, 0.6)
+    for layout in MIMIC_TEETH:
+        box(canvas, layout, MIMIC_BONE, "pearl")
+    box(canvas, MIMIC_TONGUE, MIMIC_FLESH, "rubber")
+    box(canvas, MIMIC_EYE, MIMIC_EYE_BALL, "pearl")
+    _mimic_pupils(canvas, MIMIC_PUPIL)
+    return canvas.pixels
+
+
+def build_bubble_mimic_glow() -> Pixels:
+    """The Bubble Mimic's glow layer: its red pupils."""
+    canvas = TextureCanvas(64, 64)
+    _mimic_pupils(canvas, MIMIC_PUPIL_GLOW)
+    return canvas.pixels
+
+
 ENTITIES: dict[str, Callable[[], Pixels]] = {
     "bubbleling": build_bubbleling,
     "bubbleling_glow": build_bubbleling_glow,
@@ -987,7 +1261,21 @@ ENTITIES: dict[str, Callable[[], Pixels]] = {
     "abyssal_angler_glow": build_abyssal_angler_glow,
     "celestial_spirit": build_celestial_spirit,
     "celestial_spirit_glow": build_celestial_spirit_glow,
+    "bubble_crab": build_bubble_crab,
+    "foam_golem": build_foam_golem,
+    "foam_golem_glow": build_foam_golem_glow,
+    "amber_hopper": build_amber_hopper,
+    "amber_hopper_glow": build_amber_hopper_glow,
+    "soap_moth": build_soap_moth,
+    "soap_moth_glow": build_soap_moth_glow,
+    "pearl_turtle": build_pearl_turtle,
+    "pearl_turtle_glow": build_pearl_turtle_glow,
+    "bubble_mimic": build_bubble_mimic,
+    "bubble_mimic_glow": build_bubble_mimic_glow,
 }
+
+#: Wild creatures with a spawn egg (its model is the vanilla spawn egg template).
+SPAWN_EGGS = ("bubble_crab", "foam_golem", "amber_hopper", "soap_moth", "pearl_turtle", "bubble_mimic")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1027,6 +1315,10 @@ def main(argv: list[str] | None = None) -> int:
             written += 1
         write_png(assets / "textures" / "mob_effect" / "shocked.png", build_shocked_icon())
         written += 1
+        for creature in SPAWN_EGGS:
+            write_json(assets / "models" / "item" / f"{creature}_spawn_egg.json",
+                       {"parent": "minecraft:item/template_spawn_egg"})
+            written += 1
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

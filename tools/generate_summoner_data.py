@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the data files of the summoner expansion: crafting recipes of the summoner weapons and the
-advancements that unlock each recipe in the recipe book once the player picks up its key material.
+"""Generate the data files of the summoner expansion: crafting recipes of the summoner weapons, the
+advancements that unlock each recipe in the recipe book once the player picks up its key material, and the loot
+tables of the wild bubble creatures.
 
 Usage:
     python3 tools/generate_summoner_data.py [--resources DIR]
@@ -82,6 +83,82 @@ RECIPES: tuple[Recipe, ...] = (
 )
 
 
+@dataclass(frozen=True)
+class Drop:
+    """One drop of a creature's loot table.
+
+    Attributes:
+        item: namespaced item id.
+        low, high: how many drop (uniformly), before looting.
+        looting_bonus: up to this many more per level of looting.
+        chance: chance the drop happens at all without looting (1 = always).
+        chance_per_looting: extra chance per level of looting.
+        player_kill: only when a player killed the creature.
+    """
+
+    item: str
+    low: int
+    high: int
+    looting_bonus: int = 1
+    chance: float = 1.0
+    chance_per_looting: float = 0.0
+    player_kill: bool = False
+
+    def validate(self) -> None:
+        """Raise ValueError for impossible counts or chances."""
+        if not 0 <= self.low <= self.high:
+            raise ValueError(f"{self.item}: bad count range {self.low}..{self.high}")
+        if not 0.0 < self.chance <= 1.0 or self.chance_per_looting < 0.0:
+            raise ValueError(f"{self.item}: bad chance {self.chance} (+{self.chance_per_looting} per level)")
+
+
+LOOT: dict[str, tuple[Drop, ...]] = {
+    "bubble_crab": (Drop(mod("bubble_crystal"), 1, 2),),
+    "foam_golem": (Drop(mod("dense_foam"), 1, 3), Drop(mod("bubble_crystal"), 0, 1)),
+    "amber_hopper": (Drop(mod("amber_essence"), 1, 2), Drop("minecraft:slime_ball", 0, 1)),
+    "soap_moth": (Drop(mod("rainbow_dust"), 1, 1, chance=0.75, chance_per_looting=0.08),
+                  Drop(mod("celestial_droplet"), 1, 1, looting_bonus=0, chance=0.04, chance_per_looting=0.02,
+                       player_kill=True)),
+    "pearl_turtle": (Drop(mod("pearl_fragment"), 1, 2),),
+    "bubble_mimic": (Drop(mod("abyssal_gel"), 1, 2), Drop(mod("bubble_crystal"), 2, 4),
+                     Drop(mod("celestial_droplet"), 1, 1, looting_bonus=0, chance=0.06, chance_per_looting=0.03,
+                          player_kill=True)),
+}
+
+
+def drop_pool(drop: Drop) -> dict[str, object]:
+    """One loot pool rolling one drop."""
+    functions: list[dict[str, object]] = [
+        {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": drop.low, "max": drop.high}},
+    ]
+    if drop.looting_bonus > 0:
+        functions.append({"function": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting",
+                          "count": {"type": "minecraft:uniform", "min": 0, "max": drop.looting_bonus}})
+    conditions: list[dict[str, object]] = []
+    if drop.player_kill:
+        conditions.append({"condition": "minecraft:killed_by_player"})
+    if drop.chance < 1.0:
+        conditions.append({
+            "condition": "minecraft:random_chance_with_enchanted_bonus",
+            "enchantment": "minecraft:looting",
+            "unenchanted_chance": drop.chance,
+            "enchanted_chance": {"type": "minecraft:linear", "base": drop.chance + drop.chance_per_looting,
+                                 "per_level_above_first": drop.chance_per_looting},
+        })
+    pool: dict[str, object] = {
+        "rolls": 1,
+        "entries": [{"type": "minecraft:item", "name": drop.item, "functions": functions}],
+    }
+    if conditions:
+        pool["conditions"] = conditions
+    return pool
+
+
+def loot_table_json(drops: tuple[Drop, ...]) -> dict[str, object]:
+    """A creature's loot table: one pool per drop."""
+    return {"type": "minecraft:entity", "pools": [drop_pool(drop) for drop in drops]}
+
+
 def recipe_json(recipe: Recipe) -> dict[str, object]:
     """The recipe file."""
     return {
@@ -131,10 +208,14 @@ def main(argv: list[str] | None = None) -> int:
             write_json(data / "recipe" / f"{recipe.result}.json", recipe_json(recipe))
             write_json(data / "advancement" / "recipes" / "combat" / f"{recipe.result}.json",
                        advancement_json(recipe))
+        for creature, drops in LOOT.items():
+            for drop in drops:
+                drop.validate()
+            write_json(data / "loot_table" / "entities" / f"{creature}.json", loot_table_json(drops))
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"wrote {2 * len(RECIPES)} files")
+    print(f"wrote {2 * len(RECIPES) + len(LOOT)} files")
     return 0
 
 
