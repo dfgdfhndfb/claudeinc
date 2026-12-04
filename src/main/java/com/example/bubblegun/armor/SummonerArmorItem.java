@@ -20,7 +20,7 @@ import java.util.List;
  * A piece of summoner armour: normal armour plus summon damage, and minion slots on the chestplate.
  * The tooltip also names the set and its bonus for wearing all four pieces (see {@link SummonerSetBonus}).
  */
-public class SummonerArmorItem extends ArmorItem {
+public class SummonerArmorItem extends ArmorItem implements DecoratedArmor {
 
     private final SummonerArmorTier tier;
     private final AttributeModifiersComponent modifiers;
@@ -34,6 +34,21 @@ public class SummonerArmorItem extends ArmorItem {
 
     public SummonerArmorTier getTier() {
         return tier;
+    }
+
+    @Override
+    public String decorStyle() {
+        return "summoner";
+    }
+
+    @Override
+    public String decorSetId() {
+        return tier.id();
+    }
+
+    @Override
+    public int decorTier() {
+        return tier.ordinal();
     }
 
     private static AttributeModifiersComponent buildModifiers(AttributeModifiersComponent armor,

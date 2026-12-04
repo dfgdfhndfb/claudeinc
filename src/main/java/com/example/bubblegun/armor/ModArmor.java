@@ -14,10 +14,12 @@ import net.minecraft.util.Identifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Registry of the summoner armour: one armour material and four pieces per {@link SummonerArmorTier}.
- * The worn textures are {@code textures/models/armor/<tier>_layer_1.png} and {@code _layer_2.png}.
+ * Registry of the class armour: one armour material and four pieces per {@link SummonerArmorTier} and per
+ * {@link WarriorArmorTier}. The worn textures are {@code textures/models/armor/<tier>_layer_1.png} and
+ * {@code _layer_2.png}.
  */
 public final class ModArmor {
 
@@ -27,16 +29,23 @@ public final class ModArmor {
     private static final float KNOCKBACK_RESISTANCE = 0.0f;
 
     private static final List<Item> ALL = new ArrayList<>();
+    private static final List<Item> WARRIOR = new ArrayList<>();
 
     static {
         for (SummonerArmorTier tier : SummonerArmorTier.values()) {
-            RegistryEntry<ArmorMaterial> material = registerMaterial(tier);
+            RegistryEntry<ArmorMaterial> material = registerMaterial(tier.id(), tier.defenseMap(),
+                    tier.enchantability(), tier.repairItem(), tier.toughness(), KNOCKBACK_RESISTANCE);
             for (ArmorItem.Type type : PIECES) {
-                Item item = Registry.register(Registries.ITEM,
-                        Identifier.of(BubbleGunMod.MOD_ID, tier.id() + "_" + type.getName()),
-                        new SummonerArmorItem(material, tier, type, new Item.Settings()
-                                .maxDamage(type.getMaxDamage(tier.durabilityMultiplier()))));
-                ALL.add(item);
+                ALL.add(registerPiece(tier.id(), type, new SummonerArmorItem(material, tier, type,
+                        new Item.Settings().maxDamage(type.getMaxDamage(tier.durabilityMultiplier())))));
+            }
+        }
+        for (WarriorArmorTier tier : WarriorArmorTier.values()) {
+            RegistryEntry<ArmorMaterial> material = registerMaterial(tier.id(), tier.defenseMap(),
+                    tier.enchantability(), tier.repairItem(), tier.toughness(), tier.knockbackResistance());
+            for (ArmorItem.Type type : PIECES) {
+                WARRIOR.add(registerPiece(tier.id(), type, new WarriorArmorItem(material, tier, type,
+                        new Item.Settings().maxDamage(type.getMaxDamage(tier.durabilityMultiplier())))));
             }
         }
     }
@@ -44,11 +53,18 @@ public final class ModArmor {
     private ModArmor() {
     }
 
-    private static RegistryEntry<ArmorMaterial> registerMaterial(SummonerArmorTier tier) {
-        Identifier id = Identifier.of(BubbleGunMod.MOD_ID, tier.id());
-        ArmorMaterial material = new ArmorMaterial(tier.defenseMap(), tier.enchantability(),
-                SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, () -> Ingredient.ofItems(tier.repairItem()),
-                List.of(new ArmorMaterial.Layer(id)), tier.toughness(), KNOCKBACK_RESISTANCE);
+    private static Item registerPiece(String setId, ArmorItem.Type type, Item item) {
+        return Registry.register(Registries.ITEM, Identifier.of(BubbleGunMod.MOD_ID, setId + "_" + type.getName()),
+                item);
+    }
+
+    private static RegistryEntry<ArmorMaterial> registerMaterial(String setId, Map<ArmorItem.Type, Integer> defense,
+                                                                 int enchantability, Item repairItem,
+                                                                 float toughness, float knockbackResistance) {
+        Identifier id = Identifier.of(BubbleGunMod.MOD_ID, setId);
+        ArmorMaterial material = new ArmorMaterial(defense, enchantability, SoundEvents.ITEM_ARMOR_EQUIP_GENERIC,
+                () -> Ingredient.ofItems(repairItem), List.of(new ArmorMaterial.Layer(id)), toughness,
+                knockbackResistance);
         return Registry.registerReference(Registries.ARMOR_MATERIAL, id, material);
     }
 
@@ -57,9 +73,15 @@ public final class ModArmor {
         return Collections.unmodifiableList(ALL);
     }
 
+    /** All warrior armour items, set by set, helmet to boots. */
+    public static List<Item> warrior() {
+        return Collections.unmodifiableList(WARRIOR);
+    }
+
     /** Registers the armour (via class loading) and starts the set bonus checks. */
     public static void initialize() {
         SummonerSetBonus.initialize();
-        BubbleGunMod.LOGGER.debug("Registered {} summoner armour pieces", ALL.size());
+        WarriorSetBonus.initialize();
+        BubbleGunMod.LOGGER.debug("Registered {} summoner and {} warrior armour pieces", ALL.size(), WARRIOR.size());
     }
 }

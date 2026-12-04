@@ -32,6 +32,7 @@ public final class ModItemGroup {
                         entries.add(ModAccessories.ACCESSORY_BAG);
                         ModAccessories.amulets().forEach(entries::add);
                         ModArmor.all().forEach(entries::add);
+                        ModArmor.warrior().forEach(entries::add);
                     })
                     .build());
 
