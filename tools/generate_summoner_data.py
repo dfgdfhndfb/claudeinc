@@ -10,6 +10,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -80,7 +81,63 @@ RECIPES: tuple[Recipe, ...] = (
     Recipe("celestial_soap_core", ("DRD", "GCG", "DND"),
            {"D": mod("celestial_droplet"), "R": mod("rainbow_dust"), "G": mod("abyssal_gel"),
             "C": mod("bubble_crystal"), "N": "minecraft:nether_star"}, mod("celestial_droplet")),
+    # Summoner accessories.
+    Recipe("bubble_crown", ("CPC", "GGG"),
+           {"C": mod("bubble_crystal"), "P": mod("pearl_fragment"), "G": "minecraft:gold_ingot"},
+           mod("bubble_crystal")),
+    Recipe("heavy_foam_pendant", (" S ", "FFF", " F "),
+           {"S": "minecraft:string", "F": mod("dense_foam")}, mod("dense_foam")),
+    Recipe("swift_soap_ring", (" A ", "N N", " N "),
+           {"A": mod("amber_essence"), "N": "minecraft:gold_nugget"}, mod("amber_essence")),
+    Recipe("volatile_bubble_core", ("GRG", "RTR", "GRG"),
+           {"G": mod("abyssal_gel"), "R": mod("rainbow_dust"), "T": "minecraft:tnt"}, mod("abyssal_gel")),
+    Recipe("pearl_of_loyalty", (" S ", "PCP", " P "),
+           {"S": "minecraft:string", "P": mod("pearl_fragment"), "C": mod("bubble_crystal")},
+           mod("pearl_fragment")),
+    Recipe("conductors_whistle", ("RNR", " I "),
+           {"R": mod("rainbow_dust"), "N": "minecraft:note_block", "I": "minecraft:iron_ingot"},
+           mod("rainbow_dust")),
+    Recipe("sacrificial_bubble", ("GCG", "CTC", "GCG"),
+           {"G": mod("abyssal_gel"), "C": mod("bubble_crystal"), "T": "minecraft:totem_of_undying"},
+           mod("abyssal_gel")),
+    Recipe("overloaded_soap_battery", ("CDC", "ARA", "CCC"),
+           {"C": "minecraft:copper_ingot", "D": mod("celestial_droplet"), "A": mod("amber_essence"),
+            "R": "minecraft:redstone_block"}, mod("celestial_droplet")),
 )
+
+#: Accessory kind tags (``bubblegun:accessory/<kind>``) the summoner accessories join; each kind decides which
+#: accessory bag slots an accessory fits.
+ACCESSORY_KINDS: dict[str, tuple[str, ...]] = {
+    "crystals": ("bubble_crown",),
+    "pendants": ("heavy_foam_pendant",),
+    "rings": ("swift_soap_ring",),
+    "artifacts": ("volatile_bubble_core", "overloaded_soap_battery"),
+    "necklaces": ("pearl_of_loyalty",),
+    "bracelets": ("conductors_whistle",),
+    "bubble_talismans": ("sacrificial_bubble",),
+}
+
+
+def merged_tag(path: Path, additions: list[str]) -> dict[str, object]:
+    """A tag file with ``additions`` added to the values already in the file at ``path`` (if any), in order and
+    without duplicates.
+
+    Raises:
+        ValueError: if the existing file is not a tag file.
+    """
+    values: list[object] = []
+    if path.exists():
+        try:
+            existing = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{path}: not valid JSON ({exc})") from exc
+        if not isinstance(existing, dict) or not isinstance(existing.get("values"), list):
+            raise ValueError(f"{path}: not a tag file")
+        values = list(existing["values"])
+    for value in additions:
+        if value not in values:
+            values.append(value)
+    return {"replace": False, "values": values}
 
 
 @dataclass(frozen=True)
@@ -208,6 +265,9 @@ def main(argv: list[str] | None = None) -> int:
             write_json(data / "recipe" / f"{recipe.result}.json", recipe_json(recipe))
             write_json(data / "advancement" / "recipes" / "combat" / f"{recipe.result}.json",
                        advancement_json(recipe))
+        for kind, items in ACCESSORY_KINDS.items():
+            tag_path = data / "tags" / "item" / "accessory" / f"{kind}.json"
+            write_json(tag_path, merged_tag(tag_path, [mod(item) for item in items]))
         for creature, drops in LOOT.items():
             for drop in drops:
                 drop.validate()
@@ -215,7 +275,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"wrote {2 * len(RECIPES) + len(LOOT)} files")
+    print(f"wrote {2 * len(RECIPES) + len(LOOT) + len(ACCESSORY_KINDS)} files")
     return 0
 
 

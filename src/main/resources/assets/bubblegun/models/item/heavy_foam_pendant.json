@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bubblegun:item/heavy_foam_pendant"
+  }
+}

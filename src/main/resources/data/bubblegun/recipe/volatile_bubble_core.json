@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GRG",
+    "RTR",
+    "GRG"
+  ],
+  "key": {
+    "G": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "R": {
+      "item": "bubblegun:rainbow_dust"
+    },
+    "T": {
+      "item": "minecraft:tnt"
+    }
+  },
+  "result": {
+    "id": "bubblegun:volatile_bubble_core",
+    "count": 1
+  }
+}

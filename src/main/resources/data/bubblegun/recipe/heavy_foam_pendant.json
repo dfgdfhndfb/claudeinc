@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " S ",
+    "FFF",
+    " F "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "F": {
+      "item": "bubblegun:dense_foam"
+    }
+  },
+  "result": {
+    "id": "bubblegun:heavy_foam_pendant",
+    "count": 1
+  }
+}

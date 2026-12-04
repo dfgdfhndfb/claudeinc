@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "bubblegun:volatile_bubble_core",
+    "bubblegun:overloaded_soap_battery"
+  ]
 }

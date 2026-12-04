@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " S ",
+    "PCP",
+    " P "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    },
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    }
+  },
+  "result": {
+    "id": "bubblegun:pearl_of_loyalty",
+    "count": 1
+  }
+}

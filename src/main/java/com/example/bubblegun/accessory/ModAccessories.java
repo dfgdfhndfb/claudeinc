@@ -66,9 +66,9 @@ public final class ModAccessories {
             Rarity.UNCOMMON, new Bonus(EntityAttributes.GENERIC_ATTACK_SPEED, 0.15,
                     EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE));
 
-    /** One attribute bonus of an amulet. */
-    private record Bonus(RegistryEntry<EntityAttribute> attribute, double value,
-                         EntityAttributeModifier.Operation operation) {
+    /** One attribute bonus (or, with a negative value, drawback) of an accessory. */
+    public record Bonus(RegistryEntry<EntityAttribute> attribute, double value,
+                        EntityAttributeModifier.Operation operation) {
     }
 
     private ModAccessories() {
@@ -76,22 +76,33 @@ public final class ModAccessories {
 
     private static Item registerAmulet(String name, AccessoryRarity accessoryRarity, Rarity rarity,
                                        Bonus... bonuses) {
-        Identifier id = Identifier.of(BubbleGunMod.MOD_ID, name);
+        Item amulet = new BubbleAmuletItem(accessorySettings("amulet/" + name, accessoryRarity, rarity, bonuses));
+        return Registry.register(Registries.ITEM, Identifier.of(BubbleGunMod.MOD_ID, name), amulet);
+    }
+
+    /**
+     * Item settings of an accessory: one stack, its rarities and its bonuses as hidden attribute modifiers that
+     * {@link AccessoryEffects} applies while it is worn.
+     *
+     * @param modifierPrefix unique path prefix of the modifier ids, such as {@code amulet/wind_amulet}
+     */
+    public static Item.Settings accessorySettings(String modifierPrefix, AccessoryRarity accessoryRarity,
+                                                  Rarity rarity, Bonus... bonuses) {
         // The body slot is never filled on players, so vanilla never applies these; the bag does.
         AttributeModifiersComponent.Builder modifiers = AttributeModifiersComponent.builder();
         for (Bonus bonus : bonuses) {
             String attributePath = bonus.attribute().getKey()
                     .map(key -> key.getValue().getPath())
-                    .orElseThrow(() -> new IllegalStateException("unregistered attribute on amulet " + name));
+                    .orElseThrow(() -> new IllegalStateException("unregistered attribute on " + modifierPrefix));
             modifiers.add(bonus.attribute(), new EntityAttributeModifier(
-                    Identifier.of(BubbleGunMod.MOD_ID, "amulet/" + name + "/" + attributePath), bonus.value(),
+                    Identifier.of(BubbleGunMod.MOD_ID, modifierPrefix + "/" + attributePath), bonus.value(),
                     bonus.operation()), AttributeModifierSlot.BODY);
         }
-        Item amulet = new BubbleAmuletItem(new Item.Settings()
+        return new Item.Settings()
+                .maxCount(1)
                 .rarity(rarity)
                 .component(DataComponentTypes.ATTRIBUTE_MODIFIERS, modifiers.build().withShowInTooltip(false))
-                .component(ACCESSORY_RARITY, accessoryRarity));
-        return Registry.register(Registries.ITEM, id, amulet);
+                .component(ACCESSORY_RARITY, accessoryRarity);
     }
 
     /** The amulets, for the creative tab. */

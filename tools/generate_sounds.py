@@ -699,6 +699,24 @@ def mimic_death(rng: np.random.Generator) -> Signal:
     return finish(moan + at(pop(timeline(0.3), 180.0, rng, 1.0), 0.9, len(t)))
 
 
+
+def sacrifice_save(rng: np.random.Generator) -> Signal:
+    """Sacrificial Bubble: a big bubble bursts, then a warm rising chord as the owner is saved."""
+    t = timeline(1.6)
+    burst = pop(timeline(0.4), 240.0, rng, 1.0)
+    chord = sum(np.sin(2 * np.pi * pitch * t) for pitch in (523.0, 659.0, 784.0, 1047.0))
+    rise = chord * envelope(t, 0.3, 0.6) * (1.0 + 0.04 * np.sin(2 * np.pi * 6 * t)) * 0.4
+    return finish(at(burst, 0.0, len(t)) + rise + bell(t, 2093.0, (1.0, 2.0), 0.6, rng) * 0.3)
+
+
+def volatile_burst(rng: np.random.Generator) -> Signal:
+    """Volatile Bubble Core: a minion bursting with a wet bang and a spray of fizz."""
+    t = timeline(0.8)
+    bang = lowpass(noise(t, rng), 600.0) * envelope(t, 0.002, 0.15) * 2.0
+    spray = highpass(noise(t, rng), 3000.0) * envelope(t, 0.01, 0.25) * 0.5
+    return finish(bang + spray + pop(t, 180.0, rng, 0.8))
+
+
 SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "bubble_wand.summon": (wand_summon, "Bubbleling summoned"),
     "bubbleling.shoot": (bubbleling_shoot, "Bubbleling shoots"),
@@ -770,6 +788,8 @@ SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "bubble_mimic.ambient": (mimic_ambient, "Bubble Mimic growls"),
     "bubble_mimic.hurt": (mimic_hurt, "Bubble Mimic hurts"),
     "bubble_mimic.death": (mimic_death, "Bubble Mimic bursts"),
+    "sacrificial_bubble.save": (sacrifice_save, "Sacrificial Bubble saves you"),
+    "volatile_bubble_core.burst": (volatile_burst, "Minion bursts"),
 }
 
 

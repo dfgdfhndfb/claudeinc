@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " A ",
+    "N N",
+    " N "
+  ],
+  "key": {
+    "A": {
+      "item": "bubblegun:amber_essence"
+    },
+    "N": {
+      "item": "minecraft:gold_nugget"
+    }
+  },
+  "result": {
+    "id": "bubblegun:swift_soap_ring",
+    "count": 1
+  }
+}

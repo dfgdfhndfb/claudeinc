@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CPC",
+    "GGG"
+  ],
+  "key": {
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    },
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:bubble_crown",
+    "count": 1
+  }
+}

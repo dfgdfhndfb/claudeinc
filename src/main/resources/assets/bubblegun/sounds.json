@@ -985,5 +985,23 @@
         "stream": false
       }
     ]
+  },
+  "sacrificial_bubble.save": {
+    "subtitle": "subtitles.bubblegun.sacrificial_bubble.save",
+    "sounds": [
+      {
+        "name": "bubblegun:sacrificial_bubble/save",
+        "stream": false
+      }
+    ]
+  },
+  "volatile_bubble_core.burst": {
+    "subtitle": "subtitles.bubblegun.volatile_bubble_core.burst",
+    "sounds": [
+      {
+        "name": "bubblegun:volatile_bubble_core/burst",
+        "stream": false
+      }
+    ]
   }
 }

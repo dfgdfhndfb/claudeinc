@@ -99,6 +99,9 @@ public final class SummonerSounds {
     public static final SoundEvent BUBBLE_MIMIC_HURT = register("bubble_mimic.hurt");
     public static final SoundEvent BUBBLE_MIMIC_DEATH = register("bubble_mimic.death");
 
+    public static final SoundEvent SACRIFICIAL_BUBBLE_SAVE = register("sacrificial_bubble.save");
+    public static final SoundEvent VOLATILE_BURST = register("volatile_bubble_core.burst");
+
     private SummonerSounds() {
     }
 

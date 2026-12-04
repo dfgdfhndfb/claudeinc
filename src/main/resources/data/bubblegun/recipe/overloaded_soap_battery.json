@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CDC",
+    "ARA",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "D": {
+      "item": "bubblegun:celestial_droplet"
+    },
+    "A": {
+      "item": "bubblegun:amber_essence"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "id": "bubblegun:overloaded_soap_battery",
+    "count": 1
+  }
+}

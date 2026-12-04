@@ -1278,13 +1278,162 @@ ENTITIES: dict[str, Callable[[], Pixels]] = {
 SPAWN_EGGS = ("bubble_crab", "foam_golem", "amber_hopper", "soap_moth", "pearl_turtle", "bubble_mimic")
 
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# Summoner accessories
+# ---------------------------------------------------------------------------------------------------------------
+
+GOLD: RGBA = (250, 200, 70, 255)
+GOLD_DARK: RGBA = (190, 130, 40, 255)
+SILVER: RGBA = (215, 225, 240, 255)
+SILVER_DARK: RGBA = (140, 155, 185, 255)
+
+
+def build_bubble_crown() -> Pixels:
+    """Bubble Crown: a golden crown with a cyan bubble crystal on each of its three points."""
+    canvas = Canvas()
+    canvas.rect(2, 10, 13, 13, GOLD)
+    canvas.rect(2, 13, 13, 13, GOLD_DARK)
+    for x in (2, 7, 12):
+        canvas.rect(x, 6, x + 1, 9, GOLD)
+    for x in (4, 10):
+        canvas.rect(x, 8, x + 1, 9, GOLD)
+    for cx in (2.5, 7.5, 12.5):
+        ball(canvas, cx + 0.5, 4.5, 1.6, (140, 235, 250, 255))
+    for x in (4, 8, 11):
+        canvas.set(x, 11, (255, 120, 160, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(7, 4, WHITE)
+    return canvas.pixels
+
+
+def build_heavy_foam_pendant() -> Pixels:
+    """Heavy Foam Pendant: a lump of dense foam in a silver setting on a cord."""
+    canvas = Canvas()
+    for i in range(6):
+        canvas.set(3 + i, 1 + i // 2, (120, 100, 80, 255))
+        canvas.set(12 - i, 1 + i // 2, (120, 100, 80, 255))
+    canvas.rect(6, 4, 9, 5, SILVER_DARK)
+    for cx, cy, r in ((8.0, 10.0, 4.2), (6.0, 9.0, 2.4), (10.0, 11.5, 2.4)):
+        ball(canvas, cx, cy, r, (232, 240, 252, 255))
+    line(canvas, [(7, 9), (9, 11), (6, 11)], (175, 195, 228, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(6, 7, WHITE)
+    return canvas.pixels
+
+
+def build_swift_soap_ring() -> Pixels:
+    """Swift Soap Ring: a golden band with an amber gem and little speed streaks."""
+    canvas = Canvas()
+    for y in range(16):
+        for x in range(16):
+            distance = math.hypot(x + 0.5 - 8.0, (y + 0.5 - 9.5) * 1.2)
+            if 3.4 <= distance <= 5.2:
+                canvas.set(x, y, GOLD if y < 10 else GOLD_DARK)
+    ball(canvas, 8.0, 4.0, 2.4, (255, 170, 50, 255))
+    for x, y in ((1, 5), (2, 5), (1, 8), (2, 8), (3, 8)):
+        canvas.set(x, y, (200, 240, 255, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(7, 3, WHITE)
+    return canvas.pixels
+
+
+def build_volatile_bubble_core() -> Pixels:
+    """Volatile Bubble Core: a dark violet sphere glowing hot inside, cracks of light and a fizzing spark."""
+    canvas = Canvas()
+    ball(canvas, 8.0, 9.0, 5.6, (90, 50, 140, 255))
+    ball(canvas, 8.5, 9.5, 2.6, (255, 140, 90, 255))
+    line(canvas, [(5, 7), (6, 8), (10, 6), (11, 7), (6, 12), (7, 11), (11, 12)], (255, 200, 120, 255))
+    canvas.rect(8, 2, 8, 3, (90, 80, 70, 255))
+    canvas.set(9, 1, (255, 230, 120, 255))
+    canvas.set(7, 1, (255, 160, 60, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(5, 6, (200, 170, 255, 255))
+    return canvas.pixels
+
+
+def build_pearl_of_loyalty() -> Pixels:
+    """Pearl of Loyalty: a big shining pearl on a cord, a pink heart glint on it."""
+    canvas = Canvas()
+    for i in range(5):
+        canvas.set(4 + i, 1 + i // 2, (200, 120, 140, 255))
+        canvas.set(11 - i, 1 + i // 2, (200, 120, 140, 255))
+    canvas.rect(7, 4, 8, 4, GOLD)
+    ball(canvas, 8.0, 10.0, 4.6, (245, 240, 250, 255))
+    for x, y in ((6, 8), (8, 8), (5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (6, 10), (7, 10), (8, 10), (7, 11)):
+        canvas.set(x, y, (255, 170, 200, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(6, 7, WHITE)
+    return canvas.pixels
+
+
+def build_conductors_whistle() -> Pixels:
+    """Conductor's Whistle: a silver whistle with a rainbow ribbon."""
+    canvas = Canvas()
+    for y in range(6, 12):
+        for x in range(4, 14):
+            if x < 9 or math.hypot(x + 0.5 - 10.5, y + 0.5 - 9.0) <= 3.2:
+                canvas.set(x, y, SILVER if y < 9 else SILVER_DARK)
+    canvas.rect(10, 7, 11, 8, (60, 70, 100, 255))
+    canvas.rect(2, 7, 3, 9, SILVER_DARK)
+    for i in range(6):
+        canvas.set(2 - i // 3, 10 + i, art_style.rainbow(i / 6.0, 0.45, 1.0))
+        canvas.set(3 - i // 3, 10 + i, art_style.rainbow(i / 6.0 + 0.1, 0.45, 1.0))
+    canvas.add_outline(OUTLINE)
+    canvas.set(5, 7, WHITE)
+    return canvas.pixels
+
+
+def build_sacrificial_bubble() -> Pixels:
+    """Sacrificial Bubble: a soap bubble cradling a tiny glowing heart."""
+    canvas = Canvas()
+    canvas.draw_soap_bubble(8.0, 8.0, 7.0, 1.4, 255, 70)
+    heart = [(6, 6), (7, 6), (9, 6), (10, 6), (5, 7), (6, 7), (7, 7), (8, 7), (9, 7), (10, 7), (11, 7),
+             (5, 8), (6, 8), (7, 8), (8, 8), (9, 8), (10, 8), (11, 8), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9),
+             (7, 10), (8, 10), (9, 10), (8, 11)]
+    for x, y in heart:
+        canvas.set(x, y, (255, 110, 150, 255))
+    canvas.set(6, 7, (255, 220, 230, 255))
+    canvas.set(4, 4, WHITE)
+    return canvas.pixels
+
+
+def build_overloaded_soap_battery() -> Pixels:
+    """Overloaded Soap Battery: a copper battery with a glass window of glowing soap and sparks flying off."""
+    canvas = Canvas()
+    copper, copper_dark = (230, 140, 90, 255), (160, 85, 55, 255)
+    canvas.rect(4, 3, 11, 14, copper)
+    canvas.rect(10, 3, 11, 14, copper_dark)
+    canvas.rect(6, 1, 9, 2, SILVER)
+    canvas.rect(5, 5, 10, 11, (120, 240, 230, 255))
+    canvas.rect(5, 9, 10, 11, (80, 200, 220, 255))
+    canvas.draw_soap_bubble(7.0, 7.0, 1.2, 0.5, 255, 90)
+    for x, y in ((13, 3), (14, 2), (1, 6), (2, 5), (13, 10)):
+        canvas.set(x, y, (255, 240, 110, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(5, 5, WHITE)
+    return canvas.pixels
+
+
+ACCESSORIES: dict[str, Callable[[], Pixels]] = {
+    "bubble_crown": build_bubble_crown,
+    "heavy_foam_pendant": build_heavy_foam_pendant,
+    "swift_soap_ring": build_swift_soap_ring,
+    "volatile_bubble_core": build_volatile_bubble_core,
+    "pearl_of_loyalty": build_pearl_of_loyalty,
+    "conductors_whistle": build_conductors_whistle,
+    "sacrificial_bubble": build_sacrificial_bubble,
+    "overloaded_soap_battery": build_overloaded_soap_battery,
+}
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # Output
 # ---------------------------------------------------------------------------------------------------------------
 
 def item_icons() -> dict[str, Callable[[], Pixels]]:
     """Every flat item icon of the expansion, by item id."""
-    return {**MATERIALS, **WEAPONS, **SHOTS}
+    return {**MATERIALS, **WEAPONS, **SHOTS, **ACCESSORIES}
 
 
 def generated_model(name: str) -> dict[str, object]:

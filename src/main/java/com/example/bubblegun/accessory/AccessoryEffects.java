@@ -9,6 +9,7 @@ import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.MinecraftServer;
@@ -110,6 +111,20 @@ public final class AccessoryEffects {
             }
         }
         return wanted;
+    }
+
+    /** The accessories the player wears in the first bag they carry; empty if they carry none. */
+    public static List<ItemStack> worn(PlayerEntity player) {
+        ItemStack bag = firstBag(player.getInventory());
+        if (bag.isEmpty()) {
+            return List.of();
+        }
+        return AccessoryBagItem.equipped(bag).stream().filter(stack -> !stack.isEmpty()).toList();
+    }
+
+    /** Whether the player wears an accessory of this item in their accessory bag. */
+    public static boolean isWorn(PlayerEntity player, Item accessory) {
+        return worn(player).stream().anyMatch(stack -> stack.isOf(accessory));
     }
 
     private static ItemStack firstBag(PlayerInventory inventory) {
