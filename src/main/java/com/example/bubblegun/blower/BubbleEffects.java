@@ -77,8 +77,8 @@ public final class BubbleEffects {
         Vec3d center = bubble.getCenter();
         int limit = BlowerConfig.get().maxPopParticles();
         int total = Math.min(limit, Math.round((6 + radius * 26) * (1.0f + 0.5f * bubble.getShimmer())));
-        int bubbles = total / 2;
-        int droplets = total / 3;
+        int bubbles = total * 2 / 3;
+        int droplets = total / 5;
         int puffs = total - bubbles - droplets;
         double spread = 0.5 + 0.4 * radius;
         for (int i = 0; i < bubbles; i++) {

@@ -77,12 +77,8 @@ def mop_boxes() -> list[Box]:
 
 def paint_wood(canvas: TextureCanvas, left: int, top: int, width: int, height: int, worn: bool,
                rng: random.Random) -> None:
-    """Wood with grain and small scratches; the worn look adds cracks and greys it."""
-    paint_face_rect(canvas, left, top, width, height, WOOD)
-    for y in range(height):
-        for x in range(width):
-            if (x * 3 + y) % 7 == 0:
-                canvas.set(left + x, top + y, lerp_color(WOOD[1], WOOD[2], 0.5))
+    """Painted wood with clean grain and a few scratches; the worn look adds cracks and greys it."""
+    paint_face_rect(canvas, left, top, width, height, WOOD, "wood")
     scratches = 6 if worn else 2
     for _ in range(scratches * max(1, (width * height) // 60)):
         x = rng.randrange(width)
@@ -102,7 +98,7 @@ def paint_wood(canvas: TextureCanvas, left: int, top: int, width: int, height: i
 
 def paint_runes(canvas: TextureCanvas, left: int, top: int, width: int, height: int) -> None:
     """Turquoise inlay with little violet rune marks along it."""
-    paint_face_rect(canvas, left, top, width, height, INLAY)
+    paint_face_rect(canvas, left, top, width, height, INLAY, "gem")
     for y in range(1, height - 1, 3):
         for x in range(width):
             if (x + y) % 2 == 0:
@@ -121,15 +117,15 @@ def build_texture(placed: list, worn: bool) -> Pixels:
             elif material == "gem" and item.box.group == "handle":
                 paint_runes(canvas, left, top, width, height)
             elif material == "gem" and item.box.group == "glow":
-                paint_face_rect(canvas, left, top, width, height, GLOW)
+                paint_face_rect(canvas, left, top, width, height, GLOW, "glass")
             elif material == "gem":
-                paint_face_rect(canvas, left, top, width, height, CRYSTAL)
-                canvas.set(left, top, WHITE)
+                paint_face_rect(canvas, left, top, width, height, CRYSTAL, "gem")
             else:
                 palette = PALETTES[material]
                 if worn and material == "trim":
                     palette = tuple(lerp_color(c, (120, 130, 140, 255), 0.35) for c in palette)
-                paint_face_rect(canvas, left, top, width, height, palette)
+                finish = {"trim": "metal", "film": "glass", "foam": "glass"}.get(material, "matte")
+                paint_face_rect(canvas, left, top, width, height, palette, finish)
     return canvas.pixels
 
 

@@ -26,11 +26,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import pg3d_style
 from generate_textures import (
     WHITE,
     Canvas,
     Palette,
     Pixels,
+    TOY_BUBBLE_OUTLINE,
     TextureCanvas,
     encode_png,
     lerp_color,
@@ -197,7 +199,7 @@ def box_faces(u: int, v: int, size: tuple[int, int, int]) -> dict[str, tuple[int
 
 
 def paint_side_rows(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, int]], first_row: int,
-                    last_row: int, palette: Palette) -> None:
+                    last_row: int, palette: Palette, finish: str | None = None) -> None:
     """Paint rows first..last (inclusive, from the top) of the four side faces of a box, like a band around it."""
     u, v, size = box
     for name, (left, top, width, height) in box_faces(u, v, size).items():
@@ -205,7 +207,7 @@ def paint_side_rows(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, 
             continue
         rows = min(last_row, height - 1) - first_row + 1
         if rows > 0:
-            paint_face_rect(canvas, left, top + first_row, width, rows, palette)
+            paint_face_rect(canvas, left, top + first_row, width, rows, palette, finish)
 
 
 def build_layer_1(tier: Tier) -> Pixels:
@@ -215,7 +217,7 @@ def build_layer_1(tier: Tier) -> Pixels:
     paint_box(canvas, u, v, size, tier.main)
     paint_box(canvas, *ARM_BOX[:2], ARM_BOX[2], tier.main)
     # A trim band at the shoulders of the arms, and a big bubble emblem on the chest front.
-    paint_side_rows(canvas, ARM_BOX, 0, 2, tier.trim)
+    paint_side_rows(canvas, ARM_BOX, 0, 2, tier.trim, "metal")
     left, top, width, height = box_faces(u, v, size)["front"]
     cx, cy, radius = left + width / 2, top + 4.5, 2.6
     for y in range(top, top + height):
@@ -226,10 +228,10 @@ def build_layer_1(tier: Tier) -> Pixels:
     canvas.set(int(cx) - 1, int(cy) - 1, WHITE)
     # Boots: the lower rows of the legs with a trim cuff, and the soles.
     paint_side_rows(canvas, LEG_BOX, 8, 11, tier.main)
-    paint_side_rows(canvas, LEG_BOX, 8, 8, tier.trim)
+    paint_side_rows(canvas, LEG_BOX, 8, 8, tier.trim, "metal")
     lu, lv, lsize = LEG_BOX
     sole = box_faces(lu, lv, lsize)["bottom"]
-    paint_face_rect(canvas, *sole, tier.trim)
+    paint_face_rect(canvas, *sole, tier.trim, "metal")
     return canvas.pixels
 
 
@@ -237,7 +239,7 @@ def build_layer_2(tier: Tier) -> Pixels:
     """Leggings: the legs down to the boots, and a trim belt around the waist."""
     canvas = TextureCanvas(ARMOR_TEXTURE_WIDTH, ARMOR_TEXTURE_HEIGHT)
     paint_side_rows(canvas, LEG_BOX, 0, 8, tier.main)
-    paint_side_rows(canvas, BODY_BOX, 9, 11, tier.trim)
+    paint_side_rows(canvas, BODY_BOX, 9, 11, tier.trim, "metal")
     return canvas.pixels
 
 
@@ -252,50 +254,60 @@ ICON_GEMS: dict[str, tuple[tuple[int, int], ...]] = {
 
 def build_inlay(tier: Tier) -> Pixels:
     """Shading of the 3D inlays (see ArmorInlayModel): every gem box reads the top-left corner, so the rows go
-    from the lit top faces to the darker sides, with sparkles; it works for boxes of any small size."""
+    in clear steps from the bright lit top faces to the deep shaded sides, with sparkles; it works for boxes of
+    any small size."""
     canvas = TextureCanvas(INLAY_TEXTURE_WIDTH, INLAY_TEXTURE_HEIGHT)
-    light, base, dark, outline = tier.gem
+    light, base, dark, outline = pg3d_style.vivid(tier.gem)
     for y in range(INLAY_TEXTURE_HEIGHT):
         for x in range(INLAY_TEXTURE_WIDTH):
-            if y <= 1:
+            if y == 0:
+                colour = pg3d_style.mix(light, pg3d_style.HIGHLIGHT, 0.5)
+            elif y <= 1:
                 colour = light
-            elif y <= 4:
-                colour = lerp_color(base, dark, (y - 2) / 3)
+            elif y <= 3:
+                colour = base
+            elif y <= 6:
+                colour = dark
             else:
-                colour = lerp_color(dark, outline, min(1.0, (y - 5) / 6))
-            if (x * 7 + y * 3) % 11 == 0:
-                colour = lerp_color(colour, light, 0.7)
+                colour = outline
+            if (x * 7 + y * 3) % 11 == 0 and y <= 4:
+                colour = pg3d_style.HIGHLIGHT
             canvas.set(x, y, colour)
     return canvas.pixels
 
 
 def paint_bubble_face(canvas: TextureCanvas, left: int, top: int, width: int, height: int, tint: tuple[int, int, int],
                       seed: int) -> None:
-    """A bubble face: see-through tinted film, a shimmering toy-coloured rim and a glint."""
+    """A bubble face in the toy style: see-through tinted film, a bold rainbow rim with a deep teal outline
+    on its outer edge, and two white glints."""
     for y in range(height):
         for x in range(width):
-            on_edge = x == 0 or y == 0 or x == width - 1 or y == height - 1
-            if on_edge:
-                angle = math.atan2(y - height / 2, x - width / 2) + seed
-                canvas.set(left + x, top + y, (*toy_rim_tint(angle), HAT_RIM_ALPHA))
+            edge = min(x, y, width - 1 - x, height - 1 - y)
+            angle = math.atan2(y - height / 2, x - width / 2) + seed
+            if edge == 0:
+                canvas.set(left + x, top + y, TOY_BUBBLE_OUTLINE[:3] + (240,))
+            elif edge == 1 and width >= 6 and height >= 6:
+                canvas.set(left + x, top + y, pg3d_style.saturate((*toy_rim_tint(angle), HAT_RIM_ALPHA)))
             else:
                 canvas.set(left + x, top + y, (*tint, HAT_FILM_ALPHA))
-    if width >= 4 and height >= 4:
-        canvas.set(left + 1, top + 1, WHITE)
-        canvas.set(left + 2, top + 1, (255, 255, 255, 180))
+    if width >= 5 and height >= 5:
+        canvas.set(left + 2, top + 2, WHITE)
+        canvas.set(left + 3, top + 2, (255, 255, 255, 200))
+        canvas.set(left + 2, top + 3, (255, 255, 255, 200))
+        canvas.set(left + width - 3, top + height - 3, (255, 255, 255, 150))
 
 
 def build_bubble_hat(tier: Tier) -> Pixels:
     """The bubble hat texture; box positions match BubbleHatModel."""
     canvas = TextureCanvas(HAT_TEXTURE_WIDTH, HAT_TEXTURE_HEIGHT)
-    paint_box(canvas, 0, 0, (9, 2, 9), tier.trim)
+    paint_box(canvas, 0, 0, (9, 2, 9), tier.trim, "metal")
     bubble_boxes = ((0, 11, (10, 10, 10)), (0, 31, (12, 8, 8)), (40, 11, (8, 8, 12)), (40, 0, (8, 1, 8)))
     for seed, (u, v, size) in enumerate(bubble_boxes):
         for left, top, width, height in box_faces(u, v, size).values():
             if width > 0 and height > 0:
                 paint_bubble_face(canvas, left, top, width, height, tier.bubble, seed)
-    paint_box(canvas, 80, 0, (6, 2, 6), GOLD)
-    paint_box(canvas, 80, 8, (1, 2, 1), GOLD)
+    paint_box(canvas, 80, 0, (6, 2, 6), GOLD, "metal")
+    paint_box(canvas, 80, 8, (1, 2, 1), GOLD, "metal")
     return canvas.pixels
 
 
@@ -329,7 +341,7 @@ def build_icon(tier: Tier, piece: str) -> Pixels:
         if canvas.is_opaque(x - 1, y - 1):
             canvas.set(x - 1, y - 1, tier.gem[0])
     canvas.add_outline(tier.main[3])
-    return canvas.pixels
+    return pg3d_style.restyle_icon(canvas.pixels)
 
 
 def item_model(tier: Tier, piece: str) -> dict[str, object]:

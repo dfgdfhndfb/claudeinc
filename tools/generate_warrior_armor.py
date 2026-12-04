@@ -39,6 +39,7 @@ from generate_armor_assets import (
     write_json,
     write_png,
 )
+import pg3d_style
 from generate_textures import WHITE, Canvas, Palette, Pixels, TextureCanvas, lerp_color, paint_face_rect
 
 DEFAULT_RESOURCES = Path("src/main/resources")
@@ -172,9 +173,9 @@ ICONS: dict[str, tuple[str, ...]] = {
 
 
 def paint_plates(canvas: TextureCanvas, left: int, top: int, width: int, height: int, tier: WarriorTier) -> None:
-    """A plated face: shaded metal with a horizontal seam every few rows and rivets in the corners."""
-    paint_face_rect(canvas, left, top, width, height, tier.plate)
-    light, _base, dark, outline = tier.plate
+    """A plated face: painted metal with a horizontal seam every few rows and rivets in the corners."""
+    paint_face_rect(canvas, left, top, width, height, tier.plate, "metal")
+    light, _base, dark, outline = pg3d_style.vivid(tier.plate)
     for row in range(3, height - 1, 4):
         for x in range(1, width - 1):
             canvas.set(left + x, top + row, outline)
@@ -182,9 +183,7 @@ def paint_plates(canvas: TextureCanvas, left: int, top: int, width: int, height:
                 canvas.set(left + x, top + row + 1, light)
     if width >= 6 and height >= 6:
         for x, y in ((1, 1), (width - 2, 1), (1, height - 2), (width - 2, height - 2)):
-            canvas.set(left + x, top + y, tier.trim[1])
-    for y in range(1, height - 1):
-        canvas.set(left + width - 2, top + y, lerp_color(canvas.pixels[top + y][left + width - 2], dark, 0.5))
+            canvas.set(left + x, top + y, pg3d_style.saturate(tier.trim[0]))
 
 
 def paint_box_plates(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, int]], tier: WarriorTier) -> None:
@@ -196,7 +195,7 @@ def paint_box_plates(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int,
 
 
 def band(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, int]], first_row: int, last_row: int,
-         palette: Palette) -> None:
+         palette: Palette, finish: str | None = None) -> None:
     """Rows first..last (inclusive) of the four side faces of a box, painted as a band around it."""
     u, v, size = box
     for name, (left, top, width, height) in box_faces(u, v, size).items():
@@ -204,7 +203,7 @@ def band(canvas: TextureCanvas, box: tuple[int, int, tuple[int, int, int]], firs
             continue
         rows = min(last_row, height - 1) - first_row + 1
         if rows > 0:
-            paint_face_rect(canvas, left, top + first_row, width, rows, palette)
+            paint_face_rect(canvas, left, top + first_row, width, rows, palette, finish)
 
 
 def build_layer_1(tier: WarriorTier) -> Pixels:
@@ -212,7 +211,7 @@ def build_layer_1(tier: WarriorTier) -> Pixels:
     canvas = TextureCanvas(ARMOR_TEXTURE_WIDTH, ARMOR_TEXTURE_HEIGHT)
     # Great helm: plates all round, a dark visor slit and breathing holes on the front, a trim brow band.
     paint_box_plates(canvas, HEAD_BOX, tier)
-    band(canvas, HEAD_BOX, 0, 1, tier.trim)
+    band(canvas, HEAD_BOX, 0, 1, tier.trim, "metal")
     front = box_faces(*HEAD_BOX[:2], HEAD_BOX[2])["front"]
     left, top, width, _height = front
     for x in range(1, width - 1):
@@ -224,7 +223,7 @@ def build_layer_1(tier: WarriorTier) -> Pixels:
     # Chest and arms: plates, a dark strap across the chest, trim shoulders, a soap emblem.
     paint_box_plates(canvas, BODY_BOX, tier)
     paint_box_plates(canvas, ARM_BOX, tier)
-    band(canvas, ARM_BOX, 0, 2, tier.trim)
+    band(canvas, ARM_BOX, 0, 2, tier.trim, "metal")
     band(canvas, ARM_BOX, 9, 10, tier.dark)
     body_front = box_faces(*BODY_BOX[:2], BODY_BOX[2])["front"]
     left, top, width, height = body_front
@@ -235,8 +234,8 @@ def build_layer_1(tier: WarriorTier) -> Pixels:
     canvas.set(left + width // 2 - 1, top + 6, tier.accent[1])
     canvas.set(left + width // 2, top + 6, tier.accent[2])
     # Boots: plated lower legs with a trim top and dark soles.
-    band(canvas, LEG_BOX, 7, 11, tier.plate)
-    band(canvas, LEG_BOX, 7, 7, tier.trim)
+    band(canvas, LEG_BOX, 7, 11, tier.plate, "metal")
+    band(canvas, LEG_BOX, 7, 7, tier.trim, "metal")
     band(canvas, LEG_BOX, 11, 11, tier.dark)
     sole = box_faces(*LEG_BOX[:2], LEG_BOX[2])["bottom"]
     paint_face_rect(canvas, *sole, tier.dark)
@@ -246,10 +245,10 @@ def build_layer_1(tier: WarriorTier) -> Pixels:
 def build_layer_2(tier: WarriorTier) -> Pixels:
     """Leggings: plated legs down to the boots, a dark belt with a trim buckle row."""
     canvas = TextureCanvas(ARMOR_TEXTURE_WIDTH, ARMOR_TEXTURE_HEIGHT)
-    band(canvas, LEG_BOX, 0, 7, tier.plate)
-    band(canvas, LEG_BOX, 3, 3, tier.trim)
+    band(canvas, LEG_BOX, 0, 7, tier.plate, "metal")
+    band(canvas, LEG_BOX, 3, 3, tier.trim, "metal")
     band(canvas, BODY_BOX, 9, 11, tier.dark)
-    band(canvas, BODY_BOX, 10, 10, tier.trim)
+    band(canvas, BODY_BOX, 10, 10, tier.trim, "metal")
     return canvas.pixels
 
 
@@ -264,8 +263,7 @@ def build_icon(tier: WarriorTier, piece: str) -> Pixels:
             palette = palettes[cell]
             canvas.set(x, y, lerp_color(palette[0], palette[2], (x + y) / (2 * ICON_SIZE)))
     canvas.add_outline(tier.plate[3])
-    canvas.set(4, 4, WHITE)
-    return canvas.pixels
+    return pg3d_style.restyle_icon(canvas.pixels)
 
 
 def recipe(tier: WarriorTier, piece: str) -> dict[str, object]:

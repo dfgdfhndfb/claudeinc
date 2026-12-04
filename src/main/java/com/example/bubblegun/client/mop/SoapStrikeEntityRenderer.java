@@ -74,7 +74,7 @@ public class SoapStrikeEntityRenderer extends EntityRenderer<SoapStrikeEntity> {
             BubbleShell.sphere(entry, buffer, LightmapTextureManager.MAX_LIGHT_COORDINATE, cameraLocal, shape, look,
                     BubbleShell.detailFor(radius), 0.0f, strike.getId());
         } else {
-            BlownBubbleEntityRenderer.drawBurst(entry, buffer, cameraLocal, camera, radius * 1.5f, pop, time,
+            BlownBubbleEntityRenderer.drawBurst(entry, buffer, cameraLocal, radius * 1.5f, pop, time,
                     shimmer + 1.0f, sky, filmLight, strike.getId());
         }
         matrices.pop();

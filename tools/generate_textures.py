@@ -23,6 +23,8 @@ import sys
 import zlib
 from pathlib import Path
 
+import pg3d_style
+
 RGB = tuple[int, int, int]
 RGBA = tuple[int, int, int, int]
 Pixels = list[list[RGBA]]
@@ -380,25 +382,17 @@ class TextureCanvas:
         self.pixels[y][x] = color
 
 
-def paint_face_rect(canvas: TextureCanvas, left: int, top: int, width: int, height: int, palette: Palette) -> None:
-    """Paint one box face: a top-to-bottom gradient, a lit/shaded bevel and a dark outline when it is big enough."""
-    light, base, dark, outline = palette
-    for y in range(height):
-        shade = lerp_color(lerp_color(base, light, 0.3), lerp_color(base, dark, 0.3), y / max(1, height - 1))
-        for x in range(width):
-            canvas.set(left + x, top + y, shade)
-    if width >= 3 and height >= 3:
-        for x in range(width):
-            canvas.set(left + x, top, outline)
-            canvas.set(left + x, top + height - 1, outline)
-        for y in range(height):
-            canvas.set(left, top + y, outline)
-            canvas.set(left + width - 1, top + y, outline)
-        if width >= 4 and height >= 4:
-            canvas.set(left + 1, top + 1, light)
+def paint_face_rect(canvas: TextureCanvas, left: int, top: int, width: int, height: int, palette: Palette,
+                    finish: str | None = None) -> None:
+    """Paint one box face in the shared hand-painted style (see ``pg3d_style.paint_face``).
+
+    ``finish`` is "matte", "metal", "glass", "wood" or "gem"; by default see-through palettes are glass.
+    """
+    pg3d_style.paint_face(canvas, left, top, width, height, palette, finish)
 
 
-def paint_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int], palette: Palette) -> None:
+def paint_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int], palette: Palette,
+              finish: str | None = None) -> None:
     """Paint all six faces of a model box of size (width, height, depth) whose texture starts at (u, v)."""
     width, height, depth = size
     faces = (
@@ -411,30 +405,30 @@ def paint_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int],
     )
     for left, top, face_width, face_height in faces:
         if face_width > 0 and face_height > 0:
-            paint_face_rect(canvas, left, top, face_width, face_height, palette)
+            paint_face_rect(canvas, left, top, face_width, face_height, palette, finish)
 
 
 def build_jellyfish() -> Pixels:
     """Texture of the bubble jellyfish (see BubbleJellyfishModel): pink bell with light spots, mint rim, pink tentacles."""
     canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
-    paint_box(canvas, 0, 0, (8, 5, 8), JELLY_BELL)
-    paint_box(canvas, 0, 13, (10, 1, 10), JELLY_RIM)
+    paint_box(canvas, 0, 0, (8, 5, 8), JELLY_BELL, "glass")
+    paint_box(canvas, 0, 13, (10, 1, 10), JELLY_RIM, "gem")
     paint_box(canvas, 40, 0, (1, 7, 1), JELLY_TENTACLE)
     # Light spots on the top and the sides of the bell.
     for x, y in ((11, 2), (13, 5), (10, 6), (3, 10), (13, 10), (19, 11), (27, 9)):
-        canvas.set(x, y, JELLY_BELL[0])
+        canvas.set(x, y, pg3d_style.HIGHLIGHT[:3] + (235,))
     return canvas.pixels
 
 
 def build_kamikaze_jellyfish() -> Pixels:
     """Texture of the kamikaze jellyfish (same model): a fizzy orange bell with yellow spots, pink rim, yellow tentacles."""
     canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
-    paint_box(canvas, 0, 0, (8, 5, 8), KAMIKAZE_BELL)
-    paint_box(canvas, 0, 13, (10, 1, 10), KAMIKAZE_RIM)
+    paint_box(canvas, 0, 0, (8, 5, 8), KAMIKAZE_BELL, "glass")
+    paint_box(canvas, 0, 13, (10, 1, 10), KAMIKAZE_RIM, "gem")
     paint_box(canvas, 40, 0, (1, 7, 1), KAMIKAZE_TENTACLE)
     # Fizz: little light bubbles all over the bell.
     for x, y in ((10, 2), (12, 4), (14, 6), (9, 5), (2, 10), (5, 11), (12, 10), (18, 9), (21, 11), (26, 10), (29, 9)):
-        canvas.set(x, y, KAMIKAZE_BELL[0])
+        canvas.set(x, y, (255, 250, 200, 240))
     return canvas.pixels
 
 
@@ -443,9 +437,9 @@ def build_slug() -> Pixels:
     canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
     paint_box(canvas, 0, 0, (6, 4, 12), SLUG_BODY)
     paint_box(canvas, 0, 16, (5, 3, 3), SLUG_BODY)
-    paint_box(canvas, 36, 0, (1, 4, 1), SLUG_STALK)
+    paint_box(canvas, 36, 0, (1, 4, 1), SLUG_STALK, "metal")
     paint_box(canvas, 40, 0, (2, 2, 2), SLUG_EYE)
-    paint_box(canvas, 16, 16, (5, 5, 5), SLUG_BUBBLE)
+    paint_box(canvas, 16, 16, (5, 5, 5), SLUG_BUBBLE, "glass")
     # Pupils on the front face of the eye, a smile on the front of the head, a glint on the bubble.
     canvas.set(42, 3, PUPIL)
     canvas.set(43, 3, PUPIL)
@@ -1204,8 +1198,8 @@ def main(argv: list[str] | None = None) -> int:
             Path("entity") / "bubble_jellyfish.png": build_jellyfish(),
             Path("entity") / "soap_slug.png": build_slug(),
             Path("entity") / "kamikaze_jellyfish.png": build_kamikaze_jellyfish(),
-            Path("item") / "jellyfish_staff.png": build_jellyfish_staff(),
-            Path("item") / "slug_bell.png": build_slug_bell(),
+            Path("item") / "jellyfish_staff.png": pg3d_style.restyle_icon(build_jellyfish_staff()),
+            Path("item") / "slug_bell.png": pg3d_style.restyle_icon(build_slug_bell()),
             Path("gui") / "minion_hud.png": build_minion_hud(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
             Path("block") / "soap_puddle_fill.png": puddle_fill,

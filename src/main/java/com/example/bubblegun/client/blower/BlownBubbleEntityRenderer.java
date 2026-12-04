@@ -28,20 +28,20 @@ import org.joml.Vector3f;
  *       snaps, then jiggling back to round;</li>
  *   <li>floating: wobbling, stretched a little along its motion;</li>
  *   <li>the omen of the pop: shivering harder, colours flaring, the glint jumping, the sphere squeezing;</li>
- *   <li>the burst and fade: the film torn into shreds that fly out and fade, a bright pearly flash, a
- *       transparent shock wave that grows and dissolves, rainbow light rays and blinking sparkles.</li>
+ *   <li>the burst and fade: a cluster of little cartoon bubbles flying out, drifting up and popping one after
+ *       another.</li>
  * </ol>
  */
 @Environment(EnvType.CLIENT)
 public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity> {
 
     private static final float SETTLE_TICKS = 20.0f;
-    private static final float SHRED_TICKS = 10.0f;
-    private static final float FLASH_TICKS = 3.0f;
-    private static final float WAVE_TICKS = 12.0f;
-    private static final float RAY_TICKS = 8.0f;
-    private static final int SPARKLES = 18;
-    private static final int EXTRA_SPARKLES_PER_SHIMMER = 10;
+    /** Little bubbles of a burst: a few always, more per block of radius, never more than the maximum. */
+    private static final int CLUSTER_BASE = 8;
+    private static final int CLUSTER_PER_BLOCK = 26;
+    private static final int MAX_CLUSTER = 44;
+    private static final float MIN_CLUSTER_RADIUS = 0.04f;
+    private static final int CLUSTER_DETAIL = 6;
 
     public BlownBubbleEntityRenderer(EntityRendererFactory.Context context) {
         super(context);
@@ -83,7 +83,7 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
             BubbleShell.sphere(entry, buffer, filmLight, cameraLocal, shape, look, BubbleShell.detailFor(radius),
                     0.0f, seed);
         } else {
-            drawBurst(entry, buffer, cameraLocal, camera, radius, pop - BlownBubbleEntity.OMEN_TICKS, time, shimmer,
+            drawBurst(entry, buffer, cameraLocal, radius, pop - BlownBubbleEntity.OMEN_TICKS, time, shimmer,
                     sky, filmLight, seed);
         }
         matrices.pop();
@@ -128,37 +128,40 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
         }
     }
 
-    /** The burst and fade of a pop; shared with the Soap Strike bubble. */
-    public static void drawBurst(MatrixStack.Entry entry, VertexConsumer buffer, Vector3f cameraLocal, Camera camera,
-                                  float radius, float sinceBurst, float time, float shimmer, Vector3f sky, int light,
-                                  int seed) {
-        int bright = LightmapTextureManager.MAX_LIGHT_COORDINATE;
-        float shred = sinceBurst / SHRED_TICKS;
-        if (shred < 1.0f) {
-            BubbleShell.Look look = new BubbleShell.Look(time, 0.1f, 0.05f, shimmer + 1.0f, 1.0f, sky, 0.0f, false);
-            BubbleShell.sphere(entry, buffer, light, cameraLocal, BubbleShell.Shape.round(radius), look,
-                    BubbleShell.detailFor(radius), Math.max(0.01f, shred), seed);
+    /**
+     * The burst of a pop, shared with the Soap Strike bubble: the bubble breaks into a cluster of little cartoon
+     * bubbles that fly out in every direction at different speeds, drift upwards, wobble and pop one after
+     * another, the last ones by the end of the fade. Bigger bubbles (and the rainbow amulet) give more of them.
+     *
+     * @param sinceBurst ticks since the burst
+     */
+    public static void drawBurst(MatrixStack.Entry entry, VertexConsumer buffer, Vector3f cameraLocal, float radius,
+                                 float sinceBurst, float time, float shimmer, Vector3f sky, int light,
+                                 int seed) {
+        float progress = sinceBurst / BlownBubbleEntity.FADE_TICKS;
+        if (progress >= 1.0f) {
+            return;
         }
-        float flash = sinceBurst / FLASH_TICKS;
-        if (flash < 1.0f) {
-            BubbleShell.Look look = new BubbleShell.Look(time, 0.0f, 0.0f, shimmer + 2.0f, 0.9f * (1.0f - flash) * 3.0f,
-                    sky, 0.0f, true);
-            BubbleShell.sphere(entry, buffer, bright, cameraLocal,
-                    BubbleShell.Shape.round(radius * (0.6f + 0.8f * flash)), look, 8, 0.0f, seed);
+        int count = Math.min(MAX_CLUSTER, CLUSTER_BASE + Math.round(radius * CLUSTER_PER_BLOCK * (1.0f + 0.3f * shimmer)));
+        for (int i = 0; i < count; i++) {
+            int hash = BubbleShell.hash(i, 3, seed);
+            float speed = 0.5f + 1.2f * (hash & 0xFF) / 255.0f;
+            float popAt = 0.4f + 0.6f * ((hash >>> 8) & 0xFF) / 255.0f;
+            if (progress >= popAt) {
+                continue;
+            }
+            float life = progress / popAt;
+            float out = 1.0f - (1.0f - life) * (1.0f - life);
+            Vector3f center = BubbleShell.spread(i, count, seed).mul(radius * (0.3f + 1.4f * speed * out))
+                    .add(0.0f, (0.3f + 0.25f * radius) * life * life, 0.0f);
+            float size = Math.max(MIN_CLUSTER_RADIUS,
+                    radius * (0.12f + 0.16f * ((hash >>> 16) & 0xFF) / 255.0f) * (1.0f - 0.3f * life));
+            // Each little bubble shivers just before it pops.
+            float tremble = life > 0.85f ? 0.12f : 0.0f;
+            BubbleShell.Look look = new BubbleShell.Look(time + i, 0.05f, tremble, shimmer, 1.0f, sky, 0.0f, false);
+            BubbleShell.sphere(entry, buffer, light, cameraLocal, center, BubbleShell.Shape.round(size), look,
+                    CLUSTER_DETAIL, 0.0f, seed + i);
         }
-        float wave = sinceBurst / WAVE_TICKS;
-        if (wave < 1.0f) {
-            BubbleShell.Look look = new BubbleShell.Look(time, 0.0f, 0.0f, 0.0f,
-                    0.6f * (1.0f - wave) * (1.0f - wave), sky, 0.0f, true);
-            BubbleShell.sphere(entry, buffer, light, cameraLocal, BubbleShell.Shape.round(radius * (1.0f + 1.6f * wave)),
-                    look, 12, 0.0f, seed);
-        }
-        BubbleShell.rays(entry, buffer, bright, cameraLocal, radius, sinceBurst / RAY_TICKS, seed);
-        Vector3f right = camera.getRotation().transform(new Vector3f(1.0f, 0.0f, 0.0f));
-        Vector3f up = camera.getRotation().transform(new Vector3f(0.0f, 1.0f, 0.0f));
-        int sparkles = SPARKLES + Math.round(EXTRA_SPARKLES_PER_SHIMMER * shimmer);
-        BubbleShell.sparkles(entry, buffer, bright, right, up, radius,
-                sinceBurst / BlownBubbleEntity.FADE_TICKS, time, sparkles, seed);
     }
 
     /** Film catches light: never quite as dark as its surroundings. */

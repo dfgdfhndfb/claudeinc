@@ -34,6 +34,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import pg3d_style
 from generate_textures import RGBA, WHITE, Canvas, encode_png, film_tint, lerp_color
 
 DEFAULT_MODELS_DIR = Path("src/main/resources/assets/bubblegun/models/item")
@@ -223,21 +224,24 @@ class Atlas:
 
 
 def paint_face(canvas: Canvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
-    """Paint one face region in the toy-shooter look: gradient, outline, bevel and the material's pattern."""
+    """Paint one face region in the toy-shooter look: painted tone bands, the material's pattern, a rim light
+    and shadow, a coloured outline and glints (see ``pg3d_style``)."""
     if style.pattern == "film":
         _paint_film(canvas, left, top, width, height)
         return
-
-    top_tint = lerp_color(style.base, style.light, 0.3)
-    bottom_tint = lerp_color(style.base, style.dark, 0.2)
+    style = vivid_style(style)
+    lit = lerp_color(style.base, style.light, 0.55)
+    shaded = lerp_color(style.base, style.dark, 0.6)
+    lit_rows = max(1, round(height * 0.3))
+    shaded_rows = max(1, round(height * 0.25))
     for y in range(height):
-        shade = lerp_color(top_tint, bottom_tint, y / max(1, height - 1))
+        shade = lit if y < lit_rows else shaded if y >= height - shaded_rows else style.base
         for x in range(width):
             canvas.set(left + x, top + y, shade)
 
     _paint_pattern(canvas, left, top, width, height, style, cap)
 
-    # Bevel inside the outline: lit top-left, shaded bottom-right.
+    # Rim inside the outline: lit top-left, shaded bottom-right.
     if width >= 4 and height >= 4:
         for x in range(1, width - 1):
             canvas.set(left + x, top + 1, style.light)
@@ -245,21 +249,29 @@ def paint_face(canvas: Canvas, left: int, top: int, width: int, height: int, sty
         for y in range(1, height - 1):
             canvas.set(left + 1, top + y, style.light)
             canvas.set(left + width - 2, top + y, style.dark)
-    # Faces only a few texels across would be nothing but outline: they just get a shaded bottom edge.
+    # Faces only a few texels across would be nothing but outline: they just get a lit top and shaded bottom.
     if width < OUTLINE_MIN_TEXELS or height < OUTLINE_MIN_TEXELS:
         for x in range(width):
+            canvas.set(left + x, top, style.light)
             canvas.set(left + x, top + height - 1, style.dark)
         return
-    # One texel dark outline: the cartoon edge of every part.
+    # One texel coloured outline: the cartoon edge of every part.
     for x in range(width):
         canvas.set(left + x, top, style.outline)
         canvas.set(left + x, top + height - 1, style.outline)
     for y in range(height):
         canvas.set(left, top + y, style.outline)
         canvas.set(left + width - 1, top + y, style.outline)
-    # A bright corner glint on bigger faces.
+    # Bright corner glints on bigger faces.
     if width >= 6 and height >= 6:
         canvas.set(left + 2, top + 2, WHITE)
+        canvas.set(left + 3, top + 2, lerp_color(style.light, WHITE, 0.6))
+
+
+def vivid_style(style: Style) -> Style:
+    """The style with its colours pushed to the shared saturated, high-contrast palette."""
+    light, base, dark, outline = pg3d_style.vivid((style.light, style.base, style.dark, style.outline))
+    return Style(light, base, dark, outline, style.pattern)
 
 
 def _paint_pattern(canvas: Canvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
@@ -283,10 +295,12 @@ def _paint_pattern(canvas: Canvas, left: int, top: int, width: int, height: int,
                 if (x + y) % 4 == 0:
                     canvas.set(left + x, top + y, lerp_color(style.base, style.light, 0.45))
     elif style.pattern == "shiny":
-        # A diagonal specular streak near the top left.
+        # A broad diagonal specular streak near the top left and a thin one beside it.
         for y in inner_y:
             for x in inner_x:
-                if x + y in (4, 5):
+                if x + y in (4, 5, 6):
+                    canvas.set(left + x, top + y, lerp_color(style.light, WHITE, 0.6))
+                elif x + y == 8:
                     canvas.set(left + x, top + y, style.light)
     elif style.pattern == "ridges":
         for y in inner_y:
@@ -303,7 +317,7 @@ def _paint_pattern(canvas: Canvas, left: int, top: int, width: int, height: int,
         for y in range(height):
             for x in range(width):
                 if x + y in (3, 4, 7):
-                    canvas.set(left + x, top + y, style.light)
+                    canvas.set(left + x, top + y, (255, 255, 255, 235))
     elif style.pattern == "liquid":
         # Bubbles rising through the soap.
         for x, y in ((2, 5), (5, 3), (4, 6)):

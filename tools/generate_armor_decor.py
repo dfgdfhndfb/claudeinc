@@ -39,6 +39,11 @@ ATLAS_WIDTH = 128
 ATLAS_HEIGHT = 128
 MATERIALS = ("main", "trim", "gem", "dark", "film", "foam")
 FOAM_ALPHA = 235
+# How each decor material is painted, per class: the summoner's cloth is matte, the warrior's plates metal.
+DECOR_FINISHES = {
+    "summoner": {"main": "matte", "trim": "metal", "gem": "gem", "dark": "matte"},
+    "warrior": {"main": "metal", "trim": "metal", "gem": "gem", "dark": "matte"},
+}
 
 
 @dataclass(frozen=True)
@@ -293,7 +298,8 @@ def build_texture(style: str, tier: object, placed: list[Placed]) -> Pixels:
             elif item.box.material == "foam":
                 paint_foam(canvas, left, top, width, height, foam)
             else:
-                paint_face_rect(canvas, left, top, width, height, palettes[item.box.material])
+                paint_face_rect(canvas, left, top, width, height, palettes[item.box.material],
+                                DECOR_FINISHES[style][item.box.material])
     return canvas.pixels
 
 
