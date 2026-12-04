@@ -38,12 +38,17 @@ from generate_warrior_armor import WARRIOR_TIERS
 DEFAULT_RESOURCES = Path("src/main/resources")
 ATLAS_WIDTH = 128
 ATLAS_HEIGHT = 128
-MATERIALS = ("main", "trim", "gem", "dark", "film", "foam")
+MATERIALS = ("main", "trim", "gem", "dark", "film", "foam", "pearl", "brass")
+# Shared decorative materials of every set: mother-of-pearl inlays and brass fittings.
+PEARL: Palette = ((255, 252, 246, 255), (232, 226, 240, 255), (176, 166, 200, 255), (92, 82, 124, 255))
+BRASS: Palette = ((255, 238, 170, 255), (214, 162, 66, 255), (146, 96, 32, 255), (66, 38, 12, 255))
 FOAM_ALPHA = 235
 # How each decor material is painted, per class: the summoner's cloth is glossy, the warrior's plates metal.
 DECOR_FINISHES = {
-    "summoner": {"main": "plastic", "trim": "metal", "gem": "gem", "dark": "rubber"},
-    "warrior": {"main": "metal", "trim": "metal", "gem": "gem", "dark": "rubber"},
+    "summoner": {"main": "plastic", "trim": "metal", "gem": "gem", "dark": "rubber", "pearl": "pearl",
+                 "brass": "metal"},
+    "warrior": {"main": "metal", "trim": "metal", "gem": "gem", "dark": "rubber", "pearl": "pearl",
+                "brass": "metal"},
 }
 
 
@@ -275,9 +280,10 @@ def palettes_for(style: str, tier: object) -> dict[str, Palette]:
     if style == "summoner":
         main = tier.main
         dark = (lerp_color(main[1], main[3], 0.4), main[2], main[3], main[3])
-        return {"main": main, "trim": tier.trim, "gem": tier.gem, "dark": dark}
+        return {"main": main, "trim": tier.trim, "gem": tier.gem, "dark": dark, "pearl": PEARL, "brass": BRASS}
     if style == "warrior":
-        return {"main": tier.plate, "trim": tier.trim, "gem": tier.accent, "dark": tier.dark}
+        return {"main": tier.plate, "trim": tier.trim, "gem": tier.accent, "dark": tier.dark, "pearl": PEARL,
+                "brass": BRASS}
     raise ValueError(f"unknown decor style {style!r}")
 
 

@@ -682,17 +682,20 @@ def build_slug_eyes() -> Pixels:
 
 
 # Summoner weapon icons (32x32).
-WAND_STICK: RGBA = (150, 100, 236, 255)
-WAND_RING: RGBA = (255, 112, 182, 255)
+WAND_STICK: RGBA = (128, 84, 50, 255)
+WAND_RING: RGBA = (222, 172, 70, 255)
 WAND_FLASK: RGBA = (90, 210, 250, 230)
-BELL_GOLD: RGBA = (255, 212, 64, 255)
-BELL_SHADE: RGBA = (205, 135, 25, 255)
-BELL_BAND: RGBA = (96, 222, 196, 255)
+WAND_CRYSTAL: RGBA = (120, 230, 240, 255)
+BELL_GOLD: RGBA = (226, 176, 72, 255)
+BELL_SHADE: RGBA = (160, 106, 36, 255)
+BELL_BAND: RGBA = (70, 170, 176, 255)
+BELL_HANDLE: RGBA = (118, 78, 46, 255)
 ICON_OUTLINE: RGBA = (40, 26, 60, 255)
 
 
 def build_jellyfish_staff() -> Pixels:
-    """Icon of the jellyfish staff: a purple wand ending in a pink bubble ring with a soap film and a soap flask."""
+    """Icon of the jellyfish staff: a wooden staff with brass ferrules ending in a brass ring with a soap film,
+    a crystal set on top of the ring, and a soap flask."""
     canvas = Canvas(BUBBLE_TEXTURE_SIZE)
     for step in range(18):
         x, y = 5 + step, 26 - step
@@ -705,15 +708,18 @@ def build_jellyfish_staff() -> Pixels:
                 canvas.set(x, y, WAND_RING)
             elif distance < ring_r - 1.6:
                 canvas.set(x, y, (*film_tint((x + y) / 24), 150))
+    for x, y in ((9, 22), (10, 21), (14, 17), (15, 16)):
+        canvas.set(x, y, WAND_RING)
     canvas.rect(8, 18, 11, 22, WAND_FLASK)
     canvas.rect(9, 16, 10, 17, BELL_GOLD)
+    canvas.rect(23, 1, 24, 2, WAND_CRYSTAL)
     canvas.add_outline(ICON_OUTLINE)
     canvas.set(20, 5, WHITE)
     return canvas.pixels
 
 
 def build_slug_bell() -> Pixels:
-    """Icon of the slug bell: a golden bell with a mint band, a handle and a soap-drop clapper."""
+    """Icon of the slug bell: a brass bell with a teal enamel band, a wooden handle and a crystal clapper."""
     canvas = Canvas(BUBBLE_TEXTURE_SIZE)
     for y in range(8, 25):
         half = 4 + (y - 8) * 0.45
@@ -721,8 +727,8 @@ def build_slug_bell() -> Pixels:
             canvas.set(x, y, BELL_SHADE if x > 16 + half / 3 else BELL_GOLD)
     canvas.rect(8, 22, 23, 24, BELL_GOLD)
     canvas.rect(9, 18, 22, 19, BELL_BAND)
-    canvas.rect(14, 4, 17, 7, BELL_SHADE)
-    canvas.rect(14, 25, 17, 27, WAND_FLASK)
+    canvas.rect(14, 4, 17, 7, BELL_HANDLE)
+    canvas.rect(14, 25, 17, 27, WAND_CRYSTAL)
     canvas.add_outline(ICON_OUTLINE)
     canvas.set(13, 11, WHITE)
     canvas.set(13, 12, WHITE)

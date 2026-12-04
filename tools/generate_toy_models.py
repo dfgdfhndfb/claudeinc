@@ -2,10 +2,10 @@
 """Generate the 3D item models of the Bubble Gun mod (the pistol, the soap grenade and the bubble blower) and paint
 their texture.
 
-Both are chunky cartoon toys built from cubes, Blockbench style, detailed the way voxel shooter
-weapons are: every face of every cube gets its own pixel-art in one shared 128x128 atlas, with a dark
-outline, a lit bevel, panel seams, rivets, grip ridges, vents and glints. Faces of the same material
-and size share one painted region.
+They are fantasy RPG gear built from cubes, Blockbench style: enamel plates, brass fittings, pearl inlays,
+leather and carved wood, small set crystals, glass and soap. Every face of every cube is hand-painted in the
+shared art style (see ``art_style``) in one 128x128 atlas; faces of the same material and size share one
+painted region.
 
 The grenade is a single model (``soap_grenade.json``), also drawn for the flying grenade entity.
 The pistol comes in variants:
@@ -85,17 +85,21 @@ class Style:
     pattern: str
 
 
+# Fantasy RPG materials: deep sea-blue enamel plates, brass fittings, pearl inlays, a leather-wrapped wooden grip,
+# small cyan crystals, clear glass and aqua soap.
 STYLES: dict[str, Style] = {
-    "body": Style((205, 255, 240, 255), (96, 222, 196, 255), (40, 150, 140, 255), (20, 84, 90, 255), "plate"),
-    "accent": Style((255, 205, 230, 255), (255, 112, 182, 255), (190, 50, 125, 255), (110, 24, 70, 255), "stripes"),
-    "trim": Style((255, 250, 200, 255), (255, 210, 64, 255), (205, 135, 25, 255), (120, 70, 10, 255), "shiny"),
-    "grip": Style((214, 182, 255, 255), (150, 100, 236, 255), (95, 58, 175, 255), (48, 26, 96, 255), "ridges"),
-    "vent": Style((255, 205, 230, 255), (255, 112, 182, 255), (190, 50, 125, 255), (110, 24, 70, 255), "vent"),
+    "body": Style((150, 214, 230, 255), (46, 124, 156, 255), (24, 70, 104, 255), (12, 34, 58, 255), "plate"),
+    "accent": Style((255, 250, 244, 255), (226, 222, 236, 255), (170, 160, 196, 255), (88, 78, 120, 255), "pearl"),
+    "trim": Style((255, 238, 170, 255), (214, 162, 66, 255), (146, 96, 32, 255), (66, 38, 12, 255), "shiny"),
+    "grip": Style((196, 150, 108, 255), (124, 82, 50, 255), (78, 48, 28, 255), (36, 20, 10, 255), "ridges"),
+    "vent": Style((214, 226, 238, 255), (140, 156, 176, 255), (86, 98, 120, 255), (36, 42, 58, 255), "vent"),
     "glass": Style((250, 254, 255, 210), (205, 238, 255, 60), (150, 205, 235, 150), (120, 180, 220, 200), "glass"),
     "liquid": Style((190, 250, 255, 235), (90, 210, 250, 215), (50, 140, 225, 230), (40, 110, 200, 235), "liquid"),
     "film": Style(WHITE, WHITE, WHITE, WHITE, "film"),
     "violet_glass": Style((245, 235, 255, 215), (200, 185, 255, 80), (160, 140, 235, 160), (130, 110, 210, 210),
                           "glass"),
+    "crystal": Style((235, 255, 255, 255), (110, 228, 240, 255), (40, 150, 190, 255), (14, 70, 100, 255), "crystal"),
+    "wood": Style((176, 126, 82, 255), (112, 72, 42, 255), (70, 42, 22, 255), (32, 18, 8, 255), "wood"),
 }
 SHARED_MATERIALS = frozenset({"liquid", "film"})
 FILM_ALPHA = 185
@@ -226,17 +230,19 @@ class Atlas:
 # How each material's pattern is painted in the shared style: finish and painted details.
 LOOKS: dict[str, tuple[str, tuple[str, ...]]] = {
     "plate": ("plastic", ("seam", "rivets")),
-    "stripes": ("plastic", ("stripes",)),
+    "pearl": ("pearl", ()),
     "shiny": ("metal", ()),
     "ridges": ("rubber", ("ridges",)),
-    "vent": ("plastic", ("vent",)),
+    "vent": ("metal", ("vent",)),
     "glass": ("glass", ()),
     "liquid": ("glass", ("bubbles",)),
+    "crystal": ("gem", ()),
+    "wood": ("wood", ()),
 }
 
 
 def paint_face(canvas: TextureCanvas, left: int, top: int, width: int, height: int, style: Style, cap: bool) -> None:
-    """Paint one face region (atlas texels) in the shared painted toy-shooter look (see ``art_style``).
+    """Paint one face region (atlas texels) in the shared hand-painted RPG look (see ``art_style``).
 
     Raises:
         ValueError: for a style with an unknown pattern.
@@ -310,36 +316,36 @@ def soap(height: float, slosh: Slosh) -> list[Cube]:
 def gun_cubes(big_ring: bool, fill: Fill, slosh: Slosh) -> list[Cube]:
     """All cubes of one variant of the gun."""
     return [
-        # Chunky body with rounded top and bottom, a pink tail bulb and a tail fin.
+        # Enamel body with a rounded top, a wooden underside, a pearl tail bulb and a brass tail fin.
         Cube((6.0, 6.5, 5.0), (10.0, 10.5, 12.0), "body"),
         Cube((6.5, 10.5, 5.5), (9.5, 11.0, 11.5), "body"),
-        Cube((6.5, 6.0, 5.5), (9.5, 6.5, 11.5), "body"),
+        Cube((6.5, 6.0, 5.5), (9.5, 6.5, 11.5), "wood"),
         Cube((6.5, 7.0, 12.0), (9.5, 10.0, 13.5), "accent"),
-        Cube((7.5, 10.5, 11.5), (8.5, 12.5, 13.5), "accent"),
-        # Vented side plates with yellow dials.
+        Cube((7.5, 10.5, 11.5), (8.5, 12.5, 13.5), "trim"),
+        # Steel vents on the sides, each with a set crystal.
         Cube((5.75, 7.5, 9.0), (6.0, 9.5, 11.5), "vent"),
         Cube((10.0, 7.5, 9.0), (10.25, 9.5, 11.5), "vent"),
-        Cube((5.75, 8.0, 6.5), (6.0, 9.0, 7.5), "trim"),
-        Cube((10.0, 8.0, 6.5), (10.25, 9.0, 7.5), "trim"),
-        # Stubby barrel with a pink band, a front sight and an emitter underneath.
+        Cube((5.75, 8.0, 6.5), (6.0, 9.0, 7.5), "crystal"),
+        Cube((10.0, 8.0, 6.5), (10.25, 9.0, 7.5), "crystal"),
+        # Brass barrel with a pearl band, a crystal sight and an emitter underneath.
         Cube((7.0, 7.5, 2.0), (9.0, 9.5, 5.0), "trim"),
         Cube((6.75, 7.25, 3.25), (9.25, 9.75, 4.0), "accent"),
-        Cube((7.6, 9.5, 2.25), (8.4, 10.25, 3.0), "accent"),
+        Cube((7.6, 9.5, 2.25), (8.4, 10.25, 3.0), "crystal"),
         Cube((7.25, 6.5, 2.5), (8.75, 7.5, 4.5), "trim"),
         *wand_ring(big_ring),
-        # Glass dome tank on a yellow collar, with a yellow knob, and the soap inside.
+        # Glass dome tank on a brass collar, crowned with a crystal, and the soap inside.
         Cube((5.75, 10.5, 5.75), (10.25, 11.0, 11.25), "trim"),
         Cube((6.0, 10.5, 6.0), (10.0, 13.5, 11.0), "glass"),
         Cube((6.5, 13.5, 6.5), (9.5, 14.5, 10.5), "glass"),
-        Cube((7.25, 14.5, 7.75), (8.75, 15.5, 9.25), "trim"),
+        Cube((7.25, 14.5, 7.75), (8.75, 15.5, 9.25), "crystal"),
         *soap(fill.height, slosh),
-        # Fat ridged grip with a pink butt cap.
+        # Leather-wrapped grip with a brass pommel.
         tilted((6.75, 2.0, 9.5), (9.25, 6.5, 12.5), "grip"),
-        tilted((6.5, 1.25, 9.75), (9.5, 2.25, 12.75), "accent"),
-        # Trigger guard and trigger.
+        tilted((6.5, 1.25, 9.75), (9.5, 2.25, 12.75), "trim"),
+        # Brass trigger guard and a steel trigger.
         Cube((7.5, 4.5, 7.0), (8.5, 6.5, 7.75), "trim"),
         Cube((7.5, 4.0, 7.0), (8.5, 4.75, 10.0), "trim"),
-        Cube((7.6, 5.0, 8.5), (8.4, 6.5, 9.25), "accent"),
+        Cube((7.6, 5.0, 8.5), (8.4, 6.5, 9.25), "vent"),
     ]
 
 
@@ -368,7 +374,8 @@ def display_model() -> dict[str, object]:
 
 
 def grenade_cubes() -> list[Cube]:
-    """The soap grenade: a round mint bomb with a pink belt, a soap window, a yellow fuse cap, a lever and a pin ring."""
+    """The soap grenade: a round enamel bomb with a brass band, soap windows, a brass fuse cap with a crystal, a steel
+    lever, a pearl pin ring and crystal nozzles."""
     return [
         # A rounded body: a core cube plus slabs sticking out on every axis.
         Cube((5.0, 4.5, 5.0), (11.0, 10.5, 11.0), "body"),
@@ -376,25 +383,25 @@ def grenade_cubes() -> list[Cube]:
         Cube((5.5, 5.5, 4.5), (10.5, 9.5, 11.5), "body"),
         Cube((5.5, 4.0, 5.5), (10.5, 4.5, 10.5), "body"),
         Cube((5.5, 10.5, 5.5), (10.5, 11.0, 10.5), "body"),
-        # Pink belt all the way round.
-        Cube((4.25, 6.75, 5.25), (11.75, 7.75, 10.75), "accent"),
-        Cube((5.25, 6.75, 4.25), (10.75, 7.75, 11.75), "accent"),
+        # Brass band all the way round.
+        Cube((4.25, 6.75, 5.25), (11.75, 7.75, 10.75), "trim"),
+        Cube((5.25, 6.75, 4.25), (10.75, 7.75, 11.75), "trim"),
         # Windows with soap behind glass on two sides.
         Cube((6.5, 8.0, 4.3), (9.5, 9.25, 4.5), "liquid"),
         Cube((6.5, 8.0, 11.5), (9.5, 9.25, 11.7), "liquid"),
-        # Yellow fuse cap with a pink tip.
+        # Brass fuse cap with a crystal tip.
         Cube((6.75, 11.0, 6.75), (9.25, 12.0, 9.25), "trim"),
-        Cube((7.5, 12.0, 7.5), (8.5, 12.5, 8.5), "accent"),
-        # Safety lever over the top and down the back.
-        Cube((7.5, 11.75, 9.25), (8.5, 12.25, 11.75), "trim"),
-        Cube((7.5, 8.5, 11.75), (8.5, 12.25, 12.25), "trim"),
-        # Pin ring on the side of the cap.
+        Cube((7.5, 12.0, 7.5), (8.5, 12.5, 8.5), "crystal"),
+        # Steel safety lever over the top and down the back.
+        Cube((7.5, 11.75, 9.25), (8.5, 12.25, 11.75), "vent"),
+        Cube((7.5, 8.5, 11.75), (8.5, 12.25, 12.25), "vent"),
+        # Pearl pin ring on the side of the cap.
         Cube((4.75, 12.75, 7.75), (6.75, 13.25, 8.25), "accent"),
         Cube((4.75, 11.25, 7.75), (5.25, 12.75, 8.25), "accent"),
         Cube((4.75, 11.0, 7.75), (6.75, 11.5, 8.25), "accent"),
-        # Yellow bubble nozzles at the bottom.
-        Cube((5.5, 4.75, 7.5), (6.0, 5.5, 8.5), "trim"),
-        Cube((10.0, 4.75, 7.5), (10.5, 5.5, 8.5), "trim"),
+        # Crystal bubble nozzles at the bottom.
+        Cube((5.5, 4.75, 7.5), (6.0, 5.5, 8.5), "crystal"),
+        Cube((10.0, 4.75, 7.5), (10.5, 5.5, 8.5), "crystal"),
     ]
 
 
@@ -419,8 +426,9 @@ def grenade_model(atlas: Atlas) -> dict[str, object]:
 def blower_cubes() -> list[Cube]:
     """The bubble blower, pointing north like the gun with its handle where the gun's grip is.
 
-    A violet glass tube ends in a round-cornered golden ring with a soap film; behind it a glass reservoir of
-    soap with rising bubbles, a ridged violet handle with a pink gem, and a golden mouthpiece.
+    A magical instrument: a violet glass tube ends in a round-cornered brass ring set with four crystals around
+    a soap film; behind it a glass reservoir of soap with rising bubbles, a carved wooden handle with brass bands
+    and a crystal, and a brass mouthpiece with a pearl rim.
     """
     return [
         # Ring with cut corners, and the film inside it.
@@ -429,6 +437,11 @@ def blower_cubes() -> list[Cube]:
         Cube((5.0, 3.0, 0.25), (6.0, 7.0, 1.0), "trim"),
         Cube((10.0, 3.0, 0.25), (11.0, 7.0, 1.0), "trim"),
         Cube((6.0, 3.0, 0.5), (10.0, 7.0, 0.7), "film"),
+        # Crystals set in the cut corners of the ring.
+        Cube((5.25, 7.25, 0.35), (6.0, 8.0, 0.9), "crystal"),
+        Cube((10.0, 7.25, 0.35), (10.75, 8.0, 0.9), "crystal"),
+        Cube((5.25, 2.0, 0.35), (6.0, 2.75, 0.9), "crystal"),
+        Cube((10.0, 2.0, 0.35), (10.75, 2.75, 0.9), "crystal"),
         # Collar and glass tube.
         Cube((7.25, 4.25, 1.0), (8.75, 5.75, 1.5), "trim"),
         Cube((7.5, 4.5, 1.5), (8.5, 5.5, 5.0), "violet_glass"),
@@ -436,10 +449,11 @@ def blower_cubes() -> list[Cube]:
         Cube((6.5, 3.5, 5.0), (9.5, 6.5, 5.5), "trim"),
         Cube((6.25, 3.25, 5.5), (9.75, 6.75, 8.5), "violet_glass"),
         Cube((6.75, 3.5, 6.0), (9.25, 5.25, 8.0), "liquid"),
-        # Golden band, ridged handle with a pink gem, and the mouthpiece with its pink rim.
+        # Brass bands round a carved wooden handle with a crystal, and the mouthpiece with its pearl rim.
         Cube((6.5, 3.5, 8.5), (9.5, 6.5, 9.0), "trim"),
-        Cube((6.75, 3.75, 9.0), (9.25, 6.25, 13.0), "grip"),
-        Cube((7.5, 6.25, 10.5), (8.5, 6.75, 11.5), "accent"),
+        Cube((6.75, 3.75, 9.0), (9.25, 6.25, 13.0), "wood"),
+        Cube((6.6, 3.6, 11.0), (9.4, 6.4, 11.4), "trim"),
+        Cube((7.5, 6.25, 10.0), (8.5, 6.75, 11.0), "crystal"),
         Cube((7.0, 4.0, 13.0), (9.0, 6.0, 13.5), "accent"),
         Cube((7.25, 4.25, 13.5), (8.75, 5.75, 15.5), "trim"),
     ]

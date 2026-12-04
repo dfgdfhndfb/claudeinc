@@ -5,8 +5,8 @@ The mop is drawn in code (MopItemRenderer.java): the handle is a box model built
 ``assets/bubblegun/item_models/bubble_mop.json`` written here, and the mop head is made of simulated fibers.
 The handle lies along -z (towards the mop head) with the hand's grip at the origin; units are model pixels.
 
-* group ``handle``: a worn wooden pole with a dark grip wrap, blue metal clamps, butt cap, head socket and
-  ring, turquoise inlays and rune plates;
+* group ``handle``: a wooden polearm shaft with a leather grip between brass rings, steel clamps, a butt cap
+  with a spike, a steel head socket with side lugs and a brass ring, turquoise inlays and rune plates;
 * group ``glass``: small glass reservoirs of soap in the pole and the crystal by the ring (drawn see-through);
 * group ``glow``: thin glowing lines along the pole (drawn full bright).
 
@@ -31,8 +31,9 @@ from generate_textures import Palette, Pixels, TextureCanvas, lerp_color, paint_
 DEFAULT_RESOURCES = Path("src/main/resources")
 
 WOOD: Palette = ((214, 168, 112, 255), (168, 118, 70, 255), (120, 80, 44, 255), (70, 44, 22, 255))
-WRAP: Palette = ((90, 110, 170, 255), (54, 70, 124, 255), (34, 44, 86, 255), (18, 22, 48, 255))
-METAL: Palette = ((196, 226, 255, 255), (110, 164, 230, 255), (64, 108, 180, 255), (30, 54, 104, 255))
+WRAP: Palette = ((176, 128, 90, 255), (112, 72, 46, 255), (70, 42, 26, 255), (32, 18, 10, 255))
+METAL: Palette = ((236, 242, 250, 255), (160, 176, 198, 255), (96, 110, 136, 255), (40, 46, 64, 255))
+BRASS: Palette = ((255, 238, 170, 255), (214, 162, 66, 255), (146, 96, 32, 255), (66, 38, 12, 255))
 INLAY: Palette = ((205, 255, 250, 255), (113, 229, 232, 255), (50, 160, 170, 255), (20, 84, 96, 255))
 RUNE: Palette = ((236, 230, 255, 255), (188, 168, 255, 255), (120, 100, 210, 255), (60, 44, 120, 255))
 GLASS: Palette = ((240, 250, 255, 200), (200, 236, 255, 90), (150, 205, 235, 150), (120, 180, 220, 200))
@@ -40,19 +41,23 @@ LIQUID: Palette = ((190, 250, 255, 235), (90, 210, 250, 215), (50, 140, 225, 230
 CRYSTAL: Palette = ((235, 255, 255, 230), (150, 245, 250, 200), (80, 200, 220, 210), (40, 120, 150, 230))
 GLOW: Palette = ((220, 255, 255, 255), (140, 245, 255, 255), (90, 220, 245, 255), (60, 190, 230, 255))
 
-PALETTES = {"main": WOOD, "dark": WRAP, "trim": METAL, "gem": INLAY, "film": GLASS, "foam": LIQUID}
+PALETTES = {"main": WOOD, "dark": WRAP, "trim": METAL, "gem": INLAY, "film": GLASS, "foam": LIQUID,
+            "brass": BRASS}
 # The decor Box type only knows the decor materials, so the mop reuses them:
-# main = wood, dark = grip wrap, trim = blue metal, gem = turquoise inlay / glow / crystal (by group),
-# film = glass, foam = soap inside the glass.
+# main = wood, dark = leather grip wrap, trim = steel, brass = brass fittings, gem = turquoise inlay / glow /
+# crystal (by group), film = glass, foam = soap inside the glass.
 
 
 def mop_boxes() -> list[Box]:
     """The handle, from the butt (+z) to the mop head socket (-z)."""
     return [
-        # Pole, grip wrap and butt cap.
+        # Pole, leather grip wrap with brass rings, butt cap and a steel butt spike.
         Box("handle", "main", (-1.0, -1.0, -32.0), (2, 2, 39), inflate=-0.2),
         Box("handle", "dark", (-1.0, -1.0, -3.0), (2, 2, 6)),
+        Box("handle", "brass", (-1.0, -1.0, -3.5), (2, 2, 1), inflate=0.12),
+        Box("handle", "brass", (-1.0, -1.0, 2.5), (2, 2, 1), inflate=0.12),
         Box("handle", "trim", (-1.0, -1.0, 6.5), (2, 2, 2), inflate=0.15),
+        Box("handle", "trim", (-0.5, -0.5, 8.5), (1, 1, 2), inflate=0.05),
         # Blue clamps with turquoise inlays between them, and rune plates.
         Box("handle", "trim", (-1.0, -1.0, -10.0), (2, 2, 1), inflate=0.2),
         Box("handle", "trim", (-1.0, -1.0, -21.0), (2, 2, 1), inflate=0.2),
@@ -61,9 +66,11 @@ def mop_boxes() -> list[Box]:
         Box("handle", "gem", (-0.5, -1.2, -20.0), (1, 1, 9), inflate=-0.2),
         Box("handle", "gem", (-0.5, 0.2, -20.0), (1, 1, 9), inflate=-0.2),
         Box("handle", "gem", (-1.2, -0.5, -27.0), (1, 1, 5), inflate=-0.2),
-        # Head socket and the metal ring holding the fibers.
+        # Head socket, the brass ring holding the fibers, and the side lugs of a winged spear.
         Box("handle", "trim", (-2.0, -2.0, -33.0), (4, 4, 2), inflate=-0.1),
-        Box("handle", "trim", (-2.0, -2.0, -35.0), (4, 4, 2), inflate=0.15),
+        Box("handle", "brass", (-2.0, -2.0, -35.0), (4, 4, 2), inflate=0.15),
+        Box("handle", "trim", (-4.0, -0.5, -32.5), (2, 1, 1), (0.0, 0.0, -32.0), (0.0, 0.0, 0.0)),
+        Box("handle", "trim", (2.0, -0.5, -32.5), (2, 1, 1), (0.0, 0.0, -32.0), (0.0, 0.0, 0.0)),
         # Glass reservoirs of soap in the pole, and the crystal on the ring.
         Box("glass", "film", (-1.0, -1.0, -16.5), (2, 2, 4), inflate=0.35),
         Box("glass", "foam", (-1.0, -1.0, -16.0), (2, 2, 3), inflate=-0.1),
@@ -123,7 +130,8 @@ def build_texture(placed: list, worn: bool) -> Pixels:
                 palette = PALETTES[material]
                 if worn and material == "trim":
                     palette = tuple(lerp_color(c, (120, 130, 140, 255), 0.35) for c in palette)
-                finish = {"trim": "metal", "film": "glass", "foam": "glass", "dark": "rubber"}.get(material, "plastic")
+                finish = {"trim": "metal", "brass": "metal", "film": "glass", "foam": "glass",
+                          "dark": "rubber"}.get(material, "plastic")
                 paint_face_rect(canvas, left, top, width, height, palette, finish)
     return canvas.pixels
 
