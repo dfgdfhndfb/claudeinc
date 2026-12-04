@@ -36,6 +36,7 @@ import java.util.function.Supplier;
  * A bubble shot: fired by a minion for its owner (never hurting the owner, their pets or their minions), or by a
  * wild bubble creature (hurting only players and minions). Most kinds fly straight, lobbed ones fall in an arc;
  * each leaves a trail of its own particles and pops after a short while if it hits nothing.
+ */
 public class MinionProjectileEntity extends ThrownItemEntity {
 
     /** The kinds of minion shots. */
