@@ -9,7 +9,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Gives every player the mod's attributes: the summoner class ones (minion slots, summon damage) and the
+ * Gives every player the mod's attributes: the summoner class ones (minion slots, summon damage, minion
+ * multipliers) and the
  * bubble blower ones (bubble size, lifetime, shimmer, steering) and the soap weapon ones (soap saving,
  * thrust reach).
  */
@@ -21,6 +22,13 @@ public abstract class PlayerEntityMixin {
         cir.getReturnValue()
                 .add(ModAttributes.MINION_SLOTS)
                 .add(ModAttributes.SUMMON_DAMAGE)
+                .add(ModAttributes.MINION_SPEED)
+                .add(ModAttributes.MINION_ATTACK_SPEED)
+                .add(ModAttributes.MINION_HEALTH)
+                .add(ModAttributes.MINION_RANGE)
+                .add(ModAttributes.MINION_AREA_DAMAGE)
+                .add(ModAttributes.MINION_REGENERATION)
+                .add(ModAttributes.MINION_RESPONSIVENESS)
                 .add(ModAttributes.BUBBLE_SIZE)
                 .add(ModAttributes.BUBBLE_LIFETIME)
                 .add(ModAttributes.BUBBLE_SHIMMER)

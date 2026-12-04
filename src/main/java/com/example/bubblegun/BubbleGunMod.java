@@ -8,6 +8,7 @@ import com.example.bubblegun.mop.MopCombat;
 import com.example.bubblegun.mop.MopConfig;
 import com.example.bubblegun.mop.MopNetworking;
 import com.example.bubblegun.network.SoakedSync;
+import com.example.bubblegun.summoner.SummonerMaterials;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +35,7 @@ public final class BubbleGunMod implements ModInitializer {
         ModItems.initialize();
         ModArmor.initialize();
         ModAccessories.initialize();
+        SummonerMaterials.initialize();
         ModItemGroup.initialize();
         ShotScheduler.initialize();
         SoakedSync.initialize();

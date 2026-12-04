@@ -11,8 +11,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Summoning rules shared by all summoner weapons: every minion takes one slot, and when the slots are full
- * the oldest minion pops to make room for the new one.
+ * Summoning rules shared by all summoner weapons: every minion takes its slot cost out of the owner's minion
+ * slots, and when they are full the oldest minions pop to make room for the new one. A minion costing more slots
+ * than the owner has is not summoned at all, so minions can never pile up.
  */
 public final class MinionSummoning {
 
@@ -32,25 +33,48 @@ public final class MinionSummoning {
         return minions;
     }
 
+    /** Minion slots the player's minions take up. */
+    public static int usedSlots(ServerWorld world, PlayerEntity player) {
+        return minionsOf(world, player).stream().mapToInt(MinionEntity::slotCost).sum();
+    }
+
     /**
-     * Spawns {@code minion} for {@code player}, popping their oldest minions if the slots are full.
+     * Spawns {@code minion} for {@code player}, popping their oldest minions until its slot cost fits.
      * The client shows the new minion count in its HUD.
      *
-     * @return {@code false} if the player has no minion slots at all (nothing is spawned then)
+     * @return {@code false} if the minion costs more slots than the player has (nothing is spawned then)
      */
     public static boolean summon(ServerWorld world, PlayerEntity player, MinionEntity minion) {
         int slots = slots(player);
+        int cost = minion.slotCost();
         if (slots <= 0) {
             player.sendMessage(Text.translatable("message.bubblegun.no_minion_slots"), true);
             return false;
         }
+        if (cost > slots) {
+            player.sendMessage(Text.translatable("message.bubblegun.not_enough_minion_slots", cost, slots), true);
+            return false;
+        }
         List<MinionEntity> minions = minionsOf(world, player);
-        int toPop = minions.size() + 1 - slots;
-        for (int i = 0; i < toPop; i++) {
+        int used = minions.stream().mapToInt(MinionEntity::slotCost).sum();
+        for (int i = 0; i < minions.size() && used + cost > slots; i++) {
+            used -= minions.get(i).slotCost();
             minions.get(i).pop();
         }
         minion.setOwner(player);
+        minion.onSummoned(player);
         world.spawnEntity(minion);
         return true;
+    }
+
+    /**
+     * Calls all of the player's minions back: they pop with a little flourish.
+     *
+     * @return how many minions were recalled
+     */
+    public static int recallAll(ServerWorld world, PlayerEntity player) {
+        List<MinionEntity> minions = minionsOf(world, player);
+        minions.forEach(MinionEntity::pop);
+        return minions.size();
     }
 }

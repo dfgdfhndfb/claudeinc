@@ -23,7 +23,8 @@ import java.util.List;
  * A summoner weapon: right click summons one minion next to the player.
  *
  * <p>A weapon may offer several minion variants; sneak + right click switches between them (like the gun's
- * fire modes) and the chosen one is stored in the stack.
+ * fire modes) and the chosen one is stored in the stack. With a weapon of a single kind, sneak + right click
+ * recalls all of the player's minions instead.
  */
 public class MinionSummonItem extends Item {
 
@@ -64,9 +65,13 @@ public class MinionSummonItem extends Item {
     @Override
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.isSneaking() && hasVariants()) {
-            if (!world.isClient()) {
-                switchVariant(world, user, stack);
+        if (user.isSneaking()) {
+            if (world instanceof ServerWorld serverWorld) {
+                if (hasVariants()) {
+                    switchVariant(world, user, stack);
+                } else {
+                    recall(serverWorld, user);
+                }
             }
             user.getItemCooldownManager().set(this, SWITCH_COOLDOWN_TICKS);
             return TypedActionResult.consume(stack);
@@ -83,9 +88,27 @@ public class MinionSummonItem extends Item {
             return TypedActionResult.fail(stack);
         }
         world.playSound(null, user.getX(), user.getY(), user.getZ(), summonSound, SoundCategory.PLAYERS, 1.0f, 1.0f);
+        onSummoned(serverWorld, user, minion);
         user.getItemCooldownManager().set(this, COOLDOWN_TICKS);
         user.incrementStat(Stats.USED.getOrCreateStat(this));
         return TypedActionResult.success(stack, false);
+    }
+
+    /**
+     * Called on the server right after a minion was summoned with this weapon, for the weapon's own summoning
+     * effect (particles, a sound). Does nothing by default.
+     */
+    protected void onSummoned(ServerWorld world, PlayerEntity user, MinionEntity minion) {
+    }
+
+    /** Recalls all of the player's minions (sneak + right click with a weapon of a single minion kind). */
+    private static void recall(ServerWorld world, PlayerEntity user) {
+        int recalled = MinionSummoning.recallAll(world, user);
+        user.sendMessage(Text.translatable("message.bubblegun.minions_recalled", recalled), true);
+        if (recalled > 0) {
+            world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                    SoundCategory.PLAYERS, 0.8f, 1.6f);
+        }
     }
 
     private void switchVariant(World world, PlayerEntity user, ItemStack stack) {
@@ -107,11 +130,12 @@ public class MinionSummonItem extends Item {
         }
         tooltip.add(Text.translatable("tooltip.bubblegun.minion_damage", formatDamage(variant.damage()))
                 .formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.bubblegun.minion_slot").formatted(Formatting.GRAY));
+        tooltip.add(variant.slotCost() == 1
+                ? Text.translatable("tooltip.bubblegun.minion_slot").formatted(Formatting.GRAY)
+                : Text.translatable("tooltip.bubblegun.minion_slots", variant.slotCost()).formatted(Formatting.GRAY));
         tooltip.add(Text.translatable(variant.translationKey() + ".desc").formatted(Formatting.DARK_AQUA));
-        if (hasVariants()) {
-            tooltip.add(Text.translatable("tooltip.bubblegun.variant_hint").formatted(Formatting.DARK_GRAY));
-        }
+        tooltip.add(Text.translatable(hasVariants() ? "tooltip.bubblegun.variant_hint" : "tooltip.bubblegun.recall_hint")
+                .formatted(Formatting.DARK_GRAY));
     }
 
     private static String formatDamage(float damage) {

@@ -2,6 +2,7 @@ package com.example.bubblegun;
 
 import com.example.bubblegun.accessory.ModAccessories;
 import com.example.bubblegun.armor.ModArmor;
+import com.example.bubblegun.summoner.SummonerMaterials;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
@@ -34,6 +35,7 @@ public final class ModItemGroup {
                         ModAccessories.amulets().forEach(entries::add);
                         ModArmor.all().forEach(entries::add);
                         ModArmor.warrior().forEach(entries::add);
+                        SummonerMaterials.ALL.forEach(entries::add);
                     })
                     .build());
 

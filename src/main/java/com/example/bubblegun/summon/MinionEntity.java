@@ -97,6 +97,15 @@ public abstract class MinionEntity extends PathAwareEntity {
                 : null;
     }
 
+    /** How many minion slots this minion takes. */
+    public int slotCost() {
+        return 1;
+    }
+
+    /** Called once when the minion is summoned for {@code owner}, before it enters the world. */
+    protected void onSummoned(PlayerEntity owner) {
+    }
+
     /** Damage of one hit before the owner's summon damage multiplier. */
     protected abstract float baseDamage();
 

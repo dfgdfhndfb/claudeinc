@@ -1,0 +1,345 @@
+package com.example.bubblegun.summon;
+
+import com.example.bubblegun.ModAttributes;
+import com.example.bubblegun.ModParticles;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.attribute.EntityAttribute;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Base of the summoner's battle minions: unlike the first minions they can be hurt and killed. Each kind has
+ * its own {@link MinionStats} (health, damage, speed, attack speed, ranges, slot cost, healing) multiplied by the
+ * owner's minion attributes, its own way of fighting ({@link #attack}) and of moving ({@link #combatGoal}),
+ * and its own sounds.
+ *
+ * <p>The base class does the common work on the server: keeping stats in step with the owner's accessories,
+ * finding targets, steering (flying minions glide through the air and never get stuck in blocks; walking ones use
+ * the path finder and are teleported along when left behind), timing attacks, healing when left alone, and the
+ * attack animation signal for clients. Minions ignore damage from their owner and from the owner's other
+ * minions, and never take fall damage.
+ */
+public abstract class CombatMinionEntity extends MinionEntity {
+
+    /** Entity status sent to clients when the minion attacks, to start its attack animation. */
+    public static final byte ATTACK_STATUS = 60;
+    /** Entity status sent to clients when the minion uses its special ability. */
+    public static final byte SPECIAL_STATUS = 61;
+    /** Ticks the attack and special animations last on the client. */
+    public static final int ACTION_ANIMATION_TICKS = 12;
+
+    private static final int REFRESH_INTERVAL_TICKS = 20;
+    /** A minion that was not hurt for this long starts healing. */
+    private static final int CALM_TICKS = 60;
+    private static final int BASE_RETARGET_INTERVAL_TICKS = 20;
+    /** Flying minions: velocity kept per tick, and how strongly they are pulled to their goal. */
+    private static final double FLIGHT_DRAG = 0.8;
+    private static final double FLIGHT_PULL = 0.12;
+    /** A flying minion's top speed per point of its speed stat, in blocks per tick. */
+    private static final double FLIGHT_SPEED_SCALE = 2.0;
+    private static final int DEATH_PARTICLES = 24;
+
+    @Nullable
+    private LivingEntity target;
+    private float attackCooldown;
+    private int lastHurtAge = -CALM_TICKS;
+    private double speedMultiplier = 1.0;
+    private double attackSpeedMultiplier = 1.0;
+    private double rangeMultiplier = 1.0;
+    private double responsiveness = 1.0;
+    /** Client only: ticks left of the attack animation. */
+    private int attackAnimation;
+    /** Client only: ticks left of the special animation. */
+    private int specialAnimation;
+
+    protected CombatMinionEntity(EntityType<? extends CombatMinionEntity> type, World world) {
+        super(type, world);
+        setInvulnerable(false);
+        if (flies()) {
+            setNoGravity(true);
+            this.noClip = true;
+        }
+    }
+
+    /** Attributes every battle minion starts with; health and speed are set from its stats when summoned. */
+    public static DefaultAttributeContainer.Builder createCombatAttributes() {
+        return MobEntity.createMobAttributes()
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 20.0)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3)
+                .add(EntityAttributes.GENERIC_FLYING_SPEED, 0.3)
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 48.0)
+                .add(EntityAttributes.GENERIC_STEP_HEIGHT, 1.0);
+    }
+
+    /** This kind's characteristics. */
+    public abstract MinionStats stats();
+
+    /** Whether this kind flies (glides through the air and through blocks) instead of walking. */
+    protected abstract boolean flies();
+
+    /** Sound of an attack. */
+    protected abstract SoundEvent attackSound();
+
+    /**
+     * Attacks the target once; called when the attack is ready and the target is within attack range.
+     *
+     * @return whether an attack happened (it then waits for the next one)
+     */
+    protected abstract boolean attack(ServerWorld world, PlayerEntity owner, LivingEntity target);
+
+    /** Where the minion wants to be while fighting {@code target}: by default right at it (melee). */
+    protected Vec3d combatGoal(PlayerEntity owner, LivingEntity target) {
+        return target.getPos().add(0.0, flies() ? target.getHeight() * 0.6 : 0.0, 0.0);
+    }
+
+    /** Where the minion wants to be without a target: by default circling near the owner. */
+    protected Vec3d idleGoal(PlayerEntity owner) {
+        double angle = age * 0.04 + getId() * 1.7;
+        double height = flies() ? owner.getHeight() + 0.4 : 0.0;
+        return owner.getPos().add(Math.cos(angle) * 1.8, height, Math.sin(angle) * 1.8);
+    }
+
+    @Override
+    public int slotCost() {
+        return stats().slotCost();
+    }
+
+    @Override
+    protected float baseDamage() {
+        return stats().damage();
+    }
+
+    @Override
+    protected void onSummoned(PlayerEntity owner) {
+        refreshStats(owner);
+        setHealth(getMaxHealth());
+    }
+
+    /** The current target, or {@code null}. */
+    @Nullable
+    protected LivingEntity getCombatTarget() {
+        return target;
+    }
+
+    /** How far around the owner this minion looks for enemies, with the owner's range multiplier. */
+    protected double detectRange() {
+        return stats().detectRange() * rangeMultiplier;
+    }
+
+    /** Damage of one hit for this owner; area attacks also get the owner's area damage multiplier. */
+    protected float hitDamage(PlayerEntity owner, boolean area) {
+        float damage = hitDamage(owner);
+        return area ? damage * (float) owner.getAttributeValue(ModAttributes.MINION_AREA_DAMAGE) : damage;
+    }
+
+    /** Hurts {@code victim} as this minion's attack, credited to the owner. */
+    protected boolean hurt(ServerWorld world, PlayerEntity owner, LivingEntity victim, float amount) {
+        return victim.damage(world.getDamageSources().mobProjectile(this, owner), amount);
+    }
+
+    /** Tells clients to play the special ability animation. */
+    protected void playSpecialAnimation() {
+        getWorld().sendEntityStatus(this, SPECIAL_STATUS);
+    }
+
+    @Override
+    protected void mobTick() {
+        super.mobTick();
+        PlayerEntity owner = getOwner();
+        if (owner == null || !(getWorld() instanceof ServerWorld world) || isDead()) {
+            return;
+        }
+        if (age % REFRESH_INTERVAL_TICKS == 0) {
+            refreshStats(owner);
+        }
+        heal(owner);
+        if (attackCooldown > 0.0f) {
+            attackCooldown -= (float) attackSpeedMultiplier;
+        }
+        int retarget = Math.max(2, (int) Math.round(BASE_RETARGET_INTERVAL_TICKS / responsiveness));
+        if (!isValidTarget(owner, target, detectRange()) || age % retarget == 0) {
+            target = findTarget(owner, detectRange());
+        }
+        steer(owner);
+        if (target != null && attackCooldown <= 0.0f && inAttackRange(target) && attack(world, owner, target)) {
+            attackCooldown = stats().attackInterval();
+            world.sendEntityStatus(this, ATTACK_STATUS);
+            world.playSound(null, getX(), getY(), getZ(), attackSound(), SoundCategory.PLAYERS, 0.8f,
+                    0.9f + random.nextFloat() * 0.2f);
+        }
+    }
+
+    /** Whether {@code victim} is close enough to attack (from box edge to box edge). */
+    protected boolean inAttackRange(LivingEntity victim) {
+        return getBoundingBox().expand(stats().attackRange()).intersects(victim.getBoundingBox());
+    }
+
+    private void steer(PlayerEntity owner) {
+        Vec3d goal = target != null ? combatGoal(owner, target) : idleGoal(owner);
+        if (flies()) {
+            double maxSpeed = stats().speed() * speedMultiplier * FLIGHT_SPEED_SCALE
+                    * (target == null ? 1.0 : 1.0 + 0.2 * responsiveness);
+            Vec3d toGoal = goal.subtract(getPos());
+            double distance = toGoal.length();
+            Vec3d velocity = getVelocity().multiply(FLIGHT_DRAG);
+            if (distance > 1.0e-3) {
+                velocity = velocity.add(toGoal.multiply(Math.min(distance, 1.0) * FLIGHT_PULL / distance));
+            }
+            if (velocity.length() > maxSpeed) {
+                velocity = velocity.normalize().multiply(maxSpeed);
+            }
+            setVelocity(velocity);
+            if (velocity.horizontalLengthSquared() > 1.0e-4) {
+                float yaw = (float) (MathHelper.atan2(velocity.z, velocity.x) * MathHelper.DEGREES_PER_RADIAN) - 90.0f;
+                setYaw(yaw);
+                setBodyYaw(yaw);
+                setHeadYaw(yaw);
+            }
+        } else if (age % 5 == 0 || getNavigation().isIdle()) {
+            getNavigation().startMovingTo(goal.x, goal.y, goal.z, 1.0 + 0.25 * (responsiveness - 1.0));
+        }
+        if (target != null) {
+            getLookControl().lookAt(target, 30.0f, 30.0f);
+        }
+    }
+
+    private void heal(PlayerEntity owner) {
+        if (age - lastHurtAge < CALM_TICKS || age % 20 != 0 || getHealth() >= getMaxHealth()) {
+            return;
+        }
+        heal(stats().regeneration() * (float) owner.getAttributeValue(ModAttributes.MINION_REGENERATION));
+    }
+
+    /** Applies the owner's current minion multipliers to health, speed and the timing values. */
+    private void refreshStats(PlayerEntity owner) {
+        MinionStats stats = stats();
+        speedMultiplier = owner.getAttributeValue(ModAttributes.MINION_SPEED);
+        attackSpeedMultiplier = owner.getAttributeValue(ModAttributes.MINION_ATTACK_SPEED);
+        rangeMultiplier = owner.getAttributeValue(ModAttributes.MINION_RANGE);
+        responsiveness = owner.getAttributeValue(ModAttributes.MINION_RESPONSIVENESS);
+        setBase(EntityAttributes.GENERIC_MOVEMENT_SPEED, stats.speed() * speedMultiplier);
+        setBase(EntityAttributes.GENERIC_FLYING_SPEED, stats.speed() * speedMultiplier);
+        double maxHealth = stats.health() * owner.getAttributeValue(ModAttributes.MINION_HEALTH);
+        float share = getMaxHealth() > 0.0f ? getHealth() / getMaxHealth() : 1.0f;
+        if (Math.abs(maxHealth - getMaxHealth()) > 1.0e-3) {
+            setBase(EntityAttributes.GENERIC_MAX_HEALTH, maxHealth);
+            setHealth((float) maxHealth * share);
+        }
+    }
+
+    private void setBase(RegistryEntry<EntityAttribute> attribute, double value) {
+        EntityAttributeInstance instance = getAttributeInstance(attribute);
+        if (instance != null && instance.getBaseValue() != value) {
+            instance.setBaseValue(value);
+        }
+    }
+
+    @Override
+    public boolean canTakeDamage() {
+        return !isDead();
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        Entity attacker = source.getAttacker();
+        if (attacker != null && (isOwnedBy(attacker)
+                || attacker instanceof MinionEntity minion && sameOwner(minion))) {
+            return true;
+        }
+        return super.isInvulnerableTo(source);
+    }
+
+    private boolean sameOwner(MinionEntity other) {
+        PlayerEntity owner = getOwner();
+        return owner != null && other.isOwnedBy(owner);
+    }
+
+    @Override
+    public boolean damage(DamageSource source, float amount) {
+        boolean hurt = super.damage(source, amount);
+        if (hurt) {
+            lastHurtAge = age;
+        }
+        return hurt;
+    }
+
+    @Override
+    public boolean handleFallDamage(float fallDistance, float damageMultiplier, DamageSource damageSource) {
+        return false;
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return false;
+    }
+
+    @Override
+    public void onDeath(DamageSource source) {
+        super.onDeath(source);
+        if (getWorld() instanceof ServerWorld world) {
+            world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.5), getZ(), DEATH_PARTICLES,
+                    getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.12);
+            world.spawnParticles(ParticleTypes.BUBBLE_POP, getX(), getBodyY(0.5), getZ(), DEATH_PARTICLES / 2,
+                    getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.0);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (getWorld().isClient()) {
+            if (attackAnimation > 0) {
+                attackAnimation--;
+            }
+            if (specialAnimation > 0) {
+                specialAnimation--;
+            }
+        }
+    }
+
+    @Override
+    public void handleStatus(byte status) {
+        if (status == ATTACK_STATUS) {
+            attackAnimation = ACTION_ANIMATION_TICKS;
+        } else if (status == SPECIAL_STATUS) {
+            specialAnimation = ACTION_ANIMATION_TICKS;
+        } else {
+            super.handleStatus(status);
+        }
+    }
+
+    /** Client: attack animation left, 1 right at the attack down to 0 when over. */
+    public float attackProgress(float tickDelta) {
+        return Math.max(0.0f, attackAnimation - tickDelta) / ACTION_ANIMATION_TICKS;
+    }
+
+    /** Client: special animation left, 1 right at the start down to 0 when over. */
+    public float specialProgress(float tickDelta) {
+        return Math.max(0.0f, specialAnimation - tickDelta) / ACTION_ANIMATION_TICKS;
+    }
+
+    /** Client: death animation progress, 0 alive up to 1 when the body is removed. */
+    public float deathProgress(float tickDelta) {
+        return isDead() ? Math.min(1.0f, (deathTime + tickDelta) / 20.0f) : 0.0f;
+    }
+
+    /** Client: hurt flinch, 1 right at the hit down to 0. */
+    public float hurtProgress(float tickDelta) {
+        return Math.max(0.0f, hurtTime - tickDelta) / 10.0f;
+    }
+}
