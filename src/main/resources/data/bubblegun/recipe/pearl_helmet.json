@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XXX",
+    "X X"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:prismarine_shard"
+    }
+  },
+  "result": {
+    "id": "bubblegun:pearl_helmet",
+    "count": 1
+  }
+}

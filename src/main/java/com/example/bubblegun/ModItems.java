@@ -8,9 +8,7 @@ import com.example.bubblegun.summon.KamikazeJellyfishEntity;
 import com.example.bubblegun.summon.MinionSummonItem;
 import com.example.bubblegun.summon.MinionVariant;
 import com.example.bubblegun.summon.SoapSlugEntity;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.SoundEvents;
@@ -69,15 +67,9 @@ public final class ModItems {
     }
 
     /**
-     * Registers the items (via class loading) and puts the weapons into the Combat creative tab.
+     * Registers the items (via class loading); they are listed in the mod's own tab, see {@link ModItemGroup}.
      */
     public static void initialize() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT)
-                .register(entries -> {
-                    entries.add(BUBBLE_GUN);
-                    entries.add(SOAP_GRENADE);
-                    entries.add(JELLYFISH_STAFF);
-                    entries.add(SLUG_BELL);
-                });
+        BubbleGunMod.LOGGER.debug("Registered items");
     }
 }

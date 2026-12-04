@@ -1,0 +1,41 @@
+package com.example.bubblegun;
+
+import com.example.bubblegun.armor.ModArmor;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+
+/**
+ * The mod's own creative inventory tab with everything it adds, shown with the bubble gun as its icon.
+ */
+public final class ModItemGroup {
+
+    private static final String ID = "main";
+
+    public static final ItemGroup BUBBLE_GUN = Registry.register(
+            Registries.ITEM_GROUP,
+            Identifier.of(BubbleGunMod.MOD_ID, ID),
+            FabricItemGroup.builder()
+                    .icon(() -> new ItemStack(ModItems.BUBBLE_GUN))
+                    .displayName(Text.translatable("itemGroup." + BubbleGunMod.MOD_ID + "." + ID))
+                    .entries((context, entries) -> {
+                        entries.add(ModItems.BUBBLE_GUN);
+                        entries.add(ModItems.SOAP_GRENADE);
+                        entries.add(ModItems.JELLYFISH_STAFF);
+                        entries.add(ModItems.SLUG_BELL);
+                        ModArmor.all().forEach(entries::add);
+                    })
+                    .build());
+
+    private ModItemGroup() {
+    }
+
+    /** Registers the tab (via class loading). Call after the items are registered. */
+    public static void initialize() {
+        BubbleGunMod.LOGGER.debug("Registered creative tab {}", ID);
+    }
+}

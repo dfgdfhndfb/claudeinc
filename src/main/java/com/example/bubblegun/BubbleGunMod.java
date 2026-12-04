@@ -1,5 +1,6 @@
 package com.example.bubblegun;
 
+import com.example.bubblegun.armor.ModArmor;
 import com.example.bubblegun.item.ShotScheduler;
 import com.example.bubblegun.network.SoakedSync;
 import net.fabricmc.api.ModInitializer;
@@ -23,6 +24,8 @@ public final class BubbleGunMod implements ModInitializer {
         ModBlocks.initialize();
         ModEntities.initialize();
         ModItems.initialize();
+        ModArmor.initialize();
+        ModItemGroup.initialize();
         ShotScheduler.initialize();
         SoakedSync.initialize();
         LOGGER.info("Bubble Gun initialized");

@@ -3,19 +3,25 @@ package com.example.bubblegun.client;
 import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.client.armor.BubbleHatFeatureRenderer;
+import com.example.bubblegun.client.armor.BubbleHatModel;
+import com.example.bubblegun.client.armor.BubbleHatWobble;
 import com.example.bubblegun.client.summon.MinionRenderers;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.entity.EmptyEntityRenderer;
+import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
+import net.minecraft.client.render.entity.model.ModelWithHead;
 import net.minecraft.entity.LivingEntity;
 
 /**
@@ -57,10 +63,15 @@ public final class BubbleGunClient implements ClientModInitializer {
         GunRecoil.initialize();
         GunSway.initialize();
         SoapCoatTracker.initialize();
+        BubbleHatWobble.initialize();
+        EntityModelLayerRegistry.registerModelLayer(BubbleHatModel.LAYER, BubbleHatModel::getTexturedModelData);
         MinionRenderers.register();
         // Every living creature, modded ones included, can be covered with the soap film.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
-                (entityType, entityRenderer, registrationHelper, context) -> addSoapCoat(entityRenderer, registrationHelper));
+                (entityType, entityRenderer, registrationHelper, context) -> {
+                    addSoapCoat(entityRenderer, registrationHelper);
+                    addBubbleHat(entityRenderer, registrationHelper, context);
+                });
     }
 
     /** Adds the soap film layer to one creature renderer; generic so the model type of the renderer is kept. */
@@ -68,5 +79,15 @@ public final class BubbleGunClient implements ClientModInitializer {
             LivingEntityRenderer<T, M> renderer,
             LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper) {
         registrationHelper.register(new SoapCoatFeatureRenderer<>(renderer));
+    }
+
+    /** Adds the summoner helmet's bubble hat to creature renderers whose model has a head. */
+    private static <T extends LivingEntity, M extends EntityModel<T>> void addBubbleHat(
+            LivingEntityRenderer<T, M> renderer,
+            LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper,
+            EntityRendererFactory.Context context) {
+        if (renderer.getModel() instanceof ModelWithHead) {
+            registrationHelper.register(new BubbleHatFeatureRenderer<>(renderer, context.getModelLoader()));
+        }
     }
 }
