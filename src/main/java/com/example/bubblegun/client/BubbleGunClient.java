@@ -4,6 +4,7 @@ import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.armor.SummonerArmorTier;
+import com.example.bubblegun.client.accessory.AccessoryBagClient;
 import com.example.bubblegun.client.armor.ArmorInlayFeatureRenderer;
 import com.example.bubblegun.client.armor.ArmorInlayModel;
 import com.example.bubblegun.client.armor.BubbleHatFeatureRenderer;
@@ -74,6 +75,7 @@ public final class BubbleGunClient implements ClientModInitializer {
                     () -> ArmorInlayModel.getTexturedModelData(tier));
         }
         MinionRenderers.register();
+        AccessoryBagClient.register();
         // Every living creature, modded ones included, can be covered with the soap film.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {

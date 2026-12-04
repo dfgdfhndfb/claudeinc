@@ -1,5 +1,6 @@
 package com.example.bubblegun;
 
+import com.example.bubblegun.accessory.ModAccessories;
 import com.example.bubblegun.armor.ModArmor;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.ItemGroup;
@@ -27,6 +28,7 @@ public final class ModItemGroup {
                         entries.add(ModItems.SOAP_GRENADE);
                         entries.add(ModItems.JELLYFISH_STAFF);
                         entries.add(ModItems.SLUG_BELL);
+                        entries.add(ModAccessories.ACCESSORY_BAG);
                         ModArmor.all().forEach(entries::add);
                     })
                     .build());

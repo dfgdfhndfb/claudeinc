@@ -1,5 +1,6 @@
 package com.example.bubblegun;
 
+import com.example.bubblegun.accessory.ModAccessories;
 import com.example.bubblegun.armor.ModArmor;
 import com.example.bubblegun.item.ShotScheduler;
 import com.example.bubblegun.network.SoakedSync;
@@ -25,6 +26,7 @@ public final class BubbleGunMod implements ModInitializer {
         ModEntities.initialize();
         ModItems.initialize();
         ModArmor.initialize();
+        ModAccessories.initialize();
         ModItemGroup.initialize();
         ShotScheduler.initialize();
         SoakedSync.initialize();

@@ -1,0 +1,37 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#bubblegun:accessory/amulets",
+      "required": false
+    },
+    {
+      "id": "#bubblegun:accessory/rings",
+      "required": false
+    },
+    {
+      "id": "#bubblegun:accessory/necklaces",
+      "required": false
+    },
+    {
+      "id": "#bubblegun:accessory/bracelets",
+      "required": false
+    },
+    {
+      "id": "#bubblegun:accessory/pendants",
+      "required": false
+    },
+    {
+      "id": "#bubblegun:accessory/crystals",
+      "required": false
+    },
+    {
+      "id": "#bubblegun:accessory/artifacts",
+      "required": false
+    },
+    {
+      "id": "#bubblegun:accessory/bubble_talismans",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bubblegun:item/accessory_bag_0"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "bubblegun:fill": 0.2
+      },
+      "model": "bubblegun:item/accessory_bag_1"
+    },
+    {
+      "predicate": {
+        "bubblegun:fill": 0.4
+      },
+      "model": "bubblegun:item/accessory_bag_2"
+    },
+    {
+      "predicate": {
+        "bubblegun:fill": 0.6
+      },
+      "model": "bubblegun:item/accessory_bag_3"
+    },
+    {
+      "predicate": {
+        "bubblegun:fill": 0.8
+      },
+      "model": "bubblegun:item/accessory_bag_4"
+    },
+    {
+      "predicate": {
+        "bubblegun:fill": 1.0
+      },
+      "model": "bubblegun:item/accessory_bag_5"
+    }
+  ]
+}

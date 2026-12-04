@@ -881,6 +881,185 @@ def build_puddle_blot(seed: int) -> Pixels:
     return canvas.pixels
 
 
+# Accessory bag icons: a cartoon soap pouch tied with a pink string that swells over FILL_STAGES + 1 stages,
+# with accessories peeking out and sparkles once it is full. Mirrors AccessoryBagItem.FILL_STAGES.
+BAG_FILL_STAGES = 5
+BAG_DARK: RGB = (34, 104, 146)
+BAG_LIGHT: RGB = (150, 232, 240)
+BAG_RIM: RGB = (244, 181, 232)
+BAG_OUTLINE: RGBA = (20, 36, 58, 255)
+BAG_STRING: RGBA = (236, 120, 196, 255)
+BAG_STRING_DARK: RGBA = (176, 70, 150, 255)
+BAG_RUFFLE: RGBA = (176, 240, 246, 255)
+BAG_GOLD: RGBA = (255, 206, 74, 255)
+BAG_GOLD_DARK: RGBA = (196, 140, 30, 255)
+BAG_GEM: RGBA = (188, 168, 255, 255)
+BAG_CRYSTAL: RGBA = (113, 229, 232, 255)
+
+
+def build_accessory_bag(stage: int) -> Pixels:
+    """Icon of the accessory bag at fill ``stage`` (0 = empty and flat .. BAG_FILL_STAGES = stuffed).
+
+    Raises:
+        ValueError: if the stage is out of range.
+    """
+    if not 0 <= stage <= BAG_FILL_STAGES:
+        raise ValueError(f"bag stage must be within 0..{BAG_FILL_STAGES}, got {stage}")
+    canvas = Canvas(BUBBLE_TEXTURE_SIZE)
+    fill = stage / BAG_FILL_STAGES
+    center_x = 16.0
+    half_width = 8.0 + 6.0 * fill
+    half_height = 5.5 + 5.0 * fill
+    bottom = 29.5
+    center_y = bottom - half_height
+    body_top = center_y - half_height
+
+    # Body: a squashed ball, shaded towards the lower right, with a rainbow-pink film along its rim.
+    for y in range(BUBBLE_TEXTURE_SIZE):
+        for x in range(BUBBLE_TEXTURE_SIZE):
+            nx = (x + 0.5 - center_x) / half_width
+            ny = (y + 0.5 - center_y) / half_height
+            # The bottom is a little flatter than the top: it sits on the ground.
+            if ny > 0:
+                ny *= 1.15
+            distance = nx * nx + ny * ny
+            if distance > 1.0:
+                continue
+            light = 0.55 - 0.45 * nx - 0.4 * ny
+            shade = lerp_color((*BAG_DARK, 255), (*BAG_LIGHT, 255), light)
+            if distance > 0.72:
+                shade = lerp_color(shade, (*BAG_RIM, 255), (distance - 0.72) * 1.4)
+            canvas.set(x, y, shade)
+    # Gathers running up to the neck.
+    for offset in (-3, 0, 3):
+        for y in range(round(body_top) + 1, round(body_top + half_height * 0.6)):
+            x = round(center_x + offset * (1.0 + (y - body_top) / 6.0))
+            if canvas.is_opaque(x, y):
+                canvas.set(x, y, lerp_color(canvas.pixels[y][x], (*BAG_DARK, 255), 0.45))
+
+    # Neck, string band with a bow, and the ruffled opening above it.
+    neck_half = 2 + round(fill)
+    neck_top = max(8, round(body_top) - 4)
+    canvas.rect(round(center_x) - neck_half, neck_top, round(center_x) + neck_half - 1, round(body_top) + 1,
+                (*BAG_DARK, 255))
+    ruffle_half = neck_half + 2
+    canvas.rect(round(center_x) - ruffle_half, neck_top - 2, round(center_x) + ruffle_half - 1, neck_top - 1,
+                BAG_RUFFLE)
+    band_y = neck_top + 1
+    canvas.rect(round(center_x) - neck_half - 1, band_y, round(center_x) + neck_half, band_y + 1, BAG_STRING)
+    knot_x = round(center_x) + neck_half + 1
+    canvas.rect(knot_x, band_y - 1, knot_x + 1, band_y, BAG_STRING)
+    canvas.rect(knot_x + 1, band_y + 1, knot_x + 2, band_y + 2, BAG_STRING_DARK)
+    canvas.set(knot_x + 2, band_y + 3, BAG_STRING)
+
+    # Accessories peeking out of the opening as it fills.
+    top = neck_top - 3
+    if stage >= 2:
+        for x, y in ((11, top), (12, top - 1), (13, top - 1), (14, top), (11, top + 1), (14, top + 1)):
+            canvas.set(x, y, BAG_GOLD)
+        canvas.set(12, top - 2, BAG_GEM)
+    if stage >= 3:
+        canvas.rect(18, top - 1, 19, top + 1, BAG_GEM)
+        canvas.set(19, top - 2, WHITE)
+    if stage >= 4:
+        canvas.rect(15, top - 3, 16, top + 1, BAG_CRYSTAL)
+        canvas.set(15, top - 4, BAG_CRYSTAL)
+
+    # A bubble clasp on the front.
+    canvas.draw_soap_bubble(center_x + 0.5, center_y + 1.0, 2.0 + 1.5 * fill, 1.2, 255, 255)
+    canvas.add_outline(BAG_OUTLINE)
+    # Glare on the body, drawn after the outline so it stays inside.
+    glare_x = round(center_x - half_width * 0.5)
+    glare_y = round(center_y - half_height * 0.45)
+    canvas.set(glare_x, glare_y, WHITE)
+    canvas.set(glare_x + 1, glare_y, WHITE)
+    canvas.set(glare_x, glare_y + 1, WHITE)
+
+    if stage >= 4:
+        for x, y in ((3, 8), (28, 12), (26, 4)):
+            for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                canvas.set(x + dx, y + dy, WHITE if (dx, dy) == (0, 0) else (*BAG_LIGHT, 200))
+    if stage >= BAG_FILL_STAGES:
+        canvas.draw_soap_bubble(5.5, 3.5, 2.5, 1.0, 230, 60)
+        canvas.draw_soap_bubble(27.5, 23.5, 2.0, 1.0, 230, 60)
+    return canvas.pixels
+
+
+# Empty-slot icons of the eight accessory equipment slots: pale outlines in the slot's 16x16 square,
+# like the vanilla empty armour slot icons. Names match AccessorySlotType ids.
+SLOT_ICON_COLOR: RGBA = (168, 243, 255, 150)
+SLOT_ICON_ACCENT: RGBA = (244, 181, 232, 170)
+
+
+def _ring(canvas: Canvas, cx: float, cy: float, rx: float, ry: float, color: RGBA) -> None:
+    """A one pixel ellipse outline."""
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            nx = (x + 0.5 - cx) / rx
+            ny = (y + 0.5 - cy) / ry
+            if abs(math.hypot(nx, ny) - 1.0) < 0.5 / min(rx, ry) + 0.08:
+                canvas.set(x, y, color)
+
+
+def build_slot_icon(slot: str) -> Pixels:
+    """Pale icon shown in an empty accessory equipment slot.
+
+    Raises:
+        ValueError: for an unknown slot name.
+    """
+    canvas = Canvas(SIZE)
+    c, a = SLOT_ICON_COLOR, SLOT_ICON_ACCENT
+    if slot == "head":
+        # A crystal tiara.
+        canvas.rect(3, 10, 12, 11, c)
+        for x, height in ((4, 2), (7, 4), (8, 5), (11, 2)):
+            canvas.rect(x, 10 - height, x, 9, c)
+        canvas.rect(7, 4, 8, 4, a)
+    elif slot == "neck":
+        # A chain with an amulet.
+        for i in range(6):
+            canvas.set(2 + i, 2 + i, c)
+            canvas.set(13 - i, 2 + i, c)
+        _ring(canvas, 8.0, 11.0, 3.0, 3.0, c)
+        canvas.rect(7, 10, 8, 11, a)
+    elif slot == "chest":
+        # A drop-shaped pendant on a short string.
+        canvas.rect(7, 1, 8, 4, c)
+        for y in range(5, 14):
+            half = min(y - 5, 13 - y) * 0.7 + 0.5
+            canvas.set(round(7.5 - half), y, c)
+            canvas.set(round(7.5 + half), y, c)
+        canvas.rect(7, 9, 8, 10, a)
+    elif slot == "back":
+        # A pair of bubble wings.
+        _ring(canvas, 4.5, 7.0, 3.5, 5.0, c)
+        _ring(canvas, 11.5, 7.0, 3.5, 5.0, c)
+        canvas.rect(7, 5, 8, 11, a)
+    elif slot in ("left_hand", "right_hand"):
+        # A bracelet with its gem on the side of that hand.
+        _ring(canvas, 8.0, 8.0, 6.0, 3.5, c)
+        gem_x = 2 if slot == "left_hand" else 12
+        canvas.rect(gem_x, 7, gem_x + 1, 8, a)
+    elif slot == "finger":
+        # A ring with a gem.
+        _ring(canvas, 8.0, 10.0, 4.0, 4.0, c)
+        canvas.rect(7, 3, 8, 5, a)
+        canvas.set(6, 4, a)
+        canvas.set(9, 4, a)
+    elif slot == "special":
+        # A four-pointed sparkle inside a bubble.
+        _ring(canvas, 8.0, 8.0, 6.5, 6.5, c)
+        canvas.rect(7, 4, 8, 11, a)
+        canvas.rect(4, 7, 11, 8, a)
+        canvas.rect(6, 6, 9, 9, a)
+    else:
+        raise ValueError(f"unknown accessory slot {slot!r}")
+    return canvas.pixels
+
+
+ACCESSORY_SLOTS = ("head", "neck", "chest", "back", "left_hand", "right_hand", "finger", "special")
+
+
 def _chunk(tag: bytes, data: bytes) -> bytes:
     """Encode a single PNG chunk (length, tag, data, CRC)."""
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
@@ -947,6 +1126,10 @@ def main(argv: list[str] | None = None) -> int:
                 build_puddle_piece(puddle_fill, puddle_mask(frozenset({"west", "east"}), 0)),
             **{Path("block") / f"soap_puddle_thin_{variant}.png": build_puddle_blot(variant * 7 + 2)
                for variant in range(PUDDLE_VARIANTS)},
+            **{Path("item") / f"accessory_bag_{stage}.png": build_accessory_bag(stage)
+               for stage in range(BAG_FILL_STAGES + 1)},
+            **{Path("item") / f"empty_accessory_slot_{slot}.png": build_slot_icon(slot)
+               for slot in ACCESSORY_SLOTS},
         }
         for relative, pixels in textures.items():
             target = out_dir / relative
