@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 
 /**
@@ -24,7 +25,14 @@ public final class MinionRenderers {
             Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/kamikaze_jellyfish.png");
     private static final Identifier SLUG_TEXTURE =
             Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/soap_slug.png");
+    private static final Identifier JELLYFISH_EYES =
+            Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/bubble_jellyfish_eyes.png");
+    private static final Identifier KAMIKAZE_EYES =
+            Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/kamikaze_jellyfish_eyes.png");
+    private static final Identifier SLUG_EYES = Identifier.of(BubbleGunMod.MOD_ID, "textures/entity/soap_slug_eyes.png");
     private static final float JELLYFISH_SHADOW = 0.3f;
+    /** The jellyfish model is drawn a bit smaller than its boxes, to fit its small body. */
+    private static final float JELLYFISH_SCALE = 0.7f;
     private static final float SLUG_SHADOW = 0.35f;
 
     private MinionRenderers() {
@@ -35,36 +43,48 @@ public final class MinionRenderers {
         EntityModelLayerRegistry.registerModelLayer(BubbleJellyfishModel.LAYER, BubbleJellyfishModel::getTexturedModelData);
         EntityModelLayerRegistry.registerModelLayer(SoapSlugModel.LAYER, SoapSlugModel::getTexturedModelData);
         EntityRendererRegistry.register(ModEntities.BUBBLE_JELLYFISH,
-                context -> new JellyfishRenderer(context, JELLYFISH_TEXTURE));
+                context -> new JellyfishRenderer(context, JELLYFISH_TEXTURE, JELLYFISH_EYES, false));
         EntityRendererRegistry.register(ModEntities.KAMIKAZE_JELLYFISH,
-                context -> new JellyfishRenderer(context, KAMIKAZE_TEXTURE));
+                context -> new JellyfishRenderer(context, KAMIKAZE_TEXTURE, KAMIKAZE_EYES, true));
         EntityRendererRegistry.register(ModEntities.SOAP_SLUG, SlugRenderer::new);
         MinionHud.initialize();
     }
 
-    /** Draws a bubble jellyfish; the variants share the model and differ in colour. */
+    /**
+     * Draws a jellyfish; the variants share the model and differ in colour, glowing eyes and (for the
+     * kamikaze) the bomb belt.
+     */
     @Environment(EnvType.CLIENT)
     public static class JellyfishRenderer extends MobEntityRenderer<BubbleJellyfishEntity, BubbleJellyfishModel> {
 
         private final Identifier texture;
 
-        public JellyfishRenderer(EntityRendererFactory.Context context, Identifier texture) {
+        public JellyfishRenderer(EntityRendererFactory.Context context, Identifier texture, Identifier eyes,
+                                 boolean bombBelt) {
             super(context, new BubbleJellyfishModel(context.getPart(BubbleJellyfishModel.LAYER)), JELLYFISH_SHADOW);
             this.texture = texture;
+            getModel().setBombBelt(bombBelt);
+            addFeature(new GlowingEyesFeatureRenderer<>(this, eyes));
         }
 
         @Override
         public Identifier getTexture(BubbleJellyfishEntity entity) {
             return texture;
         }
+
+        @Override
+        protected void scale(BubbleJellyfishEntity entity, MatrixStack matrices, float amount) {
+            matrices.scale(JELLYFISH_SCALE, JELLYFISH_SCALE, JELLYFISH_SCALE);
+        }
     }
 
-    /** Draws the soap slug. */
+    /** Draws the soap slime, with its face glowing faintly. */
     @Environment(EnvType.CLIENT)
     public static class SlugRenderer extends MobEntityRenderer<SoapSlugEntity, SoapSlugModel> {
 
         public SlugRenderer(EntityRendererFactory.Context context) {
             super(context, new SoapSlugModel(context.getPart(SoapSlugModel.LAYER)), SLUG_SHADOW);
+            addFeature(new GlowingEyesFeatureRenderer<>(this, SLUG_EYES));
         }
 
         @Override

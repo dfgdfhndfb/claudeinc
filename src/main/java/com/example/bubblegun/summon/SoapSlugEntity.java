@@ -24,6 +24,9 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SoapSlugEntity extends MinionEntity {
 
+    /** Chance per tick that a little soap bubble floats off the slime. */
+    private static final float AMBIENT_BUBBLE_CHANCE = 0.06f;
+
     public static final float BASE_DAMAGE = 4.0f;
     /** Entity status sent to clients when the slug leaps, to squash and stretch its body. */
     private static final byte LEAP_STATUS = 4;
@@ -126,8 +129,14 @@ public class SoapSlugEntity extends MinionEntity {
     @Override
     public void tick() {
         super.tick();
-        if (getWorld().isClient() && leapAnimation > 0) {
-            leapAnimation--;
+        if (getWorld().isClient()) {
+            if (leapAnimation > 0) {
+                leapAnimation--;
+            }
+            if (!isInvisible() && random.nextFloat() < AMBIENT_BUBBLE_CHANCE) {
+                getWorld().addParticle(ModParticles.SOAP_BUBBLE, getParticleX(0.7), getY() + random.nextDouble() * 0.6,
+                        getParticleZ(0.7), 0.0, 0.02, 0.0);
+            }
         }
     }
 

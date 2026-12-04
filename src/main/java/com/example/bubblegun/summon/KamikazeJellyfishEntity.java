@@ -1,6 +1,8 @@
 package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModParticles;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import com.example.bubblegun.entity.SoapSplash;
 import com.example.bubblegun.entity.SplashProfile;
 import net.minecraft.entity.EntityType;
@@ -92,5 +94,11 @@ public class KamikazeJellyfishEntity extends BubbleJellyfishEntity {
         super.readCustomDataFromNbt(nbt);
         reformTicks = Math.max(0, nbt.getInt(NBT_REFORM));
         setInvisible(reformTicks > 0);
+    }
+
+    /** Fiery sparks fly off the kamikaze instead of bubbles. */
+    @Override
+    protected ParticleEffect ambientParticle() {
+        return ParticleTypes.SMALL_FLAME;
     }
 }

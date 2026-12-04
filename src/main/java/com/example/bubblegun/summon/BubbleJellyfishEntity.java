@@ -2,6 +2,7 @@ package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModEffects;
 import com.example.bubblegun.ModParticles;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
@@ -23,6 +24,9 @@ import org.jetbrains.annotations.Nullable;
  * then bounces back off for the next dive.
  */
 public class BubbleJellyfishEntity extends MinionEntity {
+
+    /** Chance per tick that a little bubble (or spark) floats off the jellyfish. */
+    private static final float AMBIENT_PARTICLE_CHANCE = 0.08f;
 
     public static final float BASE_DAMAGE = 3.0f;
     /** Entity status sent to clients when the jellyfish stings, to play the tentacle flare. */
@@ -150,9 +154,20 @@ public class BubbleJellyfishEntity extends MinionEntity {
     @Override
     public void tick() {
         super.tick();
-        if (getWorld().isClient() && stingAnimation > 0) {
-            stingAnimation--;
+        if (getWorld().isClient()) {
+            if (stingAnimation > 0) {
+                stingAnimation--;
+            }
+            if (!isInvisible() && random.nextFloat() < AMBIENT_PARTICLE_CHANCE) {
+                getWorld().addParticle(ambientParticle(), getParticleX(0.6), getY() + 0.3 + random.nextDouble() * 0.5,
+                        getParticleZ(0.6), 0.0, 0.02, 0.0);
+            }
         }
+    }
+
+    /** What floats off the jellyfish now and then: soap bubbles. */
+    protected ParticleEffect ambientParticle() {
+        return ModParticles.SOAP_BUBBLE;
     }
 
     @Override
