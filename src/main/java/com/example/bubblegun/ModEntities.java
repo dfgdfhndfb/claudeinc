@@ -5,6 +5,9 @@ import com.example.bubblegun.entity.BubbleProjectileEntity;
 import com.example.bubblegun.entity.SoapBlobEntity;
 import com.example.bubblegun.entity.SoapGrenadeEntity;
 import com.example.bubblegun.entity.SoapZoneEntity;
+import com.example.bubblegun.summon.BubbleJellyfishEntity;
+import com.example.bubblegun.summon.SoapSlugEntity;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.registry.Registries;
@@ -21,6 +24,8 @@ public final class ModEntities {
     private static final String SOAP_GRENADE_ID = "soap_grenade";
     private static final String SOAP_BLOB_ID = "soap_blob";
     private static final String SOAP_ZONE_ID = "soap_zone";
+    private static final String BUBBLE_JELLYFISH_ID = "bubble_jellyfish";
+    private static final String SOAP_SLUG_ID = "soap_slug";
 
     public static final EntityType<BubbleProjectileEntity> BUBBLE_PROJECTILE = Registry.register(
             Registries.ENTITY_TYPE,
@@ -77,7 +82,30 @@ public final class ModEntities {
      * Forces class loading so that the static fields above are registered
      * at a well-defined point of mod initialization.
      */
+    /** Summoner minion: a jellyfish of soap film that floats by its owner and stings enemies. */
+    public static final EntityType<BubbleJellyfishEntity> BUBBLE_JELLYFISH = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, BUBBLE_JELLYFISH_ID),
+            EntityType.Builder.<BubbleJellyfishEntity>create(BubbleJellyfishEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.7f)
+                    .makeFireImmune()
+                    .maxTrackingRange(8)
+                    .build(BUBBLE_JELLYFISH_ID));
+
+    /** Summoner minion: a soap slug that crawls after enemies, leaves a soap trail and leaps at them. */
+    public static final EntityType<SoapSlugEntity> SOAP_SLUG = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, SOAP_SLUG_ID),
+            EntityType.Builder.<SoapSlugEntity>create(SoapSlugEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.7f, 0.5f)
+                    .makeFireImmune()
+                    .maxTrackingRange(8)
+                    .build(SOAP_SLUG_ID));
+
+    /** Registers the entity types (via class loading) and the attributes of the minions. */
     public static void initialize() {
-        BubbleGunMod.LOGGER.debug("Registered entity type {}", BUBBLE_PROJECTILE_ID);
+        FabricDefaultAttributeRegistry.register(BUBBLE_JELLYFISH, BubbleJellyfishEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(SOAP_SLUG, SoapSlugEntity.createAttributes());
+        BubbleGunMod.LOGGER.debug("Registered entity types, last {}", SOAP_SLUG_ID);
     }
 }

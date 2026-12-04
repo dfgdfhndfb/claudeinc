@@ -1,10 +1,13 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.example.bubblegun.mixin.client",
+  "package": "com.example.bubblegun.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerEntityMixin"
+  ],
   "client": [
-    "HeldItemRendererMixin"
+    "client.HeldItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

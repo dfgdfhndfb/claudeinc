@@ -16,6 +16,7 @@ public final class BubbleGunMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ModAttributes.initialize();
         ModComponents.initialize();
         ModEffects.initialize();
         ModParticles.initialize();

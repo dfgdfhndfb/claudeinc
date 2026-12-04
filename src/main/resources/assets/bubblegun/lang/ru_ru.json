@@ -15,5 +15,18 @@
   "block.bubblegun.soap_puddle": "Мыльная лужа",
   "entity.bubblegun.soap_blob": "Мыльная капля",
   "item.bubblegun.soap_blob": "Мыльная капля",
-  "entity.bubblegun.soap_zone": "Мыльная зона"
+  "entity.bubblegun.soap_zone": "Мыльная зона",
+  "item.bubblegun.jellyfish_staff": "Посох медузы",
+  "item.bubblegun.jellyfish_staff.desc": "Призывает пузырь-медузу, которая жалит и намыливает врагов",
+  "item.bubblegun.slug_bell": "Колокольчик слизня",
+  "item.bubblegun.slug_bell.desc": "Призывает мыльного слизня: прыгает на врагов и оставляет мыльный след",
+  "entity.bubblegun.bubble_jellyfish": "Пузырь-медуза",
+  "entity.bubblegun.soap_slug": "Мыльный слизень",
+  "attribute.name.bubblegun.minion_slots": "Слоты миньонов",
+  "attribute.name.bubblegun.summon_damage": "Урон призыва",
+  "tooltip.bubblegun.summoner_class": "Оружие призывателя",
+  "tooltip.bubblegun.minion_damage": "Урон миньона: %s",
+  "tooltip.bubblegun.minion_slot": "Занимает 1 слот миньона",
+  "message.bubblegun.minions": "Миньоны: %s/%s",
+  "message.bubblegun.no_minion_slots": "У тебя нет слотов для миньонов"
 }

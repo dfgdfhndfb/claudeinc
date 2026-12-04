@@ -228,6 +228,16 @@ public final class SoapPuddles {
     }
 
     /**
+     * Leaves one small blot of soap in the cell, if it is empty air above solid ground: the slime trail of
+     * the soap slug minion.
+     *
+     * @return whether a blot was placed
+     */
+    public static boolean placeTrail(ServerWorld world, BlockPos cell) {
+        return place(world, cell, ModBlocks.SOAP_PUDDLE.stateFor(Direction.DOWN, true));
+    }
+
+    /**
      * Places {@code state} if the cell is empty air and the state can stay there, joined to the puddles
      * already around it (they join back through the neighbour updates the placement sends).
      */

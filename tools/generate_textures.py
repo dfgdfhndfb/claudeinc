@@ -340,6 +340,154 @@ def build_soap_sheen() -> Pixels:
     return canvas.pixels
 
 
+# Summoner minions. Entity textures follow the vanilla box layout: a box of width w, height h and depth d
+# at (u, v) has its top and bottom faces in the first d rows and its four sides in the h rows below.
+# The boxes match the models in client/summon; every face is painted like a toy part: gradient, bevel, outline.
+MINION_TEXTURE_WIDTH = 64
+MINION_TEXTURE_HEIGHT = 32
+Palette = tuple[RGBA, RGBA, RGBA, RGBA]
+JELLY_BELL: Palette = ((255, 214, 236, 215), (255, 150, 205, 175), (215, 90, 160, 195), (150, 40, 110, 230))
+JELLY_RIM: Palette = ((205, 255, 240, 225), (120, 230, 205, 195), (60, 170, 150, 210), (30, 110, 100, 235))
+JELLY_TENTACLE: Palette = ((255, 200, 230, 230), (255, 120, 190, 215), (200, 60, 140, 225), (130, 30, 95, 240))
+SLUG_BODY: Palette = ((205, 255, 240, 255), (96, 222, 196, 255), (40, 150, 140, 255), (20, 84, 90, 255))
+SLUG_STALK: Palette = ((255, 248, 184, 255), (255, 212, 64, 255), (190, 124, 20, 255), (120, 70, 10, 255))
+SLUG_EYE: Palette = ((255, 255, 255, 255), (245, 248, 255, 255), (200, 210, 225, 255), (40, 40, 60, 255))
+SLUG_BUBBLE: Palette = ((245, 252, 255, 210), (215, 240, 255, 70), (150, 205, 235, 150), (255, 112, 182, 220))
+PUPIL: RGBA = (25, 25, 40, 255)
+
+
+class TextureCanvas:
+    """A non-square RGBA canvas for entity textures, with bounds-checked drawing."""
+
+    def __init__(self, width: int, height: int) -> None:
+        if width <= 0 or height <= 0:
+            raise ValueError(f"texture size must be positive, got {width}x{height}")
+        self.width = width
+        self.height = height
+        self.pixels: Pixels = [[TRANSPARENT] * width for _ in range(height)]
+
+    def set(self, x: int, y: int, color: RGBA) -> None:
+        """Set one pixel; anything outside the texture is a bug in the layout, so it raises.
+
+        Raises:
+            ValueError: if the pixel is outside the texture.
+        """
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            raise ValueError(f"pixel ({x}, {y}) is outside the {self.width}x{self.height} texture")
+        self.pixels[y][x] = color
+
+
+def paint_face_rect(canvas: TextureCanvas, left: int, top: int, width: int, height: int, palette: Palette) -> None:
+    """Paint one box face: a top-to-bottom gradient, a lit/shaded bevel and a dark outline when it is big enough."""
+    light, base, dark, outline = palette
+    for y in range(height):
+        shade = lerp_color(lerp_color(base, light, 0.3), lerp_color(base, dark, 0.3), y / max(1, height - 1))
+        for x in range(width):
+            canvas.set(left + x, top + y, shade)
+    if width >= 3 and height >= 3:
+        for x in range(width):
+            canvas.set(left + x, top, outline)
+            canvas.set(left + x, top + height - 1, outline)
+        for y in range(height):
+            canvas.set(left, top + y, outline)
+            canvas.set(left + width - 1, top + y, outline)
+        if width >= 4 and height >= 4:
+            canvas.set(left + 1, top + 1, light)
+
+
+def paint_box(canvas: TextureCanvas, u: int, v: int, size: tuple[int, int, int], palette: Palette) -> None:
+    """Paint all six faces of a model box of size (width, height, depth) whose texture starts at (u, v)."""
+    width, height, depth = size
+    faces = (
+        (u + depth, v, width, depth),                      # top
+        (u + depth + width, v, width, depth),              # bottom
+        (u, v + depth, depth, height),                     # one side
+        (u + depth, v + depth, width, height),             # front
+        (u + depth + width, v + depth, depth, height),     # other side
+        (u + 2 * depth + width, v + depth, width, height), # back
+    )
+    for left, top, face_width, face_height in faces:
+        if face_width > 0 and face_height > 0:
+            paint_face_rect(canvas, left, top, face_width, face_height, palette)
+
+
+def build_jellyfish() -> Pixels:
+    """Texture of the bubble jellyfish (see BubbleJellyfishModel): pink bell with light spots, mint rim, pink tentacles."""
+    canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
+    paint_box(canvas, 0, 0, (8, 5, 8), JELLY_BELL)
+    paint_box(canvas, 0, 13, (10, 1, 10), JELLY_RIM)
+    paint_box(canvas, 40, 0, (1, 7, 1), JELLY_TENTACLE)
+    # Light spots on the top and the sides of the bell.
+    for x, y in ((11, 2), (13, 5), (10, 6), (3, 10), (13, 10), (19, 11), (27, 9)):
+        canvas.set(x, y, JELLY_BELL[0])
+    return canvas.pixels
+
+
+def build_slug() -> Pixels:
+    """Texture of the soap slug (see SoapSlugModel): mint body and head, yellow stalks, eyes, a soap bubble."""
+    canvas = TextureCanvas(MINION_TEXTURE_WIDTH, MINION_TEXTURE_HEIGHT)
+    paint_box(canvas, 0, 0, (6, 4, 12), SLUG_BODY)
+    paint_box(canvas, 0, 16, (5, 3, 3), SLUG_BODY)
+    paint_box(canvas, 36, 0, (1, 4, 1), SLUG_STALK)
+    paint_box(canvas, 40, 0, (2, 2, 2), SLUG_EYE)
+    paint_box(canvas, 16, 16, (5, 5, 5), SLUG_BUBBLE)
+    # Pupils on the front face of the eye, a smile on the front of the head, a glint on the bubble.
+    canvas.set(42, 3, PUPIL)
+    canvas.set(43, 3, PUPIL)
+    for x in (4, 5, 6):
+        canvas.set(x, 21, SLUG_BODY[3])
+    canvas.set(22, 22, WHITE)
+    return canvas.pixels
+
+
+# Summoner weapon icons (32x32).
+WAND_STICK: RGBA = (150, 100, 236, 255)
+WAND_RING: RGBA = (255, 112, 182, 255)
+WAND_FLASK: RGBA = (90, 210, 250, 230)
+BELL_GOLD: RGBA = (255, 212, 64, 255)
+BELL_SHADE: RGBA = (205, 135, 25, 255)
+BELL_BAND: RGBA = (96, 222, 196, 255)
+ICON_OUTLINE: RGBA = (40, 26, 60, 255)
+
+
+def build_jellyfish_staff() -> Pixels:
+    """Icon of the jellyfish staff: a purple wand ending in a pink bubble ring with a soap film and a soap flask."""
+    canvas = Canvas(BUBBLE_TEXTURE_SIZE)
+    for step in range(18):
+        x, y = 5 + step, 26 - step
+        canvas.rect(x, y, x + 1, y + 1, WAND_STICK)
+    ring_cx, ring_cy, ring_r = 23.5, 8.5, 6.0
+    for y in range(canvas.size):
+        for x in range(canvas.size):
+            distance = math.hypot(x + 0.5 - ring_cx, y + 0.5 - ring_cy)
+            if ring_r - 1.6 <= distance <= ring_r:
+                canvas.set(x, y, WAND_RING)
+            elif distance < ring_r - 1.6:
+                canvas.set(x, y, (*film_tint((x + y) / 24), 150))
+    canvas.rect(8, 18, 11, 22, WAND_FLASK)
+    canvas.rect(9, 16, 10, 17, BELL_GOLD)
+    canvas.add_outline(ICON_OUTLINE)
+    canvas.set(20, 5, WHITE)
+    return canvas.pixels
+
+
+def build_slug_bell() -> Pixels:
+    """Icon of the slug bell: a golden bell with a mint band, a handle and a soap-drop clapper."""
+    canvas = Canvas(BUBBLE_TEXTURE_SIZE)
+    for y in range(8, 25):
+        half = 4 + (y - 8) * 0.45
+        for x in range(round(16 - half), round(16 + half)):
+            canvas.set(x, y, BELL_SHADE if x > 16 + half / 3 else BELL_GOLD)
+    canvas.rect(8, 22, 23, 24, BELL_GOLD)
+    canvas.rect(9, 18, 22, 19, BELL_BAND)
+    canvas.rect(14, 4, 17, 7, BELL_SHADE)
+    canvas.rect(14, 25, 17, 27, WAND_FLASK)
+    canvas.add_outline(ICON_OUTLINE)
+    canvas.set(13, 11, WHITE)
+    canvas.set(13, 12, WHITE)
+    return canvas.pixels
+
+
 def build_soap_blob() -> Pixels:
     """Build the flying soap blob (32x32): a drop of mint soap goo with a glint and tiny bubbles inside."""
     canvas = Canvas(BUBBLE_TEXTURE_SIZE)
@@ -675,6 +823,10 @@ def main(argv: list[str] | None = None) -> int:
             Path("particle") / "soap_fog.png": build_soap_fog(),
             Path("entity") / "soap_coat.png": build_soap_coat(),
             Path("entity") / "soap_sheen.png": build_soap_sheen(),
+            Path("entity") / "bubble_jellyfish.png": build_jellyfish(),
+            Path("entity") / "soap_slug.png": build_slug(),
+            Path("item") / "jellyfish_staff.png": build_jellyfish_staff(),
+            Path("item") / "slug_bell.png": build_slug_bell(),
             Path("mob_effect") / "soaked.png": build_soaked_icon(),
             Path("block") / "soap_puddle_fill.png": puddle_fill,
             **{Path("block") / f"soap_puddle_edge_{variant}.png":

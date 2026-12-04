@@ -15,5 +15,18 @@
   "block.bubblegun.soap_puddle": "Soap Puddle",
   "entity.bubblegun.soap_blob": "Soap Blob",
   "item.bubblegun.soap_blob": "Soap Blob",
-  "entity.bubblegun.soap_zone": "Soap Zone"
+  "entity.bubblegun.soap_zone": "Soap Zone",
+  "item.bubblegun.jellyfish_staff": "Jellyfish Staff",
+  "item.bubblegun.jellyfish_staff.desc": "Summons a bubble jellyfish that stings and soaps your foes",
+  "item.bubblegun.slug_bell": "Slug Bell",
+  "item.bubblegun.slug_bell.desc": "Summons a soap slug that leaps at foes and leaves a soap trail",
+  "entity.bubblegun.bubble_jellyfish": "Bubble Jellyfish",
+  "entity.bubblegun.soap_slug": "Soap Slug",
+  "attribute.name.bubblegun.minion_slots": "Minion Slots",
+  "attribute.name.bubblegun.summon_damage": "Summon Damage",
+  "tooltip.bubblegun.summoner_class": "Summoner weapon",
+  "tooltip.bubblegun.minion_damage": "Minion damage: %s",
+  "tooltip.bubblegun.minion_slot": "Takes 1 minion slot",
+  "message.bubblegun.minions": "Minions: %s/%s",
+  "message.bubblegun.no_minion_slots": "You have no minion slots"
 }

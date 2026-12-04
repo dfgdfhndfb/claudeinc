@@ -3,6 +3,7 @@ package com.example.bubblegun.client;
 import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.client.summon.MinionRenderers;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -56,6 +57,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         GunRecoil.initialize();
         GunSway.initialize();
         SoapCoatTracker.initialize();
+        MinionRenderers.register();
         // Every living creature, modded ones included, can be covered with the soap film.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> addSoapCoat(entityRenderer, registrationHelper));
