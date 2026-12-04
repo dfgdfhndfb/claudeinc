@@ -3,7 +3,6 @@ package com.example.bubblegun.summon;
 import com.example.bubblegun.ModAttributes;
 import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summoner.SummonerAccessories;
-import com.example.bubblegun.summoner.SummonerSounds;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -54,16 +53,10 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     /** A flying minion's top speed per point of its speed stat, in blocks per tick. */
     private static final double FLIGHT_SPEED_SCALE = 2.0;
     private static final int DEATH_PARTICLES = 24;
-    /** Pearl of Loyalty: minions this close to their owner take less damage. */
-    private static final double LOYALTY_DISTANCE = 6.0;
-    private static final float LOYALTY_GUARD = 0.8f;
-    /** Overloaded Soap Battery: share of max health lost per second, and the share it never drains below. */
-    private static final float OVERLOAD_DRAIN_PER_SECOND = 0.015f;
-    private static final float OVERLOAD_FLOOR = 0.3f;
-    /** Volatile Bubble Core: burst radius, and its damage as a flat part plus a share of the minion's health. */
-    private static final double VOLATILE_RADIUS = 3.0;
-    private static final float VOLATILE_FLAT_DAMAGE = 4.0f;
-    private static final float VOLATILE_HEALTH_SHARE = 0.25f;
+    /** Conductor's Whistle: farther than this from their owner, idle minions hurry back... */
+    private static final double RETURN_DISTANCE = 6.0;
+    /** ...this much faster. */
+    private static final double RETURN_BOOST = 1.5;
 
     @Nullable
     private LivingEntity target;
@@ -158,6 +151,11 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
         setHealth(getMaxHealth());
     }
 
+    /** Attack cooldown points left before the next attack may land (0 when ready). */
+    protected float attackCooldownLeft() {
+        return Math.max(0.0f, attackCooldown);
+    }
+
     /** The current target, or {@code null}. */
     @Nullable
     protected LivingEntity getCombatTarget() {
@@ -237,8 +235,11 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
 
     private void steer(PlayerEntity owner) {
         Vec3d goal = target != null ? combatGoal(owner, target) : idleGoal(owner);
+        boolean hurryBack = target == null && accessoryEffects.fastReturn()
+                && squaredDistanceTo(owner) > RETURN_DISTANCE * RETURN_DISTANCE;
+        double returnBoost = hurryBack ? RETURN_BOOST : 1.0;
         if (flies()) {
-            double maxSpeed = stats().speed() * speedMultiplier * FLIGHT_SPEED_SCALE
+            double maxSpeed = stats().speed() * speedMultiplier * FLIGHT_SPEED_SCALE * returnBoost
                     * (target == null ? 1.0 : 1.0 + 0.2 * responsiveness);
             Vec3d toGoal = goal.subtract(getPos());
             double distance = toGoal.length();
@@ -257,7 +258,7 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
                 setHeadYaw(yaw);
             }
         } else if (age % 5 == 0 || getNavigation().isIdle()) {
-            double speed = target != null ? chaseSpeed(target) : 1.0;
+            double speed = target != null ? chaseSpeed(target) : returnBoost;
             getNavigation().startMovingTo(goal.x, goal.y, goal.z, speed + 0.25 * (responsiveness - 1.0));
         }
         if (target != null) {
@@ -275,9 +276,6 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     /** Applies the owner's current minion multipliers to health, speed and the timing values. */
     private void refreshStats(PlayerEntity owner) {
         accessoryEffects = SummonerAccessories.effectsOf(owner);
-        if (accessoryEffects.overloaded()) {
-            overloadDrain();
-        }
         MinionStats stats = stats();
         speedMultiplier = owner.getAttributeValue(ModAttributes.MINION_SPEED);
         attackSpeedMultiplier = owner.getAttributeValue(ModAttributes.MINION_ATTACK_SPEED);
@@ -290,20 +288,6 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
         if (Math.abs(maxHealth - getMaxHealth()) > 1.0e-3) {
             setBase(EntityAttributes.GENERIC_MAX_HEALTH, maxHealth);
             setHealth((float) maxHealth * share);
-        }
-    }
-
-    /** Overloaded Soap Battery: the minion burns out a little, never below {@link #OVERLOAD_FLOOR}. */
-    private void overloadDrain() {
-        float floor = getMaxHealth() * OVERLOAD_FLOOR;
-        if (getHealth() <= floor) {
-            return;
-        }
-        float drain = getMaxHealth() * OVERLOAD_DRAIN_PER_SECOND * REFRESH_INTERVAL_TICKS / 20.0f;
-        setHealth(Math.max(floor, getHealth() - drain));
-        if (getWorld() instanceof ServerWorld world) {
-            world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getBodyY(0.6), getZ(), 2,
-                    getWidth() / 3, getHeight() / 3, getWidth() / 3, 0.02);
         }
     }
 
@@ -336,10 +320,7 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
 
     @Override
     public boolean damage(DamageSource source, float amount) {
-        PlayerEntity owner = getOwner();
-        boolean guarded = accessoryEffects.loyalty() && owner != null
-                && squaredDistanceTo(owner) <= LOYALTY_DISTANCE * LOYALTY_DISTANCE;
-        boolean hurt = super.damage(source, guarded ? amount * LOYALTY_GUARD : amount);
+        boolean hurt = super.damage(source, amount);
         if (hurt) {
             lastHurtAge = age;
         }
@@ -359,33 +340,12 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     @Override
     public void onDeath(DamageSource source) {
         super.onDeath(source);
-        PlayerEntity owner = getOwner();
-        if (accessoryEffects.volatileCore() && owner != null && getWorld() instanceof ServerWorld world) {
-            volatileBurst(world, owner);
-        }
         if (getWorld() instanceof ServerWorld world) {
             world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.5), getZ(), DEATH_PARTICLES,
                     getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.12);
             world.spawnParticles(ParticleTypes.BUBBLE_POP, getX(), getBodyY(0.5), getZ(), DEATH_PARTICLES / 2,
                     getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.0);
         }
-    }
-
-    /** Volatile Bubble Core: the dying minion bursts, hurting and pushing back the enemies around it. */
-    private void volatileBurst(ServerWorld world, PlayerEntity owner) {
-        float damage = (VOLATILE_FLAT_DAMAGE + VOLATILE_HEALTH_SHARE * getMaxHealth())
-                * (float) owner.getAttributeValue(ModAttributes.MINION_AREA_DAMAGE);
-        for (LivingEntity enemy : enemiesAround(owner, getPos(), VOLATILE_RADIUS)) {
-            hurt(world, owner, enemy, damage);
-            Vec3d away = enemy.getPos().subtract(getPos());
-            if (away.horizontalLengthSquared() > 1.0e-4) {
-                enemy.takeKnockback(0.6, -away.x, -away.z);
-            }
-        }
-        world.spawnParticles(ParticleTypes.EXPLOSION, getX(), getBodyY(0.5), getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-        world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.5), getZ(), 40, 1.2, 0.8, 1.2, 0.25);
-        world.playSound(null, getX(), getY(), getZ(), SummonerSounds.VOLATILE_BURST, SoundCategory.PLAYERS,
-                1.0f, 0.9f + random.nextFloat() * 0.2f);
     }
 
     @Override

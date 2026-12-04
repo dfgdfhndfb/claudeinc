@@ -6,20 +6,20 @@ import com.example.bubblegun.client.anim.Inertializer;
 import com.example.bubblegun.client.anim.Pose;
 import com.example.bubblegun.client.anim.Rig;
 import com.example.bubblegun.client.anim.RigSpec;
-import com.example.bubblegun.client.anim.motion.AbyssalAnglerMotion;
 import com.example.bubblegun.client.anim.motion.AmberHopperMotion;
+import com.example.bubblegun.client.anim.motion.AstralGuardianMotion;
 import com.example.bubblegun.client.anim.motion.BlowerMotion;
 import com.example.bubblegun.client.anim.motion.BubbleCrabMotion;
+import com.example.bubblegun.client.anim.motion.BubbleKrakenMotion;
 import com.example.bubblegun.client.anim.motion.BubbleMimicMotion;
 import com.example.bubblegun.client.anim.motion.BubbleMotion;
 import com.example.bubblegun.client.anim.motion.BubblelingMotion;
 import com.example.bubblegun.client.anim.motion.CapeMotion;
-import com.example.bubblegun.client.anim.motion.CelestialSpiritMotion;
 import com.example.bubblegun.client.anim.motion.CreatureInput;
 import com.example.bubblegun.client.anim.motion.CrystalGuardianMotion;
-import com.example.bubblegun.client.anim.motion.FoamBubblerMotion;
 import com.example.bubblegun.client.anim.motion.FoamGolemMotion;
 import com.example.bubblegun.client.anim.motion.FoamRamMotion;
+import com.example.bubblegun.client.anim.motion.FoamSlimeBomberMotion;
 import com.example.bubblegun.client.anim.motion.GlowJellyfishMotion;
 import com.example.bubblegun.client.anim.motion.GrenadeMotion;
 import com.example.bubblegun.client.anim.motion.GunMotion;
@@ -27,11 +27,11 @@ import com.example.bubblegun.client.anim.motion.HatMotion;
 import com.example.bubblegun.client.anim.motion.JellyfishMotion;
 import com.example.bubblegun.client.anim.motion.MopMotion;
 import com.example.bubblegun.client.anim.motion.PearlTurtleMotion;
-import com.example.bubblegun.client.anim.motion.RainbowPuppetMotion;
 import com.example.bubblegun.client.anim.motion.SlimeMotion;
 import com.example.bubblegun.client.anim.motion.SoapBeeMotion;
+import com.example.bubblegun.client.anim.motion.SoapDancerMotion;
 import com.example.bubblegun.client.anim.motion.SoapMothMotion;
-import com.example.bubblegun.client.anim.motion.StormBubbleMotion;
+import com.example.bubblegun.client.anim.motion.StormJellyfishMotion;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -107,16 +107,16 @@ public final class AnimPreview {
                     "wing_left", Channel.ROLL);
             preview.creature("crystal_guardian", CrystalGuardianMotion.SPEC, CrystalGuardianMotion::pose, true,
                     0.8, 170.0, "hand_left", Channel.Z);
-            preview.creature("foam_bubbler", FoamBubblerMotion.SPEC, FoamBubblerMotion::pose, true, 0.45, 230.0,
-                    "pot", Channel.ROLL);
-            preview.creature("rainbow_puppet", RainbowPuppetMotion.SPEC, RainbowPuppetMotion::pose, false, 0.7,
-                    190.0, "arm_left", Channel.PITCH);
-            preview.creature("storm_bubble", StormBubbleMotion.SPEC, StormBubbleMotion::pose, true, 0.75, 190.0,
-                    "bolt_0", Channel.SCALE_Y);
-            preview.creature("abyssal_angler", AbyssalAnglerMotion.SPEC, AbyssalAnglerMotion::pose, true, 0.5,
-                    230.0, "jaw", Channel.PITCH);
-            preview.creature("celestial_spirit", CelestialSpiritMotion.SPEC, CelestialSpiritMotion::pose, true,
-                    0.85, 190.0, "body", Channel.SCALE_X);
+            preview.creature("foam_slime_bomber", FoamSlimeBomberMotion.SPEC, FoamSlimeBomberMotion::pose, false,
+                    0.45, 230.0, "body", Channel.SCALE_Y);
+            preview.creature("soap_dancer", SoapDancerMotion.SPEC, SoapDancerMotion::pose, true, 0.65, 200.0,
+                    "arm_left", Channel.PITCH);
+            preview.creature("storm_jellyfish", StormJellyfishMotion.SPEC, StormJellyfishMotion::pose, true, 0.75,
+                    220.0, "body", Channel.SCALE_X);
+            preview.creature("bubble_kraken", BubbleKrakenMotion.SPEC, BubbleKrakenMotion::pose, true, 0.7, 210.0,
+                    "arm_left_0", Channel.PITCH, true);
+            preview.creature("astral_guardian", AstralGuardianMotion.SPEC, AstralGuardianMotion::pose, true, 0.85,
+                    210.0, "body", Channel.SCALE_X);
             preview.creature("bubble_crab", BubbleCrabMotion.SPEC, BubbleCrabMotion::pose, false, 0.3, 300.0,
                     "body", Channel.YAW);
             preview.creature("foam_golem", FoamGolemMotion.SPEC, FoamGolemMotion::pose, true, 0.85, 150.0,

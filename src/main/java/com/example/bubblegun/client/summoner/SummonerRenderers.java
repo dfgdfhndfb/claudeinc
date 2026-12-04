@@ -2,22 +2,22 @@ package com.example.bubblegun.client.summoner;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.client.anim.RigSpec;
-import com.example.bubblegun.client.anim.motion.AbyssalAnglerMotion;
 import com.example.bubblegun.client.anim.motion.AmberHopperMotion;
+import com.example.bubblegun.client.anim.motion.AstralGuardianMotion;
 import com.example.bubblegun.client.anim.motion.BubbleCrabMotion;
+import com.example.bubblegun.client.anim.motion.BubbleKrakenMotion;
 import com.example.bubblegun.client.anim.motion.BubbleMimicMotion;
 import com.example.bubblegun.client.anim.motion.BubblelingMotion;
-import com.example.bubblegun.client.anim.motion.CelestialSpiritMotion;
 import com.example.bubblegun.client.anim.motion.CrystalGuardianMotion;
-import com.example.bubblegun.client.anim.motion.FoamBubblerMotion;
 import com.example.bubblegun.client.anim.motion.FoamGolemMotion;
 import com.example.bubblegun.client.anim.motion.FoamRamMotion;
+import com.example.bubblegun.client.anim.motion.FoamSlimeBomberMotion;
 import com.example.bubblegun.client.anim.motion.GlowJellyfishMotion;
 import com.example.bubblegun.client.anim.motion.PearlTurtleMotion;
-import com.example.bubblegun.client.anim.motion.RainbowPuppetMotion;
 import com.example.bubblegun.client.anim.motion.SoapBeeMotion;
+import com.example.bubblegun.client.anim.motion.SoapDancerMotion;
 import com.example.bubblegun.client.anim.motion.SoapMothMotion;
-import com.example.bubblegun.client.anim.motion.StormBubbleMotion;
+import com.example.bubblegun.client.anim.motion.StormJellyfishMotion;
 import com.example.bubblegun.client.model.RigModels;
 import com.example.bubblegun.summon.AnimatedCreature;
 import com.example.bubblegun.summoner.SummonerEntities;
@@ -57,16 +57,16 @@ public final class SummonerRenderers {
                 false, 1.0f, 0.15f);
         creature(SummonerEntities.CRYSTAL_GUARDIAN, "crystal_guardian", CrystalGuardianMotion.SPEC,
                 CrystalGuardianMotion::pose, true, 1.0f, 0.5f);
-        creature(SummonerEntities.FOAM_BUBBLER, "foam_bubbler", FoamBubblerMotion.SPEC, FoamBubblerMotion::pose,
-                true, 1.0f, 0.45f);
-        creature(SummonerEntities.RAINBOW_PUPPET, "rainbow_puppet", RainbowPuppetMotion.SPEC,
-                RainbowPuppetMotion::pose, false, 1.0f, 0.25f);
-        creature(SummonerEntities.STORM_BUBBLE, "storm_bubble", StormBubbleMotion.SPEC, StormBubbleMotion::pose,
-                true, 1.0f, 0.4f);
-        creature(SummonerEntities.ABYSSAL_ANGLER, "abyssal_angler", AbyssalAnglerMotion.SPEC,
-                AbyssalAnglerMotion::pose, true, 1.0f, 0.35f);
-        creature(SummonerEntities.CELESTIAL_SPIRIT, "celestial_spirit", CelestialSpiritMotion.SPEC,
-                CelestialSpiritMotion::pose, true, 1.1f, 0.4f);
+        creature(SummonerEntities.FOAM_SLIME_BOMBER, "foam_slime_bomber", FoamSlimeBomberMotion.SPEC,
+                FoamSlimeBomberMotion::pose, false, 1.0f, 0.55f);
+        creature(SummonerEntities.SOAP_DANCER, "soap_dancer", SoapDancerMotion.SPEC, SoapDancerMotion::pose,
+                true, 0.7f, 0.25f);
+        creature(SummonerEntities.STORM_JELLYFISH, "storm_jellyfish", StormJellyfishMotion.SPEC,
+                StormJellyfishMotion::pose, true, 1.0f, 0.35f);
+        creature(SummonerEntities.BUBBLE_KRAKEN, "bubble_kraken", BubbleKrakenMotion.SPEC, BubbleKrakenMotion::pose,
+                true, 0.9f, 0.35f);
+        creature(SummonerEntities.ASTRAL_GUARDIAN, "astral_guardian", AstralGuardianMotion.SPEC,
+                AstralGuardianMotion::pose, true, 1.0f, 0.35f);
         creature(WildCreatures.BUBBLE_CRAB, "bubble_crab", BubbleCrabMotion.SPEC, BubbleCrabMotion::pose,
                 false, 1.0f, 0.4f);
         creature(WildCreatures.FOAM_GOLEM, "foam_golem", FoamGolemMotion.SPEC, FoamGolemMotion::pose,

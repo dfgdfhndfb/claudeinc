@@ -1,5 +1,6 @@
 package com.example.bubblegun.summoner.wild;
 
+import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summoner.SummonerSounds;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
@@ -24,8 +25,9 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.world.World;
 
 /**
- * The Amber Hopper: a frog-like blob of fizzing amber jelly from deserts, badlands and savannas. It hops around
- * and pounces at its prey, and when it dies it bursts in a cloud of sticky fizz that slows everyone close by.
+ * The Amber Hopper: an orange frog-like blob of fizzing amber jelly with big back legs, from deserts, badlands
+ * and savannas. It hops around and pounces at its prey, every landing sending out a ring of stinging bubbles, and
+ * when it dies it bursts in a cloud of sticky fizz that slows everyone close by.
  * Drops amber essence.
  */
 public class AmberHopperEntity extends WildCreatureEntity implements Monster {
@@ -35,6 +37,9 @@ public class AmberHopperEntity extends WildCreatureEntity implements Monster {
     private static final int FIZZ_SLOW_TICKS = 60;
     private static final int EXPERIENCE = 5;
     private static final int HOP_INTERVAL_TICKS = 10;
+    private static final int RING_POINTS = 14;
+    private static final double RING_RADIUS = 1.6;
+    private static final float RING_DAMAGE = 2.0f;
 
     /** Whether it stood on the ground last tick, to notice take-offs. */
     private boolean wasOnGround = true;
@@ -75,7 +80,23 @@ public class AmberHopperEntity extends WildCreatureEntity implements Monster {
         if (wasOnGround && !isOnGround() && getVelocity().y > 0.0) {
             playSpecialAnimation();
         }
+        if (!wasOnGround && isOnGround() && getWorld() instanceof ServerWorld world) {
+            landingRing(world);
+        }
         wasOnGround = isOnGround();
+    }
+
+    /** Landing releases a ring of fizzing bubbles that stings players right next to it. */
+    private void landingRing(ServerWorld world) {
+        for (int i = 0; i < RING_POINTS; i++) {
+            double angle = i * Math.PI * 2.0 / RING_POINTS;
+            world.spawnParticles(ModParticles.SOAP_BUBBLE, getX() + Math.cos(angle) * RING_RADIUS, getY() + 0.2,
+                    getZ() + Math.sin(angle) * RING_RADIUS, 1, 0.0, 0.05, 0.0, 0.02);
+        }
+        for (PlayerEntity player : world.getEntitiesByClass(PlayerEntity.class,
+                getBoundingBox().expand(RING_RADIUS, 0.5, RING_RADIUS), player -> !player.isSpectator())) {
+            player.damage(getDamageSources().mobAttack(this), RING_DAMAGE);
+        }
     }
 
     @Override

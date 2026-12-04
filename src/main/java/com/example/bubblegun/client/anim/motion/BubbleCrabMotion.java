@@ -6,9 +6,9 @@ import com.example.bubblegun.client.anim.Rig;
 import com.example.bubblegun.client.anim.RigSpec;
 
 /**
- * The Bubble Crab: a flat little crab with a big soap bubble on its back, eyes on stalks, two pincers and three
- * legs a side. Walking, it turns sideways and scuttles with its legs rippling; idle, it snips its pincers and its
- * eyes look around; it pinches with a lunge of one claw; dying, it flips over and its bubble pops.
+ * The Bubble Crab: a flat little crab whose shell is a cluster of joined soap bubbles (a big one with crystals
+ * inside and two small ones), with eyes on stalks, two pincers and three legs a side. Walking, it turns sideways and scuttles with its legs rippling; idle, it snips its pincers and its
+ * eyes look around; it pinches with a lunge of one claw; dying, it flips over and its bubbles pop.
  */
 public final class BubbleCrabMotion {
 
@@ -21,6 +21,7 @@ public final class BubbleCrabMotion {
 
     private static final int BODY = RIG.part("body");
     private static final int BUBBLE = RIG.part("bubble");
+    private static final int[] SMALL_BUBBLES = {RIG.part("bubble_small_0"), RIG.part("bubble_small_1")};
     private static final int EYE_LEFT = RIG.part("eye_left");
     private static final int EYE_RIGHT = RIG.part("eye_right");
     private static final int CLAW_LEFT = RIG.part("claw_left");
@@ -58,6 +59,9 @@ public final class BubbleCrabMotion {
         CreatureMotions.scale(out, BODY, size);
         float bubblePop = death <= 0.0f ? 1.0f : Math.max(0.0f, 1.0f + 0.4f * death - 2.0f * Math.max(0.0f, death - 0.3f));
         CreatureMotions.squash(out, BUBBLE, bubblePop, 0.04f * CreatureMotions.sin(t * 0.15f));
+        for (int i = 0; i < SMALL_BUBBLES.length; i++) {
+            CreatureMotions.squash(out, SMALL_BUBBLES[i], bubblePop, 0.06f * CreatureMotions.sin(t * 0.2f + i * 1.9f));
+        }
 
         float look = CreatureMotions.sin(t * 0.05f);
         out.set(EYE_LEFT, Channel.ROLL, 0.15f + 0.2f * look);
@@ -88,6 +92,8 @@ public final class BubbleCrabMotion {
         RigSpec.Builder spec = RigSpec.builder(64, 32)
                 .part("body", null, 0.0f, 19.0f, 0.0f, RigSpec.box(0, 0, -4, -2, -3, 8, 4, 6))
                 .part("bubble", "body", 0.0f, -2.0f, 0.5f, RigSpec.box(28, 0, -3, -5, -2.5f, 6, 5, 5))
+                .part("bubble_small_0", "body", -3.2f, -2.0f, 1.5f, RigSpec.box(32, 12, -1.5f, -3, -1.5f, 3, 3, 3))
+                .part("bubble_small_1", "body", 3.0f, -2.0f, 2.2f, RigSpec.box(32, 12, -1.5f, -3, -1.5f, 3, 3, 3))
                 .part("eye_left", "body", 2.0f, -2.0f, -2.5f, RigSpec.box(50, 0, -0.5f, -3, -0.5f, 1, 3, 1))
                 .part("eye_right", "body", -2.0f, -2.0f, -2.5f, RigSpec.box(50, 0, -0.5f, -3, -0.5f, 1, 3, 1))
                 .part("claw_left", "body", 4.0f, 0.0f, -2.0f, RigSpec.box(0, 10, 0, -1, -3, 3, 2, 3))

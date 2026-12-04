@@ -1,21 +1,30 @@
 package com.example.bubblegun.mixin;
 
 import com.example.bubblegun.ModAttributes;
+import com.example.bubblegun.summoner.SummonerAccessories;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Gives every player the mod's attributes: the summoner class ones (minion slots, summon damage, minion
  * multipliers) and the
  * bubble blower ones (bubble size, lifetime, shimmer, steering) and the soap weapon ones (soap saving,
- * thrust reach).
+ * thrust reach); and lets the summoner's Sacrificial Bubble soften blows.
  */
 @Mixin(PlayerEntity.class)
 public abstract class PlayerEntityMixin {
+
+    /** The summoner's Sacrificial Bubble shield (see {@link SummonerAccessories#onPlayerDamaged}). */
+    @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)
+    private float bubblegun$sacrificialBubble(float amount, DamageSource source) {
+        return SummonerAccessories.onPlayerDamaged((PlayerEntity) (Object) this, source, amount);
+    }
 
     @Inject(method = "createPlayerAttributes", at = @At("RETURN"))
     private static void bubblegun$addModAttributes(CallbackInfoReturnable<DefaultAttributeContainer.Builder> cir) {

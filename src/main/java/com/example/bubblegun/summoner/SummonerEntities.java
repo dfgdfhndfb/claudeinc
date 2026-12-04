@@ -2,16 +2,16 @@ package com.example.bubblegun.summoner;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.summon.CombatMinionEntity;
-import com.example.bubblegun.summoner.minion.AbyssalAnglerEntity;
+import com.example.bubblegun.summoner.minion.BubbleKrakenEntity;
 import com.example.bubblegun.summoner.minion.BubblelingEntity;
-import com.example.bubblegun.summoner.minion.CelestialSpiritEntity;
+import com.example.bubblegun.summoner.minion.AstralGuardianEntity;
 import com.example.bubblegun.summoner.minion.CrystalGuardianEntity;
-import com.example.bubblegun.summoner.minion.FoamBubblerEntity;
+import com.example.bubblegun.summoner.minion.FoamSlimeBomberEntity;
 import com.example.bubblegun.summoner.minion.FoamRamEntity;
 import com.example.bubblegun.summoner.minion.GlowJellyfishEntity;
-import com.example.bubblegun.summoner.minion.RainbowPuppetEntity;
+import com.example.bubblegun.summoner.minion.SoapDancerEntity;
 import com.example.bubblegun.summoner.minion.SoapBeeEntity;
-import com.example.bubblegun.summoner.minion.StormBubbleEntity;
+import com.example.bubblegun.summoner.minion.StormJellyfishEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
@@ -39,21 +39,21 @@ public final class SummonerEntities {
             minion("soap_bee", SoapBeeEntity::new, 0.35f, 0.35f);
     public static final EntityType<CrystalGuardianEntity> CRYSTAL_GUARDIAN =
             minion("crystal_guardian", CrystalGuardianEntity::new, 0.9f, 1.4f);
-    public static final EntityType<FoamBubblerEntity> FOAM_BUBBLER =
-            minion("foam_bubbler", FoamBubblerEntity::new, 0.75f, 0.95f);
-    public static final EntityType<RainbowPuppetEntity> RAINBOW_PUPPET =
-            minion("rainbow_puppet", RainbowPuppetEntity::new, 0.5f, 1.3f);
-    public static final EntityType<StormBubbleEntity> STORM_BUBBLE =
-            minion("storm_bubble", StormBubbleEntity::new, 0.75f, 1.2f);
-    public static final EntityType<AbyssalAnglerEntity> ABYSSAL_ANGLER =
-            minion("abyssal_angler", AbyssalAnglerEntity::new, 0.7f, 0.7f);
-    public static final EntityType<CelestialSpiritEntity> CELESTIAL_SPIRIT =
-            minion("celestial_spirit", CelestialSpiritEntity::new, 0.8f, 1.1f);
+    public static final EntityType<FoamSlimeBomberEntity> FOAM_SLIME_BOMBER =
+            minion("foam_slime_bomber", FoamSlimeBomberEntity::new, 1.0f, 0.8f);
+    public static final EntityType<SoapDancerEntity> SOAP_DANCER =
+            minion("soap_dancer", SoapDancerEntity::new, 0.5f, 1.0f);
+    public static final EntityType<StormJellyfishEntity> STORM_JELLYFISH =
+            minion("storm_jellyfish", StormJellyfishEntity::new, 0.7f, 1.0f);
+    public static final EntityType<BubbleKrakenEntity> BUBBLE_KRAKEN =
+            minion("bubble_kraken", BubbleKrakenEntity::new, 0.7f, 1.0f);
+    public static final EntityType<AstralGuardianEntity> ASTRAL_GUARDIAN =
+            minion("astral_guardian", AstralGuardianEntity::new, 0.8f, 0.9f);
 
     /** Every battle minion type, for registering their attributes. */
     private static final List<EntityType<? extends CombatMinionEntity>> MINIONS = List.of(BUBBLELING, FOAM_RAM,
-            GLOW_JELLYFISH, SOAP_BEE, CRYSTAL_GUARDIAN, FOAM_BUBBLER, RAINBOW_PUPPET, STORM_BUBBLE, ABYSSAL_ANGLER,
-            CELESTIAL_SPIRIT);
+            GLOW_JELLYFISH, SOAP_BEE, CRYSTAL_GUARDIAN, FOAM_SLIME_BOMBER, SOAP_DANCER, STORM_JELLYFISH, BUBBLE_KRAKEN,
+            ASTRAL_GUARDIAN);
 
     public static final EntityType<MinionProjectileEntity> MINION_PROJECTILE = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "minion_projectile"),

@@ -280,87 +280,101 @@ def build_crystal_soap_orb() -> Pixels:
 
 
 def build_foam_cauldron() -> Pixels:
-    """Foam Cauldron: a round dark iron pot on little feet, foam boiling over its rim, bubbles rising."""
+    """Foam Cauldron: a small alchemist's cauldron with glowing runes, turquoise foam spilling over its rim and
+    bubbles rising from it."""
     canvas = Canvas()
     for y in range(7, 14):
         for x in range(16):
             dx = x + 0.5 - 8.0
             if abs(dx) <= 6.0 - max(0, y - 11) * 1.2:
-                canvas.set(x, y, shade((70, 90, 110, 255), 0.3 * dx / 6.0 - 0.15 * (13 - y) / 6.0))
-    canvas.rect(1, 6, 14, 6, (120, 140, 160, 255))
-    for cx, cy, r in ((5.0, 5.0, 2.2), (8.5, 4.2, 2.6), (11.5, 5.2, 2.0), (3.0, 7.0, 1.2), (13.0, 7.3, 1.1)):
-        ball(canvas, cx, cy, r, (240, 246, 252, 255))
-    canvas.rect(3, 14, 4, 14, (50, 60, 80, 255))
-    canvas.rect(11, 14, 12, 14, (50, 60, 80, 255))
+                canvas.set(x, y, shade((70, 80, 110, 255), 0.3 * dx / 6.0 - 0.15 * (13 - y) / 6.0))
+    canvas.rect(1, 6, 14, 6, (140, 150, 175, 255))
+    for cx, cy, r in ((5.0, 5.0, 2.2), (8.5, 4.2, 2.6), (11.5, 5.2, 2.0), (2.6, 7.4, 1.3), (13.2, 8.0, 1.2)):
+        ball(canvas, cx, cy, r, (110, 235, 215, 255))
+    canvas.rect(3, 14, 4, 14, (50, 55, 80, 255))
+    canvas.rect(11, 14, 12, 14, (50, 55, 80, 255))
     canvas.draw_soap_bubble(10.5, 1.5, 1.4, 0.6, 255, 80)
-    canvas.set(6, 10, (255, 170, 90, 255))
-    canvas.set(9, 10, (255, 170, 90, 255))
+    canvas.draw_soap_bubble(5.5, 1.0, 0.9, 0.5, 255, 80)
+    line(canvas, [(5, 10), (6, 9), (7, 10), (9, 9), (10, 10), (11, 9)], (140, 255, 230, 255))
     canvas.add_outline(OUTLINE)
     canvas.set(7, 3, WHITE)
     return canvas.pixels
 
 
 def build_rainbow_marionette() -> Pixels:
-    """Rainbow Marionette: a wooden control cross with strings down to a little rainbow jester."""
+    """Rainbow Marionette: an elegant puppet of rainbow glass hanging by glowing foam threads from a small cross,
+    its face hidden behind a little pearl mask."""
     canvas = Canvas()
-    wood, wood_dark = (200, 150, 100, 255), (140, 95, 60, 255)
-    canvas.rect(2, 2, 13, 2, wood)
-    canvas.rect(7, 0, 8, 5, wood_dark)
-    for x in (3, 12):
-        for y in range(3, 10):
-            canvas.set(x, y, (240, 240, 250, 200))
-    for x in range(5, 11):
-        for y in range(8, 14):
-            canvas.set(x, y, art_style.rainbow(((x - 5) * 0.16 + (y - 8) * 0.08) % 1.0, 0.55, 1.0))
-    ball(canvas, 8.0, 7.0, 1.8, (250, 240, 230, 255))
-    canvas.rect(4, 10, 4, 11, art_style.rainbow(0.6, 0.5, 1.0))
-    canvas.rect(11, 10, 11, 11, art_style.rainbow(0.1, 0.5, 1.0))
-    canvas.rect(6, 14, 6, 15, (90, 80, 140, 255))
-    canvas.rect(9, 14, 9, 15, (90, 80, 140, 255))
+    canvas.rect(3, 1, 12, 1, (220, 225, 240, 255))
+    canvas.rect(7, 0, 8, 2, (180, 190, 215, 255))
+    for x, top, bottom in ((4, 2, 9), (11, 2, 9), (8, 3, 4)):
+        for y in range(top, bottom + 1):
+            canvas.set(x, y, (200, 255, 245, 210))
+    ball(canvas, 8.0, 6.2, 1.9, (245, 240, 250, 255))
+    canvas.set(7, 6, (60, 50, 90, 255))
+    canvas.set(9, 6, (60, 50, 90, 255))
+    for y in range(8, 13):
+        for x in range(6, 11):
+            canvas.set(x, y, art_style.rainbow(((x - 6) * 0.15 + (y - 8) * 0.1) % 1.0, 0.45, 1.0))
+    line(canvas, [(5, 9), (4, 9), (11, 9), (12, 9)], art_style.rainbow(0.55, 0.45, 1.0))
+    line(canvas, [(6, 13), (6, 14), (10, 13), (10, 14)], (170, 150, 230, 255))
     canvas.add_outline(OUTLINE)
-    canvas.set(7, 6, WHITE)
+    canvas.set(7, 5, WHITE)
     return canvas.pixels
 
 
 def build_storm_bubble_staff() -> Pixels:
-    """Storm Bubble Staff: a dark staff crowned with a bubble holding a thundercloud and a lightning bolt."""
+    """Storm Bubble Staff: a long staff crowned with a big blue sphere crossed by glowing electric lines, little
+    bubbles circling it."""
     canvas = Canvas()
-    for i in range(8):
-        canvas.set(1 + i, 14 - i, (90, 80, 120, 255))
-        canvas.set(2 + i, 14 - i, (60, 52, 90, 255))
-    canvas.draw_soap_bubble(10.5, 5.0, 4.6, 1.0, 255, 110)
-    for cx, cy, r in ((9.5, 5.0, 1.6), (11.5, 4.6, 1.8), (10.6, 6.2, 1.5)):
-        ball(canvas, cx, cy, r, (110, 115, 150, 255))
-    line(canvas, [(11, 6), (10, 7), (11, 7), (10, 8)], (255, 240, 110, 255))
+    for i in range(9):
+        canvas.set(1 + i, 15 - i, (110, 100, 150, 255))
+        canvas.set(2 + i, 15 - i, (70, 62, 105, 255))
+    ball(canvas, 10.5, 5.0, 3.8, (80, 140, 245, 255))
+    line(canvas, [(9, 3), (10, 4), (9, 5), (10, 6), (11, 7), (12, 4), (11, 5)], (220, 245, 255, 255))
+    for cx, cy in ((5.5, 2.0), (15.0, 8.5), (14.0, 1.5)):
+        canvas.draw_soap_bubble(cx, cy, 1.0, 0.5, 255, 80)
     canvas.add_outline(OUTLINE)
-    canvas.set(8, 2, WHITE)
+    canvas.set(9, 2, WHITE)
     return canvas.pixels
 
 
 def build_abyssal_bubble_egg() -> Pixels:
-    """Abyssal Bubble Egg: a dark blue egg speckled with glowing teal, wrapped in a thin bubble."""
+    """Abyssal Bubble Egg: a big oval egg of dark blue and turquoise glass with the silhouette of a little kraken
+    curled up inside."""
     canvas = Canvas()
-    canvas.draw_soap_bubble(8.0, 8.5, 7.4, 1.0, 230, 40)
-    ball(canvas, 8.0, 9.0, 4.6, (40, 56, 120, 255), squash=1.3)
-    for x, y in ((6, 7), (9, 9), (7, 11), (10, 6), (8, 13)):
-        canvas.set(x, y, (100, 240, 220, 255))
-    canvas.set(6, 6, (150, 170, 230, 255))
+    for y in range(1, 16):
+        for x in range(16):
+            dx, dy = (x + 0.5 - 8.0) / 5.2, (y + 0.5 - 8.8) / 7.0
+            if dx * dx + dy * dy <= 1.0:
+                glass = art_style.mix((30, 60, 140, 235), (70, 210, 200, 235), max(0.0, min(1.0, 0.5 - dy * 0.6)))
+                canvas.set(x, y, shade(glass, 0.25 * (dx + dy)))
+    ball(canvas, 8.0, 8.0, 2.4, (20, 25, 60, 255))
+    line(canvas, [(6, 10), (6, 11), (7, 11), (9, 11), (10, 11), (10, 10), (8, 11), (8, 12)], (20, 25, 60, 255))
+    canvas.set(7, 8, (120, 250, 240, 255))
+    canvas.set(9, 8, (120, 250, 240, 255))
     canvas.add_outline(OUTLINE)
-    canvas.set(4, 4, WHITE)
+    canvas.set(5, 4, WHITE)
+    canvas.set(6, 3, WHITE)
     return canvas.pixels
 
 
 def build_celestial_soap_core() -> Pixels:
-    """Celestial Soap Core: a radiant golden star orb inside a tilted silver ring."""
+    """Celestial Soap Core: a layered pearl core in a gold ring and a blue ring, with bubbles circling it and a
+    soft warm light inside."""
     canvas = Canvas()
-    ball(canvas, 8.0, 8.0, 4.6, (255, 210, 90, 255))
-    ball(canvas, 7.6, 7.6, 2.0, (255, 250, 220, 255))
-    for x, y in ((8, 1), (8, 2), (8, 14), (8, 13), (1, 8), (2, 8), (14, 8), (13, 8)):
-        canvas.set(x, y, (255, 240, 170, 255))
+    ball(canvas, 8.0, 8.0, 4.4, (240, 232, 250, 255))
+    ball(canvas, 8.0, 8.0, 2.8, (220, 205, 245, 255))
+    ball(canvas, 8.0, 8.0, 1.3, (255, 240, 180, 255))
     for x in range(1, 15):
-        y = round(10.5 - (x - 8) * 0.45)
-        if not (5 <= x <= 11 and y < 10):
-            canvas.set(x, y, (200, 225, 255, 255))
+        y_gold = round(9.5 - (x - 7.5) * 0.35)
+        y_blue = round(6.5 + (x - 7.5) * 0.35)
+        if not (5 <= x <= 10 and y_gold < 9):
+            canvas.set(x, y_gold, (250, 200, 80, 255))
+        if not (5 <= x <= 10 and y_blue > 7):
+            canvas.set(x, y_blue, (110, 180, 255, 255))
+    for cx, cy in ((2.5, 2.5), (13.5, 13.0), (13.0, 2.5)):
+        canvas.draw_soap_bubble(cx, cy, 1.1, 0.5, 255, 80)
     canvas.add_outline(OUTLINE)
     canvas.set(6, 6, WHITE)
     return canvas.pixels
@@ -412,15 +426,28 @@ def build_crystal_bolt() -> Pixels:
 
 
 
-def build_star_bolt() -> Pixels:
-    """The Celestial Spirit's shot: a four-pointed golden star with a white core."""
+def build_foam_glob() -> Pixels:
+    """The Foam Slime Bomber's shot: a wobbly glob of white-blue foam."""
+    canvas = Canvas()
+    for cx, cy, r in ((8.0, 8.5, 4.6), (5.5, 6.5, 2.4), (10.5, 6.0, 2.2), (9.0, 11.5, 2.4)):
+        ball(canvas, cx, cy, r, (225, 240, 252, 255))
+    line(canvas, [(7, 9), (9, 7), (8, 11)], (150, 210, 240, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(6, 6, WHITE)
+    return canvas.pixels
+
+
+def build_rainbow_bolt() -> Pixels:
+    """The Astral Guardian's shot: a glowing orb ringed in rainbow colours with a white heart."""
     canvas = Canvas()
     for y in range(16):
         for x in range(16):
-            dx, dy = abs(x + 0.5 - 8.0), abs(y + 0.5 - 8.0)
-            if dx * dy <= 3.2 and dx + dy <= 7.5:
-                canvas.set(x, y, art_style.mix((255, 200, 80, 255), (255, 255, 235, 255),
-                                               max(0.0, 1.0 - (dx + dy) / 5.0)))
+            dx, dy = x + 0.5 - 8.0, y + 0.5 - 8.0
+            distance = math.hypot(dx, dy)
+            if distance <= 6.0:
+                hue = (math.atan2(dy, dx) / (2 * math.pi)) % 1.0
+                canvas.set(x, y, art_style.mix(art_style.rainbow(hue, 0.6, 1.0), (255, 255, 250, 255),
+                                               max(0.0, 1.0 - distance / 3.5)))
     return canvas.pixels
 
 
@@ -428,7 +455,8 @@ SHOTS: dict[str, Callable[[], Pixels]] = {
     "minion_bubble": build_minion_bubble,
     "spark_bubble": build_spark_bubble,
     "crystal_bolt": build_crystal_bolt,
-    "star_bolt": build_star_bolt,
+    "foam_glob": build_foam_glob,
+    "rainbow_bolt": build_rainbow_bolt,
 }
 
 
@@ -721,278 +749,253 @@ def rainbow_patches(canvas: TextureCanvas, layout: Box, saturation: float = 0.55
             canvas.tint(x, y, 1, 1, art_style.rainbow(hue, saturation, 1.0), 0.55)
 
 
-# Foam Bubbler (FoamBubblerMotion, 64x64): a dark iron pot boiling over with foam.
-BUBBLER_POT: Box = (0, 0, (8, 7, 8))
-BUBBLER_RIM: Box = (0, 15, (10, 2, 10))
-BUBBLER_FOAM: Box = (32, 0, (7, 3, 7))
-BUBBLER_BUBBLE: Box = (40, 15, (2, 2, 2))
-BUBBLER_HANDLE: Box = (48, 15, (2, 2, 2))
-BUBBLER_LEG: Box = (0, 27, (2, 4, 2))
-BUBBLER_IRON: Palette = ((130, 150, 175, 255), (75, 92, 115, 255), (45, 55, 75, 255), (18, 22, 34, 255))
-BUBBLER_RIM_METAL: Palette = ((175, 190, 210, 255), (110, 125, 150, 255), (70, 80, 105, 255), (25, 30, 45, 255))
-BUBBLER_BRASS: Palette = ((255, 230, 150, 255), (220, 165, 70, 255), (150, 100, 40, 255), (70, 40, 15, 255))
-BUBBLER_LEGS: Palette = ((90, 95, 120, 255), (60, 62, 85, 255), (40, 40, 58, 255), (15, 15, 25, 255))
-BUBBLER_FROTH: RGBA = (240, 246, 252, 255)
-BUBBLER_EYE: RGBA = (255, 190, 90, 255)
-BUBBLER_EYE_GLOW: RGBA = (150, 90, 30, 255)
+# Foam Slime Bomber (FoamSlimeBomberMotion, 64x64): a white-blue jelly slime with bubbles inside and foam lumps.
+BOMBER_INNER: Box = (48, 0, (4, 4, 4))
+BOMBER_SHELL: Box = (0, 0, (12, 10, 12))
+BOMBER_CAP: Box = (0, 22, (10, 2, 10))
+BOMBER_GROWTH: Box = (40, 22, (3, 2, 3))
+BOMBER_JELLY: Palette = ((240, 250, 255, 200), (190, 225, 250, 150), (130, 180, 235, 175), (60, 100, 170, 220))
+BOMBER_INNER_FOAM: Palette = ((255, 255, 255, 170), (230, 245, 255, 110), (190, 225, 250, 140), (120, 170, 220, 190))
+BOMBER_FOAM: RGBA = (245, 250, 255, 255)
+BOMBER_BUBBLE_RING: RGBA = (215, 240, 255, 230)
 
 
-def build_foam_bubbler() -> Pixels:
-    """The Foam Bubbler: dark iron pot, a bright rim, brass handles, frothing foam and glowing ember eyes."""
+def build_foam_slime_bomber() -> Pixels:
+    """The Foam Slime Bomber: see-through white-blue jelly with little bubbles drifting in it, dense foam lumps
+    and a round-eyed face."""
     canvas = TextureCanvas(64, 64)
-    box(canvas, BUBBLER_POT, BUBBLER_IRON, "metal", ("rivets",))
-    box(canvas, BUBBLER_RIM, BUBBLER_RIM_METAL, "metal")
-    u, v, (w, h, d) = BUBBLER_FOAM
-    foam(canvas, u, v, 2 * (w + d), h + d, BUBBLER_FROTH, 11)
-    soap_box(canvas, *BUBBLER_BUBBLE[:2], BUBBLER_BUBBLE[2],
-             ((245, 255, 255, 200), (200, 235, 255, 130), (150, 190, 240, 160), (80, 110, 180, 210)))
-    box(canvas, BUBBLER_HANDLE, BUBBLER_BRASS, "metal")
-    box(canvas, BUBBLER_LEG, BUBBLER_LEGS, "rubber")
-    left, top = face(BUBBLER_POT)
+    soap_box(canvas, *BOMBER_INNER[:2], BOMBER_INNER[2], BOMBER_INNER_FOAM)
+    soap_box(canvas, *BOMBER_SHELL[:2], BOMBER_SHELL[2], BOMBER_JELLY)
+    soap_box(canvas, *BOMBER_CAP[:2], BOMBER_CAP[2], BOMBER_JELLY)
+    u, v, (w, _, d) = BOMBER_SHELL
     scale = canvas.scale
-    for x in (2.5, 5.5):
-        texel_dot(canvas, (left + x) * scale, (top + 2.5) * scale, 0.45 * scale, BUBBLER_EYE)
-    for x in range(3, 5):
-        canvas.set(left + x, top + 4, (25, 20, 30, 255))
+    for x, y, r in ((u + 3, v + d + 7, 0.6), (u + d + 10, v + d + 8, 0.5), (u + d + w + 4, v + d + 6, 0.7),
+                    (u + 2 * d + w + 8, v + d + 3, 0.5), (u + d + 2, v + d + 2, 0.4), (u + d + 6, v + 5, 0.6)):
+        texel_dot(canvas, x * scale, y * scale, r * scale, BOMBER_BUBBLE_RING)
+        texel_dot(canvas, x * scale, y * scale, r * scale * 0.55, art_style.with_alpha(BOMBER_JELLY[1], 160))
+    gu, gv, (gw, gh, gd) = BOMBER_GROWTH
+    foam(canvas, gu, gv, 2 * (gw + gd), gh + gd, BOMBER_FOAM, 7)
+    left, top = face(BOMBER_SHELL)
+    for x in (3.5, 8.5):
+        texel_dot(canvas, (left + x) * scale, (top + 4.0) * scale, 0.75 * scale, FACE_DARK)
+        texel_dot(canvas, (left + x - 0.25) * scale, (top + 3.75) * scale, 0.22 * scale, WHITE)
+    for tx in range(int((left + 5.2) * scale), int((left + 6.8) * scale)):
+        canvas.set_texel(tx, int((top + 6.0) * scale), FACE_DARK)
+    canvas.dot(left + 2, top + 5, BLUSH)
+    canvas.dot(left + 9, top + 5, BLUSH)
     return canvas.pixels
 
 
-def build_foam_bubbler_glow() -> Pixels:
-    """The Foam Bubbler's glow layer: its ember eyes."""
-    canvas = TextureCanvas(64, 64)
-    left, top = face(BUBBLER_POT)
+# Soap Dancer (SoapDancerMotion, 64x64): a pearly soap-film figure with a bubble head and a pearl mask.
+DANCER_BODY: Box = (0, 0, (4, 6, 3))
+DANCER_HEAD: Box = (14, 0, (5, 5, 5))
+DANCER_MASK: Box = (34, 0, (4, 3, 1))
+DANCER_LIMBS: tuple[Box, ...] = ((0, 9, (1, 7, 1)), (4, 9, (1, 6, 1)), (8, 9, (1, 7, 1)), (12, 9, (1, 6, 1)),
+                                 (16, 10, (1, 7, 1)), (20, 10, (1, 5, 1)), (24, 10, (1, 7, 1)), (28, 10, (1, 5, 1)))
+DANCER_FILM: Palette = ((250, 245, 255, 220), (220, 205, 250, 180), (170, 150, 230, 200), (90, 70, 160, 230))
+DANCER_HEAD_FILM: Palette = ((245, 252, 255, 190), (200, 230, 255, 110), (150, 180, 240, 150), (70, 90, 170, 210))
+DANCER_PEARL: Palette = ((255, 255, 255, 255), (245, 238, 250, 255), (210, 195, 225, 255), (110, 95, 130, 255))
+DANCER_EYE_GLOW: RGBA = (60, 110, 120, 255)
+
+
+def _dancer_eye_slits(canvas: TextureCanvas, colour: RGBA) -> None:
+    left, top = face(DANCER_MASK)
     scale = canvas.scale
-    for x in (2.5, 5.5):
-        texel_dot(canvas, (left + x) * scale, (top + 2.5) * scale, 0.45 * scale, BUBBLER_EYE_GLOW)
-    return canvas.pixels
-
-
-# Rainbow Puppet (RainbowPuppetMotion, 64x32): a jester marionette in rainbow patches.
-PUPPET_BAR: Box = (0, 0, (10, 1, 1))
-PUPPET_STRING: Box = (0, 4, (1, 16, 1))
-PUPPET_BODY: Box = (8, 4, (4, 5, 2))
-PUPPET_HEAD: Box = (20, 4, (4, 4, 4))
-PUPPET_HAT: Box = (36, 4, (3, 2, 3))
-PUPPET_POMPOM: Box = (48, 4, (1, 1, 1))
-PUPPET_RUFF: Box = (16, 22, (5, 1, 3))
-PUPPET_LIMBS: tuple[Box, ...] = ((0, 22, (1, 4, 1)), (4, 22, (1, 4, 1)), (8, 22, (1, 4, 1)), (12, 22, (1, 4, 1)))
-PUPPET_WOOD: Palette = ((235, 195, 145, 255), (190, 140, 95, 255), (130, 90, 60, 255), (60, 38, 24, 255))
-PUPPET_THREAD: Palette = ((255, 255, 255, 230), (240, 240, 250, 210), (200, 200, 230, 210), (150, 150, 190, 220))
-PUPPET_CLOTH: Palette = ((255, 255, 255, 255), (235, 235, 245, 255), (190, 190, 215, 255), (90, 90, 130, 255))
-PUPPET_PORCELAIN: Palette = ((255, 252, 245, 255), (245, 235, 225, 255), (205, 190, 190, 255), (110, 90, 110, 255))
-PUPPET_GOLD: Palette = ((255, 245, 170, 255), (250, 210, 80, 255), (200, 150, 40, 255), (100, 70, 15, 255))
-
-
-def build_rainbow_puppet() -> Pixels:
-    """The Rainbow Puppet: a wooden bar, white threads, a porcelain face and a jester suit of rainbow patches."""
-    canvas = TextureCanvas(64, 32)
-    box(canvas, PUPPET_BAR, PUPPET_WOOD, "wood")
-    box(canvas, PUPPET_STRING, PUPPET_THREAD, "plastic")
-    box(canvas, PUPPET_BODY, PUPPET_CLOTH, "rubber")
-    rainbow_patches(canvas, PUPPET_BODY)
-    box(canvas, PUPPET_HEAD, PUPPET_PORCELAIN, "pearl")
-    box(canvas, PUPPET_HAT, PUPPET_CLOTH, "rubber")
-    rainbow_patches(canvas, PUPPET_HAT, 0.7)
-    box(canvas, PUPPET_POMPOM, PUPPET_GOLD, "metal")
-    box(canvas, PUPPET_RUFF, PUPPET_CLOTH, "rubber", ("ridges",))
-    for index, layout in enumerate(PUPPET_LIMBS):
-        box(canvas, layout, PUPPET_CLOTH, "rubber")
-        rainbow_patches(canvas, layout)
-        u, v, (w, h, d) = layout
-        canvas.tint(u, v + d + h - 1, 2 * (w + d), 1, (60, 50, 80, 255), 0.7)
-    left, top = face(PUPPET_HEAD)
-    scale = canvas.scale
-    for x in (1.0, 3.0):
-        texel_dot(canvas, (left + x) * scale, (top + 1.6) * scale, 0.32 * scale, FACE_DARK)
-        texel_dot(canvas, (left + x) * scale, (top + 2.6) * scale, 0.3 * scale, BLUSH)
-    for tx in range(int((left + 1.4) * scale), int((left + 2.6) * scale)):
-        canvas.set_texel(tx, int((top + 3.0) * scale), (200, 60, 90, 255))
-    return canvas.pixels
-
-
-# Storm Bubble (StormBubbleMotion, 64x64): a soap bubble with a thundercloud and lightning prongs.
-STORM_SHELL: Box = (0, 0, (10, 10, 10))
-STORM_CLOUD: Box = (0, 20, (6, 3, 6))
-STORM_PUFF: Box = (24, 20, (4, 2, 4))
-STORM_BOLT: Box = (40, 20, (1, 4, 1))
-STORM_BOLT_TIP: Box = (44, 20, (1, 3, 1))
-STORM_FILM: Palette = ((230, 240, 255, 150), (170, 185, 230, 70), (120, 130, 200, 110), (60, 60, 140, 200))
-STORM_CLOUD_GREY: Palette = ((190, 195, 225, 255), (120, 120, 160, 255), (80, 75, 115, 255), (35, 30, 55, 255))
-STORM_BOLT_YELLOW: Palette = ((255, 255, 220, 255), (255, 235, 100, 255), (230, 170, 40, 255), (120, 80, 10, 255))
-STORM_EYE: RGBA = (255, 245, 160, 255)
-STORM_EYE_GLOW: RGBA = (130, 120, 50, 255)
-STORM_BOLT_GLOW: RGBA = (150, 135, 50, 255)
-
-
-def _storm_eyes(canvas: TextureCanvas, colour: RGBA) -> None:
-    left, top = face(STORM_SHELL)
-    scale = canvas.scale
-    for x in (3.3, 6.7):
-        texel_dot(canvas, (left + x) * scale, (top + 4.0) * scale, 0.5 * scale, colour)
-
-
-def build_storm_bubble() -> Pixels:
-    """The Storm Bubble: a clear violet-tinted film, a churning grey cloud, yellow prongs and stormy eyes."""
-    canvas = TextureCanvas(64, 64)
-    soap_box(canvas, *STORM_SHELL[:2], STORM_SHELL[2], STORM_FILM)
-    box(canvas, STORM_CLOUD, STORM_CLOUD_GREY, "rubber")
-    box(canvas, STORM_PUFF, STORM_CLOUD_GREY, "rubber")
-    box(canvas, STORM_BOLT, STORM_BOLT_YELLOW, "gem")
-    box(canvas, STORM_BOLT_TIP, STORM_BOLT_YELLOW, "gem")
-    _storm_eyes(canvas, STORM_EYE)
-    left, top = face(STORM_SHELL)
-    scale = canvas.scale
-    for side, x0 in ((1, 2.2), (-1, 7.8)):
-        for step in range(int(1.6 * scale)):
-            tx = int((left + x0) * scale) + side * step
-            ty = int((top + 2.8) * scale + step * 0.45)
-            canvas.set_texel(tx, ty, (60, 50, 110, 230))
-    return canvas.pixels
-
-
-def build_storm_bubble_glow() -> Pixels:
-    """The Storm Bubble's glow layer: the lightning prongs and its eyes."""
-    canvas = TextureCanvas(64, 64)
-    glow_box(canvas, STORM_BOLT, STORM_BOLT_GLOW)
-    glow_box(canvas, STORM_BOLT_TIP, STORM_BOLT_GLOW)
-    _storm_eyes(canvas, STORM_EYE_GLOW)
-    return canvas.pixels
-
-
-# Abyssal Angler (AbyssalAnglerMotion, 64x64): a dark gel anglerfish with a glowing lure.
-ANGLER_BODY: Box = (0, 0, (7, 7, 8))
-ANGLER_JAW: Box = (0, 15, (6, 2, 5))
-ANGLER_TEETH: Box = (22, 15, (5, 1, 1))
-ANGLER_STALK: Box = (30, 0, (1, 4, 1))
-ANGLER_ARM: Box = (34, 0, (1, 1, 3))
-ANGLER_LURE: Box = (42, 0, (2, 2, 2))
-ANGLER_TAIL: Box = (0, 22, (3, 4, 4))
-ANGLER_TAIL_FIN: Box = (14, 22, (1, 6, 3))
-ANGLER_FIN: Box = (22, 22, (3, 1, 3))
-ANGLER_GEL: Palette = ((95, 115, 190, 255), (45, 60, 130, 255), (28, 36, 90, 255), (10, 12, 40, 255))
-ANGLER_JAW_GEL: Palette = ((120, 140, 200, 255), (65, 80, 150, 255), (38, 45, 105, 255), (12, 15, 45, 255))
-ANGLER_BONE: Palette = ((255, 255, 250, 255), (235, 235, 230, 255), (190, 190, 200, 255), (90, 90, 110, 255))
-ANGLER_STALK_GEL: Palette = ((80, 95, 160, 255), (45, 55, 115, 255), (28, 34, 80, 255), (10, 12, 35, 255))
-ANGLER_LURE_GEM: Palette = ((230, 255, 250, 255), (120, 250, 225, 255), (40, 190, 180, 255), (10, 90, 90, 255))
-ANGLER_FIN_FILM: Palette = ((150, 180, 255, 200), (80, 110, 210, 160), (50, 70, 160, 180), (20, 30, 90, 220))
-ANGLER_SPECK: RGBA = (110, 240, 220, 255)
-ANGLER_EYE: RGBA = (210, 255, 250, 255)
-ANGLER_LURE_GLOW: RGBA = (60, 160, 145, 255)
-ANGLER_SPECK_GLOW: RGBA = (35, 100, 90, 255)
-#: Bioluminescent specks on the body's sides, in model pixels of the layout.
-ANGLER_SPECKS: tuple[tuple[int, int], ...] = ((2, 10), (5, 12), (3, 13), (24, 10), (26, 12), (23, 13), (10, 3),
-                                                 (12, 5))
-
-
-def _angler_eyes(canvas: TextureCanvas, colour: RGBA) -> None:
-    left, top = face(ANGLER_BODY)
-    scale = canvas.scale
-    for x in (1.5, 5.5):
-        texel_dot(canvas, (left + x) * scale, (top + 1.8) * scale, 0.42 * scale, colour)
-
-
-def build_abyssal_angler() -> Pixels:
-    """The Abyssal Angler: deep navy gel with glowing specks, pale eyes, white needle teeth and a teal lure."""
-    canvas = TextureCanvas(64, 64)
-    box(canvas, ANGLER_BODY, ANGLER_GEL, "glass")
-    box(canvas, ANGLER_JAW, ANGLER_JAW_GEL, "glass")
-    box(canvas, ANGLER_TEETH, ANGLER_BONE, "pearl")
-    box(canvas, ANGLER_STALK, ANGLER_STALK_GEL, "rubber")
-    box(canvas, ANGLER_ARM, ANGLER_STALK_GEL, "rubber")
-    box(canvas, ANGLER_LURE, ANGLER_LURE_GEM, "gem")
-    box(canvas, ANGLER_TAIL, ANGLER_GEL, "glass")
-    soap_box(canvas, *ANGLER_TAIL_FIN[:2], ANGLER_TAIL_FIN[2], ANGLER_FIN_FILM)
-    soap_box(canvas, *ANGLER_FIN[:2], ANGLER_FIN[2], ANGLER_FIN_FILM)
-    for x, y in ANGLER_SPECKS:
-        canvas.dot(x, y, ANGLER_SPECK)
-    _angler_eyes(canvas, ANGLER_EYE)
-    return canvas.pixels
-
-
-def build_abyssal_angler_glow() -> Pixels:
-    """The Abyssal Angler's glow layer: the lure, the eyes and the specks."""
-    canvas = TextureCanvas(64, 64)
-    glow_box(canvas, ANGLER_LURE, ANGLER_LURE_GLOW)
-    for x, y in ANGLER_SPECKS:
-        canvas.dot(x, y, ANGLER_SPECK_GLOW)
-    _angler_eyes(canvas, ANGLER_LURE_GLOW)
-    return canvas.pixels
-
-
-# Celestial Spirit (CelestialSpiritMotion, 64x64): a radiant star core with rings, stars and film wings.
-SPIRIT_CORE: Box = (0, 0, (5, 5, 5))
-SPIRIT_RAY_V: Box = (20, 0, (1, 3, 1))
-SPIRIT_RAY_H: Box = (24, 0, (3, 1, 1))
-SPIRIT_RING_LONG: Box = (0, 10, (12, 1, 1))
-SPIRIT_RING_SIDE: Box = (0, 12, (1, 1, 10))
-SPIRIT_STAR: Box = (32, 0, (2, 2, 2))
-SPIRIT_WING: Box = (40, 0, (5, 6, 1))
-SPIRIT_GOLD: Palette = ((255, 255, 230, 255), (255, 220, 110, 255), (235, 160, 50, 255), (130, 70, 20, 255))
-SPIRIT_RAY: Palette = ((255, 255, 240, 255), (255, 240, 170, 255), (240, 200, 100, 255), (150, 100, 30, 255))
-SPIRIT_SILVER: Palette = ((245, 250, 255, 255), (200, 220, 250, 255), (140, 160, 210, 255), (60, 70, 120, 255))
-SPIRIT_WING_FILM: Palette = ((255, 250, 255, 170), (235, 215, 255, 100), (190, 170, 240, 140), (120, 100, 190, 200))
-SPIRIT_CORE_GLOW: RGBA = (150, 120, 50, 255)
-SPIRIT_RAY_GLOW: RGBA = (130, 115, 60, 255)
-SPIRIT_RING_GLOW: RGBA = (60, 75, 110, 255)
-
-
-def build_celestial_spirit() -> Pixels:
-    """The Celestial Spirit: a golden star core with a serene sleeping face, pale rays, silver rings, little
-    stars and pastel film wings."""
-    canvas = TextureCanvas(64, 64)
-    box(canvas, SPIRIT_CORE, SPIRIT_GOLD, "gem")
-    box(canvas, SPIRIT_RAY_V, SPIRIT_RAY, "gem")
-    box(canvas, SPIRIT_RAY_H, SPIRIT_RAY, "gem")
-    box(canvas, SPIRIT_RING_LONG, SPIRIT_SILVER, "metal")
-    box(canvas, SPIRIT_RING_SIDE, SPIRIT_SILVER, "metal")
-    box(canvas, SPIRIT_STAR, SPIRIT_RAY, "gem")
-    soap_box(canvas, *SPIRIT_WING[:2], SPIRIT_WING[2], SPIRIT_WING_FILM)
-    left, top = face(SPIRIT_CORE)
-    scale = canvas.scale
-    for x0 in (1.0, 3.0):
+    for x0 in (0.6, 2.4):
         for step in range(int(1.0 * scale)):
             tx = int((left + x0) * scale) + step
-            ty = int((top + 2.0) * scale + 0.25 * scale * math.sin(math.pi * step / scale))
-            canvas.set_texel(tx, ty, (130, 70, 30, 255))
-    texel_dot(canvas, (left + 2.5) * scale, (top + 3.5) * scale, 0.25 * scale, (200, 90, 60, 255))
-    return canvas.pixels
+            ty = int((top + 1.4) * scale - 0.3 * scale * math.sin(math.pi * step / scale))
+            canvas.set_texel(tx, ty, colour)
+            canvas.set_texel(tx, ty + 1, colour)
 
 
-def build_celestial_spirit_glow() -> Pixels:
-    """The Celestial Spirit's glow layer: the core, rays, stars and a faint shine on the rings."""
+def build_soap_dancer() -> Pixels:
+    """The Soap Dancer: a lilac soap-film body and limbs with a rainbow sheen, a clear bubble head and a white
+    pearl mask with curved eye slits."""
     canvas = TextureCanvas(64, 64)
-    glow_box(canvas, SPIRIT_CORE, SPIRIT_CORE_GLOW)
-    for layout in (SPIRIT_RAY_V, SPIRIT_RAY_H, SPIRIT_STAR):
-        glow_box(canvas, layout, SPIRIT_RAY_GLOW)
-    for layout in (SPIRIT_RING_LONG, SPIRIT_RING_SIDE):
-        glow_box(canvas, layout, SPIRIT_RING_GLOW)
+    soap_box(canvas, *DANCER_BODY[:2], DANCER_BODY[2], DANCER_FILM)
+    soap_box(canvas, *DANCER_HEAD[:2], DANCER_HEAD[2], DANCER_HEAD_FILM)
+    box(canvas, DANCER_MASK, DANCER_PEARL, "pearl")
+    for layout in DANCER_LIMBS:
+        soap_box(canvas, *layout[:2], layout[2], DANCER_FILM)
+    _dancer_eye_slits(canvas, (40, 30, 70, 255))
     return canvas.pixels
 
+
+def build_soap_dancer_glow() -> Pixels:
+    """The Soap Dancer's glow layer: a faint light in its mask's eyes."""
+    canvas = TextureCanvas(64, 64)
+    _dancer_eye_slits(canvas, DANCER_EYE_GLOW)
+    return canvas.pixels
+
+
+# Storm Jellyfish (StormJellyfishMotion, 64x32): a dark blue dome with a bright blue core and short tentacles.
+STORM_CORE: Box = (40, 0, (3, 3, 3))
+STORM_DOME: Box = (0, 0, (8, 5, 8))
+STORM_RIM: Box = (0, 13, (9, 1, 9))
+STORM_TENTACLE: Box = (52, 0, (2, 4, 2))
+STORM_TIP: Box = (36, 13, (1, 3, 1))
+STORM_SPARK: Box = (40, 13, (1, 1, 1))
+STORM_DOME_FILM: Palette = ((120, 150, 230, 210), (45, 65, 150, 180), (25, 35, 100, 200), (8, 12, 50, 235))
+STORM_RIM_FILM: Palette = ((100, 130, 220, 220), (40, 55, 135, 200), (22, 30, 90, 215), (8, 10, 45, 235))
+STORM_CORE_GEM: Palette = ((235, 255, 255, 255), (130, 220, 255, 255), (50, 150, 240, 255), (15, 60, 140, 255))
+STORM_FLESH: Palette = ((90, 120, 210, 240), (45, 60, 140, 230), (25, 35, 95, 235), (8, 12, 45, 245))
+STORM_TIP_LIGHT: Palette = ((230, 250, 255, 255), (150, 220, 255, 255), (80, 170, 240, 255), (20, 70, 150, 255))
+STORM_SPARK_GEM: Palette = ((255, 255, 240, 255), (255, 245, 150, 255), (230, 200, 60, 255), (120, 90, 10, 255))
+STORM_JELLY_EYE: RGBA = (170, 235, 255, 255)
+STORM_JELLY_EYE_GLOW: RGBA = (40, 90, 120, 255)
+STORM_GLOW_TIP: RGBA = (40, 80, 120, 255)
+STORM_GLOW_SPARK: RGBA = (140, 130, 60, 255)
+
+
+def _storm_jelly_eyes(canvas: TextureCanvas, colour: RGBA) -> None:
+    left, top = face(STORM_DOME)
+    scale = canvas.scale
+    for x in (2.5, 5.5):
+        texel_dot(canvas, (left + x) * scale, (top + 2.8) * scale, 0.45 * scale, colour)
+
+
+def build_storm_jellyfish() -> Pixels:
+    """The Storm Jellyfish: a dark blue see-through dome with lighter veins, a bright blue core, thick dark
+    tentacles with glowing tips, yellow sparks and pale stormy eyes."""
+    canvas = TextureCanvas(64, 32)
+    box(canvas, STORM_CORE, STORM_CORE_GEM, "gem")
+    soap_box(canvas, *STORM_DOME[:2], STORM_DOME[2], STORM_DOME_FILM)
+    u, v, (w, h, d) = STORM_DOME
+    for x in range(u, u + 2 * (w + d), 3):
+        for y in range(v + d, v + d + h):
+            canvas.tint(x + (y % 2), y, 1, 1, (110, 170, 255, 255), 0.35)
+    soap_box(canvas, *STORM_RIM[:2], STORM_RIM[2], STORM_RIM_FILM)
+    box(canvas, STORM_TENTACLE, STORM_FLESH, "glass")
+    box(canvas, STORM_TIP, STORM_TIP_LIGHT, "gem")
+    box(canvas, STORM_SPARK, STORM_SPARK_GEM, "gem")
+    _storm_jelly_eyes(canvas, STORM_JELLY_EYE)
+    return canvas.pixels
+
+
+def build_storm_jellyfish_glow() -> Pixels:
+    """The Storm Jellyfish's glow layer: tentacle tips, sparks and eyes (the core shows bright through the dome)."""
+    canvas = TextureCanvas(64, 32)
+    glow_box(canvas, STORM_TIP, STORM_GLOW_TIP)
+    glow_box(canvas, STORM_SPARK, STORM_GLOW_SPARK)
+    _storm_jelly_eyes(canvas, STORM_JELLY_EYE_GLOW)
+    return canvas.pixels
+
+
+# Bubble Kraken (BubbleKrakenMotion, 64x64): a dark pearl kraken with big glowing eyes.
+KRAKEN_MANTLE: Box = (0, 0, (8, 8, 8))
+KRAKEN_CAP: Box = (32, 0, (6, 2, 6))
+KRAKEN_EYE: Box = (56, 0, (3, 3, 1))
+KRAKEN_SEGMENTS: tuple[Box, ...] = ((0, 16, (2, 3, 2)), (8, 16, (2, 3, 2)), (16, 16, (1, 3, 1)))
+KRAKEN_ARM: tuple[Box, ...] = ((20, 16, (2, 4, 2)), (28, 16, (1, 4, 1)))
+KRAKEN_NACRE: Palette = ((150, 140, 210, 255), (75, 65, 140, 255), (42, 36, 95, 255), (14, 12, 40, 255))
+KRAKEN_LIMB: Palette = ((140, 125, 200, 255), (80, 65, 145, 255), (48, 38, 100, 255), (16, 12, 42, 255))
+KRAKEN_EYE_BALL: Palette = ((240, 255, 255, 255), (170, 245, 250, 255), (90, 200, 220, 255), (20, 80, 100, 255))
+KRAKEN_SUCKER: RGBA = (230, 200, 240, 255)
+KRAKEN_PUPIL: RGBA = (15, 20, 40, 255)
+KRAKEN_EYE_GLOW: RGBA = (50, 110, 120, 255)
+
+
+def _kraken_eye_glow(canvas: TextureCanvas) -> None:
+    u, v, (w, h, d) = KRAKEN_EYE
+    canvas.tint(u, v, 2 * (w + d), h + d, KRAKEN_EYE_GLOW, 1.0)
+
+
+def build_bubble_kraken() -> Pixels:
+    """The Bubble Kraken: a dark violet nacre mantle with a soft sheen, big glowing cyan eyes with dark pupils,
+    and tentacles with pale suckers on their undersides."""
+    canvas = TextureCanvas(64, 64)
+    box(canvas, KRAKEN_MANTLE, KRAKEN_NACRE, "pearl", ("seam",))
+    box(canvas, KRAKEN_CAP, KRAKEN_NACRE, "pearl")
+    box(canvas, KRAKEN_EYE, KRAKEN_EYE_BALL, "gem")
+    left, top = face(KRAKEN_EYE)
+    scale = canvas.scale
+    texel_dot(canvas, (left + 1.5) * scale, (top + 1.6) * scale, 0.55 * scale, KRAKEN_PUPIL)
+    texel_dot(canvas, (left + 1.1) * scale, (top + 1.1) * scale, 0.2 * scale, WHITE)
+    for layout in KRAKEN_SEGMENTS + KRAKEN_ARM:
+        box(canvas, layout, KRAKEN_LIMB, "pearl")
+        u, v, (w, h, d) = layout
+        # Suckers on the inner (north) face, one per model pixel row.
+        for y in range(v + d, v + d + h):
+            texel_dot(canvas, (u + d + w / 2.0) * scale, (y + 0.5) * scale, 0.28 * scale, KRAKEN_SUCKER)
+    return canvas.pixels
+
+
+def build_bubble_kraken_glow() -> Pixels:
+    """The Bubble Kraken's glow layer: its big eyes."""
+    canvas = TextureCanvas(64, 64)
+    _kraken_eye_glow(canvas)
+    return canvas.pixels
+
+
+# Astral Guardian (AstralGuardianMotion, 64x64): a round pearl-film guardian with a gold core and fragments.
+GUARDIAN_CORE_BOX: Box = (48, 0, (3, 3, 3))
+GUARDIAN_SHELL_BOXES: tuple[Box, ...] = ((0, 0, (8, 8, 8)), (0, 16, (10, 6, 6)), (32, 16, (6, 10, 6)),
+                                        (0, 28, (6, 6, 10)))
+GUARDIAN_FACE_BOX: Box = (0, 28, (6, 6, 10))
+GUARDIAN_FRAGMENT_BOX: Box = (32, 0, (2, 3, 2))
+GUARDIAN_PEARL_FILM: Palette = ((255, 252, 255, 175), (235, 225, 250, 115), (200, 190, 235, 150), (120, 110, 170, 210))
+GUARDIAN_GOLD_CORE: Palette = ((255, 255, 235, 255), (255, 225, 120, 255), (240, 170, 50, 255), (130, 80, 20, 255))
+GUARDIAN_SHARD: Palette = ((245, 250, 255, 255), (190, 220, 255, 255), (130, 160, 235, 255), (50, 60, 140, 255))
+GUARDIAN_SHARD_GLOW: RGBA = (60, 80, 130, 255)
+GUARDIAN_FACE_GLOW: RGBA = (110, 90, 40, 255)
+
+
+def _guardian_eyes(canvas: TextureCanvas, colour: RGBA) -> None:
+    left, top = face(GUARDIAN_FACE_BOX)
+    scale = canvas.scale
+    for x0 in (1.0, 3.6):
+        for step in range(int(1.4 * scale)):
+            tx = int((left + x0) * scale) + step
+            ty = int((top + 2.6) * scale + 0.3 * scale * math.sin(math.pi * step / (1.4 * scale)))
+            canvas.set_texel(tx, ty, colour)
+
+
+def build_astral_guardian() -> Pixels:
+    """The Astral Guardian: a soft pearl film around a gold core, pale blue crystal fragments and a serene face."""
+    canvas = TextureCanvas(64, 64)
+    box(canvas, GUARDIAN_CORE_BOX, GUARDIAN_GOLD_CORE, "gem")
+    for layout in GUARDIAN_SHELL_BOXES:
+        soap_box(canvas, *layout[:2], layout[2], GUARDIAN_PEARL_FILM)
+    box(canvas, GUARDIAN_FRAGMENT_BOX, GUARDIAN_SHARD, "gem")
+    _guardian_eyes(canvas, (110, 70, 40, 255))
+    return canvas.pixels
+
+
+def build_astral_guardian_glow() -> Pixels:
+    """The Astral Guardian's glow layer: its fragments and a warm light in its closed eyes."""
+    canvas = TextureCanvas(64, 64)
+    glow_box(canvas, GUARDIAN_FRAGMENT_BOX, GUARDIAN_SHARD_GLOW)
+    _guardian_eyes(canvas, GUARDIAN_FACE_GLOW)
+    return canvas.pixels
 
 
 # ---------------------------------------------------------------------------------------------------------------
 # Wild bubble creatures
 # ---------------------------------------------------------------------------------------------------------------
 
-# Bubble Crab (BubbleCrabMotion, 64x32): a coral-red crab with a soap bubble full of crystals on its back.
+# Bubble Crab (BubbleCrabMotion, 64x32): a blue crab whose shell is a cluster of soap bubbles.
 CRAB_BODY: Box = (0, 0, (8, 4, 6))
 CRAB_BUBBLE: Box = (28, 0, (6, 5, 5))
+CRAB_SMALL_BUBBLE: Box = (32, 12, (3, 3, 3))
 CRAB_EYE: Box = (50, 0, (1, 3, 1))
 CRAB_CLAW: Box = (0, 10, (3, 2, 3))
 CRAB_PINCER: Box = (12, 10, (2, 1, 2))
 CRAB_LEG: Box = (20, 10, (4, 1, 1))
-CRAB_SHELL: Palette = ((255, 190, 160, 255), (235, 120, 95, 255), (180, 70, 65, 255), (80, 25, 30, 255))
-CRAB_CLAW_SHELL: Palette = ((255, 205, 175, 255), (245, 140, 105, 255), (190, 80, 70, 255), (85, 28, 30, 255))
-CRAB_LEGS: Palette = ((250, 170, 140, 255), (215, 105, 85, 255), (160, 60, 55, 255), (70, 22, 25, 255))
+CRAB_SHELL: Palette = ((180, 225, 255, 255), (90, 160, 235, 255), (50, 105, 190, 255), (18, 40, 95, 255))
+CRAB_CLAW_SHELL: Palette = ((195, 235, 255, 255), (110, 180, 245, 255), (60, 120, 205, 255), (20, 45, 100, 255))
+CRAB_LEGS: Palette = ((170, 215, 250, 255), (85, 150, 225, 255), (45, 95, 175, 255), (15, 35, 85, 255))
 CRAB_FILM: Palette = ((235, 252, 255, 190), (160, 225, 250, 110), (110, 170, 235, 150), (50, 90, 170, 210))
 CRAB_CRYSTAL: RGBA = (150, 240, 250, 255)
 
 
 def build_bubble_crab() -> Pixels:
-    """The Bubble Crab: coral-red shell, pale claws, a clear bubble with cyan crystals inside, beady eyes."""
+    """The Bubble Crab: a blue body and claws, a shell of clear bubbles (cyan crystals in the big one), beady
+    eyes."""
     canvas = TextureCanvas(64, 32)
     box(canvas, CRAB_BODY, CRAB_SHELL, "plastic", ("seam",))
     soap_box(canvas, *CRAB_BUBBLE[:2], CRAB_BUBBLE[2], CRAB_FILM)
+    soap_box(canvas, *CRAB_SMALL_BUBBLE[:2], CRAB_SMALL_BUBBLE[2], CRAB_FILM)
     u, v, (w, _, d) = CRAB_BUBBLE
     # Crystals seen through the bubble's sides.
     for x, y in ((u + 1, v + d + 3), (u + d + 2, v + d + 2), (u + d + 3, v + d + 3), (u + d + w + 2, v + d + 3),
@@ -1007,7 +1010,7 @@ def build_bubble_crab() -> Pixels:
     left, top = face(CRAB_BODY)
     scale = canvas.scale
     for x in range(int((left + 3.0) * scale), int((left + 5.0) * scale)):
-        canvas.set_texel(x, int((top + 2.6) * scale), (90, 25, 35, 255))
+        canvas.set_texel(x, int((top + 2.6) * scale), (15, 30, 70, 255))
     return canvas.pixels
 
 
@@ -1160,6 +1163,8 @@ TURTLE_PLATE: Palette = ((255, 245, 215, 255), (235, 215, 170, 255), (190, 165, 
 TURTLE_SKIN: Palette = ((170, 230, 200, 255), (95, 180, 150, 255), (55, 125, 105, 255), (20, 60, 50, 255))
 TURTLE_PEARL_GEM: Palette = ((255, 255, 255, 255), (245, 240, 250, 255), (210, 200, 225, 255), (120, 110, 140, 255))
 TURTLE_PEARL_GLOW: RGBA = (70, 65, 80, 255)
+TURTLE_BUBBLE: Box = (0, 41, (12, 8, 14))
+TURTLE_BUBBLE_FILM: Palette = ((245, 252, 255, 170), (200, 230, 255, 70), (150, 180, 240, 110), (80, 100, 180, 180))
 
 
 def build_pearl_turtle() -> Pixels:
@@ -1172,6 +1177,7 @@ def build_pearl_turtle() -> Pixels:
     box(canvas, TURTLE_HEAD, TURTLE_SKIN, "plastic")
     box(canvas, TURTLE_TAIL, TURTLE_SKIN, "plastic")
     box(canvas, TURTLE_LEG, TURTLE_SKIN, "plastic")
+    soap_box(canvas, *TURTLE_BUBBLE[:2], TURTLE_BUBBLE[2], TURTLE_BUBBLE_FILM)
     left, top = face(TURTLE_HEAD)
     scale = canvas.scale
     for x in (0.9, 3.1):
@@ -1252,15 +1258,15 @@ ENTITIES: dict[str, Callable[[], Pixels]] = {
     "soap_bee": build_soap_bee,
     "crystal_guardian": build_crystal_guardian,
     "crystal_guardian_glow": build_crystal_guardian_glow,
-    "foam_bubbler": build_foam_bubbler,
-    "foam_bubbler_glow": build_foam_bubbler_glow,
-    "rainbow_puppet": build_rainbow_puppet,
-    "storm_bubble": build_storm_bubble,
-    "storm_bubble_glow": build_storm_bubble_glow,
-    "abyssal_angler": build_abyssal_angler,
-    "abyssal_angler_glow": build_abyssal_angler_glow,
-    "celestial_spirit": build_celestial_spirit,
-    "celestial_spirit_glow": build_celestial_spirit_glow,
+    "foam_slime_bomber": build_foam_slime_bomber,
+    "soap_dancer": build_soap_dancer,
+    "soap_dancer_glow": build_soap_dancer_glow,
+    "storm_jellyfish": build_storm_jellyfish,
+    "storm_jellyfish_glow": build_storm_jellyfish_glow,
+    "bubble_kraken": build_bubble_kraken,
+    "bubble_kraken_glow": build_bubble_kraken_glow,
+    "astral_guardian": build_astral_guardian,
+    "astral_guardian_glow": build_astral_guardian_glow,
     "bubble_crab": build_bubble_crab,
     "foam_golem": build_foam_golem,
     "foam_golem_glow": build_foam_golem_glow,
@@ -1290,124 +1296,131 @@ SILVER_DARK: RGBA = (140, 155, 185, 255)
 
 
 def build_bubble_crown() -> Pixels:
-    """Bubble Crown: a golden crown with a cyan bubble crystal on each of its three points."""
+    """Bubble Crown: a small blue crown with thin gold trim and three pearly bubbles on its points."""
     canvas = Canvas()
-    canvas.rect(2, 10, 13, 13, GOLD)
-    canvas.rect(2, 13, 13, 13, GOLD_DARK)
+    blue, blue_dark = (110, 170, 245, 255), (60, 110, 200, 255)
+    canvas.rect(2, 10, 13, 13, blue)
+    canvas.rect(2, 13, 13, 13, blue_dark)
+    canvas.rect(2, 10, 13, 10, GOLD)
     for x in (2, 7, 12):
-        canvas.rect(x, 6, x + 1, 9, GOLD)
+        canvas.rect(x, 6, x + 1, 9, blue)
     for x in (4, 10):
-        canvas.rect(x, 8, x + 1, 9, GOLD)
+        canvas.rect(x, 8, x + 1, 9, blue)
     for cx in (2.5, 7.5, 12.5):
-        ball(canvas, cx + 0.5, 4.5, 1.6, (140, 235, 250, 255))
-    for x in (4, 8, 11):
-        canvas.set(x, 11, (255, 120, 160, 255))
+        ball(canvas, cx + 0.5, 4.5, 1.6, (245, 238, 252, 255))
     canvas.add_outline(OUTLINE)
     canvas.set(7, 4, WHITE)
     return canvas.pixels
 
 
 def build_heavy_foam_pendant() -> Pixels:
-    """Heavy Foam Pendant: a lump of dense foam in a silver setting on a cord."""
+    """Heavy Foam Pendant: a heavy blue amulet of thick glass full of foam, in dark blue metal mounts."""
     canvas = Canvas()
     for i in range(6):
-        canvas.set(3 + i, 1 + i // 2, (120, 100, 80, 255))
-        canvas.set(12 - i, 1 + i // 2, (120, 100, 80, 255))
-    canvas.rect(6, 4, 9, 5, SILVER_DARK)
-    for cx, cy, r in ((8.0, 10.0, 4.2), (6.0, 9.0, 2.4), (10.0, 11.5, 2.4)):
-        ball(canvas, cx, cy, r, (232, 240, 252, 255))
-    line(canvas, [(7, 9), (9, 11), (6, 11)], (175, 195, 228, 255))
+        canvas.set(3 + i, 1 + i // 2, (60, 70, 120, 255))
+        canvas.set(12 - i, 1 + i // 2, (60, 70, 120, 255))
+    canvas.rect(6, 4, 9, 5, (40, 55, 110, 255))
+    ball(canvas, 8.0, 10.0, 4.6, (40, 60, 125, 255))
+    ball(canvas, 8.0, 10.0, 3.5, (120, 175, 245, 255))
+    for cx, cy, r in ((7.0, 10.5, 1.4), (9.2, 9.4, 1.2), (8.5, 11.8, 1.0)):
+        ball(canvas, cx, cy, r, (235, 245, 255, 255))
     canvas.add_outline(OUTLINE)
-    canvas.set(6, 7, WHITE)
+    canvas.set(6, 8, WHITE)
     return canvas.pixels
 
 
 def build_swift_soap_ring() -> Pixels:
-    """Swift Soap Ring: a golden band with an amber gem and little speed streaks."""
+    """Swift Soap Ring: a silver band with a bubble pattern and a small turquoise stone."""
     canvas = Canvas()
     for y in range(16):
         for x in range(16):
             distance = math.hypot(x + 0.5 - 8.0, (y + 0.5 - 9.5) * 1.2)
             if 3.4 <= distance <= 5.2:
-                canvas.set(x, y, GOLD if y < 10 else GOLD_DARK)
-    ball(canvas, 8.0, 4.0, 2.4, (255, 170, 50, 255))
-    for x, y in ((1, 5), (2, 5), (1, 8), (2, 8), (3, 8)):
-        canvas.set(x, y, (200, 240, 255, 255))
+                canvas.set(x, y, SILVER if y < 10 else SILVER_DARK)
+    for x, y in ((4, 10), (11, 11), (8, 14)):
+        canvas.set(x, y, (180, 235, 255, 255))
+    ball(canvas, 8.0, 4.0, 2.2, (70, 220, 200, 255))
     canvas.add_outline(OUTLINE)
     canvas.set(7, 3, WHITE)
     return canvas.pixels
 
 
 def build_volatile_bubble_core() -> Pixels:
-    """Volatile Bubble Core: a dark violet sphere glowing hot inside, cracks of light and a fizzing spark."""
+    """Volatile Bubble Core: a glowing orange core with thin cracks and fizzing sparks inside."""
     canvas = Canvas()
-    ball(canvas, 8.0, 9.0, 5.6, (90, 50, 140, 255))
-    ball(canvas, 8.5, 9.5, 2.6, (255, 140, 90, 255))
-    line(canvas, [(5, 7), (6, 8), (10, 6), (11, 7), (6, 12), (7, 11), (11, 12)], (255, 200, 120, 255))
-    canvas.rect(8, 2, 8, 3, (90, 80, 70, 255))
-    canvas.set(9, 1, (255, 230, 120, 255))
-    canvas.set(7, 1, (255, 160, 60, 255))
+    ball(canvas, 8.0, 8.5, 5.6, (240, 120, 40, 255))
+    ball(canvas, 8.5, 9.0, 2.8, (255, 220, 120, 255))
+    line(canvas, [(4, 7), (5, 8), (6, 8), (10, 5), (11, 6), (11, 11), (12, 12), (6, 12)], (120, 40, 20, 255))
+    for x, y in ((6, 6), (10, 10), (8, 12), (12, 8)):
+        canvas.set(x, y, (255, 250, 200, 255))
     canvas.add_outline(OUTLINE)
-    canvas.set(5, 6, (200, 170, 255, 255))
+    canvas.set(5, 5, WHITE)
     return canvas.pixels
 
 
 def build_pearl_of_loyalty() -> Pixels:
-    """Pearl of Loyalty: a big shining pearl on a cord, a pink heart glint on it."""
+    """Pearl of Loyalty: a large white-blue pearl with a nacre sheen in a small metal setting."""
     canvas = Canvas()
-    for i in range(5):
-        canvas.set(4 + i, 1 + i // 2, (200, 120, 140, 255))
-        canvas.set(11 - i, 1 + i // 2, (200, 120, 140, 255))
-    canvas.rect(7, 4, 8, 4, GOLD)
-    ball(canvas, 8.0, 10.0, 4.6, (245, 240, 250, 255))
-    for x, y in ((6, 8), (8, 8), (5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (6, 10), (7, 10), (8, 10), (7, 11)):
-        canvas.set(x, y, (255, 170, 200, 255))
+    ball(canvas, 8.0, 9.0, 5.2, (235, 242, 255, 255))
+    for y in range(4, 15):
+        for x in range(3, 14):
+            if canvas.pixels[y][x][3]:
+                hue = (x * 0.05 + y * 0.04 + 0.5) % 1.0
+                canvas.set(x, y, art_style.mix(canvas.pixels[y][x], art_style.rainbow(hue, 0.25, 1.0), 0.2))
+    canvas.rect(6, 2, 9, 3, SILVER_DARK)
+    canvas.rect(7, 1, 8, 1, SILVER)
     canvas.add_outline(OUTLINE)
-    canvas.set(6, 7, WHITE)
+    canvas.set(6, 6, WHITE)
+    canvas.set(5, 7, WHITE)
     return canvas.pixels
 
 
 def build_conductors_whistle() -> Pixels:
-    """Conductor's Whistle: a silver whistle with a rainbow ribbon."""
+    """Conductor's Whistle: a golden whistle with turquoise inlays on a small chain."""
     canvas = Canvas()
     for y in range(6, 12):
         for x in range(4, 14):
             if x < 9 or math.hypot(x + 0.5 - 10.5, y + 0.5 - 9.0) <= 3.2:
-                canvas.set(x, y, SILVER if y < 9 else SILVER_DARK)
-    canvas.rect(10, 7, 11, 8, (60, 70, 100, 255))
-    canvas.rect(2, 7, 3, 9, SILVER_DARK)
-    for i in range(6):
-        canvas.set(2 - i // 3, 10 + i, art_style.rainbow(i / 6.0, 0.45, 1.0))
-        canvas.set(3 - i // 3, 10 + i, art_style.rainbow(i / 6.0 + 0.1, 0.45, 1.0))
+                canvas.set(x, y, GOLD if y < 9 else GOLD_DARK)
+    canvas.rect(10, 7, 11, 8, (50, 40, 30, 255))
+    canvas.rect(5, 8, 7, 8, (70, 220, 200, 255))
+    canvas.set(12, 10, (70, 220, 200, 255))
+    for i in range(5):
+        canvas.set(3 - i // 2, 6 - i, SILVER if i % 2 == 0 else SILVER_DARK)
     canvas.add_outline(OUTLINE)
     canvas.set(5, 7, WHITE)
     return canvas.pixels
 
 
 def build_sacrificial_bubble() -> Pixels:
-    """Sacrificial Bubble: a soap bubble cradling a tiny glowing heart."""
+    """Sacrificial Bubble: a see-through blue-violet sphere with a small glowing bubble floating inside."""
     canvas = Canvas()
-    canvas.draw_soap_bubble(8.0, 8.0, 7.0, 1.4, 255, 70)
-    heart = [(6, 6), (7, 6), (9, 6), (10, 6), (5, 7), (6, 7), (7, 7), (8, 7), (9, 7), (10, 7), (11, 7),
-             (5, 8), (6, 8), (7, 8), (8, 8), (9, 8), (10, 8), (11, 8), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9),
-             (7, 10), (8, 10), (9, 10), (8, 11)]
-    for x, y in heart:
-        canvas.set(x, y, (255, 110, 150, 255))
-    canvas.set(6, 7, (255, 220, 230, 255))
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x + 0.5 - 8.0, y + 0.5 - 8.0
+            distance = math.hypot(dx, dy)
+            if distance <= 7.0:
+                edge = max(0.0, (distance - 4.5) / 2.5)
+                tint = art_style.mix((120, 140, 240, 255), (180, 120, 240, 255), (dx + 7.0) / 14.0)
+                canvas.set(x, y, art_style.with_alpha(tint, round(70 + 170 * edge)))
+    ball(canvas, 8.5, 8.5, 2.0, (230, 245, 255, 255))
+    canvas.set(8, 8, WHITE)
     canvas.set(4, 4, WHITE)
+    canvas.set(5, 3, WHITE)
     return canvas.pixels
 
 
 def build_overloaded_soap_battery() -> Pixels:
-    """Overloaded Soap Battery: a copper battery with a glass window of glowing soap and sparks flying off."""
+    """Overloaded Soap Battery: a small device in a glass casing with a bright turquoise-and-orange core, metal
+    caps and sparks."""
     canvas = Canvas()
-    copper, copper_dark = (230, 140, 90, 255), (160, 85, 55, 255)
-    canvas.rect(4, 3, 11, 14, copper)
-    canvas.rect(10, 3, 11, 14, copper_dark)
+    canvas.rect(4, 3, 11, 14, (200, 235, 245, 150))
+    canvas.rect(4, 3, 11, 4, SILVER)
+    canvas.rect(4, 13, 11, 14, SILVER_DARK)
     canvas.rect(6, 1, 9, 2, SILVER)
-    canvas.rect(5, 5, 10, 11, (120, 240, 230, 255))
-    canvas.rect(5, 9, 10, 11, (80, 200, 220, 255))
-    canvas.draw_soap_bubble(7.0, 7.0, 1.2, 0.5, 255, 90)
+    ball(canvas, 8.0, 7.5, 2.4, (90, 230, 210, 255))
+    ball(canvas, 8.0, 10.5, 2.2, (255, 150, 60, 255))
+    canvas.set(7, 9, (255, 240, 200, 255))
     for x, y in ((13, 3), (14, 2), (1, 6), (2, 5), (13, 10)):
         canvas.set(x, y, (255, 240, 110, 255))
     canvas.add_outline(OUTLINE)

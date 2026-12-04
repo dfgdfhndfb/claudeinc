@@ -1,12 +1,16 @@
 package com.example.bubblegun.summoner.wild;
 
+import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summoner.SummonerSounds;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -17,8 +21,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The Soap Moth: a fluffy white moth with iridescent soap-film wings that flutters over forests and meadows on
- * clear nights. Harmless and shy, it darts away from anyone who comes close. Drops rainbow dust, and very rarely
- * a celestial droplet.
+ * clear nights. Weak but very agile: anyone who comes close gets a puff of shimmering bubbles in the face that
+ * leaves them dizzy, while it darts away. Drops rainbow dust, and very rarely a celestial droplet.
  */
 public class SoapMothEntity extends WildCreatureEntity {
 
@@ -26,13 +30,17 @@ public class SoapMothEntity extends WildCreatureEntity {
     private static final double SHY_DISTANCE = 5.0;
     private static final double WANDER_RANGE = 6.0;
     private static final double CRUISE_SPEED = 0.08;
-    private static final double FLEE_SPEED = 0.16;
+    private static final double FLEE_SPEED = 0.24;
+    private static final int PUFF_INTERVAL_TICKS = 60;
+    private static final int CONFUSION_TICKS = 80;
     private static final double STEERING = 0.12;
     /** It keeps to at most this many blocks above the ground. */
     private static final int MAX_HEIGHT_ABOVE_GROUND = 6;
 
     @Nullable
     private Vec3d flightGoal;
+    /** Age at which it may puff bubbles again (not saved). */
+    private int nextPuffAge;
 
     public SoapMothEntity(EntityType<? extends SoapMothEntity> type, World world) {
         super(type, world);
@@ -52,6 +60,10 @@ public class SoapMothEntity extends WildCreatureEntity {
         super.mobTick();
         PlayerEntity scare = getWorld().getClosestPlayer(this, SHY_DISTANCE);
         boolean fleeing = scare != null && !scare.isSpectator() && !scare.isCreative();
+        if (fleeing && age >= nextPuffAge && getWorld() instanceof ServerWorld world) {
+            nextPuffAge = age + PUFF_INTERVAL_TICKS;
+            puffBubbles(world, scare);
+        }
         if (fleeing) {
             Vec3d away = getPos().subtract(scare.getPos()).multiply(1.0, 0.0, 1.0);
             Vec3d direction = away.lengthSquared() > 1.0e-4 ? away.normalize() : new Vec3d(1.0, 0.0, 0.0);
@@ -60,6 +72,14 @@ public class SoapMothEntity extends WildCreatureEntity {
             flightGoal = pickWanderGoal();
         }
         steerTo(flightGoal, fleeing ? FLEE_SPEED : CRUISE_SPEED);
+    }
+
+    /** A puff of shimmering bubbles in the player's face that leaves them dizzy for a moment. */
+    private void puffBubbles(ServerWorld world, PlayerEntity player) {
+        world.spawnParticles(ModParticles.SOAP_BUBBLE, player.getX(), player.getEyeY(), player.getZ(), 16,
+                0.4, 0.3, 0.4, 0.05);
+        player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, CONFUSION_TICKS, 0), this);
+        playSound(SummonerSounds.SOAP_MOTH_HURT, 0.6f, 1.6f);
     }
 
     /** A random point around it, not too high above the ground. */

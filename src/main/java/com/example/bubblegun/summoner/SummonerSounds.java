@@ -42,32 +42,35 @@ public final class SummonerSounds {
     public static final SoundEvent CRYSTAL_GUARDIAN_DEATH = register("crystal_guardian.death");
 
     public static final SoundEvent FOAM_CAULDRON_SUMMON = register("foam_cauldron.summon");
-    public static final SoundEvent FOAM_BUBBLER_BOIL = register("foam_bubbler.boil");
-    public static final SoundEvent FOAM_BUBBLER_TAUNT = register("foam_bubbler.taunt");
-    public static final SoundEvent FOAM_BUBBLER_HURT = register("foam_bubbler.hurt");
-    public static final SoundEvent FOAM_BUBBLER_DEATH = register("foam_bubbler.death");
+    public static final SoundEvent FOAM_SLIME_BOMBER_LOB = register("foam_slime_bomber.lob");
+    public static final SoundEvent FOAM_SLIME_BOMBER_HURT = register("foam_slime_bomber.hurt");
+    public static final SoundEvent FOAM_SLIME_BOMBER_DEATH = register("foam_slime_bomber.death");
 
     public static final SoundEvent RAINBOW_MARIONETTE_SUMMON = register("rainbow_marionette.summon");
-    public static final SoundEvent RAINBOW_PUPPET_STRING = register("rainbow_puppet.string");
-    public static final SoundEvent RAINBOW_PUPPET_HURT = register("rainbow_puppet.hurt");
-    public static final SoundEvent RAINBOW_PUPPET_DEATH = register("rainbow_puppet.death");
+    public static final SoundEvent SOAP_DANCER_STRIKE = register("soap_dancer.strike");
+    public static final SoundEvent SOAP_DANCER_DODGE = register("soap_dancer.dodge");
+    public static final SoundEvent SOAP_DANCER_HURT = register("soap_dancer.hurt");
+    public static final SoundEvent SOAP_DANCER_DEATH = register("soap_dancer.death");
 
     public static final SoundEvent STORM_STAFF_SUMMON = register("storm_bubble_staff.summon");
-    public static final SoundEvent STORM_BUBBLE_THUNDER = register("storm_bubble.thunder");
-    public static final SoundEvent STORM_BUBBLE_HURT = register("storm_bubble.hurt");
-    public static final SoundEvent STORM_BUBBLE_DEATH = register("storm_bubble.death");
+    public static final SoundEvent STORM_JELLYFISH_CHARGE = register("storm_jellyfish.charge");
+    public static final SoundEvent STORM_JELLYFISH_WAVE = register("storm_jellyfish.wave");
+    public static final SoundEvent STORM_JELLYFISH_HURT = register("storm_jellyfish.hurt");
+    public static final SoundEvent STORM_JELLYFISH_DEATH = register("storm_jellyfish.death");
 
     public static final SoundEvent ABYSSAL_EGG_SUMMON = register("abyssal_bubble_egg.summon");
-    public static final SoundEvent ABYSSAL_ANGLER_BITE = register("abyssal_angler.bite");
-    public static final SoundEvent ABYSSAL_ANGLER_HURT = register("abyssal_angler.hurt");
-    public static final SoundEvent ABYSSAL_ANGLER_DEATH = register("abyssal_angler.death");
+    public static final SoundEvent BUBBLE_KRAKEN_GRAB = register("bubble_kraken.grab");
+    public static final SoundEvent BUBBLE_KRAKEN_THROW = register("bubble_kraken.throw");
+    public static final SoundEvent BUBBLE_KRAKEN_HURT = register("bubble_kraken.hurt");
+    public static final SoundEvent BUBBLE_KRAKEN_DEATH = register("bubble_kraken.death");
 
     public static final SoundEvent CELESTIAL_CORE_SUMMON = register("celestial_soap_core.summon");
-    public static final SoundEvent CELESTIAL_SPIRIT_BEAM = register("celestial_spirit.beam");
-    public static final SoundEvent CELESTIAL_SPIRIT_STARFALL = register("celestial_spirit.starfall");
-    public static final SoundEvent CELESTIAL_SPIRIT_HURT = register("celestial_spirit.hurt");
-    public static final SoundEvent CELESTIAL_SPIRIT_DEATH = register("celestial_spirit.death");
-    public static final SoundEvent PROJECTILE_STAR = register("minion_projectile.star");
+    public static final SoundEvent ASTRAL_GUARDIAN_SHOT = register("astral_guardian.shot");
+    public static final SoundEvent ASTRAL_GUARDIAN_SHIELD = register("astral_guardian.shield");
+    public static final SoundEvent ASTRAL_GUARDIAN_HURT = register("astral_guardian.hurt");
+    public static final SoundEvent ASTRAL_GUARDIAN_DEATH = register("astral_guardian.death");
+    public static final SoundEvent PROJECTILE_FOAM = register("minion_projectile.foam");
+    public static final SoundEvent PROJECTILE_RAINBOW = register("minion_projectile.rainbow");
 
     public static final SoundEvent BUBBLE_CRAB_AMBIENT = register("bubble_crab.ambient");
     public static final SoundEvent BUBBLE_CRAB_PINCH = register("bubble_crab.pinch");
@@ -100,7 +103,7 @@ public final class SummonerSounds {
     public static final SoundEvent BUBBLE_MIMIC_DEATH = register("bubble_mimic.death");
 
     public static final SoundEvent SACRIFICIAL_BUBBLE_SAVE = register("sacrificial_bubble.save");
-    public static final SoundEvent VOLATILE_BURST = register("volatile_bubble_core.burst");
+    public static final SoundEvent SACRIFICIAL_BUBBLE_POP = register("sacrificial_bubble.pop");
 
     private SummonerSounds() {
     }

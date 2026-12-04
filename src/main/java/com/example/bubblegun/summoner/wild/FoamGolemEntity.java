@@ -4,6 +4,7 @@ import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summoner.SummonerSounds;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
@@ -19,15 +20,17 @@ import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
 /**
  * The Foam Golem: a hulking lump of packed swamp foam that lumbers out of bogs at night. Slow and hard to push
- * around, it slams its fists down and throws its victim up into the air. Drops dense foam.
+ * around, it slams its fists down, knocking its victim back and up into the air. Drops dense foam.
  */
 public class FoamGolemEntity extends WildCreatureEntity implements Monster {
 
-    private static final double SLAM_LIFT = 0.45;
+    private static final double SLAM_LIFT = 0.4;
+    private static final double SLAM_PUSH = 1.3;
     private static final int EXPERIENCE = 10;
 
     public FoamGolemEntity(EntityType<? extends FoamGolemEntity> type, World world) {
@@ -61,6 +64,10 @@ public class FoamGolemEntity extends WildCreatureEntity implements Monster {
     public boolean tryAttack(Entity target) {
         boolean hit = super.tryAttack(target);
         if (hit) {
+            if (target instanceof LivingEntity victim) {
+                victim.takeKnockback(SLAM_PUSH, MathHelper.sin(getYaw() * MathHelper.RADIANS_PER_DEGREE),
+                        -MathHelper.cos(getYaw() * MathHelper.RADIANS_PER_DEGREE));
+            }
             target.addVelocity(0.0, SLAM_LIFT, 0.0);
             target.velocityModified = true;
             if (getWorld() instanceof ServerWorld world) {

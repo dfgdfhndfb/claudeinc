@@ -26,8 +26,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The Bubble Mimic: a deep-cave ambusher. It sits perfectly still looking like a big shimmering soap bubble with
- * a bubble crystal inside, until a player comes close or hits it; then it splits open into a toothy maw, glares
- * with stalked eyes and chases its prey down. Tough and dangerous, a mini-boss of the caves. Drops abyssal gel,
+ * a bubble crystal inside, hidden among the harmless bubbles drifting around it, until a player comes close or
+ * hits it; then it splits open into a toothy maw, glares with stalked eyes and attacks: bursts of little bubbles
+ * from a distance, bites up close. Tough and dangerous, a mini-boss of the caves. Drops abyssal gel,
  * bubble crystals and, rarely, a celestial droplet.
  */
 public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
@@ -40,6 +41,16 @@ public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
     /** Client: how fast it opens up, per tick. */
     private static final float REVEAL_SPEED = 0.12f;
     private static final String NBT_REVEALED = "Revealed";
+    private static final int DECOY_INTERVAL_TICKS = 8;
+    private static final double VOLLEY_RANGE = 10.0;
+    private static final int VOLLEY_INTERVAL_TICKS = 60;
+    private static final int VOLLEY_SHOTS = 3;
+    private static final int VOLLEY_SHOT_GAP_TICKS = 4;
+    private static final float VOLLEY_DAMAGE = 3.0f;
+
+    /** Age at which the next volley starts, and shots left in the current one (not saved). */
+    private int nextVolleyAge;
+    private int volleyShotsLeft;
 
     /** Client: reveal amount, 0 disguised to 1 open, this tick and last. */
     private float reveal;
@@ -85,12 +96,37 @@ public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
     protected void mobTick() {
         super.mobTick();
         if (isRevealed()) {
+            volley();
             return;
         }
         getNavigation().stop();
+        if (age % DECOY_INTERVAL_TICKS == 0 && getWorld() instanceof ServerWorld world) {
+            // Harmless bubbles drift around it, so it hides among them.
+            world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.5), getZ(), 1, 2.0, 1.0, 2.0, 0.01);
+        }
         PlayerEntity near = getWorld().getClosestPlayer(this, WAKE_DISTANCE);
         if (near != null && !near.isSpectator() && !near.isCreative()) {
             reveal(near);
+        }
+    }
+
+    /** Revealed, it fires its little bubbles in quick bursts at a target that is not right next to it. */
+    private void volley() {
+        LivingEntity target = getTarget();
+        if (target == null || !(getWorld() instanceof ServerWorld world)) {
+            volleyShotsLeft = 0;
+            return;
+        }
+        if (volleyShotsLeft == 0 && age >= nextVolleyAge && squaredDistanceTo(target) <= VOLLEY_RANGE * VOLLEY_RANGE
+                && squaredDistanceTo(target) > 4.0 && canSee(target)) {
+            volleyShotsLeft = VOLLEY_SHOTS;
+            nextVolleyAge = age + VOLLEY_INTERVAL_TICKS;
+        }
+        if (volleyShotsLeft > 0 && age % VOLLEY_SHOT_GAP_TICKS == 0) {
+            volleyShotsLeft--;
+            WildShots.bubble(world, this, target, VOLLEY_DAMAGE, 0.25);
+            playAttackAnimation();
+            playSound(SummonerSounds.BUBBLELING_SHOOT, 1.0f, 0.8f);
         }
     }
 

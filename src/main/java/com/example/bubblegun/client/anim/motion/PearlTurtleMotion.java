@@ -8,8 +8,8 @@ import com.example.bubblegun.client.anim.RigSpec;
 /**
  * The Pearl Turtle: a shore turtle with a domed mother-of-pearl shell, a big pearl on top, a round head, four
  * flippers and a stub of a tail. It plods with its flippers paddling and its head bobbing; when it hides (the
- * special value here is the hiding amount, 0..1) its head, flippers and tail pull into the shell; dying, it
- * tips onto its back.
+ * special value here is the hiding amount, 0..1) its head, flippers and tail pull into the shell and a soap
+ * bubble swells up around it; dying, it tips onto its back.
  */
 public final class PearlTurtleMotion {
 
@@ -24,6 +24,7 @@ public final class PearlTurtleMotion {
     private static final int PEARL = RIG.part("pearl");
     private static final int HEAD = RIG.part("head");
     private static final int TAIL = RIG.part("tail");
+    private static final int BUBBLE = RIG.part("bubble");
     private static final int[] LEGS = {RIG.part("leg_front_left"), RIG.part("leg_back_right"),
         RIG.part("leg_front_right"), RIG.part("leg_back_left")};
 
@@ -57,6 +58,10 @@ public final class PearlTurtleMotion {
         CreatureMotions.scale(out, HEAD, 0.3f + 0.7f * outside);
         CreatureMotions.scale(out, TAIL, outside);
         out.set(TAIL, Channel.YAW, 0.3f * CreatureMotions.sin(t * 0.1f));
+        // The bubble shell swells up around it as it hides, with a slight wobble.
+        float shell = hide * (1.0f - Math.min(1.0f, death * 3.0f));
+        CreatureMotions.squash(out, BUBBLE, shell * (1.0f + 0.04f * CreatureMotions.sin(t * 0.3f)),
+                0.04f * CreatureMotions.sin(t * 0.21f));
 
         for (int i = 0; i < LEGS.length; i++) {
             float paddle = CreatureMotions.sin(phase + (i % 2) * (float) Math.PI) * 0.5f * walk;
@@ -72,7 +77,8 @@ public final class PearlTurtleMotion {
                         RigSpec.box(0, 0, -5, -4, -6, 10, 4, 12), RigSpec.box(0, 16, -4, -6, -5, 8, 2, 10))
                 .part("pearl", "shell", 0.0f, -6.0f, 0.0f, RigSpec.box(44, 0, -1.5f, -3, -1.5f, 3, 3, 3))
                 .part("head", "shell", 0.0f, 0.5f, -6.0f, RigSpec.box(44, 6, -2, -1.5f, -4, 4, 3, 4))
-                .part("tail", "shell", 0.0f, 0.5f, 6.0f, RigSpec.box(48, 16, -0.5f, -0.5f, 0, 1, 1, 2));
+                .part("tail", "shell", 0.0f, 0.5f, 6.0f, RigSpec.box(48, 16, -0.5f, -0.5f, 0, 1, 1, 2))
+                .part("bubble", "shell", 0.0f, -1.0f, 0.0f, RigSpec.box(0, 41, -6, -4, -7, 12, 8, 14));
         float[][] legs = {{4.0f, -4.0f}, {-4.0f, 4.0f}, {-4.0f, -4.0f}, {4.0f, 4.0f}};
         String[] names = {"leg_front_left", "leg_back_right", "leg_front_right", "leg_back_left"};
         for (int i = 0; i < legs.length; i++) {
