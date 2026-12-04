@@ -96,7 +96,7 @@ public final class MopItemRenderer implements BuiltinItemRendererRegistry.Dynami
         float tickDelta = client.getRenderTickCounter().getTickDelta(true);
         matrices.push();
         matrices.translate(0.5f, 0.5f, 0.5f);
-        place(matrices, mode);
+        place(matrices, mode, holder);
 
         boolean worn = BubbleMopItem.isWorn(stack);
         VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(worn ? WORN_TEXTURE : TEXTURE));
@@ -176,9 +176,15 @@ public final class MopItemRenderer implements BuiltinItemRendererRegistry.Dynami
     }
 
     /** Places the mop for the way it is shown; in hands the grip ends up in the fist. */
-    private static void place(MatrixStack matrices, ModelTransformationMode mode) {
+    private static void place(MatrixStack matrices, ModelTransformationMode mode, @Nullable LivingEntity holder) {
         switch (mode) {
-            case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> matrices.translate(0.0f, -0.1125f, 0.084f);
+            case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> {
+                matrices.translate(0.0f, -0.1125f, 0.084f);
+                // Turned in the fist so the pole points where the pose wants (along the arm in a thrust).
+                if (holder != null) {
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotation(MopPoses.gripAngle(holder)));
+                }
+            }
             case GUI -> showDiagonally(matrices, 0.36f);
             case FIXED -> showDiagonally(matrices, 0.42f);
             case GROUND, HEAD -> showDiagonally(matrices, 0.5f);

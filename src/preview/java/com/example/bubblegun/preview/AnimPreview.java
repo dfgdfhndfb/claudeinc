@@ -1,0 +1,424 @@
+package com.example.bubblegun.preview;
+
+import com.example.bubblegun.client.anim.Channel;
+import com.example.bubblegun.client.anim.Inertializer;
+import com.example.bubblegun.client.anim.Pose;
+import com.example.bubblegun.client.anim.Rig;
+import com.example.bubblegun.client.anim.motion.BlowerMotion;
+import com.example.bubblegun.client.anim.motion.JellyfishMotion;
+import com.example.bubblegun.client.anim.motion.MopMotion;
+import com.example.bubblegun.client.anim.motion.SlimeMotion;
+
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Renders the mod's animations outside the game, with the very same animation code the mod runs: for each scene
+ * an animated GIF at real speed, a contact sheet of frames and a chart of the animated values (where any jump or
+ * kink shows at once). Used to check animations before trying them in the game.
+ *
+ * <p>Usage: {@code AnimPreview <resources dir> <output dir>}; see {@code tools/anim_preview.sh}.
+ */
+public final class AnimPreview {
+
+    private static final float TICKS_PER_FRAME = 0.8f;
+    /** 0.8 ticks per frame at 25 frames per second is the game's speed (20 ticks per second). */
+    private static final int FRAME_DELAY = 4;
+    private static final int BACKGROUND_TOP = 0x2B3550;
+    private static final int BACKGROUND_BOTTOM = 0x141826;
+    private static final int GROUND = 0xFF2A3146;
+    private static final int SHEET_COLUMNS = 4;
+    private static final int SHEET_ROWS = 3;
+
+    private final Path assets;
+    private final Path output;
+    private final StringBuilder report = new StringBuilder();
+
+    private AnimPreview(Path assets, Path output) {
+        this.assets = assets;
+        this.output = output;
+    }
+
+    /** Entry point. */
+    public static void main(String[] args) {
+        if (args.length != 2) {
+            System.err.println("usage: AnimPreview <resources dir> <output dir>");
+            System.exit(2);
+        }
+        AnimPreview preview = new AnimPreview(Path.of(args[0]).resolve("assets/bubblegun"), Path.of(args[1]));
+        try {
+            preview.jellyfish("jellyfish", false);
+            preview.jellyfish("kamikaze_jellyfish", true);
+            preview.slime();
+            preview.mopThirdPerson();
+            preview.mopFirstPerson();
+            preview.blowerThirdPerson();
+            preview.blowerFirstPerson();
+        } catch (IOException failure) {
+            System.err.println("error: " + failure.getMessage());
+            System.exit(1);
+        }
+        System.out.print(preview.report);
+    }
+
+    // ---- Scenes ----
+
+    private void jellyfish(String name, boolean kamikaze) throws IOException {
+        String texture = kamikaze ? "kamikaze_jellyfish" : "bubble_jellyfish";
+        SoftRenderer.Texture skin = SoftRenderer.Texture.load(assets.resolve("textures/entity/" + texture + ".png"));
+        SoftRenderer.Texture eyes =
+                SoftRenderer.Texture.load(assets.resolve("textures/entity/" + texture + "_eyes.png"));
+        Set<String> hidden = kamikaze ? Set.of() : Set.of("belt");
+        Pose pose = new Pose(JellyfishMotion.RIG);
+        SoftRenderer renderer = new SoftRenderer(320, 320);
+        CurvePlot plot = new CurvePlot(name + ": dome, bob, tentacle tip");
+        plot.mark(40, "sting");
+        plot.mark(60, "swims off");
+        List<BufferedImage> frames = new ArrayList<>();
+        float length = 104.0f;
+        for (float t = 0.0f; t < length; t += TICKS_PER_FRAME) {
+            float flare = t >= 40.0f ? Math.max(0.0f, 1.0f - (t - 40.0f) / 14.0f) : 0.0f;
+            float moving = t >= 60.0f && t <= 92.0f ? (float) Math.sin((t - 60.0f) / 32.0f * Math.PI) : 0.0f;
+            JellyfishMotion.pose(new JellyfishMotion.Input(t, flare, moving), pose);
+            plot.add("dome width", t, pose.get(JellyfishMotion.RIG.part("dome"), Channel.SCALE_X));
+            plot.add("body bob", t, pose.get(JellyfishMotion.RIG.part("body"), Channel.Y));
+            plot.add("tentacle tip bend", t,
+                    pose.get(JellyfishMotion.RIG.part(JellyfishMotion.segmentName(0, 2)), Channel.PITCH));
+            renderer.orthographic(orbit(0.0, 0.8, 0.0, 30.0, 14.0), 150.0);
+            ground(renderer);
+            Mat4 base = Mat4.identity().translate(0.0, 0.35, 0.0).rotateY(Math.PI).scale(-1.0, -1.0, 1.0)
+                    .scale(0.7, 0.7, 0.7).translate(0.0, -1.501, 0.0);
+            BoxMesh.draw(renderer, JellyfishMotion.SPEC, pose, base, skin, part -> 0,
+                    SoftRenderer.Material.TRANSLUCENT, hidden);
+            BoxMesh.draw(renderer, JellyfishMotion.SPEC, pose, base, eyes, part -> 0, SoftRenderer.Material.GLOW,
+                    hidden);
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), name, t,
+                    t >= 40 && t < 54 ? "sting" : moving > 0.05f ? "swimming" : "idle"));
+        }
+        finish(name, frames, plot);
+    }
+
+    private void slime() throws IOException {
+        SoftRenderer.Texture skin = SoftRenderer.Texture.load(assets.resolve("textures/entity/soap_slug.png"));
+        SoftRenderer.Texture eyes = SoftRenderer.Texture.load(assets.resolve("textures/entity/soap_slug_eyes.png"));
+        Pose pose = new Pose(SlimeMotion.RIG);
+        SoftRenderer renderer = new SoftRenderer(320, 320);
+        CurvePlot plot = new CurvePlot("soap slime: height, lift, core");
+        plot.mark(0, "hopping");
+        plot.mark(50, "stops");
+        plot.mark(85, "leap");
+        List<BufferedImage> frames = new ArrayList<>();
+        float phase = 0.0f;
+        for (float t = 0.0f; t < 120.0f; t += TICKS_PER_FRAME) {
+            float moving = t < 50.0f ? Math.min(1.0f, t / 6.0f) * 0.8f : Math.max(0.0f, 0.8f - (t - 50.0f) / 8.0f);
+            phase += moving * TICKS_PER_FRAME;
+            float leap = t >= 85.0f ? Math.max(0.0f, 1.0f - (t - 85.0f) / 16.0f) : 0.0f;
+            SlimeMotion.pose(new SlimeMotion.Input(t, phase, moving, leap, 0.0f), pose);
+            int body = SlimeMotion.RIG.part("body");
+            plot.add("height", t, pose.get(body, Channel.SCALE_Y));
+            plot.add("lift", t, pose.get(body, Channel.Y));
+            plot.add("core height", t, pose.get(SlimeMotion.RIG.part("core"), Channel.SCALE_Y));
+            renderer.orthographic(orbit(0.0, 0.3, 0.0, 30.0, 16.0), 260.0);
+            ground(renderer);
+            Mat4 base = Mat4.identity().rotateY(Math.PI).scale(-1.0, -1.0, 1.0).translate(0.0, -1.501, 0.0);
+            BoxMesh.draw(renderer, SlimeMotion.SPEC, pose, base, skin, part -> 0, SoftRenderer.Material.TRANSLUCENT,
+                    Set.of());
+            BoxMesh.draw(renderer, SlimeMotion.SPEC, pose, base, eyes, part -> 0, SoftRenderer.Material.GLOW, Set.of());
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), "soap slime", t,
+                    t >= 85 ? "leap" : t < 50 ? "hopping" : "idle"));
+        }
+        finish("soap_slime", frames, plot);
+    }
+
+    private void mopThirdPerson() throws IOException {
+        PreviewModels.LoadedRig mop = PreviewModels.mopHandle(assets);
+        MopScript script = MopScript.standard();
+        Rig rig = MopMotion.THIRD_PERSON;
+        Inertializer smoothing = new Inertializer(rig);
+        Pose target = new Pose(rig);
+        Pose biped = new Pose(PreviewModels.BIPED.rig());
+        SoftRenderer renderer = new SoftRenderer(400, 400);
+        CurvePlot plot = new CurvePlot("mop, third person (raw main pitch: the target before smoothing)");
+        script.mark(plot);
+        List<BufferedImage> frames = new ArrayList<>();
+        int main = rig.part("main_arm");
+        int support = rig.part("support_arm");
+        int body = rig.part("body");
+        for (float t = 0.0f; t < script.length(); t += TICKS_PER_FRAME) {
+            MopMotion.Input input = script.input(t);
+            MopMotion.thirdPerson(input, target);
+            Pose pose = smoothing.update(MopMotion.stateKey(input), target, t, MopMotion.blendTicks(input));
+            plot.add("main arm pitch", t, pose.get(main, Channel.PITCH));
+            plot.add("main arm yaw", t, pose.get(main, Channel.YAW));
+            plot.add("main arm forward", t, pose.get(main, Channel.Z));
+            plot.add("support arm pitch", t, pose.get(support, Channel.PITCH));
+            plot.add("body twist", t, pose.get(body, Channel.YAW));
+            plot.add("pole elevation", t, pose.get(rig.part("pole"), Channel.PITCH));
+            plot.add("raw main pitch", t, target.get(main, Channel.PITCH));
+
+            biped.reset();
+            copyArm(pose, main, biped, "right_arm");
+            copyArm(pose, support, biped, "left_arm");
+            biped.set(PreviewModels.BIPED.rig().part("body"), Channel.YAW, pose.get(body, Channel.YAW));
+            walkLegs(biped, input.walkPhase(), input.walkAmount());
+
+            renderer.orthographic(orbit(0.0, 1.0, 0.9, 75.0, 12.0), 66.0);
+            ground(renderer);
+            Mat4 base = Mat4.identity().rotateY(Math.PI).rotateY(MopMotion.sweepSpin(input))
+                    .scale(-1.0, -1.0, 1.0).scale(0.9375, 0.9375, 0.9375).translate(0.0, -1.501, 0.0);
+            BoxMesh.draw(renderer, PreviewModels.BIPED, biped, base, null, PreviewModels::bipedColor,
+                    SoftRenderer.Material.OPAQUE, Set.of());
+            Mat4 hand = heldItem(base, biped, "right_arm");
+            hand.translate(0.0, 1.35 / 16.0, 1.6 / 16.0).rotateX(Math.PI / 2.0).translate(0.0, -0.1125, 0.084)
+                    .rotateX(MopMotion.gripAngle(pose));
+            PreviewModels.drawMop(renderer, mop, hand);
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), "mop, third person", t,
+                    stepName(input)));
+        }
+        finish("mop_third_person", frames, plot);
+    }
+
+    private void mopFirstPerson() throws IOException {
+        PreviewModels.LoadedRig mop = PreviewModels.mopHandle(assets);
+        MopScript script = MopScript.standard();
+        Rig rig = MopMotion.FIRST_PERSON;
+        Inertializer smoothing = new Inertializer(rig);
+        Pose target = new Pose(rig);
+        SoftRenderer renderer = new SoftRenderer(480, 270);
+        CurvePlot plot = new CurvePlot("mop, first person");
+        script.mark(plot);
+        List<BufferedImage> frames = new ArrayList<>();
+        int item = rig.part("item");
+        for (float t = 0.0f; t < script.length(); t += TICKS_PER_FRAME) {
+            MopMotion.Input input = script.input(t);
+            MopMotion.firstPerson(input, target);
+            Pose pose = smoothing.update(MopMotion.stateKey(input), target, t, MopMotion.blendTicks(input));
+            for (Channel channel : new Channel[] {Channel.X, Channel.Y, Channel.Z, Channel.PITCH, Channel.YAW,
+                    Channel.ROLL}) {
+                plot.add(channel.name().toLowerCase(), t, pose.get(item, channel));
+            }
+            renderer.perspective(Mat4.identity(), 70.0);
+            Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72).rotateX(Math.toRadians(10.0))
+                    .rotateY(Math.toRadians(7.0));
+            itemPose(transform, pose, item);
+            PreviewModels.drawMop(renderer, mop, transform);
+            BufferedImage frame = renderer.render(0x5A7FA8, 0x2C3A52);
+            crosshair(frame);
+            frames.add(label(frame, "mop, first person", t, stepName(input)));
+        }
+        finish("mop_first_person", frames, plot);
+    }
+
+    private void blowerThirdPerson() throws IOException {
+        List<PreviewModels.Element> blower = PreviewModels.itemElements(assets, "bubble_blower", "toy_parts");
+        Rig rig = BlowerMotion.THIRD_PERSON;
+        Inertializer smoothing = new Inertializer(rig);
+        Pose target = new Pose(rig);
+        Pose biped = new Pose(PreviewModels.BIPED.rig());
+        SoftRenderer renderer = new SoftRenderer(320, 320);
+        CurvePlot plot = new CurvePlot("bubble blower, third person: arm");
+        plot.mark(15, "blow");
+        plot.mark(75, "release");
+        plot.mark(100, "short blow");
+        plot.mark(110, "release");
+        List<BufferedImage> frames = new ArrayList<>();
+        int arm = rig.part("arm");
+        for (float t = 0.0f; t < 130.0f; t += TICKS_PER_FRAME) {
+            BlowerMotion.Input input = blowerInput(t, 0.0f);
+            BlowerMotion.thirdPerson(input, target);
+            Pose pose = smoothing.update(input.blowing(), target, t, BlowerMotion.BLEND_TICKS);
+            plot.add("arm pitch", t, pose.get(arm, Channel.PITCH));
+            plot.add("arm yaw", t, pose.get(arm, Channel.YAW));
+            plot.add("raw arm pitch", t, target.get(arm, Channel.PITCH));
+            biped.reset();
+            int right = PreviewModels.BIPED.rig().part("right_arm");
+            biped.set(right, Channel.PITCH, pose.get(arm, Channel.PITCH));
+            biped.set(right, Channel.YAW, pose.get(arm, Channel.YAW));
+            biped.set(right, Channel.ROLL, pose.get(arm, Channel.ROLL));
+            renderer.orthographic(orbit(0.0, 1.2, 0.0, 35.0, 10.0), 130.0);
+            ground(renderer);
+            Mat4 base = Mat4.identity().rotateY(Math.PI).scale(-1.0, -1.0, 1.0).scale(0.9375, 0.9375, 0.9375)
+                    .translate(0.0, -1.501, 0.0);
+            BoxMesh.draw(renderer, PreviewModels.BIPED, biped, base, null, PreviewModels::bipedColor,
+                    SoftRenderer.Material.OPAQUE, Set.of());
+            Mat4 hand = heldItem(base, biped, "right_arm");
+            hand.translate(0.0, 1.35 / 16.0, 1.6 / 16.0).rotateX(Math.PI / 2.0).scale(0.45, 0.45, 0.45);
+            PreviewModels.drawElements(renderer, blower, hand);
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), "bubble blower", t,
+                    input.blowing() ? "blowing" : "idle"));
+        }
+        finish("blower_third_person", frames, plot);
+    }
+
+    private void blowerFirstPerson() throws IOException {
+        List<PreviewModels.Element> blower = PreviewModels.itemElements(assets, "bubble_blower", "toy_parts");
+        Rig rig = BlowerMotion.FIRST_PERSON;
+        Inertializer smoothing = new Inertializer(rig);
+        Pose target = new Pose(rig);
+        SoftRenderer renderer = new SoftRenderer(480, 270);
+        CurvePlot plot = new CurvePlot("bubble blower, first person");
+        plot.mark(15, "blow");
+        plot.mark(75, "release");
+        plot.mark(100, "short blow");
+        plot.mark(110, "release");
+        List<BufferedImage> frames = new ArrayList<>();
+        int item = rig.part("item");
+        for (float t = 0.0f; t < 130.0f; t += TICKS_PER_FRAME) {
+            BlowerMotion.Input input = blowerInput(t, 1.0f);
+            BlowerMotion.firstPerson(input, target);
+            Pose pose = smoothing.update(input.blowing(), target, t, BlowerMotion.BLEND_TICKS);
+            for (Channel channel : new Channel[] {Channel.X, Channel.Y, Channel.Z, Channel.PITCH, Channel.ROLL}) {
+                plot.add(channel.name().toLowerCase(), t, pose.get(item, channel));
+            }
+            renderer.perspective(Mat4.identity(), 70.0);
+            Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72);
+            itemPose(transform, pose, item);
+            transform.translate(1.5 / 16.0, 1.0 / 16.0, -3.0 / 16.0).rotateY(Math.toRadians(4.0))
+                    .scale(0.45, 0.45, 0.45);
+            PreviewModels.drawElements(renderer, blower, transform);
+            BufferedImage frame = renderer.render(0x5A7FA8, 0x2C3A52);
+            crosshair(frame);
+            frames.add(label(frame, "bubble blower, first person", t, input.blowing() ? "blowing" : "idle"));
+        }
+        finish("blower_first_person", frames, plot);
+    }
+
+    // ---- Helpers ----
+
+    /** Blowing from tick 15 to 75 and briefly from 100 to 110; growth fills up over 50 ticks of blowing. */
+    private static BlowerMotion.Input blowerInput(float t, float growthScale) {
+        boolean blowing = (t >= 15.0f && t < 75.0f) || (t >= 100.0f && t < 110.0f);
+        float start = t >= 100.0f ? 100.0f : 15.0f;
+        float held = blowing ? t - start : 0.0f;
+        float growth = Math.min(1.0f, held / 50.0f) * growthScale;
+        float idlePitch = (float) Math.sin(t * 0.067f) * 0.05f;
+        float idleRoll = (float) Math.cos(t * 0.09f) * 0.05f + 0.05f;
+        return new BlowerMotion.Input(blowing, held, growth, t, 0.0f, 0.0f, idlePitch, 0.0f, idleRoll);
+    }
+
+    private static String stepName(MopMotion.Input input) {
+        if (input.swinging()) {
+            return "swing";
+        }
+        if (input.move() != null) {
+            return input.move().name().toLowerCase().replace('_', ' ');
+        }
+        if (input.sprinting()) {
+            return "sprint";
+        }
+        return input.walkAmount() > 0.0f ? "walk" : "idle";
+    }
+
+    private static void copyArm(Pose from, int part, Pose biped, String arm) {
+        int index = PreviewModels.BIPED.rig().part(arm);
+        biped.set(index, Channel.PITCH, from.get(part, Channel.PITCH));
+        biped.set(index, Channel.YAW, from.get(part, Channel.YAW));
+        biped.set(index, Channel.ROLL, from.get(part, Channel.ROLL));
+        biped.set(index, Channel.Z, from.get(part, Channel.Z));
+    }
+
+    private static void walkLegs(Pose biped, float phase, float amount) {
+        float swing = (float) Math.cos(phase * 0.6662f) * 1.4f * amount;
+        biped.set(PreviewModels.BIPED.rig().part("right_leg"), Channel.PITCH, swing);
+        biped.set(PreviewModels.BIPED.rig().part("left_leg"), Channel.PITCH, -swing);
+    }
+
+    /** Where a held item starts: the arm's transform, then the game's held item offsets. */
+    private static Mat4 heldItem(Mat4 base, Pose biped, String arm) {
+        int index = PreviewModels.BIPED.rig().part(arm);
+        var part = PreviewModels.BIPED.parts().get(index);
+        return base.copy()
+                .translate((part.pivotX() + biped.get(index, Channel.X)) / 16.0,
+                        (part.pivotY() + biped.get(index, Channel.Y)) / 16.0,
+                        (part.pivotZ() + biped.get(index, Channel.Z)) / 16.0)
+                .rotateZ(biped.get(index, Channel.ROLL))
+                .rotateY(biped.get(index, Channel.YAW))
+                .rotateX(biped.get(index, Channel.PITCH))
+                .rotateX(-Math.PI / 2.0).rotateY(Math.PI).translate(1.0 / 16.0, 0.125, -0.625);
+    }
+
+    /** The first person item pose as the game applies it: offset, then yaw, pitch and roll. */
+    private static void itemPose(Mat4 transform, Pose pose, int item) {
+        transform.translate(pose.get(item, Channel.X) / 16.0, pose.get(item, Channel.Y) / 16.0,
+                        pose.get(item, Channel.Z) / 16.0)
+                .rotateY(pose.get(item, Channel.YAW))
+                .rotateX(pose.get(item, Channel.PITCH))
+                .rotateZ(pose.get(item, Channel.ROLL));
+    }
+
+    /** A camera circling the point: yaw from the front (where models face), pitch from above, in degrees. */
+    private static Mat4 orbit(double x, double y, double z, double yawDegrees, double pitchDegrees) {
+        return Mat4.identity().rotateX(Math.toRadians(pitchDegrees)).rotateY(-Math.toRadians(yawDegrees))
+                .translate(-x, -y, -z);
+    }
+
+    private static void ground(SoftRenderer renderer) {
+        double size = 1.5;
+        renderer.quad(new double[][] {{-size, 0, -size}, {size, 0, -size}, {size, 0, size}, {-size, 0, size}},
+                null, null, GROUND, SoftRenderer.Material.OPAQUE);
+    }
+
+    private static void crosshair(BufferedImage frame) {
+        int cx = frame.getWidth() / 2;
+        int cy = frame.getHeight() / 2;
+        for (int d = -5; d <= 5; d++) {
+            frame.setRGB(cx + d, cy, 0xFFFFFF);
+            frame.setRGB(cx, cy + d, 0xFFFFFF);
+        }
+    }
+
+    private static BufferedImage label(BufferedImage frame, String scene, float time, String state) {
+        Graphics2D g = frame.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+            g.setColor(Color.WHITE);
+            g.drawString(scene, 8, 18);
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+            g.setColor(new Color(0xCFE3FF));
+            g.drawString(String.format("t=%5.1f  %s", time, state), 8, 34);
+        } finally {
+            g.dispose();
+        }
+        return frame;
+    }
+
+    private void finish(String name, List<BufferedImage> frames, CurvePlot plot) throws IOException {
+        Files.createDirectories(output);
+        GifWriter.write(output.resolve(name + ".gif"), frames, FRAME_DELAY);
+        writeSheet(output.resolve(name + "_frames.png"), frames);
+        plot.write(output.resolve(name + "_curves.png"));
+        report.append(name).append(" (").append(frames.size()).append(" frames)\n").append(plot.roughness());
+    }
+
+    private static void writeSheet(Path file, List<BufferedImage> frames) throws IOException {
+        int count = SHEET_COLUMNS * SHEET_ROWS;
+        int width = frames.get(0).getWidth() / 2;
+        int height = frames.get(0).getHeight() / 2;
+        BufferedImage sheet = new BufferedImage(width * SHEET_COLUMNS, height * SHEET_ROWS, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            for (int i = 0; i < count; i++) {
+                int frame = (int) ((long) i * (frames.size() - 1) / Math.max(1, count - 1));
+                g.drawImage(frames.get(frame), (i % SHEET_COLUMNS) * width, (i / SHEET_COLUMNS) * height, width,
+                        height, null);
+            }
+        } finally {
+            g.dispose();
+        }
+        if (!ImageIO.write(sheet, "png", file.toFile())) {
+            throw new IOException("No PNG writer");
+        }
+    }
+}

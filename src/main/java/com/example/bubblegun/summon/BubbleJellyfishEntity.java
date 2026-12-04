@@ -31,7 +31,7 @@ public class BubbleJellyfishEntity extends MinionEntity {
     public static final float BASE_DAMAGE = 3.0f;
     /** Entity status sent to clients when the jellyfish stings, to play the tentacle flare. */
     private static final byte STING_STATUS = 4;
-    private static final int STING_ANIMATION_TICKS = 8;
+    private static final int STING_ANIMATION_TICKS = 14;
     private static final int STING_COOLDOWN_TICKS = 16;
     private static final int SOAK_TICKS = 60;
     private static final float KNOCKBACK = 0.3f;

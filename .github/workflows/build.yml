@@ -34,3 +34,13 @@ jobs:
             build/libs/*.jar
             !build/libs/*-sources.jar
           if-no-files-found: error
+
+      - name: Render animation previews
+        run: tools/anim_preview.sh build/anim-preview
+
+      - name: Upload animation previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: animation-previews
+          path: build/anim-preview
+          if-no-files-found: error

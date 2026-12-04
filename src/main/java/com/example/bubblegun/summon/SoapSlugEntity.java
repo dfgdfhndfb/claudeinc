@@ -30,7 +30,7 @@ public class SoapSlugEntity extends MinionEntity {
     public static final float BASE_DAMAGE = 4.0f;
     /** Entity status sent to clients when the slug leaps, to squash and stretch its body. */
     private static final byte LEAP_STATUS = 4;
-    private static final int LEAP_ANIMATION_TICKS = 10;
+    private static final int LEAP_ANIMATION_TICKS = 16;
     private static final int LEAP_COOLDOWN_TICKS = 24;
     private static final int SOAK_TICKS = 80;
     private static final float KNOCKBACK = 0.4f;
