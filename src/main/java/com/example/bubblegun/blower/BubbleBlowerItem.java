@@ -125,7 +125,14 @@ public class BubbleBlowerItem extends Item {
         playAt(world, player, ModSounds.BLOWER_DETACH, 0.5f + 0.4f * (float) share, 1.5f - 0.7f * (float) share);
 
         if (!player.getAbilities().creativeMode) {
-            int soap = config.soapPerBubble() + (int) (heldTicks / 20.0 / config.secondsPerExtraSoap());
+            int cost = config.soapPerBubble() + (int) (heldTicks / 20.0 / config.secondsPerExtraSoap());
+            double saving = player.getAttributeValue(ModAttributes.SOAP_SAVING);
+            int soap = 0;
+            for (int i = 0; i < cost; i++) {
+                if (player.getRandom().nextDouble() >= saving) {
+                    soap++;
+                }
+            }
             if (soap > 0) {
                 EquipmentSlot slot = LivingEntity.getSlotForHand(player.getActiveHand());
                 stack.damage(soap, player, slot);

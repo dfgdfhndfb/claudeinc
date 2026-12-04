@@ -9,8 +9,8 @@ import net.minecraft.util.Formatting;
 import java.util.List;
 
 /**
- * An amulet that changes the bubbles of the bubble blower while worn in the accessory bag. Its bonus is an
- * attribute modifier in the item's {@code attribute_modifiers} component (hidden from the vanilla tooltip, which
+ * An amulet worn in the accessory bag (bubble blower and mop bonuses, damage, speed). Its bonuses are
+ * attribute modifiers in the item's {@code attribute_modifiers} component (hidden from the vanilla tooltip, which
  * would name a wrong slot); {@link AccessoryEffects} applies it while the amulet is worn.
  */
 public class BubbleAmuletItem extends Item {

@@ -1076,7 +1076,7 @@ def _amulet_chain(canvas: Canvas) -> None:
 
 
 def build_amulet(kind: str) -> Pixels:
-    """Icon of a bubble amulet: ``growth``, ``endurance``, ``rainbow`` or ``wind``.
+    """Icon of an amulet: ``growth``, ``endurance``, ``rainbow``, ``wind``, ``strength`` or ``swiftness``.
 
     Raises:
         ValueError: for an unknown kind.
@@ -1107,6 +1107,20 @@ def build_amulet(kind: str) -> Pixels:
         canvas.draw_soap_bubble(8.0, 11.0, 4.5, 2.0, 255, 170)
         canvas.set(6, 9, WHITE)
         canvas.set(7, 8, WHITE)
+    elif kind == "strength":
+        # A red-gold flame gem.
+        for y in range(7, 15):
+            for x in range(4, 12):
+                if math.hypot(x + 0.5 - 8.0, (y + 0.5 - 11.0) * 1.1) <= 3.8:
+                    canvas.set(x, y, (236, 90, 60, 255))
+        for x, y in ((8, 9), (7, 10), (8, 10), (9, 11), (8, 11), (7, 12), (8, 12)):
+            canvas.set(x, y, (255, 206, 74, 255))
+        canvas.set(6, 9, WHITE)
+    elif kind == "swiftness":
+        # A pale yellow bubble with a lightning streak.
+        canvas.draw_soap_bubble(8.0, 11.0, 4.2, 1.2, 255, 200)
+        for x, y in ((9, 8), (8, 9), (7, 10), (8, 10), (9, 10), (8, 11), (7, 12), (6, 13)):
+            canvas.set(x, y, (255, 236, 120, 255))
     elif kind == "wind":
         # A turquoise disc with a white swirl.
         for y in range(7, 15):
@@ -1126,6 +1140,8 @@ AMULETS = {
     "amulet_of_endurance": "endurance",
     "rainbow_amulet": "rainbow",
     "wind_amulet": "wind",
+    "amulet_of_strength": "strength",
+    "amulet_of_swiftness": "swiftness",
 }
 
 

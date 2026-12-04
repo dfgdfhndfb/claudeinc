@@ -4,6 +4,7 @@ import com.example.bubblegun.blower.BubbleBlowerItem;
 import com.example.bubblegun.item.BubbleGunItem;
 import com.example.bubblegun.item.FireMode;
 import com.example.bubblegun.item.SoapGrenadeItem;
+import com.example.bubblegun.mop.BubbleMopItem;
 import com.example.bubblegun.summon.BubbleJellyfishEntity;
 import com.example.bubblegun.summon.KamikazeJellyfishEntity;
 import com.example.bubblegun.summon.MinionSummonItem;
@@ -61,6 +62,9 @@ public final class ModItems {
     public static final Item BUBBLE_BLOWER = register(
             "bubble_blower",
             new BubbleBlowerItem(new Item.Settings().maxDamage(BUBBLE_BLOWER_SOAP)));
+
+    /** The Bubble Mop Spear: a long battle mop with its own moves; see {@link BubbleMopItem}. */
+    public static final Item BUBBLE_MOP = register("bubble_mop", new BubbleMopItem(new Item.Settings()));
 
     /** Technical item: only used as the visual model of the flying bubble. */
     public static final Item BUBBLE_SHOT = register("bubble_shot", new Item(new Item.Settings()));

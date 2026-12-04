@@ -15,7 +15,8 @@ import net.minecraft.util.Identifier;
  *   <li>summoner class, Terraria style: how many minions a player can have at once and how hard they hit,
  *       raised by summoner armour and accessories;</li>
  *   <li>bubble blower: how big blown bubbles can get, how long they live, how much they shimmer and whether
- *       the player can steer them, raised by the bubble amulets.</li>
+ *       the player can steer them, raised by the bubble amulets;</li>
+ *   <li>soap tools and weapons: the chance to use no durability, and the extra reach of the mop's thrust.</li>
  * </ul>
  *
  * <p>The attributes are added to every player by {@code PlayerEntityMixin}.
@@ -60,6 +61,19 @@ public final class ModAttributes {
     public static final RegistryEntry<EntityAttribute> BUBBLE_STEERING = register("bubble_steering",
             new ClampedEntityAttribute("attribute.name.bubblegun.bubble_steering",
                     0.0, 0.0, MAX_BUBBLE_BONUS).setTracked(true));
+
+    private static final double MAX_SOAP_SAVING = 0.9;
+    private static final double MAX_THRUST_REACH = 6.0;
+
+    /** Chance (0..0.9) that a soap tool or weapon uses no durability. */
+    public static final RegistryEntry<EntityAttribute> SOAP_SAVING = register("soap_saving",
+            new ClampedEntityAttribute("attribute.name.bubblegun.soap_saving",
+                    0.0, 0.0, MAX_SOAP_SAVING).setTracked(true));
+
+    /** Extra reach of the mop's thrust, in blocks. */
+    public static final RegistryEntry<EntityAttribute> THRUST_REACH = register("thrust_reach",
+            new ClampedEntityAttribute("attribute.name.bubblegun.thrust_reach",
+                    0.0, 0.0, MAX_THRUST_REACH).setTracked(true));
 
     private ModAttributes() {
     }

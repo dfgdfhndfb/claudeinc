@@ -27,6 +27,7 @@ public final class ModItemGroup {
                         entries.add(ModItems.BUBBLE_GUN);
                         entries.add(ModItems.SOAP_GRENADE);
                         entries.add(ModItems.BUBBLE_BLOWER);
+                        entries.add(ModItems.BUBBLE_MOP);
                         entries.add(ModItems.JELLYFISH_STAFF);
                         entries.add(ModItems.SLUG_BELL);
                         entries.add(ModAccessories.ACCESSORY_BAG);

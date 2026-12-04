@@ -4,6 +4,9 @@ import com.example.bubblegun.accessory.ModAccessories;
 import com.example.bubblegun.blower.BlowerConfig;
 import com.example.bubblegun.armor.ModArmor;
 import com.example.bubblegun.item.ShotScheduler;
+import com.example.bubblegun.mop.MopCombat;
+import com.example.bubblegun.mop.MopConfig;
+import com.example.bubblegun.mop.MopNetworking;
 import com.example.bubblegun.network.SoakedSync;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
@@ -20,6 +23,7 @@ public final class BubbleGunMod implements ModInitializer {
     @Override
     public void onInitialize() {
         BlowerConfig.load();
+        MopConfig.load();
         ModAttributes.initialize();
         ModSounds.initialize();
         ModComponents.initialize();
@@ -33,6 +37,8 @@ public final class BubbleGunMod implements ModInitializer {
         ModItemGroup.initialize();
         ShotScheduler.initialize();
         SoakedSync.initialize();
+        MopNetworking.initialize();
+        MopCombat.initialize();
         LOGGER.info("Bubble Gun initialized");
     }
 }

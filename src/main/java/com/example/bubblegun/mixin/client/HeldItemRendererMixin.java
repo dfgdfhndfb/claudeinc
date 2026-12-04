@@ -4,12 +4,16 @@ import com.example.bubblegun.ModItems;
 import com.example.bubblegun.client.GunRecoil;
 import com.example.bubblegun.client.GunSway;
 import com.example.bubblegun.client.blower.BlowerHandAnimation;
+import com.example.bubblegun.client.mop.MopFirstPerson;
+import com.example.bubblegun.client.mop.MopItemRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Final;
@@ -21,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * First person tweaks for the bubble gun and the bubble blower.
+ * First person tweaks for the bubble gun, the bubble blower and the bubble mop.
  *
  * <ul>
  *   <li>Weight and recoil: right before the held item is drawn, after the game has placed it in the hand,
@@ -30,6 +34,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *       lower and raise it again after every shot, as if the gun had been put away and taken out.
  *       Switching to or from the gun still plays the normal animation.</li>
  *   <li>Bubble blower: idle bob, and raising it to the mouth while blowing (see {@link BlowerHandAnimation}).</li>
+ *   <li>Bubble mop: its own first person animations replace the vanilla ones (see {@link MopFirstPerson}), and
+ *       whoever holds an item is remembered while it is drawn, for the mop's fiber physics.</li>
  * </ul>
  */
 @Mixin(HeldItemRenderer.class)
@@ -38,6 +44,11 @@ public abstract class HeldItemRendererMixin {
     /** Equip progress counts as "fully raised" from this value on. */
     @Unique
     private static final float BUBBLEGUN$RAISED = 0.999f;
+
+    @Unique
+    private static final String HELD_RENDER_ITEM = "renderItem(Lnet/minecraft/entity/LivingEntity;"
+            + "Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;Z"
+            + "Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V";
 
     @Shadow
     private ItemStack mainHand;
@@ -60,6 +71,31 @@ public abstract class HeldItemRendererMixin {
 
     @Unique
     private boolean bubblegun$offHandSteady;
+
+    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
+    private void bubblegun$renderMop(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
+                                     float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
+                                     VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+        if (item.isOf(ModItems.BUBBLE_MOP) && !player.isUsingSpyglass()) {
+            MopFirstPerson.render((HeldItemRenderer) (Object) this, player, tickDelta, hand, swingProgress, item,
+                    equipProgress, matrices, vertexConsumers, light);
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = HELD_RENDER_ITEM, at = @At("HEAD"))
+    private void bubblegun$rememberHolder(LivingEntity entity, ItemStack stack, ModelTransformationMode mode,
+                                          boolean leftHanded, MatrixStack matrices,
+                                          VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+        MopItemRenderer.HOLDER.set(entity);
+    }
+
+    @Inject(method = HELD_RENDER_ITEM, at = @At("RETURN"))
+    private void bubblegun$forgetHolder(LivingEntity entity, ItemStack stack, ModelTransformationMode mode,
+                                        boolean leftHanded, MatrixStack matrices,
+                                        VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+        MopItemRenderer.HOLDER.remove();
+    }
 
     @Inject(
             method = "renderFirstPersonItem",

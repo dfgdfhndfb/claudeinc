@@ -128,7 +128,8 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
         }
     }
 
-    private static void drawBurst(MatrixStack.Entry entry, VertexConsumer buffer, Vector3f cameraLocal, Camera camera,
+    /** The burst and fade of a pop; shared with the Soap Strike bubble. */
+    public static void drawBurst(MatrixStack.Entry entry, VertexConsumer buffer, Vector3f cameraLocal, Camera camera,
                                   float radius, float sinceBurst, float time, float shimmer, Vector3f sky, int light,
                                   int seed) {
         int bright = LightmapTextureManager.MAX_LIGHT_COORDINATE;
@@ -161,7 +162,7 @@ public class BlownBubbleEntityRenderer extends EntityRenderer<BlownBubbleEntity>
     }
 
     /** Film catches light: never quite as dark as its surroundings. */
-    static int brighten(int light) {
+    public static int brighten(int light) {
         int block = Math.max(LightmapTextureManager.getBlockLightCoordinates(light), 6);
         return LightmapTextureManager.pack(block, LightmapTextureManager.getSkyLightCoordinates(light));
     }

@@ -28,6 +28,25 @@ public final class ModSounds {
     /** The rainbow chime of a giant pop and its fading echo. */
     public static final SoundEvent BUBBLE_SHIMMER = register("bubble.shimmer");
 
+    /** A mop swing: a soft whoosh. */
+    public static final SoundEvent MOP_SWING = register("mop.swing");
+    /** A fast mop swing: a sharper whoosh. */
+    public static final SoundEvent MOP_SWING_FAST = register("mop.swing_fast");
+    /** A mop thrust cutting the air. */
+    public static final SoundEvent MOP_THRUST = register("mop.thrust");
+    /** The mop hitting: a wet slap with a soft metallic ring. */
+    public static final SoundEvent MOP_HIT = register("mop.hit");
+    /** The mop slammed down from a jump: a deep thud. */
+    public static final SoundEvent MOP_SLAM = register("mop.slam");
+    /** Bubble Sweep: fast whooshes and bubble pops. */
+    public static final SoundEvent MOP_SWEEP = register("mop.sweep");
+    /** Soap Strike charging: a rising magical hum. */
+    public static final SoundEvent MOP_CHARGE = register("mop.charge");
+    /** Soap Strike released: a loud rainbow pop. */
+    public static final SoundEvent MOP_STRIKE = register("mop.strike");
+    /** A critical mop hit. */
+    public static final SoundEvent MOP_CRIT = register("mop.crit");
+
     private ModSounds() {
     }
 

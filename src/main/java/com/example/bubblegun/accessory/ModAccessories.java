@@ -7,6 +7,7 @@ import net.minecraft.component.type.AttributeModifierSlot;
 import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.component.ComponentType;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
@@ -21,7 +22,7 @@ import java.util.List;
 
 /**
  * Registry of the accessory system: the accessory bag, its window, the accessory rarity component and the
- * bubble amulets.
+ * amulets.
  */
 public final class ModAccessories {
 
@@ -40,43 +41,63 @@ public final class ModAccessories {
             Registries.SCREEN_HANDLER, Identifier.of(BubbleGunMod.MOD_ID, "accessory_bag"),
             new ScreenHandlerType<>(AccessoryBagScreenHandler::new, FeatureFlags.VANILLA_FEATURES));
 
-    /** Bubble blower: bigger bubbles. */
+    /** Bigger blown bubbles, and a wider mop slam, sweep and strike. */
     public static final Item AMULET_OF_GROWTH = registerAmulet("amulet_of_growth", AccessoryRarity.EPIC,
-            Rarity.EPIC, ModAttributes.BUBBLE_SIZE, 0.5, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-    /** Bubble blower: bubbles float twice as long. */
+            Rarity.EPIC, new Bonus(ModAttributes.BUBBLE_SIZE, 0.5, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+    /** Bubbles float twice as long; soap tools and weapons often use no durability. */
     public static final Item AMULET_OF_ENDURANCE = registerAmulet("amulet_of_endurance", AccessoryRarity.RARE,
-            Rarity.RARE, ModAttributes.BUBBLE_LIFETIME, 1.0, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-    /** Bubble blower: brighter colours, more sparkle. */
+            Rarity.RARE,
+            new Bonus(ModAttributes.BUBBLE_LIFETIME, 1.0, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+            new Bonus(ModAttributes.SOAP_SAVING, 0.5, EntityAttributeModifier.Operation.ADD_VALUE));
+    /** Brighter colours and more sparkle for bubbles and the mop. */
     public static final Item RAINBOW_AMULET = registerAmulet("rainbow_amulet", AccessoryRarity.MYTHIC,
-            Rarity.EPIC, ModAttributes.BUBBLE_SHIMMER, 1.0, EntityAttributeModifier.Operation.ADD_VALUE);
-    /** Bubble blower: bubbles follow the crosshair. */
+            Rarity.EPIC, new Bonus(ModAttributes.BUBBLE_SHIMMER, 1.0, EntityAttributeModifier.Operation.ADD_VALUE));
+    /** Bubbles follow the crosshair; the mop's thrust reaches further. */
     public static final Item WIND_AMULET = registerAmulet("wind_amulet", AccessoryRarity.LEGENDARY,
-            Rarity.EPIC, ModAttributes.BUBBLE_STEERING, 1.0, EntityAttributeModifier.Operation.ADD_VALUE);
+            Rarity.EPIC,
+            new Bonus(ModAttributes.BUBBLE_STEERING, 1.0, EntityAttributeModifier.Operation.ADD_VALUE),
+            new Bonus(ModAttributes.THRUST_REACH, 1.5, EntityAttributeModifier.Operation.ADD_VALUE));
+    /** More melee damage. */
+    public static final Item AMULET_OF_STRENGTH = registerAmulet("amulet_of_strength", AccessoryRarity.RARE,
+            Rarity.RARE, new Bonus(EntityAttributes.GENERIC_ATTACK_DAMAGE, 0.15,
+                    EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    /** Faster attacks, and faster mop charging. */
+    public static final Item AMULET_OF_SWIFTNESS = registerAmulet("amulet_of_swiftness", AccessoryRarity.UNCOMMON,
+            Rarity.UNCOMMON, new Bonus(EntityAttributes.GENERIC_ATTACK_SPEED, 0.15,
+                    EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+
+    /** One attribute bonus of an amulet. */
+    private record Bonus(RegistryEntry<EntityAttribute> attribute, double value,
+                         EntityAttributeModifier.Operation operation) {
+    }
 
     private ModAccessories() {
     }
 
     private static Item registerAmulet(String name, AccessoryRarity accessoryRarity, Rarity rarity,
-                                       RegistryEntry<EntityAttribute> attribute, double value,
-                                       EntityAttributeModifier.Operation operation) {
+                                       Bonus... bonuses) {
         Identifier id = Identifier.of(BubbleGunMod.MOD_ID, name);
-        EntityAttributeModifier modifier = new EntityAttributeModifier(
-                Identifier.of(BubbleGunMod.MOD_ID, "amulet/" + name), value, operation);
-        // The body slot is never filled on players, so vanilla never applies it; the bag does.
-        AttributeModifiersComponent modifiers = AttributeModifiersComponent.builder()
-                .add(attribute, modifier, AttributeModifierSlot.BODY)
-                .build()
-                .withShowInTooltip(false);
+        // The body slot is never filled on players, so vanilla never applies these; the bag does.
+        AttributeModifiersComponent.Builder modifiers = AttributeModifiersComponent.builder();
+        for (Bonus bonus : bonuses) {
+            String attributePath = bonus.attribute().getKey()
+                    .map(key -> key.getValue().getPath())
+                    .orElseThrow(() -> new IllegalStateException("unregistered attribute on amulet " + name));
+            modifiers.add(bonus.attribute(), new EntityAttributeModifier(
+                    Identifier.of(BubbleGunMod.MOD_ID, "amulet/" + name + "/" + attributePath), bonus.value(),
+                    bonus.operation()), AttributeModifierSlot.BODY);
+        }
         Item amulet = new BubbleAmuletItem(new Item.Settings()
                 .rarity(rarity)
-                .component(DataComponentTypes.ATTRIBUTE_MODIFIERS, modifiers)
+                .component(DataComponentTypes.ATTRIBUTE_MODIFIERS, modifiers.build().withShowInTooltip(false))
                 .component(ACCESSORY_RARITY, accessoryRarity));
         return Registry.register(Registries.ITEM, id, amulet);
     }
 
-    /** The bubble amulets, for the creative tab. */
+    /** The amulets, for the creative tab. */
     public static List<Item> amulets() {
-        return List.of(AMULET_OF_GROWTH, AMULET_OF_ENDURANCE, RAINBOW_AMULET, WIND_AMULET);
+        return List.of(AMULET_OF_GROWTH, AMULET_OF_ENDURANCE, RAINBOW_AMULET, WIND_AMULET, AMULET_OF_STRENGTH,
+                AMULET_OF_SWIFTNESS);
     }
 
     /** Registers everything above (via class loading) and starts applying accessory effects. */

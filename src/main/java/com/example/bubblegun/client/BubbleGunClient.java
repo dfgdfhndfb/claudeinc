@@ -8,6 +8,8 @@ import com.example.bubblegun.armor.WarriorArmorTier;
 import com.example.bubblegun.client.accessory.AccessoryBagClient;
 import com.example.bubblegun.client.blower.BlownBubbleEntityRenderer;
 import com.example.bubblegun.client.blower.HeldBubbleRenderer;
+import com.example.bubblegun.client.mop.MopBackFeatureRenderer;
+import com.example.bubblegun.client.mop.MopClient;
 import com.example.bubblegun.client.armor.ArmorDecorFeatureRenderer;
 import com.example.bubblegun.client.armor.ArmorDecorModel;
 import com.example.bubblegun.client.armor.ArmorInlayFeatureRenderer;
@@ -29,6 +31,7 @@ import net.minecraft.client.render.entity.EmptyEntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.render.entity.model.ModelWithHead;
@@ -91,11 +94,16 @@ public final class BubbleGunClient implements ClientModInitializer {
         AccessoryBagClient.register();
         EntityRendererRegistry.register(ModEntities.BLOWN_BUBBLE, BlownBubbleEntityRenderer::new);
         HeldBubbleRenderer.register();
+        MopClient.register();
         // Every living creature, modded ones included, can be covered with the soap film.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {
                     addSoapCoat(entityRenderer, registrationHelper);
                     addBubbleHat(entityRenderer, registrationHelper, context);
+                    if (entityRenderer instanceof PlayerEntityRenderer playerRenderer) {
+                        registrationHelper.register(new MopBackFeatureRenderer(playerRenderer,
+                                context.getItemRenderer()));
+                    }
                 });
     }
 

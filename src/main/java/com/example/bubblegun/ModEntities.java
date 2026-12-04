@@ -2,6 +2,7 @@ package com.example.bubblegun;
 
 import com.example.bubblegun.blower.BlownBubbleEntity;
 import com.example.bubblegun.entity.BigBubbleEntity;
+import com.example.bubblegun.mop.SoapStrikeEntity;
 import com.example.bubblegun.entity.BubbleProjectileEntity;
 import com.example.bubblegun.entity.SoapBlobEntity;
 import com.example.bubblegun.entity.SoapGrenadeEntity;
@@ -128,6 +129,20 @@ public final class ModEntities {
                     .maxTrackingRange(8)
                     .trackingTickInterval(2)
                     .build(BLOWN_BUBBLE_ID));
+
+    private static final String SOAP_STRIKE_ID = "soap_strike";
+
+    /** The charged bubble of the mop's Soap Strike. Never saved. */
+    public static final EntityType<SoapStrikeEntity> SOAP_STRIKE = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, SOAP_STRIKE_ID),
+            EntityType.Builder.<SoapStrikeEntity>create(SoapStrikeEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.6f)
+                    .disableSaving()
+                    .disableSummon()
+                    .maxTrackingRange(8)
+                    .trackingTickInterval(1)
+                    .build(SOAP_STRIKE_ID));
 
     /** Registers the entity types (via class loading) and the attributes of the minions. */
     public static void initialize() {
