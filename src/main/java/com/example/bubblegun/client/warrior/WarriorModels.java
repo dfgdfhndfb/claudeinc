@@ -7,6 +7,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -35,13 +36,33 @@ public final class WarriorModels {
     /** Draws a weapon model: body and glass lit by {@code light}, the glow at full brightness. */
     public static void draw(String id, MatrixStack matrices, VertexConsumerProvider consumers, int light,
                             int overlay) {
-        ModelPart parts = MODELS.computeIfAbsent(id, key -> JsonBoxModels.build(
-                "/assets/" + BubbleGunMod.MOD_ID + "/item_models/" + key + ".json", GROUPS, 0).createModel());
-        Identifier texture = Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + id + "_model.png");
-        VertexConsumer buffer = consumers.getBuffer(RenderLayer.getEntityTranslucent(texture));
+        ModelPart parts = model(id);
+        VertexConsumer buffer = consumers.getBuffer(RenderLayer.getEntityTranslucent(texture(id)));
         parts.getChild("body").render(matrices, buffer, light, overlay);
         parts.getChild("glass").render(matrices, buffer, light, overlay);
         int glow = VisualConfig.get().glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
         parts.getChild("glow").render(matrices, buffer, glow, overlay);
+    }
+
+    /**
+     * Draws a ghost of a weapon model (an afterimage): its whole shape as light added to what is behind it, tinted
+     * by an ARGB colour whose brightness is the ghost's strength.
+     */
+    public static void drawGhost(String id, MatrixStack matrices, VertexConsumerProvider consumers, int color) {
+        ModelPart parts = model(id);
+        VertexConsumer buffer = consumers.getBuffer(RenderLayer.getEyes(texture(id)));
+        for (String group : GROUPS) {
+            parts.getChild(group).render(matrices, buffer, LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                    OverlayTexture.DEFAULT_UV, color);
+        }
+    }
+
+    private static ModelPart model(String id) {
+        return MODELS.computeIfAbsent(id, key -> JsonBoxModels.build(
+                "/assets/" + BubbleGunMod.MOD_ID + "/item_models/" + key + ".json", GROUPS, 0).createModel());
+    }
+
+    private static Identifier texture(String id) {
+        return Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + id + "_model.png");
     }
 }

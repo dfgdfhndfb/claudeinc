@@ -66,11 +66,81 @@ class Material:
     extra: Callable[[TextureCanvas, int, int, int, int], None] | None = None
 
 
+Point = tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class Edge:
+    """A cutting edge (or striking face): points along it from root to tip, and at every point the unit direction
+    it cuts towards (out of the edge, in the blade's plane)."""
+
+    points: list[Point]
+    normals: list[Point]
+
+    def __post_init__(self) -> None:
+        if len(self.points) < 2 or len(self.points) != len(self.normals):
+            raise ValueError("an edge needs two or more points, each with a normal")
+
+
+@dataclass(frozen=True)
+class Blade:
+    """One striking part of a weapon: the line its trail sweeps (from the inner end to the outer end, which leads
+    the trail's brightest side) and its cutting edges. ``mode`` says how the trail is lit along the line:
+    ``tip`` (brightest at the outer end, a blade or a point) or ``edge`` (evenly, a broad edge or a fist)."""
+
+    trail: list[Point]
+    edges: list[Edge]
+    mode: str = "tip"
+
+    def __post_init__(self) -> None:
+        if len(self.trail) < 2:
+            raise ValueError("a trail line needs two or more points")
+        if self.mode not in ("tip", "edge"):
+            raise ValueError(f"unknown trail mode {self.mode!r}")
+
+
+@dataclass(frozen=True)
+class Anchors:
+    """Where a weapon is held and where it cuts, in model pixels (grip at the origin, the weapon along -z):
+
+    * ``pivot``: its balance point, which spinning moves turn it around;
+    * ``support``: where the second hand holds a two-handed weapon (``None`` for one hand);
+    * ``forward``: the way the weapon points;
+    * ``blades``: its striking parts; the first one's root and tip are the weapon's blade root and tip.
+    """
+
+    pivot: Point
+    support: Point | None
+    blades: list[Blade]
+    forward: Point = (0.0, 0.0, -1.0)
+
+    def to_json(self) -> dict[str, object]:
+        """The anchors as JSON for ``BladeAnchors`` (rounded to 1/1000 of a pixel)."""
+        def rounded(point: Point) -> list[float]:
+            return [round(value, 3) + 0.0 for value in point]
+
+        first = self.blades[0].trail
+        return {
+            "pivot": rounded(self.pivot),
+            "grip": [0.0, 0.0, 0.0],
+            "support": rounded(self.support) if self.support is not None else None,
+            "blade_root": rounded(first[0]),
+            "blade_tip": rounded(first[-1]),
+            "forward": rounded(self.forward),
+            "blades": [{
+                "mode": blade.mode,
+                "trail": [rounded(point) for point in blade.trail],
+                "edges": [{"points": [rounded(point) for point in edge.points],
+                           "normals": [rounded(normal) for normal in edge.normals]} for edge in blade.edges],
+            } for blade in self.blades],
+        }
+
+
 @dataclass
 class Weapon:
     """One weapon: its id, its boxes and its materials, and the size of its texture atlas (model pixels).
     ``is_item`` is false for the second half of a pair, which is drawn by its weapon's renderer but is no item of
-    its own (so it gets no item model)."""
+    its own (so it gets no item model). ``anchors`` says where it is held and where it cuts."""
 
     id: str
     boxes: list[Box]
@@ -78,6 +148,7 @@ class Weapon:
     atlas: tuple[int, int] = (128, 128)
     is_item: bool = True
     placed: list[tuple[Box, int, int]] = field(default_factory=list)
+    anchors: Anchors | None = None
 
     def validate(self) -> None:
         """Raise ValueError if a box names a material the weapon does not have."""
@@ -109,6 +180,56 @@ def segment_chain(group: str, material: str, start: tuple[float, float, float], 
         y += length * math.sin(radians)
         z -= length * math.cos(radians)
     return boxes
+
+
+def chain_edge(start: Point, lengths: list[float], angles: list[float], offset: float = 0.0,
+               side: float = 1.0) -> Edge:
+    """The line along a ``segment_chain`` (same start, lengths and angles), moved ``offset`` pixels to each
+    segment's local +y side, with normals pointing to its ``side`` (+1: local +y, -1: local -y). At a joint the
+    two segments' offsets and normals are averaged, so the line stays continuous.
+
+    Raises:
+        ValueError: if the lists differ in length or are empty.
+    """
+    if not lengths or len(lengths) != len(angles):
+        raise ValueError("an edge chain needs matching, non-empty lengths and angles")
+    sides = [(0.0, math.cos(math.radians(angle)), math.sin(math.radians(angle))) for angle in angles]
+    spine: list[Point] = [start]
+    x, y, z = start
+    for length, angle in zip(lengths, angles):
+        radians = math.radians(angle)
+        y += length * math.sin(radians)
+        z -= length * math.cos(radians)
+        spine.append((x, y, z))
+    points: list[Point] = []
+    normals: list[Point] = []
+    for index, (px, py, pz) in enumerate(spine):
+        before = sides[max(0, index - 1)]
+        after = sides[min(len(sides) - 1, index)]
+        normal = normalized((0.0, before[1] + after[1], before[2] + after[2]))
+        points.append((px, py + normal[1] * offset, pz + normal[2] * offset))
+        normals.append((0.0, normal[1] * side, normal[2] * side))
+    return Edge(points, normals)
+
+
+def straight_edge(start: Point, end: Point, normal: Point, count: int = 4) -> Edge:
+    """A straight edge from ``start`` to ``end`` in ``count`` points, all cutting towards ``normal``."""
+    if count < 2:
+        raise ValueError("a straight edge needs two or more points")
+    points = [tuple(a + (b - a) * index / (count - 1) for a, b in zip(start, end)) for index in range(count)]
+    return Edge(points, [normalized(normal)] * count)
+
+
+def normalized(vector: Point) -> Point:
+    """The vector scaled to length 1.
+
+    Raises:
+        ValueError: for a zero vector.
+    """
+    length = math.sqrt(sum(value * value for value in vector))
+    if length < 1e-9:
+        raise ValueError("cannot normalise a zero vector")
+    return (vector[0] / length, vector[1] / length, vector[2] / length)
 
 
 def ring(group: str, material: str, z: float, size: int = 2, inflate: float = 0.25) -> Box:
@@ -204,7 +325,11 @@ def glaive() -> Weapon:
         "core": Material(GLAIVE_CORE, "gem"),
         "bead": Material(GLAIVE_BEAD, "glass"),
     }
-    return Weapon("abyssal_glaive", boxes, materials)
+    edge = chain_edge((0.0, -3.6, -32.0), [4, 4, 4, 4, 3], [-4.0, -10.0, -18.0, -28.0, -40.0], side=-1.0)
+    # The trail runs up the pole and out along the rainbow edge, so it shows the whole reach of the weapon.
+    trail = [(0.0, 0.0, -12.0), (0.0, 0.0, -22.0), (0.0, -1.8, -31.0), *edge.points]
+    anchors = Anchors(pivot=(0.0, 0.0, -16.0), support=(0.0, 0.0, 6.0), blades=[Blade(trail, [edge])])
+    return Weapon("abyssal_glaive", boxes, materials, anchors=anchors)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -287,7 +412,11 @@ def dragon_slayer() -> Weapon:
         "crack": Material(SLAYER_CRACK, "glass"),
         "pearl": Material(SLAYER_PEARL, "glass", nacre),
     }
-    return Weapon("dragon_slayer", boxes, materials, atlas=(128, 256))
+    blade = Blade([(0.0, 0.0, -8.0), (0.0, 0.0, -22.0), (0.0, 0.0, -36.0), (0.0, 0.0, -47.0), (0.0, 0.0, -52.0)],
+                  [straight_edge((0.0, -5.0, -8.0), (0.0, -5.0, -47.0), (0.0, -1.0, 0.0)),
+                   straight_edge((0.0, 4.5, -8.0), (0.0, 4.5, -47.0), (0.0, 1.0, 0.0))])
+    anchors = Anchors(pivot=(0.0, 0.0, -14.0), support=(0.0, 0.0, 4.0), blades=[blade])
+    return Weapon("dragon_slayer", boxes, materials, atlas=(128, 256), anchors=anchors)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -333,7 +462,12 @@ def cataclysm_maul() -> Weapon:
         "core": Material(MAUL_CORE, "gem"),
         "crystal": Material(MAUL_CRYSTAL, "glass"),
     }
-    return Weapon("cataclysm_maul", boxes, materials)
+    # The head strikes with its bronze faces (along y); the trail sweeps the haft's end and the head.
+    head = Blade([(0.0, 0.0, -18.0), (0.0, 0.0, -27.0), (0.0, 0.0, -34.0), (0.0, 0.0, -38.0)],
+                 [straight_edge((0.0, -6.0, -27.5), (0.0, -6.0, -34.5), (0.0, -1.0, 0.0), 3),
+                  straight_edge((0.0, 6.0, -27.5), (0.0, 6.0, -34.5), (0.0, 1.0, 0.0), 3)])
+    anchors = Anchors(pivot=(0.0, 0.0, -20.0), support=(0.0, 0.0, 5.0), blades=[head])
+    return Weapon("cataclysm_maul", boxes, materials, anchors=anchors)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -378,7 +512,11 @@ def titanbreaker_axe() -> Weapon:
         "ember": Material(AXE_EMBER, "gem"),
         "crystal": Material(AXE_CRYSTAL, "glass"),
     }
-    return Weapon("titanbreaker_axe", boxes, materials)
+    # The bit's edge runs along z at y -12, from the top of the blade down the beard; it cuts towards -y.
+    edge = straight_edge((0.0, -12.0, -33.5), (0.0, -12.0, -19.5), (0.0, -1.0, 0.0), 5)
+    anchors = Anchors(pivot=(0.0, 0.0, -18.0), support=(0.0, 0.0, 4.0),
+                      blades=[Blade(edge.points, [edge], mode="edge")])
+    return Weapon("titanbreaker_axe", boxes, materials, anchors=anchors)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -391,7 +529,21 @@ def mirrored(weapon: Weapon, weapon_id: str) -> Weapon:
                  pivot=(-box.pivot[0], box.pivot[1], box.pivot[2]),
                  rotation=(box.rotation[0], -box.rotation[1], -box.rotation[2]), inflate=box.inflate)
              for box in weapon.boxes]
-    return Weapon(weapon_id, boxes, weapon.materials, weapon.atlas, is_item=False)
+    anchors = None if weapon.anchors is None else mirror_anchors(weapon.anchors)
+    return Weapon(weapon_id, boxes, weapon.materials, weapon.atlas, is_item=False, anchors=anchors)
+
+
+def mirror_anchors(anchors: Anchors) -> Anchors:
+    """The anchors of a weapon mirrored across x, like ``mirrored`` mirrors its boxes."""
+    def flip(point: Point) -> Point:
+        return (-point[0] + 0.0, point[1], point[2])
+
+    blades = [Blade([flip(point) for point in blade.trail],
+                    [Edge([flip(point) for point in edge.points], [flip(normal) for normal in edge.normals])
+                     for edge in blade.edges], blade.mode)
+              for blade in anchors.blades]
+    return Anchors(flip(anchors.pivot), None if anchors.support is None else flip(anchors.support), blades,
+                   flip(anchors.forward))
 
 
 TWIN_STEEL: Palette = ((96, 120, 200, 255), (52, 70, 146, 255), (30, 40, 98, 255), (12, 16, 48, 255))
@@ -426,7 +578,13 @@ def twin_blade(weapon_id: str, lengths: list[int], angles: list[float], heights:
         "inlay": Material(TWIN_INLAY, "gem"),
         "ring": Material(TWIN_RING, "glass"),
     }
-    return Weapon(weapon_id, boxes, materials, is_item=is_item)
+    # A curved blade cuts with its outer (convex) side: +y for a blade curving up (towards -y), -y for one curving
+    # down.
+    side = 1.0 if angles[-1] < 0.0 else -1.0
+    spine = chain_edge((0.0, 0.0, -4.5), lengths, angles)
+    edge = chain_edge((0.0, 0.0, -4.5), lengths, angles, offset=1.5 * side, side=side)
+    anchors = Anchors(pivot=(0.0, 0.0, -8.0), support=None, blades=[Blade(spine.points, [edge])])
+    return Weapon(weapon_id, boxes, materials, is_item=is_item, anchors=anchors)
 
 
 def twin_abyss_blades() -> Weapon:
@@ -482,7 +640,10 @@ def bubblebreaker_gauntlets() -> Weapon:
         "bubble": Material(GAUNTLET_BUBBLE, "soap"),
         "core": Material(GAUNTLET_CORE, "gem"),
     }
-    return Weapon("bubblebreaker_gauntlets", boxes, materials)
+    # The knuckles strike: a line across them, punching along -z.
+    knuckles = straight_edge((-2.5, -2.0, -2.3), (2.5, -2.0, -2.3), (0.0, 0.0, -1.0), 3)
+    anchors = Anchors(pivot=(0.0, -2.0, 2.0), support=None, blades=[Blade(knuckles.points, [knuckles], mode="edge")])
+    return Weapon("bubblebreaker_gauntlets", boxes, materials, anchors=anchors)
 
 
 def bubblebreaker_gauntlets_off() -> Weapon:
@@ -556,7 +717,18 @@ def royal_chakrams() -> Weapon:
         "glow": Material(CHAKRAM_GLOW, "gem"),
         "wrap": Material(CHAKRAM_WRAP, "rubber"),
     }
-    return Weapon("royal_chakrams", boxes, materials)
+    # Swung in hand, the far side of the disc leads; its whole rim is sharp, cutting outwards all round.
+    rim_points: list[Point] = []
+    rim_normals: list[Point] = []
+    for index in range(17):
+        radians = math.radians(360.0 * index / 16)
+        out = (-math.sin(radians), 0.0, -math.cos(radians))
+        rim_points.append((out[0] * 7.0, 0.0, CHAKRAM_CENTER + out[2] * 7.0))
+        rim_normals.append(out)
+    trail = [(0.0, 0.0, CHAKRAM_CENTER), (0.0, 0.0, CHAKRAM_CENTER - 3.5), (0.0, 0.0, CHAKRAM_CENTER - 7.0)]
+    anchors = Anchors(pivot=(0.0, 0.0, CHAKRAM_CENTER), support=None,
+                      blades=[Blade(trail, [Edge(rim_points, rim_normals)])])
+    return Weapon("royal_chakrams", boxes, materials, anchors=anchors)
 
 
 def royal_chakrams_off() -> Weapon:
@@ -606,6 +778,14 @@ def serpent_links(start_z: float, count: int) -> list[Box]:
     return boxes
 
 
+def sickle_blade(start_z: float) -> Blade:
+    """The sickle's striking part for ``sickle(start_z)``: its trail runs along the blade, and it cuts with the
+    pale edge on the inside of its curve."""
+    spine = chain_edge((0.0, 0.0, start_z - 2.0), [3, 3, 3, 3, 2], [5.0, 30.0, 60.0, 95.0, 130.0])
+    edge = chain_edge((0.0, 0.6, start_z - 2.0), [3, 3, 3, 2], [5.0, 30.0, 60.0, 95.0], offset=0.5)
+    return Blade(spine.points, [edge])
+
+
 def sickle(start_z: float) -> list[Box]:
     """The curved sickle blade from a collar at ``start_z`` along -z: dark violet, a pale edge along its inside,
     turquoise veins glowing through it."""
@@ -631,8 +811,9 @@ SERPENT_MATERIALS = {
 
 def serpent_chainblade() -> Weapon:
     """The Serpent Chainblade at rest: the handle, five links of its chain and the sickle blade at the end."""
+    anchors = Anchors(pivot=(0.0, 0.0, -12.0), support=None, blades=[sickle_blade(-22.0)])
     return Weapon("serpent_chainblade", [*serpent_handle(), *serpent_links(-7.0, 5), *sickle(-22.0)],
-                  SERPENT_MATERIALS)
+                  SERPENT_MATERIALS, anchors=anchors)
 
 
 def serpent_chainblade_handle() -> Weapon:
@@ -643,7 +824,13 @@ def serpent_chainblade_handle() -> Weapon:
 
 def serpent_chainblade_head() -> Weapon:
     """The sickle blade alone, its collar at the origin, for the blade out on its chain."""
-    return Weapon("serpent_chainblade_head", sickle(2.0), SERPENT_MATERIALS, is_item=False)
+    anchors = Anchors(pivot=(0.0, 0.0, -4.0), support=None, blades=[sickle_blade(2.0)])
+    return Weapon("serpent_chainblade_head", sickle(2.0), SERPENT_MATERIALS, is_item=False, anchors=anchors)
+
+
+# The chainblade at rest: the handle with the sickle docked on it, its collar 12 pixels up the handle (the
+# renderer draws the head there); named apart from the models, as no single model shows it.
+SERPENT_DOCKED_ANCHORS = Anchors(pivot=(0.0, 0.0, -6.0), support=None, blades=[sickle_blade(-10.0)])
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -690,7 +877,11 @@ def eclipse_scythe() -> Weapon:
         "teal": Material(SCYTHE_TEAL, "gem"),
         "shell": Material(SCYTHE_SHELL, "glass"),
     }
-    return Weapon("eclipse_scythe", boxes, materials, atlas=(128, 128))
+    # The pale edge runs along the inside of the curve, a pixel clear of the blade's spine, and cuts inwards:
+    # towards the haft and the hands.
+    edge = chain_edge((0.0, 0.5, -35.5), [6, 6, 5, 5, 3], angles, offset=1.1)
+    anchors = Anchors(pivot=(0.0, 0.0, -14.0), support=(0.0, 0.0, 7.0), blades=[Blade(edge.points, [edge])])
+    return Weapon("eclipse_scythe", boxes, materials, atlas=(128, 128), anchors=anchors)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -747,7 +938,11 @@ def worldsplitter_greatblade() -> Weapon:
         "rune": Material(SPLITTER_RUNE, "gem"),
         "shard": Material(SPLITTER_SHARD, "glass", nacre),
     }
-    return Weapon("worldsplitter_greatblade", boxes, materials, atlas=(128, 256))
+    blade = Blade([(0.0, 0.0, -7.0), (0.0, 0.0, -21.0), (0.0, 0.0, -35.0), (0.0, 0.0, -48.0), (0.0, 0.0, -53.0)],
+                  [straight_edge((0.0, -5.0, -7.0), (0.0, -5.0, -48.0), (0.0, -1.0, 0.0)),
+                   straight_edge((0.0, 5.0, -7.0), (0.0, 5.0, -48.0), (0.0, 1.0, 0.0))])
+    anchors = Anchors(pivot=(0.0, 0.0, -14.0), support=(0.0, 0.0, 4.0), blades=[blade])
+    return Weapon("worldsplitter_greatblade", boxes, materials, atlas=(128, 256), anchors=anchors)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -872,6 +1067,24 @@ def item_model(weapon: Weapon) -> dict[str, object]:
     }
 
 
+def blade_anchors() -> dict[str, object]:
+    """Every weapon's anchors (``BladeAnchors``), by model id.
+
+    Raises:
+        ValueError: if a weapon has no anchors.
+    """
+    anchors: dict[str, object] = {}
+    for build in WEAPONS:
+        weapon = build()
+        if weapon.anchors is None:
+            if weapon.id == "serpent_chainblade_handle":
+                continue
+            raise ValueError(f"{weapon.id}: no anchors")
+        anchors[weapon.id] = weapon.anchors.to_json()
+    anchors["serpent_chainblade_docked"] = SERPENT_DOCKED_ANCHORS.to_json()
+    return anchors
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(description="Generate the warrior weapons' models and textures.")
@@ -896,6 +1109,8 @@ def main(argv: list[str] | None = None) -> int:
             if weapon.is_item:
                 write_json(assets / "models" / "item" / f"{weapon.id}.json", item_model(weapon))
                 written += 1
+        write_json(assets / "item_models" / "blade_anchors.json", blade_anchors())
+        written += 1
         write_png(assets / "textures" / "mob_effect" / "stunned.png", build_stunned_icon())
         write_png(assets / "textures" / "mob_effect" / "sundered.png", build_sundered_icon())
         written += 2

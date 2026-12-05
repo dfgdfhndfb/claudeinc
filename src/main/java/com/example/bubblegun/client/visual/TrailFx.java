@@ -24,7 +24,7 @@ public final class TrailFx {
 
     /** What is moving, so each one is paced on its own. */
     public enum Source {
-        WARRIOR_MAIN, WARRIOR_OFF, MOP, CHAKRAM, CHAIN_BLADE
+        MOP, CHAKRAM, CHAIN_BLADE
     }
 
     private static final long EMIT_NANOS = 35_000_000L;

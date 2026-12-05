@@ -26,6 +26,9 @@ import java.util.Locale;
  *   <li>{@code particles}, {@code glow}, {@code auras}, {@code trails}, {@code uiAnimations},
  *       {@code equipmentEffects}, {@code ambient}, {@code uiSounds}: switch each kind of effect off on its
  *       own.</li>
+ *   <li>{@code weaponTrails}: the warrior weapons' swing trails, arcs, rippling air and afterimages (the
+ *       intensity sets how long and lavish they are); {@code combatEffects}: the waves, rings and cracks of their
+ *       blows landing.</li>
  *   <li>{@code effectsVolume}: loudness of every sound of the mod, 0 (silent) to 2, on top of the game's own
  *       volume sliders.</li>
  * </ul>
@@ -70,6 +73,8 @@ public final class VisualConfig {
     private boolean equipmentEffects = true;
     private boolean ambient = true;
     private boolean uiSounds = true;
+    private boolean weaponTrails = true;
+    private boolean combatEffects = true;
     private float effectsVolume = 1.0f;
 
     /** The values in force. */
@@ -138,6 +143,16 @@ public final class VisualConfig {
     /** Whether the mod's windows and HUD make their little sounds (clicks, the ready chime). */
     public boolean uiSounds() {
         return uiSounds;
+    }
+
+    /** Whether warrior weapons leave swing trails, arcs, rippling air and afterimages. */
+    public boolean weaponTrails() {
+        return weaponTrails;
+    }
+
+    /** Whether warrior weapons' blows show their waves, rings and cracks. */
+    public boolean combatEffects() {
+        return combatEffects;
     }
 
     /** Loudness multiplier of the mod's sounds, 0..2. */

@@ -1,0 +1,199 @@
+package com.example.bubblegun.client.slash;
+
+import com.example.bubblegun.client.anim.motion.warrior.WeaponAnchors;
+import com.example.bubblegun.client.warrior.WarriorAnimations;
+import com.example.bubblegun.visual.VisualConfig;
+import com.example.bubblegun.warrior.WarriorMove;
+import com.example.bubblegun.warrior.WarriorWeaponItem;
+import com.example.bubblegun.warrior.WarriorWeaponSpec;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * The swings of warrior weapons held by anyone, in both views: every time a weapon is drawn in a hand it is
+ * recorded here ({@link SwingTrail}) and its trail drawn after it ({@link SlashRenderer}) in its weapon's style
+ * ({@link SlashStyles}), following the very points of its blade ({@link BladeAnchors}). Nothing is sent over the
+ * network: every client sees the same swings because every client plays the same animations.
+ */
+@Environment(EnvType.CLIENT)
+public final class WeaponSlashes {
+
+    /** Draws a ghost of a weapon with the current matrix, tinted with an ARGB colour (for afterimages). */
+    @FunctionalInterface
+    public interface Ghost {
+        void draw(MatrixStack matrices, VertexConsumerProvider consumers, int color);
+    }
+
+    /** A trail not drawn for this long (ticks) is forgotten. */
+    private static final double STALE_TICKS = 60.0;
+    private static final double CLEANUP_TICKS = 100.0;
+    /** The game draws held items in first person at this fixed field of view, whatever the setting. */
+    private static final double HAND_FOV_DEGREES = 70.0;
+    /** A parry is a quick flick: shown as a short blow striking two ticks in. */
+    private static final WarriorWeaponSpec.MoveTiming PARRY_TIMING = new WarriorWeaponSpec.MoveTiming(10, 2);
+
+    private static final Map<Long, SwingTrail> TRAILS = new HashMap<>();
+    private static double lastCleanup;
+
+    private WeaponSlashes() {
+    }
+
+    /** Starts the clock and forgets every trail on joining a world. Call once from the client entrypoint. */
+    public static void register() {
+        SlashClock.register();
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> TRAILS.clear());
+    }
+
+    /**
+     * Records a weapon just drawn in a hand and draws its trail. Call with the matrices at the weapon's model space
+     * (blocks, grip at the origin).
+     *
+     * @param itemId      the weapon's item id (its style)
+     * @param modelId     the model drawn (its blade anchors; a pair's halves have their own)
+     * @param offHalf     whether this is a pair's second half
+     * @param firstPerson whether it is drawn in first person
+     * @param master      whether its trail is golden (Master mastery)
+     * @param ghost       draws the weapon for afterimages, or {@code null} for none
+     */
+    public static void held(LivingEntity holder, String itemId, String modelId, boolean offHalf, boolean firstPerson,
+                            boolean master, MatrixStack matrices, VertexConsumerProvider consumers,
+                            @Nullable Ghost ghost) {
+        VisualConfig config = VisualConfig.get();
+        SlashStyle style = SlashStyles.of(itemId);
+        WeaponAnchors anchors = BladeAnchors.of(modelId);
+        if (!config.weaponTrails() || style == null || anchors == null) {
+            return;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        Camera camera = client.gameRenderer.getCamera();
+        double now = SlashClock.now();
+        float tickDelta = client.getRenderTickCounter().getTickDelta(true);
+        long key = holder.getId() * 4L + (offHalf ? 1L : 0L) + (firstPerson ? 2L : 0L);
+        SwingTrail trail = TRAILS.computeIfAbsent(key, ignored -> new SwingTrail(camera.getPos()));
+        Matrix4f model = new Matrix4f(matrices.peek().getPositionMatrix());
+        trail.record(now, model, camera.getPos(), firstPerson ? camera.getRotation() : null,
+                moment(holder, style, tickDelta));
+        SlashRenderer.Scale scale = scale(config.intensity());
+        trail.prune(now, style.life() * scale.life() * 1.5f + 2.0f);
+        float stretch = firstPerson ? stretch(client) : 1.0f;
+        Matrix4f worldToLocal = new Matrix4f(model).invert().mul(baseFromWorld(trail.origin(), camera, firstPerson,
+                stretch));
+        int glow = master ? SlashRenderer.gold() : offHalf ? style.offGlow() : style.glow();
+        SlashRenderer.draw(trail, anchors, style, glow, scale, now, worldToLocal, stretch, matrices, consumers,
+                ghost == null ? null : ghost::draw);
+        cleanup(now);
+    }
+
+    /** What the holder's move is doing now, as far as its swing's look goes. */
+    private static SwingTrail.Moment moment(LivingEntity holder, SlashStyle style, float tickDelta) {
+        WarriorAnimations.Playing playing = WarriorAnimations.move(holder, tickDelta);
+        WarriorWeaponItem weapon = WarriorAnimations.held(holder);
+        if (playing == null || weapon == null) {
+            return SwingTrail.Moment.IDLE;
+        }
+        WarriorMove move = playing.move();
+        WarriorWeaponSpec spec = weapon.spec();
+        float emphasis = emphasis(move, playing.power(), spec);
+        if (emphasis <= 0.0f) {
+            return SwingTrail.Moment.IDLE;
+        }
+        WarriorWeaponSpec.MoveTiming timing = move == WarriorMove.PARRY ? PARRY_TIMING : spec.timing(move);
+        float strike = timing == null ? 0.0f : strike(timing, playing.elapsed(holder, tickDelta));
+        boolean heavy = move == WarriorMove.CHARGED || move == WarriorMove.SPECIAL;
+        float air = heavy ? style.heavyAir() * (move == WarriorMove.CHARGED ? 0.6f + 0.4f * playing.power() : 1.0f)
+                : style.air();
+        float ghosts = style.ghostMoves().contains(move) ? style.ghosts() : 0.0f;
+        return new SwingTrail.Moment(strike, emphasis, air, ghosts);
+    }
+
+    /**
+     * How strongly a move's swing shows: an ordinary blow 1, the combo's last blow more, a charged blow by its
+     * charge, a special most; drawing and parrying a little; holding a block or a charge nothing.
+     */
+    private static float emphasis(WarriorMove move, float power, WarriorWeaponSpec spec) {
+        if (move.combo()) {
+            return move.comboIndex() == spec.comboLength() - 1 ? 1.2f : 1.0f;
+        }
+        return switch (move) {
+            case AIR -> 1.1f;
+            case COUNTER -> 1.25f;
+            case CHARGED -> 1.15f + 0.35f * MathHelper.clamp(power, 0.0f, 1.0f);
+            case SPECIAL -> 1.5f;
+            case EQUIP -> 0.55f;
+            case PARRY -> 0.75f;
+            default -> 0.0f;
+        };
+    }
+
+    /**
+     * 0..1: how far into a strike of the move the weapon is: rising through the swing before each blow lands and
+     * falling through its follow-through.
+     */
+    private static float strike(WarriorWeaponSpec.MoveTiming timing, float elapsed) {
+        float best = 0.0f;
+        for (int index = 0; index < timing.strikes(); index++) {
+            float at = timing.strikeAt(index);
+            float lead = MathHelper.clamp(at * 0.7f, 2.0f, 7.0f);
+            float follow = MathHelper.clamp((timing.duration() - at) * 0.5f, 1.5f, 5.0f);
+            if (elapsed < at - lead || elapsed > at + follow) {
+                continue;
+            }
+            float rise = SlashRenderer.smoothstep(at - lead, at - lead * 0.45f, elapsed);
+            float fall = SlashRenderer.smoothstep(at + follow, at + follow * 0.4f, elapsed);
+            best = Math.max(best, Math.min(rise, fall));
+        }
+        return best;
+    }
+
+    /** How the visual intensity scales the swings. */
+    private static SlashRenderer.Scale scale(VisualConfig.Intensity intensity) {
+        return switch (intensity) {
+            case LOW -> new SlashRenderer.Scale(0.65f, 0.0f, false, -1);
+            case STANDARD -> new SlashRenderer.Scale(1.0f, 1.0f, true, 0);
+            case MAX -> new SlashRenderer.Scale(1.25f, 1.25f, true, 1);
+        };
+    }
+
+    /**
+     * The matrix from the world (relative to {@code origin}) to the space the weapon is drawn in: the world shifted
+     * by the camera in third person; in first person the held item's view space, whose field of view is fixed.
+     */
+    private static Matrix4f baseFromWorld(Vec3d origin, Camera camera, boolean firstPerson, float stretch) {
+        Vec3d cameraPos = camera.getPos();
+        Matrix4f matrix = new Matrix4f();
+        if (firstPerson) {
+            matrix.scale(1.0f / stretch, 1.0f / stretch, 1.0f)
+                    .rotate(new Quaternionf(camera.getRotation()).conjugate());
+        }
+        return matrix.translate((float) (origin.x - cameraPos.x), (float) (origin.y - cameraPos.y),
+                (float) (origin.z - cameraPos.z));
+    }
+
+    /** How much wider the world's view is than the held item's (see {@code WarriorFirstPerson#mainHandPoint}). */
+    private static float stretch(MinecraftClient client) {
+        double worldFov = client.options.getFov().getValue();
+        return (float) (Math.tan(Math.toRadians(worldFov) / 2.0) / Math.tan(Math.toRadians(HAND_FOV_DEGREES) / 2.0));
+    }
+
+    private static void cleanup(double now) {
+        if (now - lastCleanup < CLEANUP_TICKS && now >= lastCleanup) {
+            return;
+        }
+        lastCleanup = now;
+        TRAILS.values().removeIf(trail -> now - trail.lastSeen() > STALE_TICKS || trail.lastSeen() > now);
+    }
+}
