@@ -1,6 +1,8 @@
 package com.example.bubblegun.visual;
 
 import com.example.bubblegun.BubbleGunMod;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.boss.WitherEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -14,15 +16,16 @@ import net.minecraft.entity.passive.AllayEntity;
 import net.minecraft.entity.passive.IronGolemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Sparks of a hit landed with one of the mod's weapons: what flies off depends on what was struck (steel sparks
- * off armour, chips off bone, shards off crystal, bubbles and foam off soap creatures, energy off spirits, soapy
- * droplets off flesh), with a touch of the weapon's own family and colour on top (a streak for blades, a ring of
- * force for blunt weapons, motes for magic). Purely visual.
+ * Hits landed with one of the mod's weapons: the server works out what was struck (steel, bone, crystal, bubble,
+ * foam, energy or flesh), where and how hard, and sends that to the players around ({@link ImpactPayload}); each
+ * client draws the impact itself (see {@code ImpactRenderer}). Purely visual.
  */
 public final class ImpactFx {
 
@@ -32,19 +35,21 @@ public final class ImpactFx {
     }
 
     private static final int ARMORED_THRESHOLD = 8;
-    private static final int BONE_COLOR = 0xE8E2D0;
-    private static final int CRYSTAL_COLOR = 0xB8E8FF;
-    private static final int ENERGY_COLOR = 0xCFE8FF;
-    private static final double SLASH_LENGTH = 0.8;
+    /** Damage of a blow shown at full strength; lighter blows show less, heavier ones more. */
+    private static final float FULL_STRENGTH_DAMAGE = 10.0f;
+    private static final float MIN_STRENGTH = 0.3f;
+    private static final float MAX_STRENGTH = 1.5f;
+    /** Players this close to an impact are sent it. */
+    private static final double VIEW_DISTANCE = 64.0;
 
     private ImpactFx() {
     }
 
     /**
-     * Called after a living entity took damage. Shows the impact if a player struck it holding one of the mod's
-     * weapons (directly or with its projectile).
+     * Called after a living entity took {@code amount} damage. If a player struck it holding one of the mod's
+     * weapons (directly or with its projectile), every player near enough is told to show the impact.
      */
-    public static void onDamaged(LivingEntity target, DamageSource source) {
+    public static void onDamaged(LivingEntity target, DamageSource source, float amount) {
         if (!(target.getWorld() instanceof ServerWorld world) || !(source.getAttacker() instanceof PlayerEntity player)
                 || player == target) {
             return;
@@ -57,10 +62,17 @@ public final class ImpactFx {
         Vec3d from = source.getPosition() != null ? source.getPosition() : player.getEyePos();
         Vec3d toward = from.subtract(center).multiply(1.0, 0.0, 1.0);
         Vec3d facing = toward.lengthSquared() < 1.0e-6 ? Vec3d.ZERO : toward.normalize();
-        // The side of the target that was struck.
+        // The side of the target that was struck, and the way the blow went (into the target, a little down).
         Vec3d at = center.add(facing.multiply(target.getWidth() * 0.5));
-        material(world, at, materialOf(target));
-        family(world, at, facing, look);
+        Vec3d direction = facing.lengthSquared() < 1.0e-6 ? new Vec3d(0.0, -1.0, 0.0)
+                : facing.multiply(-1.0).add(0.0, -0.15, 0.0).normalize();
+        float strength = MathHelper.clamp(amount / FULL_STRENGTH_DAMAGE, MIN_STRENGTH, MAX_STRENGTH);
+        ImpactPayload payload = new ImpactPayload(at, direction, (float) (at.y - target.getY()),
+                Math.max(0.3f, target.getWidth()), materialOf(target), look.family(), look.accent(),
+                look.secondary(), strength, look.legendary());
+        for (ServerPlayerEntity viewer : PlayerLookup.around(world, at, VIEW_DISTANCE)) {
+            ServerPlayNetworking.send(viewer, payload);
+        }
     }
 
     /** What a creature is made of: the mod's own by their names, vanilla ones by their kind and armour. */
@@ -94,56 +106,5 @@ public final class ImpactFx {
             return Material.BONE;
         }
         return Material.FLESH;
-    }
-
-    /** What flies off the struck material. */
-    private static void material(ServerWorld world, Vec3d at, Material material) {
-        switch (material) {
-            case ARMORED -> {
-                VisualFx.burst(world, at, BubbleParticles.METAL_SPARK, 7, 0.08, 0.28);
-                VisualFx.burst(world, at, BubbleParticles.MAGIC_SPARK.of(VisualPalette.EMBER, 0.7f), 2, 0.1, 0.05);
-            }
-            case BONE -> VisualFx.burst(world, at, BubbleParticles.CRYSTAL_SHARD.of(BONE_COLOR, 0.8f), 4, 0.12,
-                    0.15);
-            case CRYSTAL -> {
-                VisualFx.burst(world, at, BubbleParticles.CRYSTAL_SHARD.of(CRYSTAL_COLOR), 6, 0.12, 0.18);
-                VisualFx.burst(world, at, BubbleParticles.MAGIC_SPARK.of(VisualPalette.FOAM_WHITE), 3, 0.15, 0.05);
-            }
-            case BUBBLE -> {
-                VisualFx.burst(world, at, BubbleParticles.TINY_BUBBLE, 6, 0.15, 0.08);
-                VisualFx.burst(world, at, BubbleParticles.BUBBLE_POP, 1, 0.05, 0.0);
-            }
-            case FOAM -> {
-                VisualFx.burst(world, at, BubbleParticles.FOAM_FLAKE, 6, 0.15, 0.12);
-                VisualFx.burst(world, at, BubbleParticles.SOAP_DROPLET, 4, 0.1, 0.2);
-            }
-            case ENERGY -> {
-                VisualFx.burst(world, at, BubbleParticles.ENERGY_SHARD.of(ENERGY_COLOR), 5, 0.12, 0.12);
-                VisualFx.burst(world, at, BubbleParticles.MAGIC_SPARK.of(VisualPalette.FOAM_WHITE), 3, 0.15, 0.05);
-            }
-            case FLESH -> VisualFx.burst(world, at, BubbleParticles.SOAP_DROPLET, 4, 0.1, 0.18);
-        }
-    }
-
-    /** The weapon's own touch on the impact. */
-    private static void family(ServerWorld world, Vec3d at, Vec3d facing, WeaponVisuals.Look look) {
-        switch (look.family()) {
-            case BLADE -> {
-                // A thin streak across the target, square to the blow.
-                Vec3d across = facing.lengthSquared() < 1.0e-6 ? new Vec3d(1.0, 0.0, 0.0)
-                        : new Vec3d(-facing.z, 0.0, facing.x);
-                Vec3d tilt = across.multiply(SLASH_LENGTH * 0.5).add(0.0, SLASH_LENGTH * 0.25, 0.0);
-                VisualFx.line(world, at.subtract(tilt), at.add(tilt), BubbleParticles.MAGIC_SPARK.of(
-                        look.legendary() ? VisualPalette.rainbow(world.getTime() * 0.05f) : look.accent(), 0.7f), 5);
-            }
-            case BLUNT -> {
-                VisualFx.burst(world, at, BubbleParticles.LIGHT_RING.of(look.accent(), 0.8f), 1, 0.0, 0.0);
-                VisualFx.burst(world, at, BubbleParticles.FOAM_PUFF, 2, 0.15, 0.02);
-            }
-            case MAGIC -> VisualFx.burst(world, at, BubbleParticles.ENERGY_MOTE.of(look.accent()), 4, 0.15, 0.04);
-            case BUBBLE -> VisualFx.burst(world, at, BubbleParticles.GLOWING_BUBBLE.of(look.accent()), 3, 0.15,
-                    0.04);
-            case FOAM -> VisualFx.burst(world, at, BubbleParticles.FOAM_PUFF, 2, 0.12, 0.02);
-        }
     }
 }

@@ -17,10 +17,11 @@ public final class TitanbreakerAxeMotion extends WeaponMotion {
 
     private static final float WALK_FREQUENCY = 0.6662f;
     /** At rest the axe crosses the body, head up and to the off side. */
-    private static final float REST_GRIP = 1.3f;
-    private static final float REST_GRIP_YAW = 0.5f;
-    private static final float REST_MAIN = -0.5f;
-    private static final float REST_SUPPORT = -0.8f;
+    /** At rest the axe lies on the shoulder, its head behind it and turned outwards, clear of the head. */
+    private static final float REST_GRIP = 2.6f;
+    private static final float REST_GRIP_YAW = -0.3f;
+    private static final float REST_MAIN = -0.9f;
+    private static final float REST_SUPPORT = -0.15f;
     private static final float REST_FIRST_PERSON_PITCH = 0.6f;
     private static final float REST_FIRST_PERSON_ROLL = 1.1f;
 
@@ -233,7 +234,7 @@ public final class TitanbreakerAxeMotion extends WeaponMotion {
             float breathe = (float) Math.sin(input.time() * 0.07f) * 0.03f;
             out.set(MAIN, Channel.PITCH, REST_MAIN + sway + breathe);
             out.set(SUPPORT, Channel.PITCH, REST_SUPPORT + sway * 0.5f + breathe);
-            out.set(SUPPORT, Channel.YAW, 0.7f);
+            out.set(SUPPORT, Channel.YAW, 0.1f);
             out.set(GRIP, Channel.PITCH, REST_GRIP);
             out.set(GRIP, Channel.YAW, REST_GRIP_YAW);
         }
@@ -256,11 +257,18 @@ public final class TitanbreakerAxeMotion extends WeaponMotion {
     @Override
     protected void holdFirstPerson(Pose out) {
         out.add(ITEM, Channel.Z, 3.0f);
-        out.add(ITEM, Channel.X, 1.0f);
+        out.add(ITEM, Channel.X, 3.0f);
+        out.add(ITEM, Channel.Y, -1.0f);
     }
 
     @Override
     public float blendTicks(Input input) {
         return super.blendTicks(input) * 1.2f;
+    }
+
+    @Override
+    public float firstPersonScale() {
+        // Drawn smaller in first person so the long haft frames the view instead of filling it.
+        return 0.7f;
     }
 }

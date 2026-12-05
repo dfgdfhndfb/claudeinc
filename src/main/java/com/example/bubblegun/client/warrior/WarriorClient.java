@@ -37,6 +37,9 @@ public final class WarriorClient {
                 && (ChakramEntity.away(player.getWorld(), player, AWAY_RANGE) & (offHand ? 2 : 1)) != 0;
     }
 
+    /** Where the chainblade's blade sits on the handle at rest, in pixels from the grip. */
+    private static final float CHAIN_DOCK_Z = 12.0f;
+
     /** Whether a player's chainblade is out on its chain (so the hand holds only the handle). */
     private static boolean chainAway(LivingEntity holder, boolean offHand) {
         return holder instanceof PlayerEntity player && ChainBladeEntity.away(player.getWorld(), player, AWAY_RANGE);
@@ -78,7 +81,10 @@ public final class WarriorClient {
                 new WarriorWeaponRenderer.Look("serpent_chainblade", 33.0f, -6.0f, 0.1f, violet, turquoise, 0.42f,
                         15.0f))
                 .whenAway(WarriorClient::chainAway, new WarriorWeaponRenderer.Look("serpent_chainblade_handle", 10.0f,
-                        -6.0f, 0.08f, violet, turquoise, 0.9f, 0.5f)));
+                        -6.0f, 0.08f, violet, turquoise, 0.9f, 0.5f))
+                // At rest the blade sits docked on the handle, the chain wound away: a sickle, not a dangling rope.
+                .restingAs(new WarriorWeaponRenderer.Look("serpent_chainblade_handle", CHAIN_DOCK_Z + 3.0f, -6.0f,
+                        0.1f, violet, turquoise, 0.9f, 0.5f), "serpent_chainblade_head", CHAIN_DOCK_Z));
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.ECLIPSE_SCYTHE, new WarriorWeaponRenderer(
                 new WarriorWeaponRenderer.Look("eclipse_scythe", 38.0f, 33.0f, 0.2f, violet, turquoise, 0.32f, 13.0f)));
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.WORLDSPLITTER_GREATBLADE,

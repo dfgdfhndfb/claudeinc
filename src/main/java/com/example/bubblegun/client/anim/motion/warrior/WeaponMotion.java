@@ -180,6 +180,14 @@ public abstract class WeaponMotion {
         return thirdPerson.get(OFF_GRIP, Channel.PITCH) + thirdPerson.get(SUPPORT, Channel.PITCH);
     }
 
+    /**
+     * How big the weapon is drawn in first person, as a share of its real size: big weapons are drawn smaller so
+     * they frame the view instead of filling it (third person always shows the real size).
+     */
+    public float firstPersonScale() {
+        return 1.0f;
+    }
+
     /** Turn of the whole body around its vertical axis for spinning moves, in radians (0 for most moves). */
     public float bodySpin(Input input) {
         return 0.0f;

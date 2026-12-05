@@ -346,4 +346,10 @@ public final class GauntletsMotion extends WeaponMotion {
     public float blendTicks(Input input) {
         return super.blendTicks(input) * 0.8f;
     }
+
+    @Override
+    public float firstPersonScale() {
+        // The big fists are drawn smaller in first person so they sit in the corners of the view.
+        return 0.65f;
+    }
 }

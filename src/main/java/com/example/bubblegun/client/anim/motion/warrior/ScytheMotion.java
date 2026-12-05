@@ -247,4 +247,10 @@ public final class ScytheMotion extends WeaponMotion {
                 : move == WarriorMove.SPECIAL ? HARVEST_WHIRL : null;
         return spin == null ? 0.0f : fullTurn(input, spin[0], spin[1], spin[2]);
     }
+
+    @Override
+    public float firstPersonScale() {
+        // Smaller in first person so the long snath fits the view.
+        return 0.75f;
+    }
 }

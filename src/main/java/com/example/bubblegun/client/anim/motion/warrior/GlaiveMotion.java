@@ -18,7 +18,8 @@ public final class GlaiveMotion extends WeaponMotion {
     public static final GlaiveMotion INSTANCE = new GlaiveMotion();
 
     private static final float WALK_FREQUENCY = 0.6662f;
-    private static final float REST_GRIP = 0.65f;
+    /** At rest the glaive stands upright at the side, the blade high and leaning a little forward. */
+    private static final float REST_GRIP = 1.4f;
     private static final float SPRINT_GRIP = -0.55f;
     private static final float WHIRL_START = 4.0f;
     private static final float WHIRL_END = 14.0f;
@@ -276,8 +277,8 @@ public final class GlaiveMotion extends WeaponMotion {
     @Override
     protected void holdFirstPerson(Pose out) {
         // Gripped well up the pole, so the blade is close and big; a little right of the crosshair.
-        out.add(ITEM, Channel.Z, 6.0f);
-        out.add(ITEM, Channel.X, 1.5f);
+        out.add(ITEM, Channel.X, 6.0f);
+        out.add(ITEM, Channel.Y, -2.0f);
         out.add(ITEM, Channel.YAW, -0.12f);
     }
 
@@ -290,5 +291,11 @@ public final class GlaiveMotion extends WeaponMotion {
             return fullTurn(input, CLEAVE_START, CLEAVE_END, 18.0f);
         }
         return 0.0f;
+    }
+
+    @Override
+    public float firstPersonScale() {
+        // A touch smaller in first person so the long shaft fits the view.
+        return 0.8f;
     }
 }

@@ -509,11 +509,14 @@ public final class AnimPreview {
             Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72).rotateX(Math.toRadians(10.0))
                     .rotateY(Math.toRadians(7.0));
             itemPose(transform, pose, item, 1.0);
+            double scale = motion.firstPersonScale();
+            transform.scale(scale, scale, scale);
             PreviewModels.drawWeapon(renderer, weapon, transform);
             if (offWeapon != null) {
                 Mat4 offTransform = Mat4.identity().translate(-0.56, -0.52, -0.72).rotateX(Math.toRadians(10.0))
                         .rotateY(Math.toRadians(-7.0));
                 itemPose(offTransform, pose, offItem, -1.0);
+                offTransform.scale(scale, scale, scale);
                 PreviewModels.drawWeapon(renderer, offWeapon, offTransform);
             }
             BufferedImage frame = renderer.render(0x5A7FA8, 0x2C3A52);

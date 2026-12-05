@@ -26,6 +26,7 @@ import com.example.bubblegun.client.visual.BubbleParticleStyles;
 import com.example.bubblegun.client.visual.CritMarkerHud;
 import com.example.bubblegun.client.visual.DropFx;
 import com.example.bubblegun.client.visual.EquipFx;
+import com.example.bubblegun.client.visual.ImpactRenderer;
 import com.example.bubblegun.client.warrior.WarriorClient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
@@ -80,6 +81,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         ArmorFx.register();
         Notices.register();
         AmbientFx.register();
+        ImpactRenderer.register();
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
         particles.register(ModParticles.BIG_SOAP_BUBBLE, SoapBubbleParticle.BigFactory::new);

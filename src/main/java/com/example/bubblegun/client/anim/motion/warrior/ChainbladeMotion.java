@@ -17,8 +17,8 @@ public final class ChainbladeMotion extends WeaponMotion {
     private static final float WALK_FREQUENCY = 0.6662f;
     private static final float REST_MAIN = -0.3f;
     /** At rest the chain hangs straight down from the handle. */
-    private static final float REST_GRIP = -1.45f;
-    private static final float REST_FIRST_PERSON_PITCH = -0.7f;
+    private static final float REST_GRIP = -0.9f;
+    private static final float REST_FIRST_PERSON_PITCH = 0.6f;
     /** Overhead whirls: the arm circles every this many ticks. */
     private static final float WHIRL_PERIOD = 6.0f;
 
@@ -214,8 +214,14 @@ public final class ChainbladeMotion extends WeaponMotion {
     @Override
     protected void holdFirstPerson(Pose out) {
         // The handle sits low and out to the side, the chain and blade hanging forward below the crosshair.
-        out.add(ITEM, Channel.Y, -1.0f);
+        out.add(ITEM, Channel.Y, -2.0f);
         out.add(ITEM, Channel.X, 2.5f);
         out.add(ITEM, Channel.Z, -3.0f);
+    }
+
+    @Override
+    public float firstPersonScale() {
+        // A touch smaller in first person.
+        return 0.9f;
     }
 }

@@ -103,6 +103,11 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
     private AwayCheck awayCheck;
     @Nullable
     private Look awayLook;
+    @Nullable
+    private Look restLook;
+    @Nullable
+    private String dockedId;
+    private float dockedZ;
     private final Map<Long, Deque<TrailPoint>> trails = new HashMap<>();
     private long lastCleanup;
 
@@ -126,6 +131,20 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
     public WarriorWeaponRenderer whenAway(AwayCheck check, @Nullable Look standIn) {
         this.awayCheck = check;
         this.awayLook = standIn;
+        return this;
+    }
+
+    /**
+     * Makes the weapon look different in the hand while no move plays: {@code standIn} with the model
+     * {@code dockedId} attached {@code dockedZ} pixels along it (a chainblade with its blade docked on the handle,
+     * the chain wound away). Any move shows the whole weapon again.
+     *
+     * @return this renderer
+     */
+    public WarriorWeaponRenderer restingAs(Look standIn, String dockedId, float dockedZ) {
+        this.restLook = standIn;
+        this.dockedId = dockedId;
+        this.dockedZ = dockedZ;
         return this;
     }
 
@@ -162,12 +181,23 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
         }
         MinecraftClient client = MinecraftClient.getInstance();
         float tickDelta = client.getRenderTickCounter().getTickDelta(true);
+        boolean docked = restLook != null && dockedId != null && look == main
+                && WarriorAnimations.move(holder, tickDelta) == null;
+        if (docked) {
+            look = restLook;
+        }
         matrices.push();
         matrices.translate(0.5f, 0.5f, 0.5f);
         if (!mode.isFirstPerson()) {
             holdInFist(matrices, holder, offHalf);
         }
         WarriorModels.draw(look.id(), matrices, consumers, light, overlay);
+        if (docked) {
+            matrices.push();
+            matrices.translate(0.0f, 0.0f, -dockedZ * PIXEL);
+            WarriorModels.draw(dockedId, matrices, consumers, light, overlay);
+            matrices.pop();
+        }
         float time = (holder.age + tickDelta) / 20.0f;
         VertexConsumer film = consumers.getBuffer(RenderLayer.getEntityTranslucent(BubbleShell.TEXTURE));
         float charge = WarriorAnimations.charge(holder, tickDelta);

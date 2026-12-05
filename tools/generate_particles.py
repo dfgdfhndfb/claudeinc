@@ -359,6 +359,53 @@ class Sprite:
     draw: Callable[[], Image]
 
 
+def spark_streak(size: int) -> Image:
+    """A streak of a flying spark (white, tinted by the game): a bright line along x, thickest in the middle and
+    tapering to both ends, in a soft glow. The game turns it along the spark's flight."""
+    g = grid(size)
+    along = np.clip(1.0 - np.abs(g.x) / 0.95, 0.0, 1.0)
+    width = 0.06 + 0.1 * along
+    core = (1.0 - smooth(width * 0.6, width, np.abs(g.y))) * np.clip(along * 2.5, 0.0, 1.0)
+    glow = np.exp(-(g.y / (width * 2.0)) ** 2) * along * 0.35
+    return rgba((1.0, 1.0, 1.0), np.clip(np.maximum(core, glow), 0.0, 1.0))
+
+
+def slash(size: int) -> Image:
+    """A crescent of a blade's cut (white, tinted by the game): a bright arc over the top of the sprite, thick in
+    the middle and sharp at both ends, with a soft glow under it. The game turns it along the cut."""
+    g = grid(size)
+    cy = 0.95
+    radius = 1.25
+    distance = np.hypot(g.x, g.y - cy)
+    angle = np.arctan2(g.x, cy - g.y)
+    span = 1.0 - np.clip(np.abs(angle) / 0.95, 0.0, 1.0)
+    thickness = 0.05 + 0.26 * span ** 0.7
+    arc = (1.0 - smooth(thickness * 0.6, thickness, np.abs(distance - radius))) * (span > 0.0)
+    edge = (1.0 - smooth(0.0, thickness * 0.5, np.abs(distance - (radius - thickness * 0.4)))) * span
+    glow = np.exp(-((distance - radius + 0.1) / (thickness * 2.5 + 0.02)) ** 2) * span * 0.4
+    alpha = np.clip(np.maximum(np.maximum(arc * 0.85, edge), glow), 0.0, 1.0) * (1.0 - smooth(0.92, 1.0, g.r))
+    return rgba((1.0, 1.0, 1.0), alpha)
+
+
+def impact_flash(size: int, frame: int) -> Image:
+    """A flash of a blow landing (white, tinted by the game), four frames: a burning core throwing out eight
+    sharp rays that grow, thin and fade, with a ring of light running out round them."""
+    g = grid(size)
+    progress = frame / 3.0
+    rays = np.zeros_like(g.x)
+    for index in range(8):
+        ray_angle = index * math.pi / 4.0 + (0.18 if index % 2 else 0.0)
+        reach = (0.55 if index % 2 else 0.95) * (0.55 + 0.45 * progress)
+        u = g.x * math.cos(ray_angle) + g.y * math.sin(ray_angle)
+        v = -g.x * math.sin(ray_angle) + g.y * math.cos(ray_angle)
+        taper = np.clip(1.0 - u / reach, 0.0, 1.0) * (u > 0.0)
+        rays = np.maximum(rays, (1.0 - smooth(0.02 * taper, 0.13 * taper + 0.01, np.abs(v))) * taper ** 0.5)
+    core = np.exp(-(g.r / (0.26 - 0.1 * progress)) ** 2)
+    ring = band(g.r, 0.35 + 0.5 * progress, 0.02, 0.05) * (0.8 - 0.5 * progress)
+    alpha = np.maximum(np.maximum(rays * (1.0 - 0.45 * progress), core), ring)
+    return rgba((1.0, 1.0, 1.0), np.clip(alpha * (1.0 - smooth(0.92, 1.0, g.r)), 0.0, 1.0))
+
+
 def pastel(index: int) -> tuple[int, int, int]:
     """One of the style's pastels, for the rims of plain bubbles."""
     return visual_style.PASTELS[index % len(visual_style.PASTELS)]
@@ -387,6 +434,9 @@ PARTICLES: dict[str, list[Sprite]] = {
     ],
     "dust_mote": [Sprite(f"dust_mote_{i}", 8, lambda i=i: dust_mote(8, 30 + i)) for i in range(2)],
     "smoke_wisp": [Sprite(f"smoke_wisp_{i}", 32, lambda i=i: smoke_wisp(32, 50 + i)) for i in range(2)],
+    "spark_streak": [Sprite("spark_streak", 16, lambda: spark_streak(16))],
+    "slash": [Sprite("slash", 32, lambda: slash(32))],
+    "impact_flash": [Sprite(f"impact_flash_{i}", 32, lambda i=i: impact_flash(32, i)) for i in range(4)],
 }
 
 

@@ -18,9 +18,11 @@ public final class DragonSlayerMotion extends WeaponMotion {
 
     private static final float WALK_FREQUENCY = 0.6662f;
     /** At rest the blade lies on the shoulder, pointing up and back. */
-    private static final float REST_GRIP = 2.3f;
-    private static final float REST_MAIN = -0.9f;
-    private static final float REST_SUPPORT = -1.1f;
+    /** At rest the sword lies on the shoulder, the blade reaching up behind it. */
+    private static final float REST_GRIP = 2.8f;
+    private static final float REST_GRIP_YAW = 0.0f;
+    private static final float REST_MAIN = -1.0f;
+    private static final float REST_SUPPORT = -0.15f;
 
     private DragonSlayerMotion() {
         clips(WarriorMove.EQUIP,
@@ -195,8 +197,9 @@ public final class DragonSlayerMotion extends WeaponMotion {
             float breathe = (float) Math.sin(input.time() * 0.06f) * 0.03f;
             out.set(MAIN, Channel.PITCH, REST_MAIN + sway + breathe);
             out.set(SUPPORT, Channel.PITCH, REST_SUPPORT + sway * 0.5f + breathe);
-            out.set(SUPPORT, Channel.YAW, 0.6f);
-            out.set(GRIP, Channel.PITCH, REST_GRIP + Math.abs(sway) * 0.3f);
+            out.set(SUPPORT, Channel.YAW, 0.1f);
+            out.set(GRIP, Channel.PITCH, REST_GRIP + Math.abs(sway) * 0.15f);
+            out.set(GRIP, Channel.YAW, REST_GRIP_YAW);
         }
         out.set(MAIN, Channel.YAW, -0.1f);
     }
@@ -217,13 +220,19 @@ public final class DragonSlayerMotion extends WeaponMotion {
     @Override
     protected void holdFirstPerson(Pose out) {
         // Held low and to the side, so the huge blade frames the view instead of covering it.
-        out.add(ITEM, Channel.X, 2.0f);
-        out.add(ITEM, Channel.Y, -1.5f);
+        out.add(ITEM, Channel.X, 4.0f);
+        out.add(ITEM, Channel.Y, -2.0f);
     }
 
     @Override
     public float blendTicks(Input input) {
         // A heavy blade takes longer to change direction.
         return super.blendTicks(input) * 1.4f;
+    }
+
+    @Override
+    public float firstPersonScale() {
+        // The huge blade is drawn smaller in first person so it frames the view instead of covering it.
+        return 0.5f;
     }
 }

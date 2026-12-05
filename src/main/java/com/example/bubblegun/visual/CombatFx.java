@@ -15,6 +15,7 @@ public final class CombatFx {
     public static void initialize() {
         PayloadTypeRegistry.playS2C().register(CritMarkerPayload.ID, CritMarkerPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(NoticePayload.ID, NoticePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ImpactPayload.ID, ImpactPayload.CODEC);
         KillFx.register();
     }
 }

@@ -56,6 +56,14 @@ public final class BubbleParticleStyles {
     public static final ParticleStyle SMOKE_WISP = ParticleStyle.builder(30, 50, 0.18f, 0.28f, 0.5f)
             .grows(0.7f, 1.6f).fades(0.2f, 0.5f).moves(-0.01f, 0.92f).spins(0.02f).build();
 
+    public static final ParticleStyle SPARK_STREAK = ParticleStyle.builder(5, 10, 0.12f, 0.2f, 1.0f)
+            .grows(1.0f, 0.5f).fades(0.0f, 0.4f).moves(0.45f, 0.9f).collides().glows().aligns().build();
+    public static final ParticleStyle SLASH = ParticleStyle.builder(6, 8, 0.55f, 0.7f, 0.95f)
+            .grows(0.8f, 1.25f).fades(0.0f, 0.6f).moves(0.0f, 0.6f).glows().aligns().build();
+    public static final ParticleStyle IMPACT_FLASH = ParticleStyle.builder(5, 6, 0.4f, 0.5f, 1.0f)
+            .grows(0.6f, 1.3f).fades(0.0f, 0.5f).moves(0.0f, 0.0f).glows().animates(Animation.OVER_LIFE)
+            .build();
+
     private BubbleParticleStyles() {
     }
 
@@ -77,6 +85,9 @@ public final class BubbleParticleStyles {
         tinted(BubbleParticles.CRYSTAL_SHARD, CRYSTAL_SHARD);
         simple(BubbleParticles.DUST_MOTE, DUST_MOTE);
         tinted(BubbleParticles.SMOKE_WISP, SMOKE_WISP);
+        tinted(BubbleParticles.SPARK_STREAK, SPARK_STREAK);
+        tinted(BubbleParticles.SLASH, SLASH);
+        tinted(BubbleParticles.IMPACT_FLASH, IMPACT_FLASH);
     }
 
     private static void simple(SimpleParticleType type, ParticleStyle style) {

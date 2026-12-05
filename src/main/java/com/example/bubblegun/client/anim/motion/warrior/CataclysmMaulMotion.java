@@ -17,10 +17,11 @@ public final class CataclysmMaulMotion extends WeaponMotion {
     public static final CataclysmMaulMotion INSTANCE = new CataclysmMaulMotion();
 
     private static final float WALK_FREQUENCY = 0.6662f;
-    /** At rest the head hangs low in front. */
-    private static final float REST_GRIP = -0.7f;
-    private static final float REST_MAIN = -0.35f;
-    private static final float REST_SUPPORT = -0.6f;
+    /** At rest the maul lies on the shoulder, its head behind it and turned outwards, clear of the head. */
+    private static final float REST_GRIP = 2.6f;
+    private static final float REST_GRIP_YAW = -0.3f;
+    private static final float REST_MAIN = -0.9f;
+    private static final float REST_SUPPORT = -0.15f;
     private static final float REST_FIRST_PERSON_PITCH = 0.25f;
 
     private CataclysmMaulMotion() {
@@ -172,9 +173,10 @@ public final class CataclysmMaulMotion extends WeaponMotion {
             float breathe = (float) Math.sin(input.time() * 0.07f) * 0.03f;
             out.set(MAIN, Channel.PITCH, REST_MAIN + sway + breathe);
             out.set(SUPPORT, Channel.PITCH, REST_SUPPORT + sway + breathe);
-            out.set(SUPPORT, Channel.YAW, 0.5f);
-            // The head swings a little behind the steps, like a pendulum.
-            out.set(GRIP, Channel.PITCH, REST_GRIP - sway * 0.4f);
+            out.set(SUPPORT, Channel.YAW, 0.1f);
+            // The head bobs a little with the steps.
+            out.set(GRIP, Channel.PITCH, REST_GRIP - sway * 0.2f);
+            out.set(GRIP, Channel.YAW, REST_GRIP_YAW);
         }
     }
 
@@ -193,13 +195,21 @@ public final class CataclysmMaulMotion extends WeaponMotion {
 
     @Override
     protected void holdFirstPerson(Pose out) {
-        // Gripped near the head so it stays in view, and kept right of the crosshair.
+        // Gripped near the head so it stays in view, low and right of the crosshair, leaning in a little.
         out.add(ITEM, Channel.Z, 3.0f);
-        out.add(ITEM, Channel.X, 3.5f);
+        out.add(ITEM, Channel.X, 5.0f);
+        out.add(ITEM, Channel.Y, -3.0f);
+        out.add(ITEM, Channel.ROLL, -0.3f);
     }
 
     @Override
     public float blendTicks(Input input) {
         return super.blendTicks(input) * 1.3f;
+    }
+
+    @Override
+    public float firstPersonScale() {
+        // Drawn smaller in first person so the head frames the view instead of filling it.
+        return 0.7f;
     }
 }

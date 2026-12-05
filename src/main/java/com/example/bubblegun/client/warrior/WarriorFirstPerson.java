@@ -60,6 +60,9 @@ public final class WarriorFirstPerson {
                     place(matrices, view.last, WeaponMotion.FIRST_PERSON.part("off_item"), side);
                 }
             }
+            // Big weapons are drawn smaller in first person, about the grip, so they frame the view.
+            float scale = WeaponMotions.of(weapon).firstPersonScale();
+            matrices.scale(scale, scale, scale);
         }
         renderer.renderItem(player, item, rightArm ? ModelTransformationMode.FIRST_PERSON_RIGHT_HAND
                 : ModelTransformationMode.FIRST_PERSON_LEFT_HAND, !rightArm, matrices, consumers, light);

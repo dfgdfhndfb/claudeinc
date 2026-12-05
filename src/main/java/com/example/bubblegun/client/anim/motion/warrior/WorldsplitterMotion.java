@@ -16,11 +16,13 @@ import com.example.bubblegun.warrior.WarriorMove;
 public final class WorldsplitterMotion extends WeaponMotion {
 
     private static final float WALK_FREQUENCY = 0.6662f;
-    private static final float REST_MAIN = -0.55f;
-    private static final float REST_SUPPORT = -0.85f;
-    private static final float REST_SUPPORT_YAW = 0.55f;
+    private static final float REST_MAIN = -1.0f;
+    private static final float REST_SUPPORT = -0.15f;
+    private static final float REST_SUPPORT_YAW = 0.1f;
     /** At rest the blade points forward and a little up. */
-    private static final float REST_GRIP = 0.45f;
+    /** At rest the greatblade lies on the shoulder, the blade behind it and turned outwards, clear of the head. */
+    private static final float REST_GRIP = 2.8f;
+    private static final float REST_GRIP_YAW = -0.25f;
     private static final float REST_FIRST_PERSON_PITCH = 0.7f;
 
     /** Declared after the constants above, which the constructor reads. */
@@ -225,7 +227,8 @@ public final class WorldsplitterMotion extends WeaponMotion {
         out.set(MAIN, Channel.PITCH, REST_MAIN + sway + breathe);
         out.set(SUPPORT, Channel.PITCH, REST_SUPPORT + sway * 0.5f + breathe);
         out.set(SUPPORT, Channel.YAW, REST_SUPPORT_YAW);
-        out.set(GRIP, Channel.PITCH, REST_GRIP + Math.abs(sway) * 0.3f);
+        out.set(GRIP, Channel.PITCH, REST_GRIP + Math.abs(sway) * 0.15f);
+        out.set(GRIP, Channel.YAW, REST_GRIP_YAW);
     }
 
     @Override
@@ -246,5 +249,11 @@ public final class WorldsplitterMotion extends WeaponMotion {
     @Override
     public float blendTicks(Input input) {
         return super.blendTicks(input) * 1.3f;
+    }
+
+    @Override
+    public float firstPersonScale() {
+        // The giant blade is drawn at half size in first person so it frames the view instead of walling it off.
+        return 0.5f;
     }
 }

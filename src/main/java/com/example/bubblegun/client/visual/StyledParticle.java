@@ -10,11 +10,15 @@ import net.minecraft.client.particle.ParticleFactory;
 import net.minecraft.client.particle.ParticleTextureSheet;
 import net.minecraft.client.particle.SpriteBillboardParticle;
 import net.minecraft.client.particle.SpriteProvider;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.particle.SimpleParticleType;
 import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * One of the mod's styled particles, moved and drawn by its {@link ParticleStyle}: it fades in and out, grows or
@@ -29,6 +33,8 @@ public class StyledParticle extends SpriteBillboardParticle {
     private static final int LANDED_TICKS = 3;
     private static final float SHADE_SPREAD = 0.12f;
     private static final float GROUND_SPIN_KEPT = 0.6f;
+    /** Slower than this (squared, blocks per tick) a particle keeps its last direction on screen. */
+    private static final float MIN_ALIGN_SPEED_SQUARED = 1.0e-8f;
 
     private final ParticleStyle style;
     private final SpriteProvider sprites;
@@ -124,6 +130,28 @@ public class StyledParticle extends SpriteBillboardParticle {
         }
         float flicker = 1.0f - style.twinkle() * (0.5f + 0.5f * MathHelper.sin(age * 1.3f + twinklePhase));
         setAlpha(MathHelper.clamp(style.alpha() * fade * flicker, 0.0f, 1.0f));
+    }
+
+    @Override
+    public void buildGeometry(VertexConsumer buffer, Camera camera, float tickDelta) {
+        if (style.aligned()) {
+            alignToFlight(camera);
+        }
+        super.buildGeometry(buffer, camera, tickDelta);
+    }
+
+    /** Turns the sprite so its +x runs along the particle's flight as seen from the camera. */
+    private void alignToFlight(Camera camera) {
+        Vector3f flight = new Vector3f((float) velocityX, (float) velocityY, (float) velocityZ);
+        if (flight.lengthSquared() < MIN_ALIGN_SPEED_SQUARED) {
+            return;
+        }
+        camera.getRotation().conjugate(new Quaternionf()).transform(flight);
+        if (flight.x * flight.x + flight.y * flight.y < MIN_ALIGN_SPEED_SQUARED) {
+            return;
+        }
+        angle = (float) Math.atan2(flight.y, flight.x);
+        prevAngle = angle;
     }
 
     @Override

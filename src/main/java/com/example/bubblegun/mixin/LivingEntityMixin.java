@@ -26,7 +26,7 @@ public abstract class LivingEntityMixin {
     private void bubblegun$impactEffects(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ()) {
             LivingEntity self = (LivingEntity) (Object) this;
-            ImpactFx.onDamaged(self, source);
+            ImpactFx.onDamaged(self, source, amount);
             EquipmentFx.onDamaged(self);
         }
     }

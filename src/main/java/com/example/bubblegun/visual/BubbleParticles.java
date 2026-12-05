@@ -53,6 +53,12 @@ public final class BubbleParticles {
     public static final SimpleParticleType DUST_MOTE = simple("dust_mote");
     /** A curl of smoke swelling as it rises. */
     public static final TintedParticleType SMOKE_WISP = tinted("smoke_wisp");
+    /** A streak of a flying spark, turned along its flight: arcs down and dies fast. */
+    public static final TintedParticleType SPARK_STREAK = tinted("spark_streak");
+    /** A crescent of a blade's cut, turned along the cut: flares and fades in a few ticks. */
+    public static final TintedParticleType SLASH = tinted("slash");
+    /** The flash of a blow landing: a burning core throwing out rays, over a few ticks. */
+    public static final TintedParticleType IMPACT_FLASH = tinted("impact_flash");
 
     private BubbleParticles() {
     }
@@ -69,7 +75,7 @@ public final class BubbleParticles {
 
     /** Forces class loading, so the types above are registered at a set point of mod initialization. */
     public static void initialize() {
-        ParticleType<?> last = SMOKE_WISP;
+        ParticleType<?> last = IMPACT_FLASH;
         BubbleGunMod.LOGGER.debug("Registered styled particles up to {}", Registries.PARTICLE_TYPE.getId(last));
     }
 }

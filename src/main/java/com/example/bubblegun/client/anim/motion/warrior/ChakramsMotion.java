@@ -273,4 +273,10 @@ public final class ChakramsMotion extends WeaponMotion {
     public float bodySpin(Input input) {
         return input.move() == WarriorMove.AIR ? fullTurn(input, SPIN_START, SPIN_END, SPIN_LENGTH) : 0.0f;
     }
+
+    @Override
+    public float firstPersonScale() {
+        // The wide rings are drawn smaller in first person so they sit in the lower corners.
+        return 0.6f;
+    }
 }

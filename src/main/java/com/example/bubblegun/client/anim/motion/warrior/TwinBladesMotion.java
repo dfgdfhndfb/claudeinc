@@ -18,7 +18,8 @@ public final class TwinBladesMotion extends WeaponMotion {
     private static final float REST_MAIN = -0.45f;
     private static final float REST_SUPPORT = -0.45f;
     /** At rest both blades point forward and a little up. */
-    private static final float REST_GRIP = 0.35f;
+    /** At rest both blades point forward and down, relaxed but ready. */
+    private static final float REST_GRIP = -0.9f;
     private static final float REST_FIRST_PERSON_PITCH = 0.45f;
     /** Ticks of Phantom Dance's strikes (spec SPECIAL 40/6, 10, 14, 18, 22, 26, 32). */
     private static final float[] DANCE_STRIKES = {6, 10, 14, 18, 22, 26};
@@ -379,6 +380,8 @@ public final class TwinBladesMotion extends WeaponMotion {
         // Both blades a little further in, so they frame the crosshair.
         out.add(ITEM, Channel.X, -1.0f);
         out.add(OFF_ITEM, Channel.X, -1.0f);
+        out.add(ITEM, Channel.Y, -3.0f);
+        out.add(OFF_ITEM, Channel.Y, -3.0f);
     }
 
     @Override
@@ -390,5 +393,11 @@ public final class TwinBladesMotion extends WeaponMotion {
     @Override
     public float bodySpin(Input input) {
         return input.move() == WarriorMove.COMBO_3 ? fullTurn(input, WHIRL_START, WHIRL_END, WHIRL_LENGTH) : 0.0f;
+    }
+
+    @Override
+    public float firstPersonScale() {
+        // Smaller in first person so the two blades frame the crosshair instead of crowding it.
+        return 0.75f;
     }
 }

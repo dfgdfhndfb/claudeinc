@@ -25,12 +25,13 @@ import net.fabricmc.api.Environment;
  * @param twinkle      how much the opacity flickers, 0..1
  * @param animation    how it picks its sprite
  * @param after        what it leaves when it dies
+ * @param aligned      whether its sprite turns to follow its flight on screen (streaks, cuts)
  */
 @Environment(EnvType.CLIENT)
 public record ParticleStyle(int minLife, int maxLife, float minSize, float maxSize, float startSize, float endSize,
                             float alpha, float fadeIn, float fadeOut, float gravity, float drag, float spin,
                             float jitter, boolean collides, boolean emissive, float twinkle, Animation animation,
-                            Ending after) {
+                            Ending after, boolean aligned) {
 
     /** How a particle picks among its sprites. */
     public enum Animation {
@@ -84,6 +85,7 @@ public record ParticleStyle(int minLife, int maxLife, float minSize, float maxSi
         private float twinkle;
         private Animation animation = Animation.RANDOM;
         private Ending after = Ending.NOTHING;
+        private boolean aligned;
 
         private Builder(int minLife, int maxLife, float minSize, float maxSize, float alpha) {
             this.minLife = minLife;
@@ -149,9 +151,15 @@ public record ParticleStyle(int minLife, int maxLife, float minSize, float maxSi
             return this;
         }
 
+        /** Turns the sprite to follow the particle's flight on screen (its +x along the motion). */
+        public Builder aligns() {
+            this.aligned = true;
+            return this;
+        }
+
         public ParticleStyle build() {
             return new ParticleStyle(minLife, maxLife, minSize, maxSize, startSize, endSize, alpha, fadeIn, fadeOut,
-                    gravity, drag, spin, jitter, collides, emissive, twinkle, animation, after);
+                    gravity, drag, spin, jitter, collides, emissive, twinkle, animation, after, aligned);
         }
     }
 }
