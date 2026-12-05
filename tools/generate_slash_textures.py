@@ -11,8 +11,11 @@ Two kinds:
 * glowing textures (drawn added to what is behind): white scaled by brightness, the alpha equal to it;
 * soft textures (drawn blended over it): white, the alpha is the coverage. Both are tinted by the game.
 
-Every texture is drawn at four times its size and averaged down, and wraps seamlessly along ``u`` where it is
-drawn around a circle. Writes ``textures/effect/<name>.png``; ``--sheet`` also writes a labelled contact sheet.
+The effects are pixel art in the game's own style: every texture is drawn at four times its (small) size,
+averaged down, then its brightness is cut into a few flat steps with an ordered dither where two steps meet, so
+the game draws them as crisp pixels (unfiltered) like its own textures. Textures wrap seamlessly along ``u``
+where they are drawn around a circle. Animated textures hold their frames one under another, top first; the game
+plays them in a loop. Writes ``textures/effect/<name>.png``; ``--sheet`` also writes a labelled contact sheet.
 
 Usage:
     python3 tools/generate_slash_textures.py [--resources DIR] [--sheet FILE]
@@ -36,20 +39,35 @@ DEFAULT_RESOURCES = Path("src/main/resources")
 SUPERSAMPLE = 4
 
 
+LEVELS = 4
+"""Flat brightness steps of the pixel art (besides nothing)."""
+
+FLOOR = 0.1
+"""Brightness below which a pixel is left empty, so faint edges end cleanly instead of in scattered dots."""
+
+DITHER = 0.55
+"""How far the dither reaches into a step: only a band where two steps meet is dithered."""
+
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=float) / 16.0
+"""The ordered dither where two brightness steps meet."""
+
+
 @dataclass(frozen=True)
 class Field:
-    """The sample points of a texture: ``u`` across (columns) and ``v`` down (rows), both 0..1."""
+    """The sample points of a texture: ``u`` across (columns) and ``v`` down (rows), both 0..1, and the phase of
+    the animation frame being drawn (0 for a still texture; frame / frames for an animated one)."""
 
     u: np.ndarray
     v: np.ndarray
+    phase: float = 0.0
 
 
-def field(width: int, height: int) -> Field:
+def field(width: int, height: int, phase: float = 0.0) -> Field:
     """Supersampled sample points of a ``width`` x ``height`` texture."""
     us = (np.arange(width * SUPERSAMPLE) + 0.5) / (width * SUPERSAMPLE)
     vs = (np.arange(height * SUPERSAMPLE) + 0.5) / (height * SUPERSAMPLE)
     v, u = np.meshgrid(vs, us, indexing="ij")
-    return Field(u, v)
+    return Field(u, v, phase)
 
 
 def smooth(edge0: float, edge1: float, value: np.ndarray) -> np.ndarray:
@@ -101,6 +119,27 @@ def streaks(v: np.ndarray, count: int, seed: int, depth: float) -> np.ndarray:
     return 1.0 - depth + depth * value_noise(np.zeros_like(v), v, 1, count, seed)
 
 
+def sparkles(f: Field, count: int, seed: int, v_from: float, v_to: float, strength: float,
+             u_to: float = 0.8) -> np.ndarray:
+    """Little crosses of light scattered over the texture (pixel stars): each frame of an animation lights a
+    different share of them, so they twinkle."""
+    random = np.random.default_rng(seed)
+    light = np.zeros_like(f.u)
+    for index in range(count):
+        cu = random.random() * u_to
+        cv = v_from + random.random() * (v_to - v_from)
+        size = 0.6 + 0.4 * random.random()
+        phase = random.random()
+        twinkle = 0.5 + 0.5 * math.cos((f.phase - phase) * 2.0 * math.pi)
+        arm_u = 0.02 * size
+        arm_v = 0.045 * size
+        cross = np.maximum(gauss(f.u, cu, arm_u * 0.35) * gauss(f.v, cv, arm_v),
+                           gauss(f.u, cu, arm_u) * gauss(f.v, cv, arm_v * 0.35))
+        light += cross * strength * twinkle * (1.0 - cu)
+        del index
+    return light
+
+
 def dissolve(f: Field, start: float, seed: int) -> np.ndarray:
     """1 before ``start`` along ``u``; past it the texture breaks into wisps that thin out to nothing at u = 1."""
     progress = np.clip((f.u - start) / (1.0 - start), 0.0, 1.0)
@@ -141,7 +180,8 @@ def slash_core(f: Field) -> np.ndarray:
     line = gauss(f.v, TIP_V, width) + 0.45 * gauss(f.v, TIP_V - 0.02, width * 3.5)
     fill = 0.22 * smooth(0.15, TIP_V, f.v) * smooth(TIP_V + 0.05, TIP_V - 0.02, f.v)
     fade = (1.0 - f.u) ** 2.2
-    return glowing((line + fill) * fade * appear(f) * streaks(f.v, 40, 11, 0.25))
+    flicker = streaks(f.v, 40, 11 + int(f.phase * 97), 0.3)
+    return glowing((line + fill) * fade * appear(f) * flicker + sparkles(f, 18, 13, TIP_V - 0.12, TIP_V + 0.04, 0.7))
 
 
 def slash_glow(f: Field) -> np.ndarray:
@@ -161,14 +201,11 @@ def slash_wide(f: Field) -> np.ndarray:
 
 def slash_magic(f: Field) -> np.ndarray:
     """A magic trail: wavering streaks of energy with sparkles caught in them."""
-    wave = gauss(f.v, TIP_V - 0.06 + 0.05 * np.sin(f.u * 14.0 + f.v * 6.0), 0.06)
-    wave += 0.6 * gauss(f.v, TIP_V - 0.25 + 0.06 * np.sin(f.u * 9.0 + 1.3), 0.05)
-    random = np.random.default_rng(41)
-    sparkle = np.zeros_like(f.u)
-    for _ in range(60):
-        cu, cv = random.random() * 0.8, 0.45 + random.random() * 0.45
-        sparkle += gauss(f.u, cu, 0.004) * gauss(f.v, cv, 0.015) * (0.35 + 0.3 * random.random())
+    turn = f.phase * 2.0 * math.pi
+    wave = gauss(f.v, TIP_V - 0.06 + 0.05 * np.sin(f.u * 14.0 + f.v * 6.0 - turn), 0.06)
+    wave += 0.6 * gauss(f.v, TIP_V - 0.25 + 0.06 * np.sin(f.u * 9.0 + 1.3 - turn), 0.05)
     fade = (1.0 - f.u) ** 1.6
+    sparkle = sparkles(f, 60, 41, 0.45, 0.9, 0.8)
     return glowing((0.75 * wave + sparkle) * fade * appear(f) * dissolve(f, 0.4, 43))
 
 
@@ -184,7 +221,8 @@ def edge_core(f: Field) -> np.ndarray:
     even along it with soft ends."""
     along = smooth(0.0, 0.2, f.v) * smooth(1.0, 0.8, f.v)
     behind = np.exp(-f.u / 0.09) + 0.25 * np.exp(-f.u / 0.35)
-    return glowing(along * behind * appear(f, 0.02) * streaks(f.v, 16, 61, 0.18))
+    return glowing(along * behind * appear(f, 0.02) * streaks(f.v, 16, 61 + int(f.phase * 89), 0.25)
+                   + sparkles(f, 12, 63, 0.15, 0.85, 0.6, 0.3))
 
 
 def edge_glow(f: Field) -> np.ndarray:
@@ -212,7 +250,7 @@ def wave_ring(f: Field) -> np.ndarray:
     wake inside it."""
     front = gauss(f.v, 0.82, 0.035)
     wake = 0.45 * smooth(0.1, 0.8, f.v) * smooth(0.9, 0.8, f.v)
-    variation = 0.8 + 0.2 * fbm(f.u, f.v, 16, 2, 79, wrap_u=True)
+    variation = 0.75 + 0.25 * fbm((f.u + f.phase) % 1.0, f.v, 16, 2, 79, wrap_u=True)
     return glowing((front + wake) * variation)
 
 
@@ -227,8 +265,9 @@ def chakram_ring(f: Field) -> np.ndarray:
 def energy_cut(f: Field) -> np.ndarray:
     """A cut of light (u along it, v across): a thin line, widest in the middle and tapering to points, in a glow."""
     taper = np.sqrt(np.clip(1.0 - (2.0 * f.u - 1.0) ** 2, 0.0, 1.0))
-    line = gauss(f.v, 0.5, 0.03 * taper + 1e-3) + 0.4 * gauss(f.v, 0.5, 0.14 * taper + 1e-3)
-    return glowing(line * taper)
+    pulse = 1.0 + 0.25 * math.sin(f.phase * 2.0 * math.pi)
+    line = gauss(f.v, 0.5, 0.05 * taper * pulse + 1e-3) + 0.4 * gauss(f.v, 0.5, 0.16 * taper + 1e-3)
+    return glowing(line * taper + sparkles(f, 10, 87, 0.3, 0.7, 0.7) * taper)
 
 
 def ground_crack(f: Field) -> np.ndarray:
@@ -271,9 +310,9 @@ def impact_star(f: Field) -> np.ndarray:
         direction = random.random() * 2.0 * math.pi
         length = 0.55 + 0.4 * random.random()
         spread = np.abs(np.angle(np.exp(1j * (angle - direction))))
-        rays = np.maximum(rays, gauss(spread, 0.0, 0.05 * (1.0 - radius / length).clip(0.05, 1.0))
+        rays = np.maximum(rays, gauss(spread, 0.0, 0.09 * (1.0 - radius / length).clip(0.1, 1.0))
                           * smooth(length, 0.0, radius))
-    return glowing(rays + gauss(radius, 0.0, 0.16) + 0.35 * gauss(radius, 0.0, 0.4))
+    return glowing(rays + gauss(radius, 0.0, 0.14) + 0.12 * gauss(radius, 0.0, 0.35))
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -282,41 +321,63 @@ def impact_star(f: Field) -> np.ndarray:
 
 @dataclass(frozen=True)
 class Texture:
-    """One texture: its name, size and how it is drawn."""
+    """One texture: its name, size (of one frame), how it is drawn and how many animation frames it has (must
+    match ``SlashTextures`` in the game)."""
 
     name: str
     width: int
     height: int
     draw: Callable[[Field], np.ndarray]
+    frames: int = 1
 
 
 TEXTURES: list[Texture] = [
-    Texture("slash_core", 256, 64, slash_core),
-    Texture("slash_glow", 256, 64, slash_glow),
-    Texture("slash_wide", 256, 64, slash_wide),
-    Texture("slash_magic", 256, 64, slash_magic),
-    Texture("slash_dark", 256, 64, slash_dark),
-    Texture("edge_core", 256, 64, edge_core),
-    Texture("edge_glow", 256, 64, edge_glow),
-    Texture("air_wave", 256, 64, air_wave),
-    Texture("wave_ring", 256, 64, wave_ring),
-    Texture("chakram_ring", 128, 32, chakram_ring),
-    Texture("energy_cut", 128, 32, energy_cut),
-    Texture("ground_crack", 128, 128, ground_crack),
-    Texture("impact_star", 64, 64, impact_star),
+    Texture("slash_core", 64, 32, slash_core, 4),
+    Texture("slash_glow", 64, 32, slash_glow),
+    Texture("slash_wide", 64, 32, slash_wide),
+    Texture("slash_magic", 64, 32, slash_magic, 4),
+    Texture("slash_dark", 64, 32, slash_dark),
+    Texture("edge_core", 64, 32, edge_core, 4),
+    Texture("edge_glow", 64, 32, edge_glow),
+    Texture("air_wave", 64, 32, air_wave),
+    Texture("wave_ring", 64, 16, wave_ring, 4),
+    Texture("chakram_ring", 64, 16, chakram_ring),
+    Texture("energy_cut", 32, 16, energy_cut, 4),
+    Texture("ground_crack", 64, 64, ground_crack),
+    Texture("impact_star", 48, 48, impact_star),
 ]
 
 
+def pixelize(value: np.ndarray) -> np.ndarray:
+    """Cuts a 0..1 brightness (or coverage) into ``LEVELS`` flat steps, dithered in a fixed pattern where two
+    steps meet: the pixel-art look of the game's own textures."""
+    h, w = value.shape
+    threshold = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    lifted = np.clip(value, 0.0, 1.0) ** 0.75
+    stepped = np.floor(lifted * LEVELS + (threshold - 0.5) * DITHER + 0.5) / LEVELS
+    stepped = np.where(lifted < FLOOR, 0.0, np.maximum(stepped, 1.0 / LEVELS))
+    return np.clip(stepped, 0.0, 1.0)
+
+
 def render(texture: Texture) -> list[list[tuple[int, int, int, int]]]:
-    """Draw a texture supersampled and average it down to pixel rows (colour weighted by alpha)."""
-    image = texture.draw(field(texture.width, texture.height))
+    """Draw a texture's frames supersampled, average each down to pixels and cut them into pixel-art steps;
+    the frames are stacked one under another."""
     h, w = texture.height, texture.width
-    blocks = image.reshape(h, SUPERSAMPLE, w, SUPERSAMPLE, 4)
-    alpha = blocks[..., 3].mean(axis=(1, 3))
-    colour = (blocks[..., :3] * blocks[..., 3:4]).sum(axis=(1, 3)) / np.maximum(
-        blocks[..., 3:4].sum(axis=(1, 3)), 1e-6)
-    out = np.clip(np.round(np.concatenate([colour, alpha[..., None]], axis=-1) * 255.0), 0, 255).astype(int)
-    return [[tuple(int(value) for value in out[row, column]) for column in range(w)] for row in range(h)]
+    rows: list[list[tuple[int, int, int, int]]] = []
+    for frame in range(texture.frames):
+        image = texture.draw(field(w, h, frame / texture.frames))
+        blocks = image.reshape(h, SUPERSAMPLE, w, SUPERSAMPLE, 4)
+        alpha = pixelize(blocks[..., 3].mean(axis=(1, 3)))
+        colour = (blocks[..., :3] * blocks[..., 3:4]).sum(axis=(1, 3)) / np.maximum(
+            blocks[..., 3:4].sum(axis=(1, 3)), 1e-6)
+        if np.allclose(colour, colour.max(axis=-1, keepdims=True)):
+            # A glowing texture is grey: its brightness steps with its alpha.
+            glowing_texture = np.allclose(image[..., 0], image[..., 3])
+            if glowing_texture:
+                colour = np.repeat(alpha[..., None], 3, axis=-1)
+        out = np.clip(np.round(np.concatenate([colour, alpha[..., None]], axis=-1) * 255.0), 0, 255).astype(int)
+        rows.extend([tuple(int(value) for value in out[row, column]) for column in range(w)] for row in range(h))
+    return rows
 
 
 def contact_sheet(drawn: dict[str, list[list[tuple[int, int, int, int]]]], path: Path) -> None:

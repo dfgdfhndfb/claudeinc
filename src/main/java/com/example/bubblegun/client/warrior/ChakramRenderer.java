@@ -118,7 +118,7 @@ public class ChakramRenderer extends EntityRenderer<ChakramEntity> {
     private static void spinRing(MatrixStack matrices, VertexConsumerProvider consumers, int color,
                                  boolean returning) {
         MatrixStack.Entry entry = matrices.peek();
-        VertexConsumer buffer = consumers.getBuffer(SlashLayers.glow(SlashTextures.CHAKRAM_RING));
+        VertexConsumer buffer = SlashLayers.glow(consumers, SlashTextures.CHAKRAM_RING);
         Vector3f center = new Vector3f(0.0f, 0.0f, -DISC_CENTER * PIXEL);
         EffectMesh.ring(buffer, entry, center, new Vector3f(0.0f, 1.0f, 0.0f), new Vector3f(0.0f, 0.0f, 1.0f),
                 RING_INNER, RING_OUTER, RING_SEGMENTS, 0.0f, color, returning ? 0.95f : 0.7f, true);
@@ -140,7 +140,7 @@ public class ChakramRenderer extends EntityRenderer<ChakramEntity> {
         }
         Vector3f eye = new Vector3f((float) (camera.x - from.x), (float) (camera.y - from.y),
                 (float) (camera.z - from.z));
-        EffectMesh.strip(consumers.getBuffer(SlashLayers.glow(SlashTextures.CUT)), matrices.peek(), points,
+        EffectMesh.strip(SlashLayers.glow(consumers, SlashTextures.CUT), matrices.peek(), points,
                 strengths, eye, THREAD_WIDTH, TURQUOISE, true);
     }
 

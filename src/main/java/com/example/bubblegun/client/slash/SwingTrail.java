@@ -74,6 +74,10 @@ final class SwingTrail {
     private final Vector3f tipVelocity = new Vector3f();
 
     /** A trail whose positions are kept relative to {@code origin} (a point near the weapon). */
+    /** When fragments were last thrown off along this trail (see {@code SwingSparks}), and the share left over. */
+    private double sparkTime = Double.NaN;
+    private float sparkCarry;
+
     SwingTrail(Vec3d origin) {
         this.origin = origin;
     }
@@ -145,6 +149,22 @@ final class SwingTrail {
         if (drop > 0) {
             frames.subList(0, drop).clear();
         }
+    }
+
+    /**
+     * How many fragments to throw off now for a rate per tick: the ticks since the last call times the rate, with
+     * the fraction carried over, so the count is the same at any frame rate. The first call (or one after a long
+     * gap) throws none.
+     *
+     * @return {ticks since the last call, how many}
+     */
+    double[] sparkStep(double now, float ratePerTick) {
+        double elapsed = Double.isNaN(sparkTime) || now < sparkTime || now - sparkTime > 4.0 ? 0.0 : now - sparkTime;
+        sparkTime = now;
+        float expected = (float) (ratePerTick * elapsed) + sparkCarry;
+        int count = (int) Math.floor(expected);
+        sparkCarry = expected - count;
+        return new double[] {elapsed, count};
     }
 
     /** Whether there is anything to draw: two frames or more. */

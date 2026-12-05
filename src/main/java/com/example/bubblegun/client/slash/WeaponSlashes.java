@@ -97,10 +97,12 @@ public final class WeaponSlashes {
         float stretch = firstPerson ? stretch(client) : 1.0f;
         Matrix4f worldToLocal = new Matrix4f(model).invert().mul(baseFromWorld(trail.origin(), camera, firstPerson,
                 stretch));
+        Vector3f velocity = tipVelocity(trail, anchors, stretch);
         if (!offHalf) {
-            trail.tipVelocity(tipVelocity(trail, anchors, stretch));
+            trail.tipVelocity(velocity);
         }
         int glow = master ? SlashRenderer.gold() : offHalf ? style.offGlow() : style.glow();
+        SwingSparks.emit(trail, anchors, style, glow, velocity, stretch, firstPerson, now);
         SlashRenderer.draw(trail, anchors, style, glow, scale, now, worldToLocal, stretch, matrices, consumers,
                 ghost == null ? null : ghost::draw);
         cleanup(now);

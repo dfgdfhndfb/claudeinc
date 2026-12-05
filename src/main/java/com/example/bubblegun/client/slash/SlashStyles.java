@@ -30,34 +30,43 @@ public final class SlashStyles {
     private static final Map<String, SlashStyle> BY_ID = Map.ofEntries(
             Map.entry("abyssal_glaive", SlashStyle.builder(0xD8FFFB, 0x6EF5EB)
                     .magic(0xBE96FF, 0.55f).life(7.0f, 3.0f).halo(0.25f).taper(0.55f).speeds(0.5f, 1.6f)
-                    .air(0.0f, 0.5f).ghosts(2, WarriorMove.SPECIAL, WarriorMove.COUNTER).build()),
+                    .air(0.0f, 0.5f).ghosts(2, WarriorMove.SPECIAL, WarriorMove.COUNTER)
+                    .sparks(SlashStyle.SparkKind.MAGIC, 2.0f).build()),
             Map.entry("dragon_slayer", SlashStyle.builder(0xE4F4FF, 0x78C8FF)
                     .wide().life(8.0f, 3.5f).halo(0.35f).taper(0.45f).speeds(0.35f, 1.1f)
-                    .air(0.6f, 1.0f).ghosts(2, WarriorMove.SPECIAL).build()),
+                    .air(0.6f, 1.0f).ghosts(2, WarriorMove.SPECIAL)
+                    .sparks(SlashStyle.SparkKind.STEEL, 2.5f).build()),
             Map.entry("twin_abyss_blades", SlashStyle.builder(0xDCFFFA, 0x5AF5E6).offGlow(0x6C84FF)
                     .life(3.5f, 2.0f).halo(0.12f).taper(0.7f).speeds(0.5f, 1.4f).air(0.0f, 0.35f)
                     .ghosts(2, WarriorMove.SPECIAL, WarriorMove.COUNTER, WarriorMove.COMBO_5, WarriorMove.AIR)
-                    .build()),
+                    .sparks(SlashStyle.SparkKind.SHARD, 1.5f).build()),
             Map.entry("royal_chakrams", SlashStyle.builder(0xFFF4CC, 0xFFD76E).offGlow(0x46EBDC)
                     .life(3.5f, 2.0f).halo(0.1f).taper(0.65f).speeds(0.45f, 1.3f)
-                    .ghosts(1, WarriorMove.SPECIAL, WarriorMove.COUNTER).build()),
+                    .ghosts(1, WarriorMove.SPECIAL, WarriorMove.COUNTER)
+                    .sparks(SlashStyle.SparkKind.MAGIC, 1.5f).build()),
             Map.entry("cataclysm_maul", SlashStyle.builder(0xF6E4FF, 0xC88CFF)
-                    .wide().life(3.5f, 1.5f).halo(0.1f).taper(0.5f).speeds(0.6f, 2.0f).air(0.3f, 0.9f).build()),
+                    .wide().life(3.5f, 1.5f).halo(0.1f).taper(0.5f).speeds(0.6f, 2.0f).air(0.3f, 0.9f)
+                    .sparks(SlashStyle.SparkKind.SHARD, 2.0f).build()),
             Map.entry("serpent_chainblade", SlashStyle.builder(0xF0DEFF, 0xAA64EB)
                     .magic(0x46EBDC, 0.5f).life(4.5f, 2.5f).halo(0.12f).taper(0.6f).speeds(0.5f, 1.4f)
-                    .ghosts(1, WarriorMove.SPECIAL).build()),
+                    .ghosts(1, WarriorMove.SPECIAL)
+                    .sparks(SlashStyle.SparkKind.MAGIC, 1.5f).build()),
             Map.entry("eclipse_scythe", SlashStyle.builder(0xF2E6FF, 0xB070F0)
                     .dark(0x1C0C33, 0.7f).life(7.0f, 3.0f).halo(0.22f).taper(0.5f).speeds(0.45f, 1.4f)
-                    .air(0.25f, 0.7f).ghosts(2, WarriorMove.SPECIAL).build()),
+                    .air(0.25f, 0.7f).ghosts(2, WarriorMove.SPECIAL)
+                    .sparks(SlashStyle.SparkKind.SHADOW, 2.0f).build()),
             Map.entry("titanbreaker_axe", SlashStyle.builder(0xFFF2D2, 0xFFA850)
                     .edgeGlow().life(4.5f, 2.0f).halo(0.0f).taper(0.4f).speeds(0.5f, 1.5f).air(0.4f, 0.9f)
-                    .ghosts(1, WarriorMove.SPECIAL).build()),
+                    .ghosts(1, WarriorMove.SPECIAL)
+                    .sparks(SlashStyle.SparkKind.EMBER, 2.0f).build()),
             Map.entry("bubblebreaker_gauntlets", SlashStyle.builder(0xEEFBFF, 0xAAF0FF).offGlow(0xE16EFF)
                     .edgeGlow().life(2.5f, 1.5f).halo(0.0f).taper(0.5f).speeds(0.35f, 1.0f).air(0.0f, 0.5f)
-                    .ghosts(1, WarriorMove.SPECIAL, WarriorMove.COMBO_5, WarriorMove.COUNTER).build()),
+                    .ghosts(1, WarriorMove.SPECIAL, WarriorMove.COMBO_5, WarriorMove.COUNTER)
+                    .sparks(SlashStyle.SparkKind.BUBBLE, 1.5f).build()),
             Map.entry("worldsplitter_greatblade", SlashStyle.builder(0xFFFFFF, 0xFFF0FF)
                     .wide().magic(0xFF9CE6, 0.6f).life(8.0f, 3.5f).halo(0.35f).taper(0.45f).speeds(0.35f, 1.1f)
-                    .air(0.5f, 1.0f).ghosts(3, WarriorMove.CHARGED, WarriorMove.SPECIAL).rainbow().build()));
+                    .air(0.5f, 1.0f).ghosts(3, WarriorMove.CHARGED, WarriorMove.SPECIAL).rainbow()
+                    .sparks(SlashStyle.SparkKind.PRISM, 3.0f).build()));
 
     private SlashStyles() {
     }

@@ -128,12 +128,12 @@ public final class WaveRenderer {
                     wave.radius() * 0.7f * easeOut(late), 0.3f, wave.secondary(), strength * 0.7f * fade(late, 1.6f));
         }
         float cracks = wave.radius() * 0.75f * MathHelper.clamp(t * 5.0f, 0.0f, 1.0f);
-        EffectMesh.square(consumers.getBuffer(SlashLayers.glow(SlashTextures.CRACKS)), entry,
+        EffectMesh.square(SlashLayers.glow(consumers, SlashTextures.CRACKS), entry,
                 new Vector3f(center).add(0.0f, 0.005f, 0.0f), axisA, axisB, cracks, wave.color(),
                 strength * fade(t, 2.0f), true);
         if (detailed) {
             float air = wave.radius() * 1.15f * easeOut(t);
-            EffectMesh.ring(consumers.getBuffer(SlashLayers.soft(SlashTextures.AIR)), entry,
+            EffectMesh.ring(SlashLayers.soft(consumers, SlashTextures.AIR), entry,
                     new Vector3f(center).add(0.0f, 0.15f, 0.0f), axisA, axisB, Math.max(0.0f, air * 0.55f), air,
                     RING_SEGMENTS, 0.0f, 0xEEF6FF, 0.5f * strength * fade(t, 1.2f), false);
         }
@@ -166,7 +166,7 @@ public final class WaveRenderer {
                              float half, int color, float strength) {
         Vector3f right = camera.getRotation().transform(new Vector3f(1.0f, 0.0f, 0.0f));
         Vector3f up = camera.getRotation().transform(new Vector3f(0.0f, 1.0f, 0.0f));
-        EffectMesh.square(consumers.getBuffer(SlashLayers.glow(SlashTextures.STAR)), entry, at, right, up, half,
+        EffectMesh.square(SlashLayers.glow(consumers, SlashTextures.STAR), entry, at, right, up, half,
                 color, strength, true);
     }
 
@@ -198,7 +198,7 @@ public final class WaveRenderer {
             cores[index] = wave.strength() * fade(Math.min(1.0f, t * 2.0f), 2.0f);
         }
         Vector3f eye = new Vector3f();
-        VertexConsumer glow = consumers.getBuffer(SlashLayers.glow(SlashTextures.CUT));
+        VertexConsumer glow = SlashLayers.glow(consumers, SlashTextures.CUT);
         EffectMesh.strip(glow, entry, line, strengths, eye, wave.radius() * (1.0f + t), wave.color(), true);
         EffectMesh.strip(glow, entry, line, cores, eye, wave.radius() * 0.35f, 0xFFFFFF, true);
     }
@@ -225,7 +225,7 @@ public final class WaveRenderer {
             return;
         }
         float outer = radius * 1.08f;
-        EffectMesh.ring(consumers.getBuffer(SlashLayers.glow(SlashTextures.RING)), entry, center, axisA, axisB,
+        EffectMesh.ring(SlashLayers.glow(consumers, SlashTextures.RING), entry, center, axisA, axisB,
                 Math.max(0.0f, radius * (1.0f - band)), outer, RING_SEGMENTS, 0.0f, color, strength, true);
     }
 

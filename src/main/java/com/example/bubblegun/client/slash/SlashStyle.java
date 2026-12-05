@@ -30,11 +30,12 @@ import java.util.Set;
  * @param ghosts      afterimages the blade leaves on the moves in {@code ghostMoves}
  * @param ghostMoves  the moves fast enough to leave afterimages
  * @param rainbow     whether the glow shimmers through the rainbow (the legendary weapon)
+ * @param sparks      the pixel fragments and sparks thrown off along the blade's path while it strikes
  */
 @Environment(EnvType.CLIENT)
 public record SlashStyle(int core, int glow, int offGlow, Identifier glowTexture, @Nullable Extra extra, float life,
                          float bladeLife, float halo, float taper, float minSpeed, float fullSpeed, float air,
-                         float heavyAir, int ghosts, Set<WarriorMove> ghostMoves, boolean rainbow) {
+                         float heavyAir, int ghosts, Set<WarriorMove> ghostMoves, boolean rainbow, Sparks sparks) {
 
     /** What the third layer is. */
     public enum ExtraKind {
@@ -56,6 +57,39 @@ public record SlashStyle(int core, int glow, int offGlow, Identifier glowTexture
         /** The texture it is drawn with. */
         public Identifier texture() {
             return kind == ExtraKind.MAGIC ? SlashTextures.MAGIC : SlashTextures.DARK;
+        }
+    }
+
+    /** What a striking blade throws off along its path (see {@code SwingSparks}). */
+    public enum SparkKind {
+        /** Bright streaks and glints of steel. */
+        STEEL,
+        /** Sparkles and motes of magic in the trail's colours. */
+        MAGIC,
+        /** Wisps of shadow with sparkles of light in them. */
+        SHADOW,
+        /** Hot streaks and embers falling away. */
+        EMBER,
+        /** Little bubbles bursting off the fists. */
+        BUBBLE,
+        /** Shards of crystal shimmering through the rainbow. */
+        PRISM,
+        /** Shards and motes of raw energy. */
+        SHARD
+    }
+
+    /**
+     * The fragments a striking blade throws off.
+     *
+     * @param kind what they are
+     * @param rate how many per tick at a full-speed strike, at the standard effect level
+     */
+    public record Sparks(SparkKind kind, float rate) {
+
+        public Sparks {
+            if (!(rate >= 0.0f)) {
+                throw new IllegalArgumentException("spark rate must not be negative, got " + rate);
+            }
         }
     }
 
@@ -92,6 +126,7 @@ public record SlashStyle(int core, int glow, int offGlow, Identifier glowTexture
         private int ghosts;
         private Set<WarriorMove> ghostMoves = Set.of();
         private boolean rainbow;
+        private Sparks sparks = new Sparks(SparkKind.STEEL, 1.5f);
 
         private Builder(int core, int glow) {
             this.core = core;
@@ -175,9 +210,15 @@ public record SlashStyle(int core, int glow, int offGlow, Identifier glowTexture
             return this;
         }
 
+        /** What the blade throws off along its path while it strikes, and how many per tick at full speed. */
+        public Builder sparks(SparkKind kind, float rate) {
+            this.sparks = new Sparks(kind, rate);
+            return this;
+        }
+
         public SlashStyle build() {
             return new SlashStyle(core, glow, offGlow, glowTexture, extra, life, bladeLife, halo, taper, minSpeed,
-                    fullSpeed, air, heavyAir, ghosts, ghostMoves, rainbow);
+                    fullSpeed, air, heavyAir, ghosts, ghostMoves, rainbow, sparks);
         }
     }
 }

@@ -3,12 +3,17 @@ package com.example.bubblegun.client.slash;
 import com.example.bubblegun.BubbleGunMod;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.util.Identifier;
+
+import java.util.Map;
 
 /**
  * The textures of the swing and impact effects ({@code textures/effect/}, drawn by
- * {@code tools/generate_slash_textures.py}). On a trail, {@code u} runs along its age (0 at the blade) and
- * {@code v} along the blade line (0 at its inner end; {@link #TIP_V} at the tip of a pointed blade, 1 past it).
+ * {@code tools/generate_slash_textures.py}): pixel art drawn unfiltered, like the game's own textures. On a trail,
+ * {@code u} runs along its age (0 at the blade) and {@code v} along the blade line (0 at its inner end;
+ * {@link #TIP_V} at the tip of a pointed blade, 1 past it). Some are animated: their frames are stacked one under
+ * another and played in a loop ({@link #animate}).
  */
 @Environment(EnvType.CLIENT)
 public final class SlashTextures {
@@ -43,7 +48,36 @@ public final class SlashTextures {
     /** A starburst of steel striking steel. */
     public static final Identifier STAR = texture("impact_star");
 
+    /** How long one frame of an animated texture shows, in ticks. */
+    private static final double TICKS_PER_FRAME = 1.5;
+
+    /** The frame counts of the animated textures (as drawn by the generator); the others have one. */
+    private static final Map<Identifier, Integer> FRAMES = Map.of(
+            CORE, 4,
+            MAGIC, 4,
+            EDGE_CORE, 4,
+            RING, 4,
+            CUT, 4);
+
     private SlashTextures() {
+    }
+
+    /** How many animation frames a texture holds (1 for a still one). */
+    public static int frames(Identifier texture) {
+        return FRAMES.getOrDefault(texture, 1);
+    }
+
+    /**
+     * The buffer to draw a texture's shapes into: the buffer itself for a still texture, or one that shows the
+     * animation frame of the moment (see {@link FlipbookConsumer}).
+     */
+    public static VertexConsumer animate(VertexConsumer buffer, Identifier texture) {
+        int frames = frames(texture);
+        if (frames <= 1) {
+            return buffer;
+        }
+        int frame = (int) Math.floor(SlashClock.now() / TICKS_PER_FRAME);
+        return new FlipbookConsumer(buffer, frame, frames);
     }
 
     private static Identifier texture(String name) {

@@ -125,7 +125,7 @@ final class SlashRenderer {
             glowStrength[row] = Math.max(arc[row], plain[row] * 0.6f) * 0.9f;
         }
         int[] glowColors = colors(rows, style.rainbow() ? -1 : glow, age, now);
-        emit(consumers.getBuffer(SlashLayers.glow(style.glowTexture())), entry, worldToLocal, sheet, age, life,
+        emit(SlashLayers.glow(consumers, style.glowTexture()), entry, worldToLocal, sheet, age, life,
                 glowStrength, glowColors, true, style.taper(), 0.0f);
         // Inner cut.
         float[] coreStrength = new float[rows];
@@ -133,7 +133,7 @@ final class SlashRenderer {
             coreStrength[row] = Math.max(arc[row], plain[row]);
         }
         Identifier core = evenly ? SlashTextures.EDGE_CORE : SlashTextures.CORE;
-        emit(consumers.getBuffer(SlashLayers.glow(core)), entry, worldToLocal, sheet, age, life * CORE_LIFE,
+        emit(SlashLayers.glow(consumers, core), entry, worldToLocal, sheet, age, life * CORE_LIFE,
                 coreStrength, colors(rows, style.core(), age, now), true, style.taper(), 0.0f);
         // The weapon's own third layer.
         SlashStyle.Extra extra = style.extra();
@@ -143,9 +143,10 @@ final class SlashRenderer {
                 extraStrength[row] = arc[row] * extra.strength();
             }
             boolean additive = extra.kind() == SlashStyle.ExtraKind.MAGIC;
-            emit(consumers.getBuffer(additive ? SlashLayers.glow(extra.texture())
-                            : SlashLayers.soft(extra.texture())), entry, worldToLocal, sheet, age, life * EXTRA_LIFE,
-                    extraStrength, colors(rows, extra.color(), age, now), additive, style.taper() * 0.5f, 0.0f);
+            VertexConsumer extraBuffer = additive ? SlashLayers.glow(consumers, extra.texture())
+                    : SlashLayers.soft(consumers, extra.texture());
+            emit(extraBuffer, entry, worldToLocal, sheet, age, life * EXTRA_LIFE, extraStrength,
+                    colors(rows, extra.color(), age, now), additive, style.taper() * 0.5f, 0.0f);
         }
         // Rippling air.
         if (scale.air() > 0.0f) {
@@ -156,7 +157,7 @@ final class SlashRenderer {
                 any |= airStrength[row] > 0.01f;
             }
             if (any) {
-                emit(consumers.getBuffer(SlashLayers.soft(SlashTextures.AIR)), entry, worldToLocal, sheet, age,
+                emit(SlashLayers.soft(consumers, SlashTextures.AIR), entry, worldToLocal, sheet, age,
                         life * AIR_LIFE, airStrength, colors(rows, mix(glow, 0xFFFFFF, 0.6f), age, now), false,
                         0.0f, AIR_SPREAD);
             }

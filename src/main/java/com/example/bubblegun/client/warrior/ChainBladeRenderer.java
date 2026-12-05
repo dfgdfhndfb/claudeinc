@@ -232,7 +232,7 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
         }
         Vector3f eye = new Vector3f((float) (camera.x - origin.x), (float) (camera.y - origin.y),
                 (float) (camera.z - origin.z));
-        EffectMesh.strip(consumers.getBuffer(SlashLayers.glow(SlashTextures.CUT)), matrices.peek(), local,
+        EffectMesh.strip(SlashLayers.glow(consumers, SlashTextures.CUT), matrices.peek(), local,
                 strengths, eye, TENSION_WIDTH, INSERT, true);
     }
 

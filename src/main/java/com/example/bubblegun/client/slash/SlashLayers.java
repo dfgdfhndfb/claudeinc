@@ -4,6 +4,8 @@ import com.example.bubblegun.BubbleGunMod;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
@@ -12,10 +14,9 @@ import net.minecraft.util.Util;
 import java.util.function.Function;
 
 /**
- * The render layers of the swing and impact effects. Unlike the game's own layers, their textures are filtered
- * smoothly (the effects' gradients are stretched over whole blocks, and pixelated steps would show), both sides of
- * every face are drawn (a trail is seen from either side), and nothing writes depth (overlapping effects never cut
- * holes in each other).
+ * The render layers of the swing and impact effects. Like the game's own layers, their pixel-art textures are drawn
+ * unfiltered, so every pixel shows crisp; unlike them, both sides of every face are drawn (a trail is seen from
+ * either side) and nothing writes depth (overlapping effects never cut holes in each other).
  *
  * <ul>
  *   <li>{@link #glow}: added to what is behind, never darkening it: light, energy, sparks. The vertex colour
@@ -35,7 +36,7 @@ public final class SlashLayers extends RenderLayer {
             VertexFormat.DrawMode.QUADS, BUFFER_SIZE, false, true,
             MultiPhaseParameters.builder()
                     .program(EYES_PROGRAM)
-                    .texture(new Texture(texture, true, false))
+                    .texture(new Texture(texture, false, false))
                     .transparency(ADDITIVE_TRANSPARENCY)
                     .cull(DISABLE_CULLING)
                     .writeMaskState(COLOR_MASK)
@@ -46,7 +47,7 @@ public final class SlashLayers extends RenderLayer {
             VertexFormat.DrawMode.QUADS, BUFFER_SIZE, false, true,
             MultiPhaseParameters.builder()
                     .program(ENTITY_TRANSLUCENT_EMISSIVE_PROGRAM)
-                    .texture(new Texture(texture, true, false))
+                    .texture(new Texture(texture, false, false))
                     .transparency(TRANSLUCENT_TRANSPARENCY)
                     .cull(DISABLE_CULLING)
                     .overlay(ENABLE_OVERLAY_COLOR)
@@ -67,5 +68,15 @@ public final class SlashLayers extends RenderLayer {
     /** A layer blending a texture over what is behind it. */
     public static RenderLayer soft(Identifier texture) {
         return SOFT.apply(texture);
+    }
+
+    /** The buffer to draw shapes adding a texture's light into, playing it if it is animated. */
+    public static VertexConsumer glow(VertexConsumerProvider consumers, Identifier texture) {
+        return SlashTextures.animate(consumers.getBuffer(glow(texture)), texture);
+    }
+
+    /** The buffer to draw shapes blending a texture over the world into, playing it if it is animated. */
+    public static VertexConsumer soft(VertexConsumerProvider consumers, Identifier texture) {
+        return SlashTextures.animate(consumers.getBuffer(soft(texture)), texture);
     }
 }

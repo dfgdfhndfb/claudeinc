@@ -126,11 +126,35 @@ def hue_colour(hue: np.ndarray, saturation: float, value: float) -> np.ndarray:
     return np.stack([r + m, gr + m, b + m], axis=-1)
 
 
-def finish(image: Image) -> list[list[tuple[int, int, int, int]]]:
-    """Average a supersampled image down to its size (alpha-weighted colour) and convert to pixel rows."""
+PIXEL_ART = frozenset({"magic_spark", "energy_mote", "light_ring", "energy_shard", "crystal_shard", "smoke_wisp",
+                       "spark_streak", "slash", "impact_flash", "metal_spark", "rune"})
+"""The combat particles, drawn as pixel art in the game's style: their coverage cut into flat steps."""
+
+PIXEL_LEVELS = 4
+PIXEL_FLOOR = 0.2
+PIXEL_DITHER = 0.5
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=float) / 16.0
+
+
+def stepped(alpha: np.ndarray) -> np.ndarray:
+    """A 0..1 coverage cut into ``PIXEL_LEVELS`` flat steps, dithered in a fixed pattern only where two steps
+    meet, and empty below a floor so the sprite ends in a clean pixel edge."""
+    n = alpha.shape[0]
+    threshold = np.tile(BAYER, (n // 4 + 1, n // 4 + 1))[:n, :n]
+    lifted = np.clip(alpha, 0.0, 1.0) ** 0.8
+    steps = np.floor(lifted * PIXEL_LEVELS + (threshold - 0.5) * PIXEL_DITHER + 0.5) / PIXEL_LEVELS
+    steps = np.where(lifted < PIXEL_FLOOR, 0.0, np.maximum(steps, 1.0 / PIXEL_LEVELS))
+    return np.clip(steps, 0.0, 1.0)
+
+
+def finish(image: Image, pixel_art: bool = False) -> list[list[tuple[int, int, int, int]]]:
+    """Average a supersampled image down to its size (alpha-weighted colour) and convert to pixel rows; a
+    pixel-art sprite also has its coverage cut into flat steps (see ``stepped``)."""
     n = image.shape[0] // SUPERSAMPLE
     blocks = image.reshape(n, SUPERSAMPLE, n, SUPERSAMPLE, 4)
     alpha = blocks[..., 3].mean(axis=(1, 3))
+    if pixel_art:
+        alpha = stepped(alpha)
     weighted = (blocks[..., :3] * blocks[..., 3:4]).sum(axis=(1, 3)) / np.maximum(
         blocks[..., 3:4].sum(axis=(1, 3)), 1e-6)
     out = np.concatenate([weighted, alpha[..., None]], axis=-1)
@@ -479,7 +503,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for particle, sprites in PARTICLES.items():
             for sprite in sprites:
-                pixels = finish(sprite.draw())
+                pixels = finish(sprite.draw(), particle in PIXEL_ART)
                 drawn[sprite.name] = pixels
                 path = assets / "textures" / "particle" / f"{sprite.name}.png"
                 path.parent.mkdir(parents=True, exist_ok=True)
