@@ -226,7 +226,8 @@ public final class GlaiveMotion extends WeaponMotion {
                 Clip.builder(THIRD_PERSON, 12)
                         .channel("main_arm", Channel.PITCH, k -> k.key(0, -1.7f).key(2, -2.2f)
                                 .key(4, -0.6f, Ease.CUBIC_IN).key(12, -0.6f))
-                        .channel("main_arm", Channel.YAW, k -> k.key(0, 0.3f).key(2, 0.6f).key(4, -0.8f).key(12, -0.15f))
+                        .channel("main_arm", Channel.YAW, k -> k.key(0, 0.3f).key(2, 0.6f).key(4, -0.8f)
+                                .key(12, -0.15f))
                         .channel("support_arm", Channel.PITCH, k -> k.key(0, -1.8f).key(2, -2.0f).key(4, -0.8f)
                                 .key(12, -0.9f))
                         .channel("body", Channel.YAW, k -> k.key(0, 0.0f).key(2, -0.35f).key(4, 0.55f, Ease.CUBIC_IN)
@@ -283,22 +284,11 @@ public final class GlaiveMotion extends WeaponMotion {
     @Override
     public float bodySpin(Input input) {
         if (input.move() == WarriorMove.COMBO_3) {
-            return spin(input, WHIRL_START, WHIRL_END, 20.0f);
+            return fullTurn(input, WHIRL_START, WHIRL_END, 20.0f);
         }
         if (input.move() == WarriorMove.CHARGED) {
-            return spin(input, CLEAVE_START, CLEAVE_END, 18.0f);
+            return fullTurn(input, CLEAVE_START, CLEAVE_END, 18.0f);
         }
         return 0.0f;
-    }
-
-    /** A full turn between two keys of a clip of {@code clipLength} ticks, eased in and out. */
-    private static float spin(Input input, float from, float to, float clipLength) {
-        float scale = clipLength / Math.max(1.0f, input.length());
-        float t = input.elapsed() * scale;
-        if (t <= from || t >= to) {
-            return 0.0f;
-        }
-        float progress = (t - from) / (to - from);
-        return Ease.SINE_IN_OUT.apply(progress) * (float) Math.PI * 2.0f;
     }
 }

@@ -22,7 +22,8 @@ import java.util.WeakHashMap;
 /**
  * A warrior weapon in first person, replacing the vanilla hand animations: held low at the side, reaching forward,
  * so big blades never cover the view at rest; every move is keyframed in the weapon's {@link WeaponMotion} and
- * every switch between moves is smoothed, so the weapon never jumps.
+ * every switch between moves is smoothed, so the weapon never jumps. A paired weapon's second half is drawn in the
+ * other hand from the same pose (the game draws the main hand first).
  */
 @Environment(EnvType.CLIENT)
 public final class WarriorFirstPerson {
@@ -37,7 +38,10 @@ public final class WarriorFirstPerson {
     private WarriorFirstPerson() {
     }
 
-    /** Draws a warrior weapon in first person for one hand. */
+    /**
+     * Draws a warrior weapon in first person for one hand; for the off hand of a paired weapon held in the main
+     * hand, pass the main hand's weapon.
+     */
     public static void render(HeldItemRenderer renderer, AbstractClientPlayerEntity player, float tickDelta,
                               Hand hand, ItemStack item, float equipProgress, MatrixStack matrices,
                               VertexConsumerProvider consumers, int light) {
@@ -47,16 +51,23 @@ public final class WarriorFirstPerson {
         matrices.translate(side * SIDE_X, LOW_Y - equipProgress * 0.6f, FORWARD_Z);
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(10.0f));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * 7.0f));
-        if (hand == Hand.MAIN_HAND && item.getItem() instanceof WarriorWeaponItem weapon) {
-            animate(matrices, player, weapon, tickDelta, side);
+        if (item.getItem() instanceof WarriorWeaponItem weapon) {
+            if (hand == Hand.MAIN_HAND) {
+                place(matrices, animate(player, weapon, tickDelta), WeaponMotion.FIRST_PERSON.part("item"), side);
+            } else if (weapon.spec().paired()) {
+                WarriorPoses.View view = VIEWS.get(player);
+                if (view != null && view.weapon == weapon) {
+                    place(matrices, view.last, WeaponMotion.FIRST_PERSON.part("off_item"), side);
+                }
+            }
         }
         renderer.renderItem(player, item, rightArm ? ModelTransformationMode.FIRST_PERSON_RIGHT_HAND
                 : ModelTransformationMode.FIRST_PERSON_LEFT_HAND, !rightArm, matrices, consumers, light);
         matrices.pop();
     }
 
-    private static void animate(MatrixStack matrices, AbstractClientPlayerEntity player, WarriorWeaponItem weapon,
-                                float tickDelta, float side) {
+    /** This frame's first person pose of the player's weapon. */
+    private static Pose animate(AbstractClientPlayerEntity player, WarriorWeaponItem weapon, float tickDelta) {
         WarriorPoses.View view = VIEWS.get(player);
         if (view == null || view.weapon != weapon) {
             view = new WarriorPoses.View(WeaponMotion.FIRST_PERSON, weapon);
@@ -66,9 +77,13 @@ public final class WarriorFirstPerson {
         WeaponMotion.Input input = WarriorPoses.input(player, weapon, tickDelta, player.limbAnimator.getPos(tickDelta),
                 player.limbAnimator.getSpeed(tickDelta));
         motion.firstPerson(input, view.target);
-        Pose pose = view.inertializer.update(motion.stateKey(input), view.target, input.time(),
+        view.last = view.inertializer.update(motion.stateKey(input), view.target, input.time(),
                 motion.blendTicks(input));
-        int part = WeaponMotion.FIRST_PERSON.part("item");
+        return view.last;
+    }
+
+    /** Moves the weapon of one hand to its part of the pose (mirrored for the left hand). */
+    private static void place(MatrixStack matrices, Pose pose, int part, float side) {
         matrices.translate(side * pose.get(part, Channel.X) * PIXEL, pose.get(part, Channel.Y) * PIXEL,
                 pose.get(part, Channel.Z) * PIXEL);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotation(side * pose.get(part, Channel.YAW)));

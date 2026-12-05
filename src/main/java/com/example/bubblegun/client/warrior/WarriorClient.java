@@ -38,6 +38,17 @@ public final class WarriorClient {
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.TITANBREAKER_AXE, new WarriorWeaponRenderer(
                 new WarriorWeaponRenderer.Look("titanbreaker_axe", 32.0f, 26.5f, 0.22f, new int[] {255, 200, 110},
                         new int[] {230, 70, 30}, 0.36f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.TWIN_ABYSS_BLADES, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("twin_abyss_blades", 24.0f, 6.0f, 0.1f, new int[] {90, 245, 230},
+                        new int[] {70, 100, 240}, 0.55f),
+                new WarriorWeaponRenderer.Look("twin_abyss_blades_off", 20.0f, 6.0f, 0.1f, new int[] {120, 150, 255},
+                        new int[] {90, 245, 230}, 0.55f)));
+        // Gauntlets are worn: the knuckles lead (1.5 pixels past the grip), the cuff runs back along the forearm.
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.BUBBLEBREAKER_GAUNTLETS, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("bubblebreaker_gauntlets", 2.0f, -2.0f, 0.12f,
+                        new int[] {170, 240, 255}, new int[] {225, 110, 255}, 0.75f, -3.5f),
+                new WarriorWeaponRenderer.Look("bubblebreaker_gauntlets_off", 2.0f, -2.0f, 0.12f,
+                        new int[] {225, 110, 255}, new int[] {170, 240, 255}, 0.75f, -3.5f)));
         EntityRendererRegistry.register(WarriorWeapons.ABYSSAL_CRESCENT, AbyssalCrescentRenderer::new);
         // Shockwaves are drawn entirely by their particles.
         EntityRendererRegistry.register(WarriorWeapons.SHOCKWAVE, EmptyEntityRenderer::new);

@@ -34,8 +34,10 @@ import com.example.bubblegun.client.anim.motion.SoapMothMotion;
 import com.example.bubblegun.client.anim.motion.StormJellyfishMotion;
 import com.example.bubblegun.client.anim.motion.warrior.CataclysmMaulMotion;
 import com.example.bubblegun.client.anim.motion.warrior.DragonSlayerMotion;
+import com.example.bubblegun.client.anim.motion.warrior.GauntletsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TitanbreakerAxeMotion;
+import com.example.bubblegun.client.anim.motion.warrior.TwinBladesMotion;
 import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
 import com.example.bubblegun.warrior.WarriorWeaponSpec;
 import com.example.bubblegun.warrior.weapon.WarriorSpecs;
@@ -148,6 +150,12 @@ public final class AnimPreview {
                     TitanbreakerAxeMotion.INSTANCE);
             preview.warriorFirstPerson("titanbreaker_axe", WarriorSpecs.TITANBREAKER_AXE,
                     TitanbreakerAxeMotion.INSTANCE);
+            preview.warriorThirdPerson("twin_abyss_blades", WarriorSpecs.TWIN_ABYSS_BLADES, TwinBladesMotion.INSTANCE);
+            preview.warriorFirstPerson("twin_abyss_blades", WarriorSpecs.TWIN_ABYSS_BLADES, TwinBladesMotion.INSTANCE);
+            preview.warriorThirdPerson("bubblebreaker_gauntlets", WarriorSpecs.BUBBLEBREAKER_GAUNTLETS,
+                    GauntletsMotion.INSTANCE);
+            preview.warriorFirstPerson("bubblebreaker_gauntlets", WarriorSpecs.BUBBLEBREAKER_GAUNTLETS,
+                    GauntletsMotion.INSTANCE);
             preview.blowerThirdPerson();
             preview.blowerFirstPerson();
             preview.gunFirstPerson();
@@ -388,7 +396,7 @@ public final class AnimPreview {
             renderer.perspective(Mat4.identity(), 70.0);
             Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72).rotateX(Math.toRadians(10.0))
                     .rotateY(Math.toRadians(7.0));
-            itemPose(transform, pose, item);
+            itemPose(transform, pose, item, 1.0);
             PreviewModels.drawMop(renderer, mop, transform);
             BufferedImage frame = renderer.render(0x5A7FA8, 0x2C3A52);
             crosshair(frame);
@@ -397,9 +405,13 @@ public final class AnimPreview {
         finish("mop_first_person", frames, plot);
     }
 
-    /** A warrior weapon in third person: its whole scripted fight, held by the biped. */
+    /**
+     * A warrior weapon in third person: its whole scripted fight, held by the biped (a paired weapon's second half,
+     * {@code <id>_off}, in the left hand).
+     */
     private void warriorThirdPerson(String id, WarriorWeaponSpec spec, WeaponMotion motion) throws IOException {
         PreviewModels.LoadedRig weapon = PreviewModels.warriorWeapon(assets, id);
+        PreviewModels.LoadedRig offWeapon = spec.paired() ? PreviewModels.warriorWeapon(assets, id + "_off") : null;
         WarriorScript script = WarriorScript.of(spec);
         Rig rig = WeaponMotion.THIRD_PERSON;
         Inertializer smoothing = new Inertializer(rig);
@@ -413,6 +425,7 @@ public final class AnimPreview {
         int support = rig.part("support_arm");
         int body = rig.part("body");
         int grip = rig.part("item");
+        int offGrip = rig.part("off_item");
         for (float t = 0.0f; t < script.length(); t += TICKS_PER_FRAME) {
             WeaponMotion.Input input = script.input(t);
             motion.thirdPerson(input, target);
@@ -438,18 +451,26 @@ public final class AnimPreview {
                     SoftRenderer.Material.OPAQUE, Set.of());
             Mat4 hand = heldItem(base, biped, "right_arm");
             hand.translate(0.0, 1.35 / 16.0, 1.6 / 16.0).rotateX(Math.PI / 2.0).translate(0.0, -0.1125, 0.084)
-                    .rotateX(WeaponMotion.gripPitch(pose)).rotateY(pose.get(grip, Channel.YAW))
+                    .rotateX(motion.gripPitch(pose)).rotateY(pose.get(grip, Channel.YAW))
                     .rotateZ(pose.get(grip, Channel.ROLL));
             PreviewModels.drawWeapon(renderer, weapon, hand);
+            if (offWeapon != null) {
+                Mat4 offHand = heldItem(base, biped, "left_arm", -1.0);
+                offHand.translate(0.0, 1.35 / 16.0, 1.6 / 16.0).rotateX(Math.PI / 2.0).translate(0.0, -0.1125, 0.084)
+                        .rotateX(motion.offGripPitch(pose)).rotateY(pose.get(offGrip, Channel.YAW))
+                        .rotateZ(pose.get(offGrip, Channel.ROLL));
+                PreviewModels.drawWeapon(renderer, offWeapon, offHand);
+            }
             frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), id + ", third person", t,
                     script.label(t)));
         }
         finish(id + "_third_person", frames, plot);
     }
 
-    /** A warrior weapon in first person: its whole scripted fight as the player sees it. */
+    /** A warrior weapon in first person: its whole scripted fight as the player sees it (both halves of a pair). */
     private void warriorFirstPerson(String id, WarriorWeaponSpec spec, WeaponMotion motion) throws IOException {
         PreviewModels.LoadedRig weapon = PreviewModels.warriorWeapon(assets, id);
+        PreviewModels.LoadedRig offWeapon = spec.paired() ? PreviewModels.warriorWeapon(assets, id + "_off") : null;
         WarriorScript script = WarriorScript.of(spec);
         Rig rig = WeaponMotion.FIRST_PERSON;
         Inertializer smoothing = new Inertializer(rig);
@@ -459,6 +480,7 @@ public final class AnimPreview {
         script.mark(plot);
         List<BufferedImage> frames = new ArrayList<>();
         int item = rig.part("item");
+        int offItem = rig.part("off_item");
         for (float t = 0.0f; t < script.length(); t += TICKS_PER_FRAME) {
             WeaponMotion.Input input = script.input(t);
             motion.firstPerson(input, target);
@@ -470,8 +492,14 @@ public final class AnimPreview {
             renderer.perspective(Mat4.identity(), 70.0);
             Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72).rotateX(Math.toRadians(10.0))
                     .rotateY(Math.toRadians(7.0));
-            itemPose(transform, pose, item);
+            itemPose(transform, pose, item, 1.0);
             PreviewModels.drawWeapon(renderer, weapon, transform);
+            if (offWeapon != null) {
+                Mat4 offTransform = Mat4.identity().translate(-0.56, -0.52, -0.72).rotateX(Math.toRadians(10.0))
+                        .rotateY(Math.toRadians(-7.0));
+                itemPose(offTransform, pose, offItem, -1.0);
+                PreviewModels.drawWeapon(renderer, offWeapon, offTransform);
+            }
             BufferedImage frame = renderer.render(0x5A7FA8, 0x2C3A52);
             crosshair(frame);
             frames.add(label(frame, id + ", first person", t, script.label(t)));
@@ -542,7 +570,7 @@ public final class AnimPreview {
             }
             renderer.perspective(Mat4.identity(), 70.0);
             Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72);
-            itemPose(transform, pose, item);
+            itemPose(transform, pose, item, 1.0);
             transform.translate(1.5 / 16.0, 1.0 / 16.0, -3.0 / 16.0).rotateY(Math.toRadians(4.0))
                     .scale(0.45, 0.45, 0.45);
             PreviewModels.drawElements(renderer, blower, transform);
@@ -585,7 +613,7 @@ public final class AnimPreview {
             plot.add("soap slosh", t, sway.soap(delta));
             renderer.perspective(Mat4.identity(), 70.0);
             Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72);
-            itemPose(transform, pose, item);
+            itemPose(transform, pose, item, 1.0);
             transform.translate(1.5 / 16.0, 1.0 / 16.0, -3.0 / 16.0).rotateY(Math.toRadians(4.0))
                     .scale(0.45, 0.45, 0.45);
             PreviewModels.drawElements(renderer, gun, transform);
@@ -823,6 +851,11 @@ public final class AnimPreview {
 
     /** Where a held item starts: the arm's transform, then the game's held item offsets. */
     private static Mat4 heldItem(Mat4 base, Pose biped, String arm) {
+        return heldItem(base, biped, arm, 1.0);
+    }
+
+    /** As {@link #heldItem(Mat4, Pose, String)}; {@code side} is -1 for the left arm (the game mirrors the offset). */
+    private static Mat4 heldItem(Mat4 base, Pose biped, String arm, double side) {
         int index = PreviewModels.BIPED.rig().part(arm);
         var part = PreviewModels.BIPED.parts().get(index);
         return base.copy()
@@ -832,16 +865,19 @@ public final class AnimPreview {
                 .rotateZ(biped.get(index, Channel.ROLL))
                 .rotateY(biped.get(index, Channel.YAW))
                 .rotateX(biped.get(index, Channel.PITCH))
-                .rotateX(-Math.PI / 2.0).rotateY(Math.PI).translate(1.0 / 16.0, 0.125, -0.625);
+                .rotateX(-Math.PI / 2.0).rotateY(Math.PI).translate(side / 16.0, 0.125, -0.625);
     }
 
-    /** The first person item pose as the game applies it: offset, then yaw, pitch and roll. */
-    private static void itemPose(Mat4 transform, Pose pose, int item) {
-        transform.translate(pose.get(item, Channel.X) / 16.0, pose.get(item, Channel.Y) / 16.0,
+    /**
+     * The first person item pose as the game applies it: offset, then yaw, pitch and roll; {@code side} is -1 for
+     * the left hand, which mirrors the sideways offset, yaw and roll.
+     */
+    private static void itemPose(Mat4 transform, Pose pose, int item, double side) {
+        transform.translate(side * pose.get(item, Channel.X) / 16.0, pose.get(item, Channel.Y) / 16.0,
                         pose.get(item, Channel.Z) / 16.0)
-                .rotateY(pose.get(item, Channel.YAW))
+                .rotateY(side * pose.get(item, Channel.YAW))
                 .rotateX(pose.get(item, Channel.PITCH))
-                .rotateZ(pose.get(item, Channel.ROLL));
+                .rotateZ(side * pose.get(item, Channel.ROLL));
     }
 
     /** A camera circling the point: yaw from the front (where models face), pitch from above, in degrees. */

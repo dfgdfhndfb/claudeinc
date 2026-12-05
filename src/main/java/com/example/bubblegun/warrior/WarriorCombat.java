@@ -92,14 +92,20 @@ public final class WarriorCombat {
     private static final double HEAVY_CHARGE_SPEED = 0.45;
     private static final double BLOCK_SPEED = 0.5;
     private static final double SHAKE_RADIUS = 8.0;
+    /** Longest hit streak counted, and how long it lasts without a hit. */
+    public static final int STREAK_MAX = 20;
+    private static final int STREAK_GRACE_TICKS = 60;
+    /** How far away a move's focused target may be and still be followed. */
+    private static final double FOCUS_RANGE = 10.0;
 
     private static final Map<UUID, State> STATES = new HashMap<>();
 
     private WarriorCombat() {
     }
 
-    /** A move waiting for its impact tick. */
-    private record Pending(int at, WarriorMove move, float power, boolean perfect, WarriorWeaponItem weapon) {
+    /** A strike of a move waiting for its tick; {@code strike} 0 is the move's impact, then its follow-ups. */
+    private record Pending(int at, WarriorMove move, int strike, float power, boolean perfect,
+                           WarriorWeaponItem weapon) {
     }
 
     /** Combat state of one player. */
@@ -114,6 +120,11 @@ public final class WarriorCombat {
         int counterUntil = -1;
         float momentum;
         int lastHitAge = -1000;
+        /** Hits landed in a row without a miss (see {@link #STREAK_MAX}). */
+        int streak;
+        /** The creature a move is set on (a flurry following one target), if any. */
+        @Nullable
+        UUID focus;
         /** The weapon held last tick, to notice it being drawn. */
         @Nullable
         WarriorWeaponItem lastWeapon;
@@ -218,7 +229,7 @@ public final class WarriorCombat {
         MoveTiming equip = weapon.spec().timing(WarriorMove.EQUIP);
         if (equip != null) {
             state.readyAt = Math.max(state.readyAt, now + equip.duration());
-            state.pending.add(new Pending(now + equip.impact(), WarriorMove.EQUIP, 1.0f, false, weapon));
+            state.pending.add(new Pending(now + equip.impact(), WarriorMove.EQUIP, 0, 1.0f, false, weapon));
         }
         toOthers(player, WarriorMove.EQUIP, 1.0f);
         play(player, weapon.sounds().equip(), 0.8f, 1.0f);
@@ -251,7 +262,10 @@ public final class WarriorCombat {
         state.moveEnd = now + timing.duration();
         state.perfectFrom = now + Math.round(timing.duration() * PERFECT_FROM);
         state.perfectTo = state.moveEnd + PERFECT_GRACE_TICKS;
-        state.pending.add(new Pending(now + timing.impact(), move, power, perfect, weapon));
+        state.focus = null;
+        for (int strike = 0; strike < timing.strikes(); strike++) {
+            state.pending.add(new Pending(now + timing.strikeAt(strike), move, strike, power, perfect, weapon));
+        }
         toOthers(player, move, power);
         SoundEvent sound = move == WarriorMove.SPECIAL ? weapon.sounds().special()
                 : move == WarriorMove.CHARGED ? weapon.sounds().charged() : weapon.sounds().swing();
@@ -299,14 +313,18 @@ public final class WarriorCombat {
                 }
                 it.remove();
                 if (weapon == pending.weapon() && player.getWorld() instanceof ServerWorld world) {
-                    Context context = new Context(player, world, state, weapon, pending.move(), pending.perfect());
+                    Context context = new Context(player, world, state, weapon, pending.move(), pending.strike(),
+                            pending.perfect());
                     weapon.behavior().impact(context, pending.move(), pending.power());
                     context.finish();
                 }
             }
             if (weapon != null && state.chargeStart >= 0 && player.getWorld() instanceof ServerWorld world) {
-                weapon.behavior().chargeTick(new Context(player, world, state, weapon, WarriorMove.CHARGE, false),
-                        chargeOf(weapon.spec(), state, now));
+                Context context = new Context(player, world, state, weapon, WarriorMove.CHARGE, 0, false);
+                weapon.behavior().chargeTick(context, chargeOf(weapon.spec(), state, now));
+            }
+            if (now - state.lastHitAge > STREAK_GRACE_TICKS) {
+                state.streak = 0;
             }
             if (now - state.lastHitAge > MOMENTUM_GRACE_TICKS && state.momentum > 0.0f) {
                 state.momentum = Math.max(0.0f, state.momentum - MOMENTUM_DECAY);
@@ -453,18 +471,20 @@ public final class WarriorCombat {
         private final State state;
         private final WarriorWeaponItem weapon;
         private final WarriorMove move;
+        private final int strike;
         private final boolean perfect;
         private final int masteryLevel;
         private int hits;
         private boolean killed;
 
         private Context(ServerPlayerEntity player, ServerWorld world, State state, WarriorWeaponItem weapon,
-                        WarriorMove move, boolean perfect) {
+                        WarriorMove move, int strike, boolean perfect) {
             this.player = player;
             this.world = world;
             this.state = state;
             this.weapon = weapon;
             this.move = move;
+            this.strike = strike;
             this.perfect = perfect;
             this.masteryLevel = WarriorMastery.level(WarriorMastery.experience(player, weapon.spec().id()));
         }
@@ -500,9 +520,43 @@ public final class WarriorCombat {
             return state.momentum;
         }
 
-        /** Hits landed by this move so far. */
+        /** Hits landed by this strike so far. */
         public int hits() {
             return hits;
+        }
+
+        /** Which strike of the move this is: 0 for its impact, then 1, 2... for its follow-ups. */
+        public int strike() {
+            return strike;
+        }
+
+        /** Whether this is the move's last strike (its only one for a single blow). */
+        public boolean lastStrike() {
+            MoveTiming timing = spec().timing(move);
+            return timing == null || strike >= timing.strikes() - 1;
+        }
+
+        /** Hits the player has landed in a row without missing, 0..{@link #STREAK_MAX}. */
+        public int streak() {
+            return state.streak;
+        }
+
+        /**
+         * The creature this move is set on (chosen by an earlier strike with {@link #focus(LivingEntity)}), if it
+         * can still be hit and is within {@value #FOCUS_RANGE} blocks.
+         */
+        @Nullable
+        public LivingEntity focus() {
+            if (state.focus == null || !(world.getEntity(state.focus) instanceof LivingEntity target)
+                    || !canHit(target) || target.squaredDistanceTo(player) > FOCUS_RANGE * FOCUS_RANGE) {
+                return null;
+            }
+            return target;
+        }
+
+        /** Sets the creature this move is set on, for its later strikes. */
+        public void focus(LivingEntity target) {
+            state.focus = target.getUuid();
         }
 
         /** The direction the player faces, flat. */
@@ -623,7 +677,8 @@ public final class WarriorCombat {
             // invulnerability after the previous blow.
             target.timeUntilRegen = 0;
             float amount = EnchantmentHelper.getDamage(world, stack, target, source, damage(multiplier));
-            boolean critical = player.getRandom().nextFloat() < spec().critChance() || perfect && move == WarriorMove.COUNTER;
+            boolean critical = player.getRandom().nextFloat() < spec().critChance()
+                    || perfect && move == WarriorMove.COUNTER;
             if (critical) {
                 amount *= spec().critMultiplier();
             }
@@ -695,15 +750,19 @@ public final class WarriorCombat {
             play(player, sound, volume, pitch);
         }
 
-        /** Called once the move has landed: wear, a miss sound, kill experience. */
+        /** Called once a strike has landed: wear, the hit streak, a miss sound, kill experience. */
         private void finish() {
             if (move == WarriorMove.CHARGE || move == WarriorMove.EQUIP) {
                 return;
             }
             if (hits > 0) {
                 player.getMainHandStack().damage(1, player, EquipmentSlot.MAINHAND);
+                state.streak = Math.min(STREAK_MAX, state.streak + hits);
             } else if (move != WarriorMove.SPECIAL) {
-                play(player, sounds().miss(), 0.6f, 1.0f);
+                state.streak = 0;
+                if (strike == 0) {
+                    play(player, sounds().miss(), 0.6f, 1.0f);
+                }
             }
             if (killed) {
                 announceMastery(WarriorMastery.add(player, spec().id(), XP_KILL));

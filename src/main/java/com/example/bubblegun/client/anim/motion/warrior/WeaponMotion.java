@@ -2,6 +2,7 @@ package com.example.bubblegun.client.anim.motion.warrior;
 
 import com.example.bubblegun.client.anim.Channel;
 import com.example.bubblegun.client.anim.Clip;
+import com.example.bubblegun.client.anim.Ease;
 import com.example.bubblegun.client.anim.Pose;
 import com.example.bubblegun.client.anim.Rig;
 import com.example.bubblegun.client.anim.Track;
@@ -23,22 +24,27 @@ import java.util.function.UnaryOperator;
  *   <li>Third person ({@link #THIRD_PERSON}): radians for the arms and body twist; the arms' {@code Z} is the
  *       shoulder moving forward (negative) or back in pixels; the {@code item} part aims the weapon: its
  *       {@code PITCH} is the weapon's elevation above the horizon (up positive), whatever the arm does (see
- *       {@link #gripPitch}); {@code YAW} turns it sideways in the fist and {@code ROLL} rolls it.</li>
+ *       {@link #gripPitch}); {@code YAW} turns it sideways in the fist and {@code ROLL} rolls it. A paired
+ *       weapon's second half is aimed the same way by {@code off_item} in the support hand (see
+ *       {@link #offGripPitch}); its yaw and roll are in the body's frame, like the support arm's.</li>
  *   <li>First person ({@link #FIRST_PERSON}): the held weapon as one part: offsets in model pixels ({@code X} to
  *       the right, {@code Y} up, {@code Z} back) and angles ({@code PITCH} tip up, {@code YAW} tip to the left,
- *       {@code ROLL}).</li>
+ *       {@code ROLL}). A paired weapon's second half is {@code off_item}, held in the other hand and mirrored
+ *       like it: its {@code X} points outwards (to the left of the screen) and its yaw and roll are mirrored.</li>
  * </ul>
  */
 public abstract class WeaponMotion {
 
-    public static final Rig THIRD_PERSON = Rig.of("main_arm", "support_arm", "body", "item");
-    public static final Rig FIRST_PERSON = Rig.of("item");
+    public static final Rig THIRD_PERSON = Rig.of("main_arm", "support_arm", "body", "item", "off_item");
+    public static final Rig FIRST_PERSON = Rig.of("item", "off_item");
 
     protected static final int MAIN = THIRD_PERSON.part("main_arm");
     protected static final int SUPPORT = THIRD_PERSON.part("support_arm");
     protected static final int BODY = THIRD_PERSON.part("body");
     protected static final int GRIP = THIRD_PERSON.part("item");
+    protected static final int OFF_GRIP = THIRD_PERSON.part("off_item");
     protected static final int ITEM = FIRST_PERSON.part("item");
+    protected static final int OFF_ITEM = FIRST_PERSON.part("off_item");
 
     /** Shaking of a full charge, radians and pixels. */
     private static final float FULL_CHARGE_TREMBLE = 0.035f;
@@ -108,9 +114,12 @@ public abstract class WeaponMotion {
         play(firstPersonClips, input, out);
         holdFirstPerson(out);
         float tremble = tremble(input);
-        out.add(ITEM, Channel.X, tremble * 12.0f);
-        out.add(ITEM, Channel.Y, tremble * 8.0f);
-        out.add(ITEM, Channel.Z, input.kick() * (input.crit() ? 2.5f : 1.5f));
+        float kick = input.kick() * (input.crit() ? 2.5f : 1.5f);
+        for (int part : new int[] {ITEM, OFF_ITEM}) {
+            out.add(part, Channel.X, tremble * 12.0f);
+            out.add(part, Channel.Y, tremble * 8.0f);
+            out.add(part, Channel.Z, kick);
+        }
     }
 
     private static void play(Map<WarriorMove, Clip> clips, Input input, Pose out) {
@@ -159,10 +168,16 @@ public abstract class WeaponMotion {
     /**
      * How far the weapon turns in the fist (radians, about the hand's sideways axis) to point at the pose's
      * elevation: unturned, the weapon stands at right angles to the arm, so it points straight forward with the
-     * arm hanging down and rises as much as the arm is raised.
+     * arm hanging down and rises as much as the arm is raised. Weapons worn on the hand rather than held
+     * (gauntlets) override this to keep a fixed turn.
      */
-    public static float gripPitch(Pose thirdPerson) {
+    public float gripPitch(Pose thirdPerson) {
         return thirdPerson.get(GRIP, Channel.PITCH) + thirdPerson.get(MAIN, Channel.PITCH);
+    }
+
+    /** As {@link #gripPitch}, for a paired weapon's second half in the support hand. */
+    public float offGripPitch(Pose thirdPerson) {
+        return thirdPerson.get(OFF_GRIP, Channel.PITCH) + thirdPerson.get(SUPPORT, Channel.PITCH);
     }
 
     /** Turn of the whole body around its vertical axis for spinning moves, in radians (0 for most moves). */
@@ -185,6 +200,20 @@ public abstract class WeaponMotion {
             }
             return builder;
         };
+    }
+
+    /**
+     * A full turn of the body (radians) between two keys of a clip {@code clipLength} ticks long, eased in and out;
+     * 0 outside them. For {@link #bodySpin}.
+     */
+    protected static float fullTurn(Input input, float from, float to, float clipLength) {
+        float scale = clipLength / Math.max(1.0f, input.length());
+        float t = input.elapsed() * scale;
+        if (t <= from || t >= to) {
+            return 0.0f;
+        }
+        float progress = (t - from) / (to - from);
+        return Ease.SINE_IN_OUT.apply(progress) * (float) Math.PI * 2.0f;
     }
 
     /** Cosine of the walk phase scaled by the walking speed: the basic stride sway. */

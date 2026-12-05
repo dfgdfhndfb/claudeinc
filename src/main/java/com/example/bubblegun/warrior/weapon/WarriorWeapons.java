@@ -28,8 +28,14 @@ public final class WarriorWeapons {
     public static final Item TITANBREAKER_AXE = register(new WarriorWeaponItem(TitanbreakerAxe.SPEC,
             new TitanbreakerAxe(), WeaponSounds.register(TitanbreakerAxe.SPEC.id()), Rarity.EPIC, 13));
 
+    public static final Item TWIN_ABYSS_BLADES = register(new WarriorWeaponItem(TwinAbyssBlades.SPEC,
+            new TwinAbyssBlades(), WeaponSounds.register(TwinAbyssBlades.SPEC.id()), Rarity.RARE, 18));
+    public static final Item BUBBLEBREAKER_GAUNTLETS = register(new WarriorWeaponItem(BubblebreakerGauntlets.SPEC,
+            new BubblebreakerGauntlets(), WeaponSounds.register(BubblebreakerGauntlets.SPEC.id()), Rarity.RARE, 15));
+
     /** The warrior weapons, in progression order, for the creative tab. */
-    public static final List<Item> ALL = List.of(ABYSSAL_GLAIVE, CATACLYSM_MAUL, TITANBREAKER_AXE, DRAGON_SLAYER);
+    public static final List<Item> ALL = List.of(ABYSSAL_GLAIVE, BUBBLEBREAKER_GAUNTLETS, TWIN_ABYSS_BLADES,
+            CATACLYSM_MAUL, TITANBREAKER_AXE, DRAGON_SLAYER);
 
     public static final EntityType<AbyssalCrescentEntity> ABYSSAL_CRESCENT = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "abyssal_crescent"),

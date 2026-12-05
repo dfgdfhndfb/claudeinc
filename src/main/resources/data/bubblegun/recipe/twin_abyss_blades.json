@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "A A",
+    "B B",
+    "P P"
+  ],
+  "key": {
+    "A": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "B": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    }
+  },
+  "result": {
+    "id": "bubblegun:twin_abyss_blades",
+    "count": 1
+  }
+}

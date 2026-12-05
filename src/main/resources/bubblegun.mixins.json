@@ -8,6 +8,7 @@
   ],
   "client": [
     "client.HeldItemRendererMixin",
+    "client.HeldItemFeatureRendererMixin",
     "client.BipedEntityModelMixin",
     "client.LivingEntityRendererMixin",
     "client.MinecraftClientMixin",

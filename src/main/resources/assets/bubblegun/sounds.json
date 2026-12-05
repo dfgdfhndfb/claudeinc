@@ -1390,5 +1390,185 @@
         "stream": false
       }
     ]
+  },
+  "warrior.twin_abyss_blades.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.special": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.block": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.twin_abyss_blades.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.twin_abyss_blades.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/twin_abyss_blades/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.special": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.block": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubblebreaker_gauntlets.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.bubblebreaker_gauntlets.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubblebreaker_gauntlets/parry",
+        "stream": false
+      }
+    ]
   }
 }

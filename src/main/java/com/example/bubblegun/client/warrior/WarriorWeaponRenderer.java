@@ -20,6 +20,7 @@ import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
@@ -42,6 +43,9 @@ import java.util.Map;
  * <p>In hands it also shows the weapon's state: while it charges, a bubble of energy swells around its core; a
  * critical hit flares there; and fast blows leave a trail behind the tip in the weapon's colours (golden at
  * Master mastery). Who holds it is passed in {@link #HOLDER} by the held item mixin.
+ *
+ * <p>A paired weapon (twin blades, gauntlets) has a second half with its own model ({@code off} look), drawn when
+ * the weapon is shown in the holder's off hand, and crossed over the first in the inventory.
  */
 @Environment(EnvType.CLIENT)
 public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer {
@@ -67,111 +71,158 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
      * @param trailFrom  trail colour at the newest end (RGB)
      * @param trailTo    trail colour at the oldest end (RGB)
      * @param guiScale   size in the inventory
+     * @param centerZ    distance of the model's middle from the grip along -z, in pixels (centring in the
+     *                   inventory)
      */
     public record Look(String id, float tipZ, float coreZ, float trailWidth, int[] trailFrom, int[] trailTo,
-                       float guiScale) {
+                       float guiScale, float centerZ) {
+
+        /** A look whose model runs from the grip to the tip, so its middle is halfway to the tip. */
+        public Look(String id, float tipZ, float coreZ, float trailWidth, int[] trailFrom, int[] trailTo,
+                    float guiScale) {
+            this(id, tipZ, coreZ, trailWidth, trailFrom, trailTo, guiScale, tipZ * 0.5f);
+        }
     }
 
     private record TrailPoint(Vector3f position, long nanos) {
     }
 
-    private final Look look;
-    private final Identifier texture;
-    private final String geometry;
-    private final Map<Long, Deque<TrailPoint>> trails = new HashMap<>();
-    @Nullable
-    private ModelPart model;
-    private long lastCleanup;
+    /** One drawn model: a single weapon, or one half of a pair. */
+    private static final class Half {
 
-    public WarriorWeaponRenderer(Look look) {
-        this.look = look;
-        this.texture = Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + look.id() + "_model.png");
-        this.geometry = "/assets/" + BubbleGunMod.MOD_ID + "/item_models/" + look.id() + ".json";
+        final Look look;
+        final Identifier texture;
+        final String geometry;
+        @Nullable
+        ModelPart model;
+
+        Half(Look look) {
+            this.look = look;
+            this.texture = Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + look.id() + "_model.png");
+            this.geometry = "/assets/" + BubbleGunMod.MOD_ID + "/item_models/" + look.id() + ".json";
+        }
+
+        ModelPart model() {
+            if (model == null) {
+                model = JsonBoxModels.build(geometry, GROUPS, 0).createModel();
+            }
+            return model;
+        }
     }
 
-    private ModelPart model() {
-        if (model == null) {
-            model = JsonBoxModels.build(geometry, GROUPS, 0).createModel();
-        }
-        return model;
+    private final Half main;
+    @Nullable
+    private final Half off;
+    private final Map<Long, Deque<TrailPoint>> trails = new HashMap<>();
+    private long lastCleanup;
+
+    /** A renderer for a single weapon. */
+    public WarriorWeaponRenderer(Look look) {
+        this(look, null);
+    }
+
+    /** A renderer for a weapon with an optional second half drawn in the off hand ({@code null} if single). */
+    public WarriorWeaponRenderer(Look look, @Nullable Look off) {
+        this.main = new Half(look);
+        this.off = off == null ? null : new Half(off);
     }
 
     @Override
     public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices,
                        VertexConsumerProvider consumers, int light, int overlay) {
         LivingEntity holder = HOLDER.get();
+        boolean handMode = mode.isFirstPerson() || mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND
+                || mode == ModelTransformationMode.THIRD_PERSON_RIGHT_HAND;
+        if (holder == null || !handMode) {
+            matrices.push();
+            matrices.translate(0.5f, 0.5f, 0.5f);
+            if (off != null) {
+                matrices.push();
+                showDiagonally(matrices, mode, off.look, true);
+                draw(off, matrices, consumers, light, overlay);
+                matrices.pop();
+            }
+            showDiagonally(matrices, mode, main.look, false);
+            draw(main, matrices, consumers, light, overlay);
+            matrices.pop();
+            return;
+        }
+        boolean leftMode = mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND
+                || mode == ModelTransformationMode.FIRST_PERSON_LEFT_HAND;
+        boolean offHand = leftMode == (holder.getMainArm() == Arm.RIGHT);
+        Half half = offHand && off != null ? off : main;
+        Look look = half.look;
         MinecraftClient client = MinecraftClient.getInstance();
         float tickDelta = client.getRenderTickCounter().getTickDelta(true);
         matrices.push();
         matrices.translate(0.5f, 0.5f, 0.5f);
-        place(matrices, mode, holder);
-
-        VertexConsumer solid = consumers.getBuffer(RenderLayer.getEntityTranslucent(texture));
-        ModelPart parts = model();
-        parts.getChild("body").render(matrices, solid, light, overlay);
-        parts.getChild("glass").render(matrices, solid, light, overlay);
-        parts.getChild("glow").render(matrices, solid, LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay);
-
-        boolean inHands = holder != null && mode != ModelTransformationMode.GUI
-                && mode != ModelTransformationMode.GROUND && mode != ModelTransformationMode.FIXED;
-        if (inHands) {
-            float time = (holder.age + tickDelta) / 20.0f;
-            VertexConsumer film = consumers.getBuffer(RenderLayer.getEntityTranslucent(BubbleShell.TEXTURE));
-            float charge = WarriorAnimations.charge(holder, tickDelta);
-            if (WarriorAnimations.charging(holder, tickDelta) && charge > 0.05f) {
-                coreBubble(matrices, film, 0.12f + 0.3f * charge, 0.5f + 1.5f * charge, charge >= 1.0f ? 1.0f : 0.6f,
-                        time);
-            }
-            WarriorAnimations.Playing flash = WarriorAnimations.flash(holder, tickDelta);
-            if (flash != null && flash.move() == WarriorMove.CRIT) {
-                float progress = flash.elapsed(holder, tickDelta) / 10.0f;
-                coreBubble(matrices, film, 0.2f + 0.4f * progress, 3.0f, 1.5f * (1.0f - progress), time);
-            }
-            WarriorAnimations.Playing move = WarriorAnimations.move(holder, tickDelta);
-            if (move != null && move.move() == WarriorMove.EQUIP) {
-                float progress = move.elapsed(holder, tickDelta) / 16.0f;
-                coreBubble(matrices, film, 0.1f + 0.35f * progress, 2.0f, 1.2f * (1.0f - progress), time);
-            }
-            if (!mode.isFirstPerson()) {
-                trail(consumers, holder, matrices, time);
-            }
+        if (!mode.isFirstPerson()) {
+            holdInFist(matrices, holder, half == off);
+        }
+        draw(half, matrices, consumers, light, overlay);
+        float time = (holder.age + tickDelta) / 20.0f;
+        VertexConsumer film = consumers.getBuffer(RenderLayer.getEntityTranslucent(BubbleShell.TEXTURE));
+        float charge = WarriorAnimations.charge(holder, tickDelta);
+        if (WarriorAnimations.charging(holder, tickDelta) && charge > 0.05f) {
+            coreBubble(matrices, film, look, 0.12f + 0.3f * charge, 0.5f + 1.5f * charge,
+                    charge >= 1.0f ? 1.0f : 0.6f, time);
+        }
+        WarriorAnimations.Playing flash = WarriorAnimations.flash(holder, tickDelta);
+        if (flash != null && flash.move() == WarriorMove.CRIT) {
+            float progress = flash.elapsed(holder, tickDelta) / 10.0f;
+            coreBubble(matrices, film, look, 0.2f + 0.4f * progress, 3.0f, 1.5f * (1.0f - progress), time);
+        }
+        WarriorAnimations.Playing move = WarriorAnimations.move(holder, tickDelta);
+        if (move != null && move.move() == WarriorMove.EQUIP) {
+            float progress = move.elapsed(holder, tickDelta) / 16.0f;
+            coreBubble(matrices, film, look, 0.1f + 0.35f * progress, 2.0f, 1.2f * (1.0f - progress), time);
+        }
+        if (!mode.isFirstPerson()) {
+            trail(consumers, holder, look, half == off, matrices, time);
         }
         matrices.pop();
         cleanup(System.nanoTime());
     }
 
-    /** Places the weapon for the way it is shown; in hands the grip ends up in the fist. */
-    private void place(MatrixStack matrices, ModelTransformationMode mode, @Nullable LivingEntity holder) {
-        switch (mode) {
-            case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> {
-                matrices.translate(0.0f, -0.1125f, 0.084f);
-                if (holder != null) {
-                    float[] grip = WarriorPoses.grip(holder);
-                    matrices.multiply(RotationAxis.POSITIVE_X.rotation(grip[0]));
-                    matrices.multiply(RotationAxis.POSITIVE_Y.rotation(grip[1]));
-                    matrices.multiply(RotationAxis.POSITIVE_Z.rotation(grip[2]));
-                }
-            }
-            case GUI -> showDiagonally(matrices, look.guiScale());
-            case FIXED -> showDiagonally(matrices, look.guiScale() * 1.15f);
-            case GROUND, HEAD -> showDiagonally(matrices, look.guiScale() * 1.3f);
-            default -> {
-                // First person: placed by the caller.
-            }
-        }
+    /** Draws a model's three groups: solid, glass, and the glow at full brightness. */
+    private static void draw(Half half, MatrixStack matrices, VertexConsumerProvider consumers, int light,
+                             int overlay) {
+        VertexConsumer solid = consumers.getBuffer(RenderLayer.getEntityTranslucent(half.texture));
+        ModelPart parts = half.model();
+        parts.getChild("body").render(matrices, solid, light, overlay);
+        parts.getChild("glass").render(matrices, solid, light, overlay);
+        parts.getChild("glow").render(matrices, solid, LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay);
     }
 
-    /** Along the diagonal of the slot, tip to the upper right, centred on the weapon's middle. */
-    private void showDiagonally(MatrixStack matrices, float scale) {
+    /** In third person: the grip ends up in the fist, turned as the holder's pose says. */
+    private static void holdInFist(MatrixStack matrices, LivingEntity holder, boolean offHand) {
+        matrices.translate(0.0f, -0.1125f, 0.084f);
+        float[] grip = WarriorPoses.grip(holder, offHand);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotation(grip[0]));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotation(grip[1]));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotation(grip[2]));
+    }
+
+    /**
+     * Along the diagonal of the slot (or of the item frame, or on the ground), tip to the upper right (to the upper
+     * left if {@code mirrored}, for a pair's second half), centred on the weapon's middle.
+     */
+    private static void showDiagonally(MatrixStack matrices, ModelTransformationMode mode, Look look,
+                                       boolean mirrored) {
+        float scale = switch (mode) {
+            case FIXED -> look.guiScale() * 1.15f;
+            case GROUND, HEAD -> look.guiScale() * 1.3f;
+            default -> look.guiScale();
+        };
         matrices.scale(scale, scale, scale);
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45.0f));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(mirrored ? 45.0f : -45.0f));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0f));
-        matrices.translate(0.0f, 0.0f, look.tipZ() * PIXEL * 0.5f);
+        matrices.translate(0.0f, 0.0f, look.centerZ() * PIXEL);
     }
 
     /** A glowing bubble of energy around the weapon's core. */
-    private void coreBubble(MatrixStack matrices, VertexConsumer buffer, float radius, float shimmer, float alpha,
-                            float time) {
+    private static void coreBubble(MatrixStack matrices, VertexConsumer buffer, Look look, float radius,
+                                   float shimmer, float alpha, float time) {
         if (alpha <= 0.0f) {
             return;
         }
@@ -186,7 +237,8 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
     }
 
     /** A ribbon behind the blade's tip when it moves fast. */
-    private void trail(VertexConsumerProvider consumers, LivingEntity holder, MatrixStack matrices, float time) {
+    private void trail(VertexConsumerProvider consumers, LivingEntity holder, Look look, boolean offHand,
+                       MatrixStack matrices, float time) {
         MinecraftClient client = MinecraftClient.getInstance();
         Camera camera = client.gameRenderer.getCamera();
         Vec3d cameraPos = camera.getPos();
@@ -197,7 +249,8 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
         Matrix4f toWorld = new Matrix4f(renderToWorld).mul(toRender);
         Matrix4f worldToRender = new Matrix4f(renderToWorld).invert();
         long now = System.nanoTime();
-        Deque<TrailPoint> trail = trails.computeIfAbsent((long) holder.getId(), key -> new ArrayDeque<>());
+        long key = holder.getId() * 2L + (offHand ? 1L : 0L);
+        Deque<TrailPoint> trail = trails.computeIfAbsent(key, id -> new ArrayDeque<>());
         trail.addFirst(new TrailPoint(toWorld.transformPosition(new Vector3f(0.0f, 0.0f, -look.tipZ() * PIXEL),
                 new Vector3f()), now));
         while (trail.size() > TRAIL_SAMPLES || (!trail.isEmpty() && now - trail.peekLast().nanos() > TRAIL_NANOS)) {

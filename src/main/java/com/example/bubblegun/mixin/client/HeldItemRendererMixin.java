@@ -42,7 +42,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   <li>Bubble mop: its own first person animations replace the vanilla ones (see {@link MopFirstPerson}), and
  *       whoever holds an item is remembered while it is drawn, for the mop's fiber physics.</li>
  *   <li>Warrior weapons: their own first person animations too (see {@link WarriorFirstPerson}); the holder is
- *       remembered for their charge, flare and trail.</li>
+ *       remembered for their charge, flare and trail. A paired weapon (twin blades, gauntlets) in the main hand
+ *       takes the off hand too: its second half is drawn there instead of the off hand's item.</li>
  * </ul>
  */
 @Mixin(HeldItemRenderer.class)
@@ -80,16 +81,26 @@ public abstract class HeldItemRendererMixin {
     private boolean bubblegun$offHandSteady;
 
     @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
-    private void bubblegun$renderMop(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
-                                     float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
-                                     VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
-        if (item.isOf(ModItems.BUBBLE_MOP) && !player.isUsingSpyglass()) {
-            MopFirstPerson.render((HeldItemRenderer) (Object) this, player, tickDelta, hand, swingProgress, item,
-                    equipProgress, matrices, vertexConsumers, light);
+    private void bubblegun$renderCustomItems(AbstractClientPlayerEntity player, float tickDelta, float pitch,
+                                             Hand hand, float swingProgress, ItemStack item, float equipProgress,
+                                             MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light,
+                                             CallbackInfo ci) {
+        if (player.isUsingSpyglass()) {
+            return;
+        }
+        HeldItemRenderer renderer = (HeldItemRenderer) (Object) this;
+        ItemStack main = player.getMainHandStack();
+        if (hand == Hand.OFF_HAND && main.getItem() instanceof WarriorWeaponItem weapon && weapon.spec().paired()) {
+            WarriorFirstPerson.render(renderer, player, tickDelta, hand, main, equipProgress, matrices,
+                    vertexConsumers, light);
             ci.cancel();
-        } else if (item.getItem() instanceof WarriorWeaponItem && !player.isUsingSpyglass()) {
-            WarriorFirstPerson.render((HeldItemRenderer) (Object) this, player, tickDelta, hand, item, equipProgress,
-                    matrices, vertexConsumers, light);
+        } else if (item.isOf(ModItems.BUBBLE_MOP)) {
+            MopFirstPerson.render(renderer, player, tickDelta, hand, swingProgress, item, equipProgress, matrices,
+                    vertexConsumers, light);
+            ci.cancel();
+        } else if (item.getItem() instanceof WarriorWeaponItem) {
+            WarriorFirstPerson.render(renderer, player, tickDelta, hand, item, equipProgress, matrices,
+                    vertexConsumers, light);
             ci.cancel();
         }
     }

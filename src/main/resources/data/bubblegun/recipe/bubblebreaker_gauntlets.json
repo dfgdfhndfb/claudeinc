@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CIC",
+    "IFI",
+    "L L"
+  ],
+  "key": {
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "F": {
+      "item": "bubblegun:dense_foam"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "bubblegun:bubblebreaker_gauntlets",
+    "count": 1
+  }
+}

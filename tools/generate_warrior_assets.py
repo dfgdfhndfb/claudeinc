@@ -68,12 +68,15 @@ class Material:
 
 @dataclass
 class Weapon:
-    """One weapon: its id, its boxes and its materials, and the size of its texture atlas (model pixels)."""
+    """One weapon: its id, its boxes and its materials, and the size of its texture atlas (model pixels).
+    ``is_item`` is false for the second half of a pair, which is drawn by its weapon's renderer but is no item of
+    its own (so it gets no item model)."""
 
     id: str
     boxes: list[Box]
     materials: dict[str, Material]
     atlas: tuple[int, int] = (128, 128)
+    is_item: bool = True
     placed: list[tuple[Box, int, int]] = field(default_factory=list)
 
     def validate(self) -> None:
@@ -379,6 +382,115 @@ def titanbreaker_axe() -> Weapon:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Paired weapons
+# ---------------------------------------------------------------------------------------------------------------
+
+def mirrored(weapon: Weapon, weapon_id: str) -> Weapon:
+    """A left-hand copy of a weapon: every box mirrored across x (origin, pivot and turns around y and z)."""
+    boxes = [Box(box.group, box.material, (-(box.origin[0] + box.size[0]), box.origin[1], box.origin[2]), box.size,
+                 pivot=(-box.pivot[0], box.pivot[1], box.pivot[2]),
+                 rotation=(box.rotation[0], -box.rotation[1], -box.rotation[2]), inflate=box.inflate)
+             for box in weapon.boxes]
+    return Weapon(weapon_id, boxes, weapon.materials, weapon.atlas, is_item=False)
+
+
+TWIN_STEEL: Palette = ((96, 120, 200, 255), (52, 70, 146, 255), (30, 40, 98, 255), (12, 16, 48, 255))
+TWIN_DEEP: Palette = ((80, 96, 180, 255), (44, 54, 128, 255), (24, 30, 84, 255), (10, 12, 40, 255))
+TWIN_INLAY: Palette = ((225, 255, 250, 255), (120, 250, 235, 255), (50, 215, 210, 255), (20, 150, 165, 255))
+TWIN_PEARL: Palette = ((250, 248, 244, 255), (218, 214, 226, 255), (170, 172, 200, 255), (110, 114, 150, 255))
+TWIN_RING: Palette = ((235, 255, 255, 190), (170, 235, 245, 120), (110, 200, 225, 160), (60, 140, 190, 210))
+
+
+def twin_blade(weapon_id: str, lengths: list[int], angles: list[float], heights: list[int], steel: Palette,
+               guard_offset: float, is_item: bool) -> Weapon:
+    """One of the Twin Abyss Blades: a curved blade of deep blue metal with a turquoise inlay glowing along it,
+    a small glass ring at its base, an off-centre guard, and a pearl-wrapped grip with a glass bead pommel."""
+    inlay_lengths = lengths[:-1]
+    boxes = [
+        Box("body", "pearl", (-1.0, -1.0, -3.0), (2, 2, 7), inflate=0.05),
+        Box("body", "steel", (-1.0, -1.0, 4.0), (2, 2, 2), inflate=0.15),
+        Box("glass", "ring", (-0.5, -0.5, 6.0), (1, 1, 1), inflate=0.25),
+        ring("body", "steel", -1.0, inflate=0.2),
+        ring("body", "steel", 2.0, inflate=0.2),
+        # The guard sits off centre, longer on the side the blade curves away from.
+        Box("body", "steel", (-1.5, -3.0 + guard_offset, -4.5), (3, 6, 1), inflate=0.05),
+        Box("glass", "ring", (-1.5, -1.5, -6.0), (3, 3, 1), inflate=0.3),
+        *segment_chain("body", "blade", (0.0, 0.0, -4.5), lengths, angles, heights),
+        *segment_chain("glow", "inlay", (0.0, 0.0, -6.0), inlay_lengths, angles[:len(inlay_lengths)],
+                       [1] * len(inlay_lengths), inflate=0.06),
+    ]
+    materials = {
+        "pearl": Material(TWIN_PEARL, "pearl", nacre),
+        "steel": Material(TWIN_DEEP, "metal", scratches),
+        "blade": Material(steel, "metal", nacre),
+        "inlay": Material(TWIN_INLAY, "gem"),
+        "ring": Material(TWIN_RING, "glass"),
+    }
+    return Weapon(weapon_id, boxes, materials, is_item=is_item)
+
+
+def twin_abyss_blades() -> Weapon:
+    """The right-hand blade: the longer one, curving up."""
+    return twin_blade("twin_abyss_blades", [5, 5, 5, 4, 3], [-2.0, -6.0, -12.0, -20.0, -32.0], [4, 4, 3, 3, 2],
+                      TWIN_STEEL, 0.5, True)
+
+
+def twin_abyss_blades_off() -> Weapon:
+    """The left-hand blade: shorter, curving down, darker."""
+    return twin_blade("twin_abyss_blades_off", [4, 4, 4, 4, 2], [2.0, 6.0, 12.0, 20.0, 32.0], [4, 3, 3, 2, 2],
+                      TWIN_DEEP, -0.5, False)
+
+
+GAUNTLET_PLATE: Palette = ((170, 178, 196, 255), (112, 120, 142, 255), (68, 74, 96, 255), (30, 32, 46, 255))
+GAUNTLET_STEEL: Palette = ((210, 216, 230, 255), (150, 158, 180, 255), (96, 102, 124, 255), (44, 48, 64, 255))
+GAUNTLET_BRASS: Palette = ((255, 226, 160, 255), (222, 168, 84, 255), (150, 100, 40, 255), (70, 44, 16, 255))
+GAUNTLET_LINE: Palette = ((255, 240, 255, 255), (235, 160, 255, 255), (190, 100, 245, 255), (120, 50, 200, 255))
+GAUNTLET_BUBBLE: Palette = ((240, 255, 255, 180), (190, 240, 255, 110), (140, 210, 245, 150), (80, 150, 220, 200))
+GAUNTLET_CORE: Palette = ((240, 255, 255, 255), (160, 240, 255, 255), (90, 200, 245, 255), (40, 140, 220, 255))
+
+
+def bubblebreaker_gauntlets() -> Weapon:
+    """The right Bubblebreaker Gauntlet. Worn with its length along the forearm (``GauntletsMotion``): the knuckles
+    lead along -z past the fist, the cuff runs back along +z to the elbow; the arm itself fills x -2..2, y -4..0,
+    z 0..10, and +y is the back of the hand, +x its outer side. Massive plates, reinforced knuckles with studs,
+    plated fingers, a glass bubble core on the back of the hand, and glowing lines along the forearm."""
+    boxes = [
+        # The hand, its knuckle plate and studs.
+        Box("body", "plate", (-2.5, -4.5, -0.5), (5, 5, 4)),
+        Box("body", "steel", (-2.5, -4.5, -1.5), (5, 5, 1), inflate=0.1),
+        *[Box("body", "steel", (x, -3.0, -2.3), (1, 2, 1), inflate=-0.05) for x in (-2.25, -0.75, 0.75)],
+        Box("body", "steel", (1.75, -3.0, -2.3), (1, 2, 1), inflate=-0.15),
+        # Finger plates over the back of the fingers.
+        *[Box("body", "steel", (x, 0.5, -1.5), (1, 1, 2), inflate=-0.05) for x in (-2.0, -0.5, 1.0)],
+        # The bubble core on the back of the hand.
+        Box("glass", "bubble", (-1.0, 0.5, 1.0), (2, 2, 2), inflate=0.2),
+        Box("glow", "core", (-0.5, 1.0, 1.5), (1, 1, 1), inflate=0.1),
+        # Wrist band, forearm cuff and its rim.
+        Box("body", "brass", (-2.5, -4.5, 3.0), (5, 5, 1), inflate=0.3),
+        Box("body", "plate", (-2.5, -4.5, 3.5), (5, 5, 5), inflate=0.2),
+        Box("body", "brass", (-3.0, -5.0, 8.5), (6, 6, 1)),
+        # Glowing lines along the forearm: over the back and down the outer side.
+        Box("glow", "line", (-0.5, 0.4, 4.0), (1, 1, 4), inflate=-0.3),
+        Box("glow", "line", (2.4, -3.0, 4.0), (1, 1, 4), inflate=-0.3),
+        Box("glow", "line", (2.4, -1.5, 4.5), (1, 1, 3), inflate=-0.3),
+    ]
+    materials = {
+        "plate": Material(GAUNTLET_PLATE, "metal", scratches),
+        "steel": Material(GAUNTLET_STEEL, "metal"),
+        "brass": Material(GAUNTLET_BRASS, "metal"),
+        "line": Material(GAUNTLET_LINE, "gem"),
+        "bubble": Material(GAUNTLET_BUBBLE, "soap"),
+        "core": Material(GAUNTLET_CORE, "gem"),
+    }
+    return Weapon("bubblebreaker_gauntlets", boxes, materials)
+
+
+def bubblebreaker_gauntlets_off() -> Weapon:
+    """The left gauntlet: the right one mirrored, so its core and lines face out on the left arm too."""
+    return mirrored(bubblebreaker_gauntlets(), "bubblebreaker_gauntlets_off")
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Status effect icons
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -409,7 +521,9 @@ def build_sundered_icon() -> Pixels:
     return canvas.pixels
 
 
-WEAPONS: list[Callable[[], Weapon]] = [glaive, dragon_slayer, cataclysm_maul, titanbreaker_axe]
+WEAPONS: list[Callable[[], Weapon]] = [glaive, dragon_slayer, cataclysm_maul, titanbreaker_axe,
+                                       twin_abyss_blades, twin_abyss_blades_off, bubblebreaker_gauntlets,
+                                       bubblebreaker_gauntlets_off]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -516,8 +630,10 @@ def main(argv: list[str] | None = None) -> int:
             pack(weapon)
             write_json(assets / "item_models" / f"{weapon.id}.json", geometry(weapon))
             write_png(assets / "textures" / "item" / f"{weapon.id}_model.png", texture(weapon))
-            write_json(assets / "models" / "item" / f"{weapon.id}.json", item_model(weapon))
-            written += 3
+            written += 2
+            if weapon.is_item:
+                write_json(assets / "models" / "item" / f"{weapon.id}.json", item_model(weapon))
+                written += 1
         write_png(assets / "textures" / "mob_effect" / "stunned.png", build_stunned_icon())
         write_png(assets / "textures" / "mob_effect" / "sundered.png", build_sundered_icon())
         written += 2

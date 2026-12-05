@@ -1,7 +1,9 @@
 package com.example.bubblegun.warrior;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,12 +24,14 @@ import java.util.Map;
  * @param specialCooldownTicks cooldown of the special ability
  * @param block                how the weapon blocks
  * @param durability           item durability
+ * @param paired               whether the weapon is a pair held in both hands (twin blades, gauntlets): the
+ *                             second one is drawn in the off hand
  * @param timings              timing of every move the weapon has
  */
 public record WarriorWeaponSpec(String id, float damage, float attackSpeed, float reach, float knockback,
                                 float critChance, float critMultiplier, Weight weight, int comboLength,
                                 int comboResetTicks, int chargeFullTicks, int specialCooldownTicks, Block block,
-                                int durability, Map<WarriorMove, MoveTiming> timings) {
+                                int durability, boolean paired, Map<WarriorMove, MoveTiming> timings) {
 
     /** How heavy a weapon is. */
     public enum Weight {
@@ -55,15 +59,41 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
     /**
      * Timing of one move.
      *
-     * @param duration ticks until the next move may start
-     * @param impact   ticks from the start to the moment it lands (the damage is dealt then)
+     * @param duration  ticks until the next move may start
+     * @param impact    ticks from the start to the moment it lands (the damage is dealt then)
+     * @param followUps ticks from the start of further strikes of the same move (a flurry), in order, after the
+     *                  impact; empty for a single blow
      */
-    public record MoveTiming(int duration, int impact) {
+    public record MoveTiming(int duration, int impact, List<Integer> followUps) {
 
         public MoveTiming {
             if (duration <= 0 || impact < 0 || impact > duration) {
                 throw new IllegalArgumentException("bad move timing " + duration + "/" + impact);
             }
+            int previous = impact;
+            for (int strike : followUps) {
+                if (strike <= previous || strike > duration) {
+                    throw new IllegalArgumentException("bad follow-up strike " + strike + " in " + duration + "/"
+                            + impact + " " + followUps);
+                }
+                previous = strike;
+            }
+            followUps = List.copyOf(followUps);
+        }
+
+        /** A move that lands once. */
+        public MoveTiming(int duration, int impact) {
+            this(duration, impact, List.of());
+        }
+
+        /** How many times the move strikes (the impact and every follow-up). */
+        public int strikes() {
+            return 1 + followUps.size();
+        }
+
+        /** Ticks from the start to a strike (0: the impact). */
+        public int strikeAt(int strike) {
+            return strike == 0 ? impact : followUps.get(strike - 1);
         }
     }
 
@@ -111,6 +141,7 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
         private int specialCooldownTicks = 200;
         private Block block = Block.NONE;
         private int durability = 1000;
+        private boolean paired;
         private final Map<WarriorMove, MoveTiming> timings = new EnumMap<>(WarriorMove.class);
 
         private Builder(String id) {
@@ -174,16 +205,30 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
             return this;
         }
 
-        /** Sets the timing of a move (and so gives the weapon that move). */
-        public Builder move(WarriorMove move, int duration, int impact) {
-            timings.put(move, new MoveTiming(duration, impact));
+        /** Makes the weapon a pair held in both hands. */
+        public Builder paired() {
+            this.paired = true;
+            return this;
+        }
+
+        /**
+         * Sets the timing of a move (and so gives the weapon that move).
+         *
+         * @param followUps ticks of further strikes of a flurry, after the impact, in order
+         */
+        public Builder move(WarriorMove move, int duration, int impact, int... followUps) {
+            List<Integer> strikes = new ArrayList<>(followUps.length);
+            for (int strike : followUps) {
+                strikes.add(strike);
+            }
+            timings.put(move, new MoveTiming(duration, impact, strikes));
             return this;
         }
 
         public WarriorWeaponSpec build() {
             return new WarriorWeaponSpec(id, damage, attackSpeed, reach, knockback, critChance, critMultiplier,
                     weight, comboLength, comboResetTicks, chargeFullTicks, specialCooldownTicks, block, durability,
-                    timings);
+                    paired, timings);
         }
     }
 }

@@ -35,11 +35,17 @@ public final class WarriorPoses {
         float gripPitch;
         float gripYaw;
         float gripRoll;
+        float offGripPitch;
+        float offGripYaw;
+        float offGripRoll;
+        /** The pose of the last frame, for the off hand drawn after the main hand. */
+        Pose last;
 
         View(Rig rig, WarriorWeaponItem weapon) {
             this.inertializer = new Inertializer(rig);
             this.target = new Pose(rig);
             this.weapon = weapon;
+            this.last = this.target;
         }
     }
 
@@ -74,15 +80,27 @@ public final class WarriorPoses {
         place(right ? model.leftArm : model.rightArm, pose, rig.part("support_arm"), side);
         model.body.yaw = pose.get(rig.part("body"), Channel.YAW) * side;
         int grip = rig.part("item");
-        view.gripPitch = WeaponMotion.gripPitch(pose);
+        view.gripPitch = motion.gripPitch(pose);
         view.gripYaw = pose.get(grip, Channel.YAW) * side;
         view.gripRoll = pose.get(grip, Channel.ROLL) * side;
+        int offGrip = rig.part("off_item");
+        view.offGripPitch = motion.offGripPitch(pose);
+        view.offGripYaw = pose.get(offGrip, Channel.YAW) * side;
+        view.offGripRoll = pose.get(offGrip, Channel.ROLL) * side;
     }
 
-    /** How the weapon turns in the holder's fist this frame: pitch, yaw, roll (radians); zeros if not posed. */
-    public static float[] grip(LivingEntity holder) {
+    /**
+     * How the weapon turns in the holder's fist this frame: pitch, yaw, roll (radians); zeros if not posed.
+     *
+     * @param off whether this is a paired weapon's second half, in the off hand
+     */
+    public static float[] grip(LivingEntity holder, boolean off) {
         View view = VIEWS.get(holder);
-        return view == null ? new float[3] : new float[] {view.gripPitch, view.gripYaw, view.gripRoll};
+        if (view == null) {
+            return new float[3];
+        }
+        return off ? new float[] {view.offGripPitch, view.offGripYaw, view.offGripRoll}
+                : new float[] {view.gripPitch, view.gripYaw, view.gripRoll};
     }
 
     /** Spin of the whole body around its vertical axis during a spinning move, in radians (0 otherwise). */

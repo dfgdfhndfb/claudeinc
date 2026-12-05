@@ -884,11 +884,42 @@ def axe_special(rng: np.random.Generator) -> Signal:
     return finish(tremble + smash + split + sizzle, 0.9)
 
 
+def blades_special(rng: np.random.Generator) -> Signal:
+    """Phantom Dance: a flurry of quick high whooshes, each with a bright tick, rising in pitch, then two crossing
+    rings and a sparkle as the final wave cuts."""
+    t = timeline(2.0)
+    out = np.zeros(len(t))
+    for index in range(6):
+        start = 0.12 + index * 0.2
+        out += at(whoosh(rng, (1200.0 + 150.0 * index, 7000.0), 0.16, 0.02), start, len(t)) * 0.8
+        out += at(bell(timeline(0.2), 2400.0 + 160.0 * index, (1.0, 2.0), 0.05, rng), start + 0.1, len(t)) * 0.3
+    for offset, pitch in ((1.6, 1320.0), (1.64, 1760.0)):
+        out += at(bell(timeline(0.4), pitch, (1.0, 2.76), 0.25, rng), offset, len(t)) * 0.45
+    out += at(sparkle(rng, 0.4, 1.0), 1.6, len(t))
+    return finish(out, 0.85)
+
+
+def gauntlets_special(rng: np.random.Generator) -> Signal:
+    """Bubble Barrage: a drum roll of punches popping bubbles, then one heavy blow and a rushing soap wave."""
+    t = timeline(2.0)
+    out = np.zeros(len(t))
+    for index in range(8):
+        start = 0.08 + index * 0.15
+        out += at(thud(timeline(0.12), 0.5), start, len(t)) * 0.8
+        out += at(pop(timeline(0.1), rng.uniform(500.0, 900.0), rng, 0.5), start + 0.01, len(t)) * 0.4
+    out += at(thud(timeline(0.5), 0.9) * 1.6, 1.6, len(t))
+    out += at(whoosh(rng, (300.0, 3000.0), 0.4, 0.03), 1.62, len(t)) * 0.8
+    out += at(sparkle(rng, 0.4, 0.8), 1.65, len(t))
+    return finish(out, 0.9)
+
+
 WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "abyssal_glaive": WeaponProfile((450.0, 3600.0), 0.5, 760.0, 0.25, 0.6, glaive_special),
     "dragon_slayer": WeaponProfile((160.0, 1800.0), 0.75, 330.0, 1.0, 0.2, slayer_special),
     "cataclysm_maul": WeaponProfile((140.0, 1500.0), 0.65, 260.0, 0.95, 0.3, maul_special),
     "titanbreaker_axe": WeaponProfile((220.0, 2400.0), 0.6, 420.0, 0.85, 0.15, axe_special),
+    "twin_abyss_blades": WeaponProfile((900.0, 6000.0), 0.28, 1180.0, 0.15, 0.6, blades_special),
+    "bubblebreaker_gauntlets": WeaponProfile((300.0, 2600.0), 0.25, 520.0, 0.6, 0.7, gauntlets_special),
 }
 
 WARRIOR_SUBTITLES = {

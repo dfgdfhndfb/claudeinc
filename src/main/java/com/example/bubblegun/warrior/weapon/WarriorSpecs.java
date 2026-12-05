@@ -84,6 +84,50 @@ public final class WarriorSpecs {
             .move(WarriorMove.COUNTER, 18, 7)
             .build();
 
+    /**
+     * Twin Abyss Blades: two curved blades, one a little longer. The fastest weapon: a five-step combo of
+     * alternating slashes ending in a cross strike, a dash, an air flurry, a charged dash through every foe in the
+     * way, a quick parry with a double counter, and Phantom Dance (seven strikes around a foe, the last a crossing
+     * wave). Paired: one blade in each hand.
+     */
+    public static final WarriorWeaponSpec TWIN_ABYSS_BLADES = WarriorWeaponSpec.builder("twin_abyss_blades")
+            .damage(5.0f).attackSpeed(2.0f).knockback(0.25f).crit(0.12f, 1.6f)
+            .weight(WarriorWeaponSpec.Weight.LIGHT).combo(5, 16).charge(16).specialCooldown(260)
+            .block(0.3f, 8, 30).durability(1400).paired()
+            .move(WarriorMove.EQUIP, 14, 7)
+            .move(WarriorMove.COMBO_1, 8, 3)
+            .move(WarriorMove.COMBO_2, 8, 3)
+            .move(WarriorMove.COMBO_3, 10, 4)
+            .move(WarriorMove.COMBO_4, 12, 5)
+            .move(WarriorMove.COMBO_5, 16, 7)
+            .move(WarriorMove.AIR, 14, 4, 8)
+            .move(WarriorMove.CHARGED, 14, 5)
+            .move(WarriorMove.SPECIAL, 40, 6, 10, 14, 18, 22, 26, 32)
+            .move(WarriorMove.COUNTER, 10, 3, 6)
+            .build();
+
+    /**
+     * Bubblebreaker Gauntlets: massive gauntlets on both fists. Left and right jabs, a flurry, an uppercut that
+     * throws foes up and a two-handed hammer blow; a dive punch from the air, a charged power punch, a guard that
+     * turns a parried blow into a quick counter, and Bubble Barrage (a storm of punches whose final soap shockwave
+     * grows with the hit streak). Paired: one gauntlet on each hand.
+     */
+    public static final WarriorWeaponSpec BUBBLEBREAKER_GAUNTLETS = WarriorWeaponSpec.builder("bubblebreaker_gauntlets")
+            .damage(6.0f).attackSpeed(1.8f).reach(-0.5f).knockback(0.5f).crit(0.1f, 1.75f)
+            .weight(WarriorWeaponSpec.Weight.MEDIUM).combo(5, 18).charge(24).specialCooldown(280)
+            .block(0.5f, 6, 24).durability(1800).paired()
+            .move(WarriorMove.EQUIP, 12, 6)
+            .move(WarriorMove.COMBO_1, 7, 2)
+            .move(WarriorMove.COMBO_2, 7, 2)
+            .move(WarriorMove.COMBO_3, 12, 3, 6, 9)
+            .move(WarriorMove.COMBO_4, 14, 5)
+            .move(WarriorMove.COMBO_5, 18, 8)
+            .move(WarriorMove.AIR, 16, 8)
+            .move(WarriorMove.CHARGED, 16, 5)
+            .move(WarriorMove.SPECIAL, 40, 4, 7, 10, 13, 16, 19, 22, 25, 32)
+            .move(WarriorMove.COUNTER, 8, 2, 5)
+            .build();
+
     private WarriorSpecs() {
     }
 }
