@@ -1,8 +1,8 @@
 package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModAttributes;
-import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summoner.SummonerAccessories;
+import com.example.bubblegun.visual.CreatureFx;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -14,7 +14,6 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -52,7 +51,6 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     private static final double FLIGHT_PULL = 0.12;
     /** A flying minion's top speed per point of its speed stat, in blocks per tick. */
     private static final double FLIGHT_SPEED_SCALE = 2.0;
-    private static final int DEATH_PARTICLES = 24;
     /** Conductor's Whistle: farther than this from their owner, idle minions hurry back... */
     private static final double RETURN_DISTANCE = 6.0;
     /** ...this much faster. */
@@ -323,6 +321,9 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
         boolean hurt = super.damage(source, amount);
         if (hurt) {
             lastHurtAge = age;
+            if (isAlive() && getWorld() instanceof ServerWorld world) {
+                CreatureFx.hurt(world, this);
+            }
         }
         return hurt;
     }
@@ -341,10 +342,15 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     public void onDeath(DamageSource source) {
         super.onDeath(source);
         if (getWorld() instanceof ServerWorld world) {
-            world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.5), getZ(), DEATH_PARTICLES,
-                    getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.12);
-            world.spawnParticles(ParticleTypes.BUBBLE_POP, getX(), getBodyY(0.5), getZ(), DEATH_PARTICLES / 2,
-                    getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.0);
+            CreatureFx.deathStart(world, this);
+        }
+    }
+
+    @Override
+    protected void updatePostDeath() {
+        super.updatePostDeath();
+        if (deathTime == CreatureFx.FINAL_DEATH_TICK && getWorld() instanceof ServerWorld world) {
+            CreatureFx.vanish(world, this);
         }
     }
 

@@ -1,14 +1,20 @@
 package com.example.bubblegun.summoner.wild;
 
-import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summon.ActionAnimations;
 import com.example.bubblegun.summon.AnimatedCreature;
+import com.example.bubblegun.summon.SpawnAnimation;
+import com.example.bubblegun.summon.SpawningCreature;
+import com.example.bubblegun.visual.CreatureFx;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityData;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.world.LocalDifficulty;
+import net.minecraft.world.ServerWorldAccess;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,12 +23,14 @@ import org.jetbrains.annotations.Nullable;
  * and special animations started by entity status bytes, hurt and death read from vanilla timers), plays the
  * creature's attack sound when a melee hit lands, and bursts into soap bubbles when it dies.
  */
-public abstract class WildCreatureEntity extends PathAwareEntity implements AnimatedCreature {
-
-    private static final int DEATH_BUBBLES = 18;
+public abstract class WildCreatureEntity extends PathAwareEntity implements AnimatedCreature, SpawningCreature {
 
     /** Client only: the attack and special animations. */
     private final ActionAnimations animations = new ActionAnimations();
+    /** Client only: the appearance animation. */
+    private final SpawnAnimation spawnAnimation = new SpawnAnimation();
+    /** Server: the creature just spawned and its appearance is still to be shown (not saved). */
+    private boolean appearancePending;
 
     protected WildCreatureEntity(EntityType<? extends WildCreatureEntity> type, World world) {
         super(type, world);
@@ -57,28 +65,66 @@ public abstract class WildCreatureEntity extends PathAwareEntity implements Anim
         return hit;
     }
 
+    /**
+     * A fresh spawn (natural, spawner, egg, command; not world generation) shows its appearance on its first tick.
+     */
+    @Override
+    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason,
+                                 @Nullable EntityData entityData) {
+        appearancePending = spawnReason != SpawnReason.CHUNK_GENERATION && spawnReason != SpawnReason.STRUCTURE;
+        return super.initialize(world, difficulty, spawnReason, entityData);
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (getWorld().isClient()) {
             animations.tick();
+            spawnAnimation.tick();
+        } else if (appearancePending && getWorld() instanceof ServerWorld world) {
+            appearancePending = false;
+            world.sendEntityStatus(this, SpawnAnimation.SPAWN_STATUS);
+            CreatureFx.spawn(world, this, true);
         }
     }
 
     @Override
     public void handleStatus(byte status) {
-        if (!animations.handleStatus(status)) {
+        if (status == SpawnAnimation.SPAWN_STATUS) {
+            spawnAnimation.start();
+        } else if (!animations.handleStatus(status)) {
             super.handleStatus(status);
         }
+    }
+
+    @Override
+    public boolean damage(DamageSource source, float amount) {
+        boolean hurt = super.damage(source, amount);
+        if (hurt && isAlive() && getWorld() instanceof ServerWorld world) {
+            CreatureFx.hurt(world, this);
+        }
+        return hurt;
     }
 
     @Override
     public void onDeath(DamageSource source) {
         super.onDeath(source);
         if (getWorld() instanceof ServerWorld world) {
-            world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.5), getZ(), DEATH_BUBBLES,
-                    getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.1);
+            CreatureFx.deathStart(world, this);
         }
+    }
+
+    @Override
+    protected void updatePostDeath() {
+        super.updatePostDeath();
+        if (deathTime == CreatureFx.FINAL_DEATH_TICK && getWorld() instanceof ServerWorld world) {
+            CreatureFx.vanish(world, this);
+        }
+    }
+
+    @Override
+    public float spawnScale(float tickDelta) {
+        return spawnAnimation.scale(tickDelta);
     }
 
     @Override

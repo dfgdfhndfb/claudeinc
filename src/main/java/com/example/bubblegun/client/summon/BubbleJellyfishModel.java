@@ -24,7 +24,7 @@ public class BubbleJellyfishModel extends SinglePartEntityModel<BubbleJellyfishE
     public static final EntityModelLayer LAYER =
             new EntityModelLayer(Identifier.of(BubbleGunMod.MOD_ID, "bubble_jellyfish"), "main");
     /** Jellyfish do not pulse in step: each one's stroke is offset by its id, by this many ticks per id. */
-    private static final float PHASE_PER_ID = 7.3f;
+    public static final float PHASE_PER_ID = 7.3f;
 
     private final ModelPart root;
     private final ModelPart[] parts;

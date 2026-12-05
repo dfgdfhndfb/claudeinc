@@ -49,7 +49,8 @@ public final class JellyfishMotion {
     /** Parts only the kamikaze wears. */
     public static final Set<String> KAMIKAZE_PARTS = Set.of("belt", "fuse");
 
-    private static final float PULSE_TICKS = 26.0f;
+    /** Ticks of one swimming stroke (the renderer times its jet of bubbles by it). */
+    public static final float PULSE_TICKS = 26.0f;
     private static final float WAVE_SPEED = 0.22f;
     private static final float WAVE_STRENGTH = 0.22f;
     /** How much later each next segment follows the wave, in radians of its phase. */

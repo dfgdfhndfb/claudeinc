@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.summoner;
 
 import com.example.bubblegun.client.summon.GlowingEyesFeatureRenderer;
+import com.example.bubblegun.client.visual.CreatureScale;
 import com.example.bubblegun.summon.AnimatedCreature;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -46,6 +47,7 @@ public class CreatureRenderer<T extends MobEntity & AnimatedCreature> extends Mo
     @Override
     protected void scale(T entity, MatrixStack matrices, float amount) {
         matrices.scale(scale, scale, scale);
+        CreatureScale.apply(entity, matrices, amount);
     }
 
     @Override

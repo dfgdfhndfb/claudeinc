@@ -2,12 +2,16 @@ package com.example.bubblegun.client.summon;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModEntities;
+import com.example.bubblegun.client.visual.CreatureScale;
+import com.example.bubblegun.client.visual.JellyfishPulseFx;
 import com.example.bubblegun.summon.BubbleJellyfishEntity;
+import com.example.bubblegun.summon.KamikazeJellyfishEntity;
 import com.example.bubblegun.summon.SoapSlugEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -75,6 +79,20 @@ public final class MinionRenderers {
         @Override
         protected void scale(BubbleJellyfishEntity entity, MatrixStack matrices, float amount) {
             matrices.scale(JELLYFISH_SCALE, JELLYFISH_SCALE, JELLYFISH_SCALE);
+            CreatureScale.apply(entity, matrices, amount);
+        }
+
+        @Override
+        public void render(BubbleJellyfishEntity entity, float yaw, float tickDelta, MatrixStack matrices,
+                           VertexConsumerProvider consumers, int light) {
+            super.render(entity, yaw, tickDelta, matrices, consumers, light);
+            JellyfishPulseFx.onRender(entity, tickDelta);
+        }
+
+        /** The kamikaze flashes white faster and faster as it closes in to burst, like a lit fuse. */
+        @Override
+        protected float getAnimationCounter(BubbleJellyfishEntity entity, float tickDelta) {
+            return entity instanceof KamikazeJellyfishEntity kamikaze ? kamikaze.warningFlash(tickDelta) : 0.0f;
         }
     }
 
@@ -90,6 +108,11 @@ public final class MinionRenderers {
         @Override
         public Identifier getTexture(SoapSlugEntity entity) {
             return SLUG_TEXTURE;
+        }
+
+        @Override
+        protected void scale(SoapSlugEntity entity, MatrixStack matrices, float amount) {
+            CreatureScale.apply(entity, matrices, amount);
         }
     }
 }

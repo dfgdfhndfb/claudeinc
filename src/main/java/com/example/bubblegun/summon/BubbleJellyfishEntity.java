@@ -2,7 +2,6 @@ package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModEffects;
 import com.example.bubblegun.ModParticles;
-import net.minecraft.particle.ParticleEffect;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
@@ -10,6 +9,7 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -125,6 +125,12 @@ public class BubbleJellyfishEntity extends MinionEntity {
                 && getBoundingBox().expand(STING_REACH).intersects(target.getBoundingBox())) {
             strike(owner, target);
         }
+    }
+
+    /** What the jellyfish is diving at, or {@code null} while it hovers by its owner (server). */
+    @Nullable
+    protected LivingEntity diveTarget() {
+        return target;
     }
 
     /** Whether the jellyfish can attack right now; while not, it just hovers by its owner. */

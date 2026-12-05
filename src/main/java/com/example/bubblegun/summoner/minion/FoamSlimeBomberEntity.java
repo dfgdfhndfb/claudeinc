@@ -3,6 +3,8 @@ package com.example.bubblegun.summoner.minion;
 import com.example.bubblegun.summon.CombatMinionEntity;
 import com.example.bubblegun.summon.MinionRole;
 import com.example.bubblegun.summon.MinionStats;
+import com.example.bubblegun.summon.SquashAnimation;
+import com.example.bubblegun.summon.SquashingCreature;
 import com.example.bubblegun.summoner.MinionProjectileEntity;
 import com.example.bubblegun.summoner.SummonerSounds;
 import net.minecraft.entity.EntityType;
@@ -19,7 +21,7 @@ import net.minecraft.world.World;
  * to middle distance and lobs globs of foam in high arcs. The globs splash on landing, hurting and slowing
  * everything around. Takes two minion slots.
  */
-public class FoamSlimeBomberEntity extends CombatMinionEntity {
+public class FoamSlimeBomberEntity extends CombatMinionEntity implements SquashingCreature {
 
     public static final MinionStats STATS =
             new MinionStats(34.0f, 5.0f, 0.25f, 40, 14.0, 10.0, 2, 1.0f, MinionRole.AREA);
@@ -28,8 +30,24 @@ public class FoamSlimeBomberEntity extends CombatMinionEntity {
     /** Share of the hit's damage the splash deals to everything around. */
     private static final float SPLASH_SHARE = 0.7f;
 
+    /** Client only: the squash of landing and the foam left while hopping about. */
+    private final SquashAnimation squashAnimation = new SquashAnimation();
+
     public FoamSlimeBomberEntity(EntityType<? extends FoamSlimeBomberEntity> type, World world) {
         super(type, world);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (getWorld().isClient()) {
+            squashAnimation.tick(this);
+        }
+    }
+
+    @Override
+    public float squash(float tickDelta) {
+        return squashAnimation.squash(tickDelta);
     }
 
     @Override

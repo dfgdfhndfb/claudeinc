@@ -1,7 +1,12 @@
 package com.example.bubblegun.summoner.wild;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.summoner.SummonerSounds;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.VisualConfig;
+import com.example.bubblegun.visual.VisualFx;
+import com.example.bubblegun.visual.VisualPalette;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
@@ -10,6 +15,8 @@ import net.minecraft.entity.ai.goal.RevengeGoal;
 import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.boss.BossBar;
+import net.minecraft.entity.boss.ServerBossBar;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
@@ -18,11 +25,15 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * The Bubble Mimic: a deep-cave ambusher. It sits perfectly still looking like a big shimmering soap bubble with
@@ -47,10 +58,29 @@ public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
     private static final int VOLLEY_SHOTS = 3;
     private static final int VOLLEY_SHOT_GAP_TICKS = 4;
     private static final float VOLLEY_DAMAGE = 3.0f;
+    /** Ticks before a volley at which the mimic visibly gathers it in its maw (does not change the timing). */
+    private static final int TELEGRAPH_TICKS = 12;
+    private static final int TELEGRAPH_MOTES = 10;
+    private static final double TELEGRAPH_RADIUS = 1.2;
+    /** Below this share of its health the mimic is enraged: a roar and a redder aura (looks only). */
+    private static final float RAGE_SHARE = 0.35f;
+    private static final int RAGE_COLOR = 0xE0408A;
+    /** Its health bar shows to players this close while it is revealed, and goes beyond the far distance. */
+    private static final double BAR_NEAR = 24.0;
+    private static final double BAR_FAR = 32.0;
+    private static final int BAR_REFRESH_TICKS = 10;
+    private static final float AURA_CHANCE = 0.2f;
+    private static final float RAGE_AURA_CHANCE = 0.45f;
 
     /** Age at which the next volley starts, and shots left in the current one (not saved). */
     private int nextVolleyAge;
     private int volleyShotsLeft;
+
+    /** Server: its health bar, shown to players nearby while it is revealed. */
+    private final ServerBossBar healthBar = new ServerBossBar(getDisplayName(), BossBar.Color.PURPLE,
+            BossBar.Style.NOTCHED_10);
+    /** Server: whether it has roared in rage (not saved; a loaded mimic that is already hurt does not roar). */
+    private boolean enraged;
 
     /** Client: reveal amount, 0 disguised to 1 open, this tick and last. */
     private float reveal;
@@ -97,6 +127,8 @@ public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
         super.mobTick();
         if (isRevealed()) {
             volley();
+            updateHealthBar();
+            rage();
             return;
         }
         getNavigation().stop();
@@ -117,6 +149,10 @@ public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
             volleyShotsLeft = 0;
             return;
         }
+        if (volleyShotsLeft == 0 && age == nextVolleyAge - TELEGRAPH_TICKS
+                && squaredDistanceTo(target) <= VOLLEY_RANGE * VOLLEY_RANGE && canSee(target)) {
+            telegraph(world);
+        }
         if (volleyShotsLeft == 0 && age >= nextVolleyAge && squaredDistanceTo(target) <= VOLLEY_RANGE * VOLLEY_RANGE
                 && squaredDistanceTo(target) > 4.0 && canSee(target)) {
             volleyShotsLeft = VOLLEY_SHOTS;
@@ -130,6 +166,65 @@ public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
         }
     }
 
+    /** The warning before a volley: motes stream into its maw with a rising hum. */
+    private void telegraph(ServerWorld world) {
+        Vec3d mouth = getPos().add(getRotationVector().multiply(getWidth() * 0.5)).add(0.0, getHeight() * 0.5, 0.0);
+        int motes = VisualConfig.get().count(TELEGRAPH_MOTES);
+        for (int i = 0; i < motes; i++) {
+            double angle = Math.PI * 2.0 * i / motes;
+            Vec3d from = mouth.add(Math.cos(angle) * TELEGRAPH_RADIUS, (random.nextDouble() - 0.5) * TELEGRAPH_RADIUS,
+                    Math.sin(angle) * TELEGRAPH_RADIUS);
+            VisualFx.launch(world, from, BubbleParticles.ENERGY_MOTE.of(i % 2 == 0 ? VisualPalette.UNSTABLE_VIOLET
+                    : VisualPalette.TURQUOISE), mouth.subtract(from).multiply(0.09));
+        }
+        playSound(ModSounds.MOP_CHARGE, 0.7f, 1.5f);
+    }
+
+    /** Badly hurt, it roars once: dark mist and a ring of light, and its aura and health bar turn red. */
+    private void rage() {
+        if (enraged || getHealth() >= getMaxHealth() * RAGE_SHARE || !(getWorld() instanceof ServerWorld world)) {
+            return;
+        }
+        enraged = true;
+        healthBar.setColor(BossBar.Color.RED);
+        Vec3d center = getPos().add(0.0, getHeight() * 0.5, 0.0);
+        VisualFx.burst(world, center, BubbleParticles.SMOKE_WISP.of(RAGE_COLOR), 10, 0.6, 0.05);
+        VisualFx.burst(world, center, BubbleParticles.LIGHT_RING.of(RAGE_COLOR, 3.0f), 1, 0.0, 0.0);
+        VisualFx.burst(world, center, BubbleParticles.MAGIC_SPARK.of(RAGE_COLOR), 12, 0.5, 0.2);
+        playSound(SummonerSounds.BUBBLE_MIMIC_REVEAL, 1.4f, 0.7f);
+    }
+
+    /** Shows its health bar to the players near it and hides it from those who left. */
+    private void updateHealthBar() {
+        healthBar.setPercent(getHealth() / getMaxHealth());
+        if (age % BAR_REFRESH_TICKS != 0 || !(getWorld() instanceof ServerWorld world)) {
+            return;
+        }
+        for (ServerPlayerEntity player : List.copyOf(healthBar.getPlayers())) {
+            if (player.isRemoved() || player.getWorld() != world
+                    || player.squaredDistanceTo(this) > BAR_FAR * BAR_FAR) {
+                healthBar.removePlayer(player);
+            }
+        }
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            if (!player.isSpectator() && player.squaredDistanceTo(this) <= BAR_NEAR * BAR_NEAR) {
+                healthBar.addPlayer(player);
+            }
+        }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        healthBar.clearPlayers();
+    }
+
+    @Override
+    public void setCustomName(@Nullable Text name) {
+        super.setCustomName(name);
+        healthBar.setName(getDisplayName());
+    }
+
     /** Drops the disguise and goes for {@code prey}. */
     private void reveal(@Nullable LivingEntity prey) {
         dataTracker.set(REVEALED, true);
@@ -139,7 +234,11 @@ public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
         playSound(SummonerSounds.BUBBLE_MIMIC_REVEAL, 1.2f, 1.0f);
         if (getWorld() instanceof ServerWorld world) {
             world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.6), getZ(), 30, 0.6, 0.4, 0.6, 0.15);
-            world.spawnParticles(ParticleTypes.SQUID_INK, getX(), getBodyY(0.5), getZ(), 8, 0.4, 0.3, 0.4, 0.02);
+            Vec3d center = getPos().add(0.0, getHeight() * 0.5, 0.0);
+            VisualFx.burst(world, center, BubbleParticles.SMOKE_WISP.of(VisualPalette.UNSTABLE_VIOLET), 8, 0.4, 0.02);
+            VisualFx.burst(world, center, BubbleParticles.LIGHT_RING.of(VisualPalette.UNSTABLE_VIOLET, 3.0f), 1, 0.0,
+                    0.0);
+            VisualFx.burst(world, center, BubbleParticles.BUBBLE_POP, 4, 0.5, 0.0);
         }
     }
 
@@ -158,6 +257,28 @@ public class BubbleMimicEntity extends WildCreatureEntity implements Monster {
         if (getWorld().isClient()) {
             lastReveal = reveal;
             reveal = isRevealed() ? Math.min(1.0f, reveal + REVEAL_SPEED) : 0.0f;
+            aura();
+        }
+    }
+
+    /** Client: revealed, a dark mist curls round its base, with motes; enraged, redder, thicker and sparking. */
+    private void aura() {
+        if (!isRevealed() || !isAlive() || !VisualConfig.get().auras()) {
+            return;
+        }
+        boolean angry = getHealth() < getMaxHealth() * RAGE_SHARE;
+        World world = getWorld();
+        if (random.nextFloat() < (angry ? RAGE_AURA_CHANCE : AURA_CHANCE)) {
+            world.addParticle(BubbleParticles.SMOKE_WISP.of(angry ? RAGE_COLOR : VisualPalette.UNSTABLE_VIOLET,
+                    0.8f), getParticleX(0.8), getY() + 0.1, getParticleZ(0.8), 0.0, 0.02, 0.0);
+        }
+        if (random.nextFloat() < AURA_CHANCE) {
+            world.addParticle(BubbleParticles.ENERGY_MOTE.of(angry ? RAGE_COLOR : VisualPalette.TURQUOISE),
+                    getParticleX(0.7), getY() + random.nextDouble() * getHeight(), getParticleZ(0.7), 0.0, 0.02, 0.0);
+        }
+        if (angry && random.nextFloat() < AURA_CHANCE) {
+            world.addParticle(BubbleParticles.MAGIC_SPARK.of(RAGE_COLOR, 0.7f), getParticleX(0.6),
+                    getY() + random.nextDouble() * getHeight(), getParticleZ(0.6), 0.0, 0.05, 0.0);
         }
     }
 

@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * The soap slug minion: crawls after its owner, chases targets along the ground leaving a trail of soap
  * blots behind it, and leaps at them, hitting hard and soaping them.
  */
-public class SoapSlugEntity extends MinionEntity {
+public class SoapSlugEntity extends MinionEntity implements SquashingCreature {
 
     /** Chance per tick that a little soap bubble floats off the slime. */
     private static final float AMBIENT_BUBBLE_CHANCE = 0.06f;
@@ -56,6 +56,8 @@ public class SoapSlugEntity extends MinionEntity {
     private int leapCooldown;
     /** Client only: ticks left of the leap animation. */
     private int leapAnimation;
+    /** Client only: the squash of landing and the foam left while crawling. */
+    private final SquashAnimation squashAnimation = new SquashAnimation();
 
     public SoapSlugEntity(EntityType<? extends SoapSlugEntity> type, World world) {
         super(type, world);
@@ -133,6 +135,7 @@ public class SoapSlugEntity extends MinionEntity {
             if (leapAnimation > 0) {
                 leapAnimation--;
             }
+            squashAnimation.tick(this);
             if (!isInvisible() && random.nextFloat() < AMBIENT_BUBBLE_CHANCE) {
                 getWorld().addParticle(ModParticles.SOAP_BUBBLE, getParticleX(0.7), getY() + random.nextDouble() * 0.6,
                         getParticleZ(0.7), 0.0, 0.02, 0.0);
@@ -152,5 +155,10 @@ public class SoapSlugEntity extends MinionEntity {
     /** Client: progress of the leap squash-and-stretch, from 1 right after the leap down to 0. */
     public float getLeapStretch(float tickDelta) {
         return MathHelper.clamp((leapAnimation - tickDelta) / LEAP_ANIMATION_TICKS, 0.0f, 1.0f);
+    }
+
+    @Override
+    public float squash(float tickDelta) {
+        return squashAnimation.squash(tickDelta);
     }
 }

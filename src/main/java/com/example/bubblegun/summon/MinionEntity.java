@@ -1,7 +1,7 @@
 package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModAttributes;
-import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.CreatureFx;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -13,10 +13,7 @@ import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -37,7 +34,7 @@ import java.util.UUID;
  * <p>Targets are chosen like this: whatever the owner is fighting (the entity they hit last, or the one that
  * hit them), otherwise the nearest monster around the owner.
  */
-public abstract class MinionEntity extends PathAwareEntity {
+public abstract class MinionEntity extends PathAwareEntity implements SpawningCreature {
 
     private static final String NBT_OWNER = "MinionOwner";
     private static final String NBT_SUMMONED_AT = "SummonedAt";
@@ -48,7 +45,6 @@ public abstract class MinionEntity extends PathAwareEntity {
     private static final int OWNER_FIGHT_MEMORY_TICKS = 200;
     /** Targets farther from the owner than this many times the search range are given up. */
     private static final double TARGET_LEASH_FACTOR = 1.5;
-    private static final int POP_PARTICLES = 20;
 
     /** The owner, synced so that the client can count the player's own minions for the HUD. */
     private static final TrackedData<Optional<UUID>> OWNER =
@@ -56,6 +52,10 @@ public abstract class MinionEntity extends PathAwareEntity {
 
     /** World time of the summon; the oldest minion makes room when the owner runs out of slots. */
     private long summonedAt;
+    /** Server: the minion was just summoned and its appearance is still to be shown (not saved). */
+    private boolean appearancePending;
+    /** Client: the appearance animation. */
+    private final SpawnAnimation spawnAnimation = new SpawnAnimation();
 
     protected MinionEntity(EntityType<? extends MinionEntity> type, World world) {
         super(type, world);
@@ -73,6 +73,7 @@ public abstract class MinionEntity extends PathAwareEntity {
     public void setOwner(PlayerEntity owner) {
         dataTracker.set(OWNER, Optional.of(owner.getUuid()));
         this.summonedAt = owner.getWorld().getTime();
+        this.appearancePending = true;
     }
 
     /** Whether {@code entity} is this minion's owner; works on the client too. */
@@ -117,8 +118,16 @@ public abstract class MinionEntity extends PathAwareEntity {
     @Override
     public void tick() {
         super.tick();
-        if (getWorld().isClient() || isRemoved()) {
+        if (getWorld().isClient()) {
+            spawnAnimation.tick();
             return;
+        }
+        if (isRemoved()) {
+            return;
+        }
+        if (appearancePending && getWorld() instanceof ServerWorld world) {
+            appearancePending = false;
+            appear(world);
         }
         PlayerEntity owner = getOwner();
         if (owner == null) {
@@ -165,17 +174,35 @@ public abstract class MinionEntity extends PathAwareEntity {
         return target.squaredDistanceTo(owner) <= leash * leash;
     }
 
-    /** Bursts the minion into bubbles and removes it. */
+    /** Bursts the minion in its own way (bubbles, foam, light...) and removes it. */
     public void pop() {
         if (getWorld() instanceof ServerWorld world) {
-            world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.5), getZ(),
-                    POP_PARTICLES, getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.1);
-            world.spawnParticles(ParticleTypes.BUBBLE_POP, getX(), getBodyY(0.5), getZ(),
-                    POP_PARTICLES / 2, getWidth() / 2, getHeight() / 2, getWidth() / 2, 0.0);
-            world.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_BUBBLE_COLUMN_BUBBLE_POP,
-                    SoundCategory.PLAYERS, 1.0f, 1.2f);
+            CreatureFx.vanish(world, this);
         }
         discard();
+    }
+
+    /**
+     * Shows the minion appearing: it swells into being on every client, with a burst in its colours. Also used
+     * when a minion forms again (the kamikaze jellyfish after its burst).
+     */
+    protected void appear(ServerWorld world) {
+        world.sendEntityStatus(this, SpawnAnimation.SPAWN_STATUS);
+        CreatureFx.spawn(world, this, false);
+    }
+
+    @Override
+    public void handleStatus(byte status) {
+        if (status == SpawnAnimation.SPAWN_STATUS) {
+            spawnAnimation.start();
+        } else {
+            super.handleStatus(status);
+        }
+    }
+
+    @Override
+    public float spawnScale(float tickDelta) {
+        return spawnAnimation.scale(tickDelta);
     }
 
     @Override
