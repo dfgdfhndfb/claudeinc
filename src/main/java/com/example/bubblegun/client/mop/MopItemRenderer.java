@@ -7,6 +7,7 @@ import com.example.bubblegun.client.blower.BubbleShell;
 import com.example.bubblegun.client.model.JsonBoxModels;
 import com.example.bubblegun.mop.BubbleMopItem;
 import com.example.bubblegun.mop.MopAnimation;
+import com.example.bubblegun.visual.VisualConfig;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
@@ -150,7 +151,7 @@ public final class MopItemRenderer implements BuiltinItemRendererRegistry.Dynami
                     points[i][k] = worldToRender.transformPosition(state.points[i][k], new Vector3f());
                 }
             }
-            if (!firstPerson) {
+            if (!firstPerson && VisualConfig.get().trails()) {
                 drawTrail(vertexConsumers, key, toWorld, worldToRender, now, shimmer, time);
             }
         } else {

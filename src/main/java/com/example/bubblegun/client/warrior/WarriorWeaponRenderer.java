@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.warrior;
 
 import com.example.bubblegun.client.blower.BubbleShell;
+import com.example.bubblegun.visual.VisualConfig;
 import com.example.bubblegun.warrior.WarriorMastery;
 import com.example.bubblegun.warrior.WarriorMove;
 import net.fabricmc.api.EnvType;
@@ -182,7 +183,7 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
             float progress = move.elapsed(holder, tickDelta) / 16.0f;
             coreBubble(matrices, film, look, 0.1f + 0.35f * progress, 2.0f, 1.2f * (1.0f - progress), time);
         }
-        if (!mode.isFirstPerson()) {
+        if (!mode.isFirstPerson() && VisualConfig.get().trails()) {
             trail(consumers, holder, look, offHalf, matrices, time);
         }
         matrices.pop();

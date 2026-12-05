@@ -15,6 +15,9 @@ import com.example.bubblegun.summoner.SummonerItems;
 import com.example.bubblegun.summoner.SummonerMaterials;
 import com.example.bubblegun.summoner.SummonerSounds;
 import com.example.bubblegun.summoner.wild.WildCreatures;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.VisualConfig;
+import com.example.bubblegun.visual.VisualShowcase;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorConfig;
 import com.example.bubblegun.warrior.WarriorEffects;
@@ -22,6 +25,7 @@ import com.example.bubblegun.warrior.WarriorMastery;
 import com.example.bubblegun.warrior.WarriorNetworking;
 import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,11 +42,15 @@ public final class BubbleGunMod implements ModInitializer {
         BlowerConfig.load();
         MopConfig.load();
         WarriorConfig.load();
+        VisualConfig.load();
         ModAttributes.initialize();
         ModSounds.initialize();
         ModComponents.initialize();
         ModEffects.initialize();
         ModParticles.initialize();
+        BubbleParticles.initialize();
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
+                VisualShowcase.register(dispatcher));
         ModBlocks.initialize();
         ModEntities.initialize();
         ModItems.initialize();

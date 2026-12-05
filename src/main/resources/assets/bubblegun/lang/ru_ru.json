@@ -541,5 +541,6 @@
   "tooltip.bubblegun.warrior_stage.2": "ранняя",
   "tooltip.bubblegun.warrior_stage.3": "средняя",
   "tooltip.bubblegun.warrior_stage.4": "продвинутая",
-  "tooltip.bubblegun.warrior_stage.5": "поздняя"
+  "tooltip.bubblegun.warrior_stage.5": "поздняя",
+  "command.bubblegun.particles": "Все стилизованные частицы Bubble Mod, слева направо"
 }

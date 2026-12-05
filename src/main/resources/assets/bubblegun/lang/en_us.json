@@ -541,5 +541,6 @@
   "tooltip.bubblegun.warrior_stage.2": "early",
   "tooltip.bubblegun.warrior_stage.3": "middle",
   "tooltip.bubblegun.warrior_stage.4": "advanced",
-  "tooltip.bubblegun.warrior_stage.5": "late"
+  "tooltip.bubblegun.warrior_stage.5": "late",
+  "command.bubblegun.particles": "Every styled particle of Bubble Mod, left to right"
 }

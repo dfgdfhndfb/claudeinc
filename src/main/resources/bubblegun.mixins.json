@@ -12,7 +12,8 @@
     "client.BipedEntityModelMixin",
     "client.LivingEntityRendererMixin",
     "client.MinecraftClientMixin",
-    "client.GameRendererMixin"
+    "client.GameRendererMixin",
+    "client.SoundSystemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

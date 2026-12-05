@@ -2,6 +2,7 @@ package com.example.bubblegun.client.warrior;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.client.model.JsonBoxModels;
+import com.example.bubblegun.visual.VisualConfig;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.ModelPart;
@@ -40,6 +41,7 @@ public final class WarriorModels {
         VertexConsumer buffer = consumers.getBuffer(RenderLayer.getEntityTranslucent(texture));
         parts.getChild("body").render(matrices, buffer, light, overlay);
         parts.getChild("glass").render(matrices, buffer, light, overlay);
-        parts.getChild("glow").render(matrices, buffer, LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay);
+        int glow = VisualConfig.get().glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
+        parts.getChild("glow").render(matrices, buffer, glow, overlay);
     }
 }

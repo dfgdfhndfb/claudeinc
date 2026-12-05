@@ -1,6 +1,7 @@
 package com.example.bubblegun.warrior;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.visual.VisualConfig;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
@@ -65,9 +66,12 @@ public final class WarriorConfig {
         }
     }
 
-    /** A particle count scaled by the effect level, at least 1 for a positive base. */
+    /**
+     * A particle count scaled by the effect level and by the mod's visual intensity ({@link VisualConfig}), at
+     * least 1 for a positive base.
+     */
     public int particles(int base) {
-        return base <= 0 ? 0 : Math.max(1, Math.round(base * effects().multiplier()));
+        return base <= 0 ? 0 : VisualConfig.get().count(Math.max(1, Math.round(base * effects().multiplier())));
     }
 
     /** Camera shake strength multiplier, 0..2. */

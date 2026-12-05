@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.warrior;
 
 import com.example.bubblegun.client.blower.BubbleShell;
+import com.example.bubblegun.visual.VisualConfig;
 import com.example.bubblegun.warrior.weapon.ChakramEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -76,7 +77,9 @@ public class ChakramRenderer extends EntityRenderer<ChakramEntity> {
         WarriorModels.draw(entity.offHand() ? "royal_chakrams_off" : "royal_chakrams", matrices, consumers, light,
                 OverlayTexture.DEFAULT_UV);
         matrices.pop();
-        trail(entity, position, matrices, consumers);
+        if (VisualConfig.get().trails()) {
+            trail(entity, position, matrices, consumers);
+        }
         super.render(entity, yaw, tickDelta, matrices, consumers, light);
     }
 
