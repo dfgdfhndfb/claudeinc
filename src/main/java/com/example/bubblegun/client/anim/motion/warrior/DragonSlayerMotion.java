@@ -18,10 +18,12 @@ public final class DragonSlayerMotion extends WeaponMotion {
 
     private static final float WALK_FREQUENCY = 0.6662f;
     /** At rest the blade lies on the shoulder, pointing up and back. */
-    /** At rest the sword lies on the shoulder, the blade reaching up behind it. */
-    private static final float REST_GRIP = 2.8f;
-    private static final float REST_GRIP_YAW = 0.0f;
-    private static final float REST_MAIN = -1.0f;
+    /**
+     * At rest the sword lies on top of the shoulder, the blade reaching up behind it: steeper than a haft, so the
+     * wide blade's lower edge clears the shoulder.
+     */
+    private static final float REST_GRIP = 2.5f;
+    private static final float REST_MAIN = -1.35f;
     private static final float REST_SUPPORT = -0.15f;
 
     private DragonSlayerMotion() {
@@ -199,7 +201,6 @@ public final class DragonSlayerMotion extends WeaponMotion {
             out.set(SUPPORT, Channel.PITCH, REST_SUPPORT + sway * 0.5f + breathe);
             out.set(SUPPORT, Channel.YAW, 0.1f);
             out.set(GRIP, Channel.PITCH, REST_GRIP + Math.abs(sway) * 0.15f);
-            out.set(GRIP, Channel.YAW, REST_GRIP_YAW);
         }
         out.set(MAIN, Channel.YAW, -0.1f);
     }

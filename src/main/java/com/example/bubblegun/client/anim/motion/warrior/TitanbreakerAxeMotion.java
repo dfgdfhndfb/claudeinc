@@ -17,10 +17,10 @@ public final class TitanbreakerAxeMotion extends WeaponMotion {
 
     private static final float WALK_FREQUENCY = 0.6662f;
     /** At rest the axe crosses the body, head up and to the off side. */
-    /** At rest the axe lies on the shoulder, its head behind it and turned outwards, clear of the head. */
+    /** At rest the axe lies on top of the shoulder, its head up behind it (the hand raised so the haft clears it). */
     private static final float REST_GRIP = 2.6f;
-    private static final float REST_GRIP_YAW = -0.3f;
-    private static final float REST_MAIN = -0.9f;
+    private static final float REST_GRIP_YAW = 0.0f;
+    private static final float REST_MAIN = -1.3f;
     private static final float REST_SUPPORT = -0.15f;
     private static final float REST_FIRST_PERSON_PITCH = 0.6f;
     private static final float REST_FIRST_PERSON_ROLL = 1.1f;

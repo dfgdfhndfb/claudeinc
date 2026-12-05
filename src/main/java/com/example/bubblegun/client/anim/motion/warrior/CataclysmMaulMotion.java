@@ -17,10 +17,12 @@ public final class CataclysmMaulMotion extends WeaponMotion {
     public static final CataclysmMaulMotion INSTANCE = new CataclysmMaulMotion();
 
     private static final float WALK_FREQUENCY = 0.6662f;
-    /** At rest the maul lies on the shoulder, its head behind it and turned outwards, clear of the head. */
+    /**
+     * At rest the maul lies on top of the shoulder, its head up behind it: the hand is raised in front of the
+     * shoulder so the haft clears it, and the weapon's angle (which only the grip sets) runs back over it.
+     */
     private static final float REST_GRIP = 2.6f;
-    private static final float REST_GRIP_YAW = -0.3f;
-    private static final float REST_MAIN = -0.9f;
+    private static final float REST_MAIN = -1.3f;
     private static final float REST_SUPPORT = -0.15f;
     private static final float REST_FIRST_PERSON_PITCH = 0.25f;
 
@@ -176,7 +178,6 @@ public final class CataclysmMaulMotion extends WeaponMotion {
             out.set(SUPPORT, Channel.YAW, 0.1f);
             // The head bobs a little with the steps.
             out.set(GRIP, Channel.PITCH, REST_GRIP - sway * 0.2f);
-            out.set(GRIP, Channel.YAW, REST_GRIP_YAW);
         }
     }
 
