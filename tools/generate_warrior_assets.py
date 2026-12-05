@@ -27,7 +27,7 @@ from typing import Callable
 
 import art_style
 from generate_armor_assets import MOD_ID, write_json, write_png
-from generate_textures import Palette, Pixels, TextureCanvas, paint_face_rect
+from generate_textures import Canvas, Palette, Pixels, TextureCanvas, paint_face_rect
 
 DEFAULT_RESOURCES = Path("src/main/resources")
 GROUPS = ("body", "glass", "glow")
@@ -204,7 +204,212 @@ def glaive() -> Weapon:
     return Weapon("abyssal_glaive", boxes, materials)
 
 
-WEAPONS: list[Callable[[], Weapon]] = [glaive]
+# ---------------------------------------------------------------------------------------------------------------
+# Shared pieces of the heavy weapons
+# ---------------------------------------------------------------------------------------------------------------
+
+def embers(canvas: TextureCanvas, left: int, top: int, width: int, height: int) -> None:
+    """Hot flecks scattered over dark metal, as if it had just left the forge."""
+    scale = canvas.scale
+    for ty in range(top * scale, (top + height) * scale):
+        for tx in range(left * scale, (left + width) * scale):
+            if (tx * 73 + ty * 151) % 97 == 0 and canvas.pixels[ty][tx][3]:
+                canvas.set_texel(tx, ty, (255, 150, 60, 255))
+
+
+def crack(group: str, material: str, start: tuple[float, float, float], lengths: list[int], angles: list[float],
+          thickness: int = 2) -> list[Box]:
+    """A thin glowing crack running over both faces of a blade ``thickness`` pixels thick (a zigzag strip one pixel
+    high, standing a hair proud of the faces)."""
+    return segment_chain(group, material, start, lengths, angles, [1] * len(lengths), thickness=thickness,
+                         inflate=0.06)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Dragon Slayer
+# ---------------------------------------------------------------------------------------------------------------
+
+SLAYER_STEEL: Palette = ((150, 158, 176, 255), (92, 98, 116, 255), (56, 60, 76, 255), (26, 28, 38, 255))
+SLAYER_EDGE: Palette = ((205, 212, 226, 255), (150, 158, 178, 255), (98, 104, 124, 255), (48, 52, 66, 255))
+SLAYER_GUARD: Palette = ((120, 128, 150, 255), (70, 76, 98, 255), (40, 44, 62, 255), (18, 20, 30, 255))
+SLAYER_WRAP: Palette = ((150, 108, 78, 255), (104, 70, 48, 255), (66, 42, 28, 255), (32, 20, 14, 255))
+SLAYER_CRACK: Palette = ((225, 245, 255, 255), (130, 205, 255, 255), (60, 150, 240, 255), (30, 90, 200, 255))
+SLAYER_PEARL: Palette = ((255, 252, 245, 230), (235, 230, 238, 200), (200, 205, 230, 190), (150, 160, 205, 220))
+
+
+def dragon_slayer() -> Weapon:
+    """Dragon Slayer: a slab of a sword, far too big to be a sword: a blade 44 pixels long and 9 wide with a
+    chipped, uneven edge, glowing blue cracks running through the steel, a massive cross guard hung with pearl
+    drops, and a long leather-wrapped grip with a heavy pommel."""
+    boxes = [
+        # Grip, pommel and guard.
+        Box("body", "wrap", (-1.0, -1.0, -5.0), (2, 2, 11), inflate=0.1),
+        ring("body", "guard", 0.0, inflate=0.2),
+        Box("body", "guard", (-1.5, -1.5, 6.0), (3, 3, 2), inflate=0.1),
+        Box("glass", "pearl", (-1.0, -1.0, 8.0), (2, 2, 1), inflate=0.15),
+        Box("body", "guard", (-2.0, -7.0, -7.0), (4, 14, 2), inflate=0.05),
+        Box("body", "guard", (-1.5, -8.5, -6.5), (3, 2, 1)),
+        Box("body", "guard", (-1.5, 6.5, -6.5), (3, 2, 1)),
+        # Pearl drops hanging from the guard's ends.
+        Box("body", "guard", (-0.5, -9.5, -6.5), (1, 1, 1)),
+        Box("glass", "pearl", (-0.5, -11.0, -6.5), (1, 2, 1), inflate=0.2),
+        Box("body", "guard", (-0.5, 8.5, -6.5), (1, 1, 1)),
+        Box("glass", "pearl", (-0.5, 9.5, -6.5), (1, 2, 1), inflate=0.2),
+        # The blade: one broad slab, a blunt taper at the end.
+        Box("body", "steel", (-1.0, -4.5, -47.0), (2, 9, 40)),
+        Box("body", "steel", (-1.0, -3.5, -50.0), (2, 7, 3)),
+        Box("body", "steel", (-0.5, -2.0, -52.0), (1, 4, 2)),
+        # Its edges, chipped: a lighter strip on each side with notches knocked out of it.
+        Box("body", "edge", (-0.5, -5.0, -26.0), (1, 1, 18)),
+        Box("body", "edge", (-0.5, -5.0, -40.0), (1, 1, 12)),
+        Box("body", "edge", (-0.5, -5.0, -47.0), (1, 1, 5)),
+        Box("body", "edge", (-0.5, 4.0, -21.0), (1, 1, 13)),
+        Box("body", "edge", (-0.5, 4.0, -36.0), (1, 1, 13)),
+        Box("body", "edge", (-0.5, 4.0, -47.0), (1, 1, 9)),
+        # A fuller down the middle of the first third.
+        Box("body", "guard", (-1.0, -1.0, -20.0), (2, 2, 12), inflate=0.04),
+        # Glowing cracks through the steel.
+        *crack("glow", "crack", (0.0, -2.0, -22.0), [5, 4, 6, 3], [25.0, -30.0, 15.0, -40.0]),
+        *crack("glow", "crack", (0.0, 2.0, -33.0), [4, 5, 4], [-20.0, 30.0, -10.0]),
+        *crack("glow", "crack", (0.0, -1.0, -41.0), [3, 4], [35.0, -25.0]),
+        # The dragon's heart: a glowing stone set where blade meets guard.
+        Box("glow", "crack", (-1.5, -1.5, -10.0), (3, 3, 3), inflate=0.05),
+        Box("glass", "pearl", (-1.5, -2.0, -10.5), (3, 4, 4), inflate=0.15),
+    ]
+    materials = {
+        "wrap": Material(SLAYER_WRAP, "rubber"),
+        "guard": Material(SLAYER_GUARD, "metal", scratches),
+        "steel": Material(SLAYER_STEEL, "metal", scratches),
+        "edge": Material(SLAYER_EDGE, "metal"),
+        "crack": Material(SLAYER_CRACK, "glass"),
+        "pearl": Material(SLAYER_PEARL, "glass", nacre),
+    }
+    return Weapon("dragon_slayer", boxes, materials, atlas=(128, 256))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Cataclysm Maul
+# ---------------------------------------------------------------------------------------------------------------
+
+MAUL_HAFT: Palette = ((128, 104, 88, 255), (88, 66, 54, 255), (56, 40, 34, 255), (26, 18, 16, 255))
+MAUL_STONE: Palette = ((136, 140, 160, 255), (88, 92, 114, 255), (56, 58, 78, 255), (26, 26, 40, 255))
+MAUL_BRONZE: Palette = ((240, 196, 140, 255), (196, 136, 76, 255), (128, 80, 40, 255), (60, 34, 16, 255))
+MAUL_CORE: Palette = ((255, 245, 255, 255), (230, 160, 255, 255), (170, 90, 240, 255), (100, 40, 190, 255))
+MAUL_CRYSTAL: Palette = ((245, 225, 255, 200), (210, 170, 255, 140), (160, 110, 235, 170), (100, 60, 190, 220))
+
+
+def cataclysm_maul() -> Weapon:
+    """Cataclysm Maul: a stone head the size of an anvil, faced with bronze on both striking sides, a violet core
+    glowing through a slot in its flanks and violet crystals growing from its crown, on a thick banded haft."""
+    boxes = [
+        Box("body", "haft", (-1.0, -1.0, -26.0), (2, 2, 33), inflate=0.15),
+        Box("body", "bronze", (-1.5, -1.5, 7.0), (3, 3, 2), inflate=0.05),
+        ring("body", "bronze", -4.0, inflate=0.35), ring("body", "bronze", 4.0, inflate=0.35),
+        ring("body", "bronze", -12.0, inflate=0.35), ring("body", "bronze", -20.0, inflate=0.35),
+        # Langets holding the head on.
+        Box("body", "bronze", (-1.5, -1.5, -27.0), (3, 3, 3), inflate=0.1),
+        # The head: a stone block, bronze faces on both striking sides (along y), bands around it.
+        Box("body", "stone", (-3.5, -5.0, -34.0), (7, 10, 7)),
+        Box("body", "bronze", (-4.0, -6.0, -34.5), (8, 1, 8)),
+        Box("body", "bronze", (-4.0, 5.0, -34.5), (8, 1, 8)),
+        Box("body", "bronze", (-3.5, -3.0, -34.0), (7, 1, 7), inflate=0.2),
+        Box("body", "bronze", (-3.5, 2.0, -34.0), (7, 1, 7), inflate=0.2),
+        # The core glows through slots in both flanks.
+        Box("glow", "core", (-3.5, -1.5, -32.0), (7, 3, 3), inflate=0.08),
+        # Crystals growing from the crown.
+        Box("glass", "crystal", (-1.0, -1.0, -38.0), (2, 2, 4), pivot=(0.0, 0.0, -34.0), rotation=(0.0, 0.0, 45.0)),
+        Box("glass", "crystal", (-1.0, -3.0, -37.0), (2, 2, 3), pivot=(0.0, -2.0, -34.0),
+            rotation=(-25.0, 0.0, 0.0)),
+        Box("glass", "crystal", (-1.0, 1.0, -37.0), (2, 2, 3), pivot=(0.0, 2.0, -34.0), rotation=(25.0, 0.0, 0.0)),
+        Box("glow", "core", (-0.5, -0.5, -37.0), (1, 1, 3)),
+    ]
+    materials = {
+        "haft": Material(MAUL_HAFT, "wood"),
+        "stone": Material(MAUL_STONE, "metal", scratches),
+        "bronze": Material(MAUL_BRONZE, "metal"),
+        "core": Material(MAUL_CORE, "gem"),
+        "crystal": Material(MAUL_CRYSTAL, "glass"),
+    }
+    return Weapon("cataclysm_maul", boxes, materials)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Titanbreaker Axe
+# ---------------------------------------------------------------------------------------------------------------
+
+AXE_HAFT: Palette = ((110, 90, 84, 255), (72, 56, 54, 255), (44, 32, 32, 255), (20, 14, 14, 255))
+AXE_STEEL: Palette = ((120, 116, 120, 255), (74, 70, 76, 255), (46, 42, 48, 255), (22, 18, 22, 255))
+AXE_GOLD: Palette = ((255, 232, 150, 255), (226, 170, 60, 255), (156, 100, 28, 255), (76, 44, 12, 255))
+AXE_EMBER: Palette = ((255, 245, 200, 255), (255, 190, 90, 255), (250, 110, 40, 255), (190, 50, 20, 255))
+AXE_CRYSTAL: Palette = ((255, 220, 190, 210), (255, 150, 100, 150), (230, 80, 50, 180), (150, 30, 20, 220))
+
+
+def titanbreaker_axe() -> Weapon:
+    """Titanbreaker Axe: a broad bearded blade of blackened steel with ember-hot cracks and a glowing edge on one
+    side of the head, a red-orange crystal spike on the other, gold fittings and a long dark haft."""
+    boxes = [
+        Box("body", "haft", (-1.0, -1.0, -29.0), (2, 2, 36), inflate=0.1),
+        Box("body", "gold", (-1.5, -1.5, 7.0), (3, 3, 2)),
+        ring("body", "gold", -4.0), ring("body", "gold", 4.0), ring("body", "gold", -16.0),
+        # The eye of the head, gold-capped.
+        Box("body", "steel", (-1.5, -2.0, -30.0), (3, 4, 7)),
+        Box("body", "gold", (-1.5, -2.0, -31.0), (3, 4, 1), inflate=0.1),
+        Box("body", "gold", (-1.5, -2.0, -23.0), (3, 4, 1), inflate=0.1),
+        # The broad blade towards -y: a neck, then the bit flaring out with a beard reaching down the haft.
+        Box("body", "steel", (-0.5, -5.0, -29.0), (1, 3, 5)),
+        Box("body", "steel", (-0.5, -9.0, -31.0), (1, 4, 9)),
+        Box("body", "steel", (-0.5, -11.0, -33.0), (1, 2, 13)),
+        Box("glow", "ember", (-0.5, -12.0, -33.5), (1, 1, 14), inflate=0.05),
+        *crack("glow", "ember", (0.0, -6.0, -24.0), [3, 3, 2], [-40.0, 20.0, -50.0], thickness=1),
+        *crack("glow", "ember", (0.0, -9.0, -30.0), [3, 2], [30.0, -20.0], thickness=1),
+        # The crystal spike towards +y.
+        Box("body", "gold", (-1.0, 2.0, -28.5), (2, 1, 4), inflate=0.1),
+        Box("glass", "crystal", (-1.0, 3.0, -28.0), (2, 4, 3)),
+        Box("glass", "crystal", (-0.5, 7.0, -27.5), (1, 3, 2)),
+        Box("glow", "ember", (-0.5, 3.5, -27.0), (1, 4, 1)),
+    ]
+    materials = {
+        "haft": Material(AXE_HAFT, "wood"),
+        "steel": Material(AXE_STEEL, "metal", embers),
+        "gold": Material(AXE_GOLD, "metal"),
+        "ember": Material(AXE_EMBER, "gem"),
+        "crystal": Material(AXE_CRYSTAL, "glass"),
+    }
+    return Weapon("titanbreaker_axe", boxes, materials)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Status effect icons
+# ---------------------------------------------------------------------------------------------------------------
+
+def build_stunned_icon() -> Pixels:
+    """Status icon of Stunned (18x18): three yellow stars circling over a dazed bubble."""
+    canvas = Canvas(18)
+    canvas.draw_soap_bubble(9.0, 11.0, 5.5, 1.2, 230, 40)
+    for cx, cy in ((4, 4), (9, 2), (14, 4)):
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            canvas.set(cx + dx, cy + dy, (255, 226, 80, 255))
+        canvas.set(cx, cy, (255, 255, 220, 255))
+    return canvas.pixels
+
+
+def build_sundered_icon() -> Pixels:
+    """Status icon of Sundered (18x18): a grey breastplate split by an orange crack."""
+    canvas = Canvas(18)
+    plate = (120, 124, 140, 255)
+    shade = (70, 72, 88, 255)
+    for y in range(3, 16):
+        half = 6 if y < 11 else 6 - (y - 10)
+        for x in range(9 - half, 9 + half):
+            canvas.set(x, y, shade if x in (9 - half, 9 + half - 1) or y in (3, 15) else plate)
+    for x, y in ((9, 3), (8, 4), (9, 5), (10, 6), (9, 7), (8, 8), (8, 9), (9, 10), (10, 11), (9, 12), (8, 13),
+                 (9, 14)):
+        canvas.set(x, y, (255, 140, 50, 255))
+    canvas.set(9, 7, (255, 230, 160, 255))
+    return canvas.pixels
+
+
+WEAPONS: list[Callable[[], Weapon]] = [glaive, dragon_slayer, cataclysm_maul, titanbreaker_axe]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -313,6 +518,9 @@ def main(argv: list[str] | None = None) -> int:
             write_png(assets / "textures" / "item" / f"{weapon.id}_model.png", texture(weapon))
             write_json(assets / "models" / "item" / f"{weapon.id}.json", item_model(weapon))
             written += 3
+        write_png(assets / "textures" / "mob_effect" / "stunned.png", build_stunned_icon())
+        write_png(assets / "textures" / "mob_effect" / "sundered.png", build_sundered_icon())
+        written += 2
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

@@ -17,6 +17,7 @@ import com.example.bubblegun.summoner.SummonerSounds;
 import com.example.bubblegun.summoner.wild.WildCreatures;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorConfig;
+import com.example.bubblegun.warrior.WarriorEffects;
 import com.example.bubblegun.warrior.WarriorMastery;
 import com.example.bubblegun.warrior.WarriorNetworking;
 import com.example.bubblegun.warrior.weapon.WarriorWeapons;
@@ -55,6 +56,7 @@ public final class BubbleGunMod implements ModInitializer {
         WildCreatures.initialize();
         SummonerAccessories.initialize();
         WarriorMastery.initialize();
+        WarriorEffects.initialize();
         WarriorWeapons.initialize();
         ModItemGroup.initialize();
         ShotScheduler.initialize();

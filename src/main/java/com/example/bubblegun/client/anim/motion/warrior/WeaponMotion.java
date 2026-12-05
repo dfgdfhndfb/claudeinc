@@ -4,11 +4,13 @@ import com.example.bubblegun.client.anim.Channel;
 import com.example.bubblegun.client.anim.Clip;
 import com.example.bubblegun.client.anim.Pose;
 import com.example.bubblegun.client.anim.Rig;
+import com.example.bubblegun.client.anim.Track;
 import com.example.bubblegun.warrior.WarriorMove;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * Motion of one warrior weapon, for a right-handed holder (the game mirrors yaw, roll and sideways offsets for the
@@ -166,6 +168,23 @@ public abstract class WeaponMotion {
     /** Turn of the whole body around its vertical axis for spinning moves, in radians (0 for most moves). */
     public float bodySpin(Input input) {
         return 0.0f;
+    }
+
+    /**
+     * Keys for a track from (time, value) pairs, eased with the default monotone spline (no overshoot).
+     *
+     * @throws IllegalArgumentException if the values do not come in pairs
+     */
+    protected static UnaryOperator<Track.Builder> keys(float... pairs) {
+        if (pairs.length == 0 || pairs.length % 2 != 0) {
+            throw new IllegalArgumentException("keys need (time, value) pairs, got " + pairs.length + " values");
+        }
+        return builder -> {
+            for (int i = 0; i < pairs.length; i += 2) {
+                builder.key(pairs[i], pairs[i + 1]);
+            }
+            return builder;
+        };
     }
 
     /** Cosine of the walk phase scaled by the walking speed: the basic stride sway. */

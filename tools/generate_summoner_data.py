@@ -109,6 +109,15 @@ RECIPES: tuple[Recipe, ...] = (
 WARRIOR_RECIPES: tuple[Recipe, ...] = (
     Recipe("abyssal_glaive", (" PG", " IP", "I  "),
            {"P": mod("pearl_fragment"), "G": mod("abyssal_gel"), "I": "minecraft:iron_ingot"}, mod("abyssal_gel")),
+    Recipe("dragon_slayer", (" BD", "BCB", "SB "),
+           {"B": "minecraft:iron_block", "D": "minecraft:diamond", "C": mod("celestial_droplet"),
+            "S": "minecraft:blaze_rod"}, mod("celestial_droplet")),
+    Recipe("cataclysm_maul", ("SAS", "SCS", " H "),
+           {"S": "minecraft:polished_blackstone", "A": "minecraft:amethyst_shard", "C": mod("bubble_crystal"),
+            "H": "minecraft:breeze_rod"}, mod("bubble_crystal")),
+    Recipe("titanbreaker_axe", ("GI ", "AHI", " H "),
+           {"G": "minecraft:gold_ingot", "I": "minecraft:iron_block", "A": mod("amber_essence"),
+            "H": "minecraft:blaze_rod"}, mod("amber_essence")),
 )
 
 #: Accessory kind tags (``bubblegun:accessory/<kind>``) the summoner accessories join; each kind decides which

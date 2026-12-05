@@ -32,7 +32,10 @@ import com.example.bubblegun.client.anim.motion.SoapBeeMotion;
 import com.example.bubblegun.client.anim.motion.SoapDancerMotion;
 import com.example.bubblegun.client.anim.motion.SoapMothMotion;
 import com.example.bubblegun.client.anim.motion.StormJellyfishMotion;
+import com.example.bubblegun.client.anim.motion.warrior.CataclysmMaulMotion;
+import com.example.bubblegun.client.anim.motion.warrior.DragonSlayerMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
+import com.example.bubblegun.client.anim.motion.warrior.TitanbreakerAxeMotion;
 import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
 import com.example.bubblegun.warrior.WarriorWeaponSpec;
 import com.example.bubblegun.warrior.weapon.WarriorSpecs;
@@ -137,6 +140,14 @@ public final class AnimPreview {
             preview.mopFirstPerson();
             preview.warriorThirdPerson("abyssal_glaive", WarriorSpecs.ABYSSAL_GLAIVE, GlaiveMotion.INSTANCE);
             preview.warriorFirstPerson("abyssal_glaive", WarriorSpecs.ABYSSAL_GLAIVE, GlaiveMotion.INSTANCE);
+            preview.warriorThirdPerson("dragon_slayer", WarriorSpecs.DRAGON_SLAYER, DragonSlayerMotion.INSTANCE);
+            preview.warriorFirstPerson("dragon_slayer", WarriorSpecs.DRAGON_SLAYER, DragonSlayerMotion.INSTANCE);
+            preview.warriorThirdPerson("cataclysm_maul", WarriorSpecs.CATACLYSM_MAUL, CataclysmMaulMotion.INSTANCE);
+            preview.warriorFirstPerson("cataclysm_maul", WarriorSpecs.CATACLYSM_MAUL, CataclysmMaulMotion.INSTANCE);
+            preview.warriorThirdPerson("titanbreaker_axe", WarriorSpecs.TITANBREAKER_AXE,
+                    TitanbreakerAxeMotion.INSTANCE);
+            preview.warriorFirstPerson("titanbreaker_axe", WarriorSpecs.TITANBREAKER_AXE,
+                    TitanbreakerAxeMotion.INSTANCE);
             preview.blowerThirdPerson();
             preview.blowerFirstPerson();
             preview.gunFirstPerson();

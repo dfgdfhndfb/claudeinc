@@ -1120,5 +1120,275 @@
         "stream": false
       }
     ]
+  },
+  "warrior.dragon_slayer.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.special": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.block": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.dragon_slayer.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.dragon_slayer.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/dragon_slayer/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.special": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.block": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.cataclysm_maul.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.cataclysm_maul.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/cataclysm_maul/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.special": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.block": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.titanbreaker_axe.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.titanbreaker_axe.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/titanbreaker_axe/parry",
+        "stream": false
+      }
+    ]
   }
 }

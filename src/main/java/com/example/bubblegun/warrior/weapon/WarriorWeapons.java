@@ -21,8 +21,15 @@ public final class WarriorWeapons {
     public static final Item ABYSSAL_GLAIVE = register(new WarriorWeaponItem(AbyssalGlaive.SPEC, new AbyssalGlaive(),
             WeaponSounds.register(AbyssalGlaive.SPEC.id()), Rarity.RARE, 16));
 
+    public static final Item DRAGON_SLAYER = register(new WarriorWeaponItem(DragonSlayer.SPEC, new DragonSlayer(),
+            WeaponSounds.register(DragonSlayer.SPEC.id()), Rarity.EPIC, 12));
+    public static final Item CATACLYSM_MAUL = register(new WarriorWeaponItem(CataclysmMaul.SPEC, new CataclysmMaul(),
+            WeaponSounds.register(CataclysmMaul.SPEC.id()), Rarity.EPIC, 12));
+    public static final Item TITANBREAKER_AXE = register(new WarriorWeaponItem(TitanbreakerAxe.SPEC,
+            new TitanbreakerAxe(), WeaponSounds.register(TitanbreakerAxe.SPEC.id()), Rarity.EPIC, 13));
+
     /** The warrior weapons, in progression order, for the creative tab. */
-    public static final List<Item> ALL = List.of(ABYSSAL_GLAIVE);
+    public static final List<Item> ALL = List.of(ABYSSAL_GLAIVE, CATACLYSM_MAUL, TITANBREAKER_AXE, DRAGON_SLAYER);
 
     public static final EntityType<AbyssalCrescentEntity> ABYSSAL_CRESCENT = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "abyssal_crescent"),
@@ -31,6 +38,14 @@ public final class WarriorWeapons {
                     .maxTrackingRange(6)
                     .trackingTickInterval(1)
                     .build("abyssal_crescent"));
+
+    public static final EntityType<ShockwaveEntity> SHOCKWAVE = Registry.register(
+            Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "shockwave"),
+            EntityType.Builder.<ShockwaveEntity>create(ShockwaveEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.1f, 0.1f)
+                    .maxTrackingRange(4)
+                    .disableSaving()
+                    .build("shockwave"));
 
     private WarriorWeapons() {
     }

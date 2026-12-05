@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SAS",
+    "SCS",
+    " H "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:polished_blackstone"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    },
+    "H": {
+      "item": "minecraft:breeze_rod"
+    }
+  },
+  "result": {
+    "id": "bubblegun:cataclysm_maul",
+    "count": 1
+  }
+}

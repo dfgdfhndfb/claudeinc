@@ -845,8 +845,50 @@ def glaive_special(rng: np.random.Generator) -> Signal:
     return finish(rush + energy + chime + sparkle(rng, 1.2, 0.8), 0.85)
 
 
+def rumble(rng: np.random.Generator, seconds: float, cutoff: float = 180.0) -> Signal:
+    """Ground shaking: low-passed noise under a slow swell and long fade."""
+    t = timeline(seconds)
+    return lowpass(noise(t, rng), cutoff) * envelope(t, 0.01, seconds * 0.4) * 2.5
+
+
+def slayer_special(rng: np.random.Generator) -> Signal:
+    """Dragon Execution: the blade hauled up with a deep strain, a pause, then a crash, a roaring rumble running
+    away and a low ring of the steel."""
+    t = timeline(2.2)
+    strain = sweep(t, 55.0, 90.0) * envelope(t, 0.4, 0.25) * 0.4
+    crash = at(highpass(noise(timeline(0.5), rng), 400.0) * envelope(timeline(0.5), 0.001, 0.12), 0.55, len(t))
+    boom = at(thud(timeline(0.8), 1.0) * 1.6, 0.55, len(t)) + at(rumble(rng, 1.6), 0.55, len(t))
+    ring = at(bell(timeline(1.2), 220.0, (1.0, 2.76, 5.4), 0.6, rng) * 0.3, 0.6, len(t))
+    return finish(strain + crash + boom + ring, 0.95)
+
+
+def maul_special(rng: np.random.Generator) -> Signal:
+    """Ground Collapse: a held breath, the slam, and the ground caving in with cracking stone and a long rumble."""
+    t = timeline(2.0)
+    slam = at(thud(timeline(0.7), 1.0) * 1.8, 0.35, len(t))
+    cave = at(rumble(rng, 1.6, 140.0) * 1.3, 0.35, len(t))
+    cracks = np.zeros(len(t))
+    for index in range(6):
+        cracks += at(pop(timeline(0.12), rng.uniform(900.0, 1800.0), rng, 0.6), 0.4 + index * 0.13, len(t)) * 0.35
+    return finish(slam + cave + cracks, 0.95)
+
+
+def axe_special(rng: np.random.Generator) -> Signal:
+    """Titan Breaker: a trembling wind-up, the smash, a splitting crack running away and a hot sizzle."""
+    t = timeline(1.8)
+    tremble = sweep(t, 70.0, 75.0) * (0.5 + 0.5 * np.sin(t * 2.0 * np.pi * 14.0)) * envelope(t, 0.2, 0.15) * 0.3
+    smash = at(thud(timeline(0.6), 0.9) * 1.6, 0.5, len(t)) + at(rumble(rng, 0.9), 0.5, len(t))
+    split = at(highpass(noise(timeline(0.7), rng), 1200.0) * envelope(timeline(0.7), 0.005, 0.25) * 0.6, 0.5,
+               len(t))
+    sizzle = at(highpass(noise(timeline(0.9), rng), 5000.0) * envelope(timeline(0.9), 0.1, 0.3) * 0.25, 0.7, len(t))
+    return finish(tremble + smash + split + sizzle, 0.9)
+
+
 WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "abyssal_glaive": WeaponProfile((450.0, 3600.0), 0.5, 760.0, 0.25, 0.6, glaive_special),
+    "dragon_slayer": WeaponProfile((160.0, 1800.0), 0.75, 330.0, 1.0, 0.2, slayer_special),
+    "cataclysm_maul": WeaponProfile((140.0, 1500.0), 0.65, 260.0, 0.95, 0.3, maul_special),
+    "titanbreaker_axe": WeaponProfile((220.0, 2400.0), 0.6, 420.0, 0.85, 0.15, axe_special),
 }
 
 WARRIOR_SUBTITLES = {

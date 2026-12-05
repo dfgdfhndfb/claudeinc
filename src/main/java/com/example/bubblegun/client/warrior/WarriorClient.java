@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.render.entity.EmptyEntityRenderer;
 import net.minecraft.entity.Entity;
 
 /**
@@ -28,7 +29,18 @@ public final class WarriorClient {
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.ABYSSAL_GLAIVE, new WarriorWeaponRenderer(
                 new WarriorWeaponRenderer.Look("abyssal_glaive", 50.0f, 34.0f, 0.12f, new int[] {110, 245, 235},
                         new int[] {190, 150, 255}, 0.3f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.DRAGON_SLAYER, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("dragon_slayer", 52.0f, 8.5f, 0.28f, new int[] {120, 200, 255},
+                        new int[] {40, 90, 220}, 0.27f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.CATACLYSM_MAUL, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("cataclysm_maul", 36.0f, 30.5f, 0.24f, new int[] {225, 160, 255},
+                        new int[] {110, 50, 200}, 0.34f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.TITANBREAKER_AXE, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("titanbreaker_axe", 32.0f, 26.5f, 0.22f, new int[] {255, 200, 110},
+                        new int[] {230, 70, 30}, 0.36f)));
         EntityRendererRegistry.register(WarriorWeapons.ABYSSAL_CRESCENT, AbyssalCrescentRenderer::new);
+        // Shockwaves are drawn entirely by their particles.
+        EntityRendererRegistry.register(WarriorWeapons.SHOCKWAVE, EmptyEntityRenderer::new);
         WarriorInput.register();
         WarriorHud.register();
         ClientPlayNetworking.registerGlobalReceiver(WarriorAnimationPayload.ID, (payload, context) -> {
