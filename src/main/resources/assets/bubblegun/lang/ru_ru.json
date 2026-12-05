@@ -542,5 +542,8 @@
   "tooltip.bubblegun.warrior_stage.3": "средняя",
   "tooltip.bubblegun.warrior_stage.4": "продвинутая",
   "tooltip.bubblegun.warrior_stage.5": "поздняя",
-  "command.bubblegun.particles": "Все стилизованные частицы Bubble Mod, слева направо"
+  "command.bubblegun.particles": "Все стилизованные частицы Bubble Mod, слева направо",
+  "subtitles.bubblegun.fx.crit": "Критический удар",
+  "subtitles.bubblegun.fx.kill": "Враг повержен",
+  "subtitles.bubblegun.fx.equip": "Оружие в руке"
 }

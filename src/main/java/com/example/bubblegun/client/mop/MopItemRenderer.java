@@ -2,12 +2,15 @@ package com.example.bubblegun.client.mop;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModAttributes;
+import com.example.bubblegun.ModItems;
 import com.example.bubblegun.client.anim.motion.MopMotion;
 import com.example.bubblegun.client.blower.BubbleShell;
 import com.example.bubblegun.client.model.JsonBoxModels;
+import com.example.bubblegun.client.visual.TrailFx;
 import com.example.bubblegun.mop.BubbleMopItem;
 import com.example.bubblegun.mop.MopAnimation;
 import com.example.bubblegun.visual.VisualConfig;
+import com.example.bubblegun.visual.WeaponVisuals;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
@@ -331,6 +334,8 @@ public final class MopItemRenderer implements BuiltinItemRendererRegistry.Dynami
         if (speed < TRAIL_MIN_SPEED) {
             return;
         }
+        TrailFx.emit(TrailFx.Source.MOP, key, newest.position().x, newest.position().y, newest.position().z,
+                WeaponVisuals.of(ModItems.BUBBLE_MOP));
         VertexConsumer buffer = consumers.getBuffer(RenderLayer.getEntityTranslucent(BubbleShell.TEXTURE));
         int light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
         TrailPoint previous = null;

@@ -6,6 +6,7 @@ import com.example.bubblegun.ModItems;
 import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.summon.MinionEntity;
+import com.example.bubblegun.visual.CritFx;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -429,8 +430,7 @@ public final class MopCombat {
     private static void critical(ServerPlayerEntity player, LivingEntity target) {
         ServerWorld world = player.getServerWorld();
         Vec3d at = target.getPos().add(0.0, target.getHeight() * 0.6, 0.0);
-        world.spawnParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 14, 0.3, 0.3, 0.3, 0.3);
-        world.spawnParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 6, 0.2, 0.2, 0.2, 0.08);
+        CritFx.play(player, target);
         burst(world, at, MopFury.bubbles(player, 16), 0.3);
         knockAway(target, player.getPos(), 0.5);
         play(player, ModSounds.MOP_CRIT, 1.0f, 1.0f);

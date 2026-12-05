@@ -1,8 +1,11 @@
 package com.example.bubblegun.client.warrior;
 
 import com.example.bubblegun.client.blower.BubbleShell;
+import com.example.bubblegun.client.visual.TrailFx;
 import com.example.bubblegun.visual.VisualConfig;
+import com.example.bubblegun.visual.WeaponVisuals;
 import com.example.bubblegun.warrior.weapon.ChakramEntity;
+import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.Frustum;
@@ -42,6 +45,7 @@ public class ChakramRenderer extends EntityRenderer<ChakramEntity> {
     private static final long TRAIL_NANOS = 450_000_000L;
     private static final long STALE_NANOS = 3_000_000_000L;
     private static final float TRAIL_HALF_WIDTH = 0.22f;
+    private static final double SHED_SPEED_SQUARED = 0.04;
     private static final int GOLD = 0xFFD76A;
     private static final int TURQUOISE = 0x40E8D8;
 
@@ -79,6 +83,10 @@ public class ChakramRenderer extends EntityRenderer<ChakramEntity> {
         matrices.pop();
         if (VisualConfig.get().trails()) {
             trail(entity, position, matrices, consumers);
+            if (velocity.lengthSquared() > SHED_SPEED_SQUARED) {
+                TrailFx.emit(TrailFx.Source.CHAKRAM, entity.getId(), position.x, position.y, position.z,
+                        WeaponVisuals.of(WarriorWeapons.ROYAL_CHAKRAMS));
+            }
         }
         super.render(entity, yaw, tickDelta, matrices, consumers, light);
     }

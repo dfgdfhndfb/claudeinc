@@ -20,6 +20,9 @@ import com.example.bubblegun.client.mop.MopClient;
 import com.example.bubblegun.client.summon.MinionRenderers;
 import com.example.bubblegun.client.summoner.SummonerRenderers;
 import com.example.bubblegun.client.visual.BubbleParticleStyles;
+import com.example.bubblegun.client.visual.CritMarkerHud;
+import com.example.bubblegun.client.visual.DropFx;
+import com.example.bubblegun.client.visual.EquipFx;
 import com.example.bubblegun.client.warrior.WarriorClient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
@@ -68,6 +71,9 @@ public final class BubbleGunClient implements ClientModInitializer {
         // The puddle texture is half transparent, so it needs the translucent layer.
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOAP_PUDDLE, RenderLayer.getTranslucent());
         BubbleParticleStyles.register();
+        CritMarkerHud.register();
+        EquipFx.register();
+        DropFx.register();
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
         particles.register(ModParticles.BIG_SOAP_BUBBLE, SoapBubbleParticle.BigFactory::new);

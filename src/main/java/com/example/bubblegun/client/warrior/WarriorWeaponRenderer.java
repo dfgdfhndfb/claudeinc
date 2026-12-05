@@ -1,7 +1,9 @@
 package com.example.bubblegun.client.warrior;
 
 import com.example.bubblegun.client.blower.BubbleShell;
+import com.example.bubblegun.client.visual.TrailFx;
 import com.example.bubblegun.visual.VisualConfig;
+import com.example.bubblegun.visual.WeaponVisuals;
 import com.example.bubblegun.warrior.WarriorMastery;
 import com.example.bubblegun.warrior.WarriorMove;
 import net.fabricmc.api.EnvType;
@@ -184,7 +186,7 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
             coreBubble(matrices, film, look, 0.1f + 0.35f * progress, 2.0f, 1.2f * (1.0f - progress), time);
         }
         if (!mode.isFirstPerson() && VisualConfig.get().trails()) {
-            trail(consumers, holder, look, offHalf, matrices, time);
+            trail(consumers, holder, look, WeaponVisuals.of(stack), offHalf, matrices, time);
         }
         matrices.pop();
         cleanup(System.nanoTime());
@@ -233,8 +235,8 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
     }
 
     /** A ribbon behind the blade's tip when it moves fast. */
-    private void trail(VertexConsumerProvider consumers, LivingEntity holder, Look look, boolean offHand,
-                       MatrixStack matrices, float time) {
+    private void trail(VertexConsumerProvider consumers, LivingEntity holder, Look look,
+                       @Nullable WeaponVisuals.Look visuals, boolean offHand, MatrixStack matrices, float time) {
         MinecraftClient client = MinecraftClient.getInstance();
         Camera camera = client.gameRenderer.getCamera();
         Vec3d cameraPos = camera.getPos();
@@ -259,6 +261,9 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
         if (trail.peekFirst().position().distance(trail.peekLast().position()) / seconds < TRAIL_MIN_SPEED) {
             return;
         }
+        Vector3f tip = trail.peekFirst().position();
+        TrailFx.emit(offHand ? TrailFx.Source.WARRIOR_OFF : TrailFx.Source.WARRIOR_MAIN, holder.getId(), tip.x, tip.y,
+                tip.z, visuals);
         boolean master = holder == client.player && WarriorMastery.level(WarriorInput.state().experience())
                 >= WarriorMastery.MAX_LEVEL;
         VertexConsumer buffer = consumers.getBuffer(RenderLayer.getEntityTranslucent(BubbleShell.TEXTURE));

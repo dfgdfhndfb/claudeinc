@@ -989,6 +989,35 @@ WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "worldsplitter_greatblade": WeaponProfile((180.0, 2600.0), 0.7, 300.0, 0.95, 0.4, splitter_special),
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# Shared combat effects (any mod weapon)
+# ---------------------------------------------------------------------------------------------------------------
+
+def fx_crit(rng: np.random.Generator) -> Signal:
+    """A critical hit: a bright glassy chime struck over a soft pop, with a short sparkling tail."""
+    t = timeline(0.6)
+    chime = bell(t, 1760.0, (1.0, 2.0, 2.99, 4.2), 0.18, rng) * 0.6
+    snap = highpass(noise(t, rng), 4000.0) * envelope(t, 0.001, 0.015) * 0.5
+    return finish(chime + snap + pop(t, 900.0, rng, 0.3) * 0.5 + at(sparkle(rng, 0.4, 0.8), 0.05, len(t)), 0.8)
+
+
+def fx_kill(rng: np.random.Generator) -> Signal:
+    """A kill: a soft breath of air and a rising shimmer as the bubbles of the fallen lift away."""
+    t = timeline(1.1)
+    rise = sweep(t, 520.0, 1560.0, 0.7) * envelope(t, 0.08, 0.5) * 0.35
+    air = highpass(lowpass(noise(t, rng), 3000.0), 600.0) * envelope(t, 0.05, 0.3) * 0.3
+    pops = sum(at(pop(timeline(0.2), rng.uniform(700.0, 1300.0), rng), 0.25 + 0.12 * i, len(t)) * 0.35
+               for i in range(4))
+    return finish(rise + air + pops + at(sparkle(rng, 0.7, 0.6), 0.3, len(t)), 0.7)
+
+
+def fx_equip(rng: np.random.Generator) -> Signal:
+    """Drawing a weapon: a soft sparkle over a faint whoosh."""
+    t = timeline(0.6)
+    air = highpass(lowpass(noise(t, rng), 5000.0), 1200.0) * envelope(t, 0.04, 0.12) * 0.25
+    return finish(air + sparkle(rng, 0.6, 1.0), 0.55)
+
+
 WARRIOR_SUBTITLES = {
     "equip": "drawn", "swing": "swings", "hit": "hits", "miss": "misses", "crit": "strikes critically",
     "charge": "charges", "charged": "unleashes", "special": "special", "block": "blocks", "parry": "parries",
@@ -1071,6 +1100,9 @@ SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "bubble_mimic.death": (mimic_death, "Bubble Mimic bursts"),
     "sacrificial_bubble.save": (sacrifice_save, "Sacrificial Bubble saves you"),
     "sacrificial_bubble.pop": (shield_pop, "Shield bubble pops"),
+    "fx.crit": (fx_crit, "Critical hit"),
+    "fx.kill": (fx_kill, "Foe vanquished"),
+    "fx.equip": (fx_equip, "Weapon drawn"),
 }
 
 for _weapon, _profile in WARRIOR_PROFILES.items():

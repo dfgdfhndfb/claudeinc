@@ -1,6 +1,7 @@
 package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModComponents;
+import com.example.bubblegun.visual.SummonFx;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -88,6 +89,7 @@ public class MinionSummonItem extends Item {
             return TypedActionResult.fail(stack);
         }
         world.playSound(null, user.getX(), user.getY(), user.getZ(), summonSound, SoundCategory.PLAYERS, 1.0f, 1.0f);
+        SummonFx.play(serverWorld, user, minion, this);
         onSummoned(serverWorld, user, minion);
         user.getItemCooldownManager().set(this, COOLDOWN_TICKS);
         user.incrementStat(Stats.USED.getOrCreateStat(this));

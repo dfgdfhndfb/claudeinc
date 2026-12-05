@@ -2,6 +2,8 @@ package com.example.bubblegun.entity;
 
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModItems;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.VisualConfig;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -24,6 +26,8 @@ import org.jetbrains.annotations.Nullable;
 public class BubbleProjectileEntity extends ThrownItemEntity {
 
     private static final String NBT_LIFE_TICKS = "LifeTicks";
+    /** Chance per tick that a flying bubble sheds a tiny bubble behind it (client side). */
+    private static final float TRAIL_CHANCE = 0.6f;
 
     private int lifeTicks;
 
@@ -66,7 +70,13 @@ public class BubbleProjectileEntity extends ThrownItemEntity {
         super.tick();
 
         World world = getWorld();
-        if (world.isClient || isRemoved()) {
+        if (world.isClient) {
+            if (VisualConfig.get().trails() && random.nextFloat() < TRAIL_CHANCE) {
+                world.addParticle(BubbleParticles.TINY_BUBBLE, prevX, prevY, prevZ, 0.0, 0.01, 0.0);
+            }
+            return;
+        }
+        if (isRemoved()) {
             return;
         }
 

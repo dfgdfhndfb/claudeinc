@@ -3,6 +3,7 @@ package com.example.bubblegun.warrior;
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summon.MinionEntity;
+import com.example.bubblegun.visual.CritFx;
 import com.example.bubblegun.warrior.WarriorWeaponSpec.MoveTiming;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -34,7 +35,6 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -753,7 +753,7 @@ public final class WarriorCombat {
             world.spawnParticles(ModParticles.SOAP_BUBBLE, at.x, at.y, at.z, particles(critical ? 10 : 5),
                     0.25, 0.25, 0.25, 0.1);
             if (critical) {
-                world.spawnParticles(ParticleTypes.CRIT, at.x, at.y, at.z, particles(10), 0.3, 0.3, 0.3, 0.3);
+                CritFx.play(player, target);
                 play(player, sounds().crit(), 1.0f, 1.0f);
                 toAll(player, WarriorMove.CRIT, 1.0f);
             } else {

@@ -47,6 +47,13 @@ public final class ModSounds {
     /** A critical mop hit. */
     public static final SoundEvent MOP_CRIT = register("mop.crit");
 
+    /** Any critical hit with a mod weapon: a bright glassy chime over a soft pop. */
+    public static final SoundEvent FX_CRIT = register("fx.crit");
+    /** A kill with a mod weapon: a rising shimmer as the bubbles of the fallen lift away. */
+    public static final SoundEvent FX_KILL = register("fx.kill");
+    /** Drawing a mod weapon: a soft sparkle, brighter for rarer weapons. */
+    public static final SoundEvent FX_EQUIP = register("fx.equip");
+
     private ModSounds() {
     }
 

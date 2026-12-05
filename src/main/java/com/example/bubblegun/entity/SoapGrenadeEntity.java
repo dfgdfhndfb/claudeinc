@@ -3,6 +3,8 @@ package com.example.bubblegun.entity;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModItems;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.VisualConfig;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -30,6 +32,9 @@ public class SoapGrenadeEntity extends ThrownItemEntity {
     private static final String NBT_FUSE_TICKS = "FuseTicks";
 
     private static final int FUSE_TICKS = 40;
+    /** A flying grenade sheds foam and bubbles (client side) when faster than this, at this chance per tick. */
+    private static final double TRAIL_SPEED_SQUARED = 0.01;
+    private static final float TRAIL_CHANCE = 0.5f;
     private static final int FOUNTAIN_BUBBLES = 90;
 
     /** Share of the speed kept (and reversed) along the axis of the surface that was hit. */
@@ -88,6 +93,10 @@ public class SoapGrenadeEntity extends ThrownItemEntity {
 
         if (!getWorld().isClient && !isRemoved()) {
             tickFuse();
+        } else if (getWorld().isClient && VisualConfig.get().trails()
+                && getVelocity().lengthSquared() > TRAIL_SPEED_SQUARED && random.nextFloat() < TRAIL_CHANCE) {
+            getWorld().addParticle(random.nextBoolean() ? BubbleParticles.FOAM_FLAKE : BubbleParticles.TINY_BUBBLE,
+                    prevX, prevY + 0.1, prevZ, 0.0, 0.0, 0.0);
         }
     }
 

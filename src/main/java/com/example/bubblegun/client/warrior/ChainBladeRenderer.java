@@ -1,8 +1,12 @@
 package com.example.bubblegun.client.warrior;
 
 import com.example.bubblegun.client.blower.BubbleShell;
+import com.example.bubblegun.client.visual.TrailFx;
+import com.example.bubblegun.visual.VisualConfig;
+import com.example.bubblegun.visual.WeaponVisuals;
 import com.example.bubblegun.warrior.weapon.ChainBladeEntity;
 import com.example.bubblegun.warrior.weapon.HandAnchor;
+import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -47,6 +51,7 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
     private static final int COIL_SEGMENTS = 26;
     private static final double COIL_TURNS = 2.5;
     private static final long STALE_NANOS = 2_000_000_000L;
+    private static final double SHED_SPEED_SQUARED = 0.04;
     /** First person: the hand's place in front of the eyes (right, down, forward), in blocks. */
     private static final double[] FIRST_PERSON_HAND = {0.32, 0.32, 0.55};
 
@@ -93,6 +98,10 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
         Vec3d[] points = rope.chain().points();
         Vec3d lastLink = coil != null ? coil[coil.length - 2] : points[points.length - 2];
         blade(matrices, consumers, bladeAt.subtract(origin), bladeAt.subtract(lastLink), light);
+        if (VisualConfig.get().trails() && entity.getVelocity().lengthSquared() > SHED_SPEED_SQUARED) {
+            TrailFx.emit(TrailFx.Source.CHAIN_BLADE, entity.getId(), bladeAt.x, bladeAt.y, bladeAt.z,
+                    WeaponVisuals.of(WarriorWeapons.SERPENT_CHAINBLADE));
+        }
         super.render(entity, yaw, tickDelta, matrices, consumers, light);
     }
 

@@ -542,5 +542,8 @@
   "tooltip.bubblegun.warrior_stage.3": "middle",
   "tooltip.bubblegun.warrior_stage.4": "advanced",
   "tooltip.bubblegun.warrior_stage.5": "late",
-  "command.bubblegun.particles": "Every styled particle of Bubble Mod, left to right"
+  "command.bubblegun.particles": "Every styled particle of Bubble Mod, left to right",
+  "subtitles.bubblegun.fx.crit": "Critical hit",
+  "subtitles.bubblegun.fx.kill": "Foe vanquished",
+  "subtitles.bubblegun.fx.equip": "Weapon drawn"
 }

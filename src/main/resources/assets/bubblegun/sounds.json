@@ -1930,5 +1930,32 @@
         "stream": false
       }
     ]
+  },
+  "fx.crit": {
+    "subtitle": "subtitles.bubblegun.fx.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/crit",
+        "stream": false
+      }
+    ]
+  },
+  "fx.kill": {
+    "subtitle": "subtitles.bubblegun.fx.kill",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/kill",
+        "stream": false
+      }
+    ]
+  },
+  "fx.equip": {
+    "subtitle": "subtitles.bubblegun.fx.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/equip",
+        "stream": false
+      }
+    ]
   }
 }
