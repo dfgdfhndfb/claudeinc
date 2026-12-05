@@ -23,6 +23,13 @@ public final class DragonSlayerMotion extends WeaponMotion {
      * wide blade's lower edge clears the shoulder.
      */
     private static final float REST_GRIP = 2.5f;
+    /** The blocking guard: the blade's direction (by the grip) and its flat turned to face the enemy. */
+    private static final float GUARD_PITCH = 1.86f;
+    private static final float GUARD_YAW = 1.02f;
+    private static final float GUARD_ROLL = 1.57f;
+    /** The guard in first person: the blade rising across the view to the left, its flat facing the eyes. */
+    private static final float GUARD_FIRST_PERSON_PITCH = 0.9f;
+    private static final float GUARD_FIRST_PERSON_YAW = 1.2f;
     private static final float REST_MAIN = -1.35f;
     private static final float REST_SUPPORT = -0.15f;
 
@@ -146,32 +153,39 @@ public final class DragonSlayerMotion extends WeaponMotion {
                         .channel("item", Channel.Y, keys(0, 0, 14, 9, 18, 9, 22, -8, 30, -7, 40, 0))
                         .channel("item", Channel.X, keys(0, 0, 14, -2, 22, 0, 40, 0))
                         .build());
+        // A cross guard: the blade held flat across the front of the body, rising to the left.
         clips(WarriorMove.BLOCK,
                 Clip.builder(THIRD_PERSON, 5)
                         .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 5, -1.4f))
-                        .channel("main_arm", Channel.YAW, keys(0, -0.1f, 5, 0.4f))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 5, 0.35f))
                         .channel("support_arm", Channel.PITCH, keys(0, REST_SUPPORT, 5, -1.5f))
-                        .channel("support_arm", Channel.YAW, keys(0, 0.6f, 5, 0.5f))
-                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 5, 1.5f))
-                        .channel("item", Channel.ROLL, keys(0, 0, 5, 1.5f))
+                        .channel("support_arm", Channel.YAW, keys(0, 0.1f, 5, 0.5f))
+                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 5, GUARD_PITCH))
+                        .channel("item", Channel.YAW, keys(0, 0, 5, GUARD_YAW))
+                        .channel("item", Channel.ROLL, keys(0, 0, 5, GUARD_ROLL))
                         .build(),
                 Clip.builder(FIRST_PERSON, 5)
-                        .channel("item", Channel.PITCH, keys(0, 1.2f, 5, 1.5f))
-                        .channel("item", Channel.ROLL, keys(0, 0.3f, 5, 1.5f))
-                        .channel("item", Channel.X, keys(0, 0, 5, -3))
+                        .channel("item", Channel.PITCH, keys(0, 1.2f, 5, GUARD_FIRST_PERSON_PITCH))
+                        .channel("item", Channel.YAW, keys(0, 0, 5, GUARD_FIRST_PERSON_YAW))
+                        .channel("item", Channel.ROLL, keys(0, 0.3f, 5, 0))
+                        .channel("item", Channel.X, keys(0, 0, 5, -1))
+                        .channel("item", Channel.Y, keys(0, 0, 5, -2))
                         .build());
         clips(WarriorMove.PARRY,
                 Clip.builder(THIRD_PERSON, 10)
                         .channel("main_arm", Channel.PITCH, keys(0, -1.4f, 3, -1.6f, 10, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0.35f, 10, 0))
                         .channel("main_arm", Channel.Z, keys(0, 0, 3, -2.5f, 10, 0))
                         .channel("support_arm", Channel.PITCH, keys(0, -1.5f, 3, -1.7f, 10, REST_SUPPORT))
-                        .channel("item", Channel.PITCH, keys(0, 1.5f, 10, REST_GRIP))
-                        .channel("item", Channel.ROLL, keys(0, 1.5f, 3, 1.3f, 10, 0))
+                        .channel("item", Channel.PITCH, keys(0, GUARD_PITCH, 10, REST_GRIP))
+                        .channel("item", Channel.YAW, keys(0, GUARD_YAW, 3, GUARD_YAW * 0.85f, 10, 0))
+                        .channel("item", Channel.ROLL, keys(0, GUARD_ROLL, 3, GUARD_ROLL, 10, 0))
                         .build(),
                 Clip.builder(FIRST_PERSON, 10)
                         .channel("item", Channel.Z, keys(0, 0, 3, -5, 10, 0))
-                        .channel("item", Channel.PITCH, keys(0, 1.5f, 10, 1.2f))
-                        .channel("item", Channel.ROLL, keys(0, 1.5f, 10, 0.3f))
+                        .channel("item", Channel.PITCH, keys(0, GUARD_FIRST_PERSON_PITCH, 10, 1.2f))
+                        .channel("item", Channel.YAW, keys(0, GUARD_FIRST_PERSON_YAW, 10, 0))
+                        .channel("item", Channel.ROLL, keys(0, 0, 10, 0.3f))
                         .build());
         clips(WarriorMove.COUNTER,
                 Clip.builder(THIRD_PERSON, 20)
