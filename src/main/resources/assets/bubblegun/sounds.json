@@ -1957,5 +1957,32 @@
         "stream": false
       }
     ]
+  },
+  "fx.set_complete": {
+    "subtitle": "subtitles.bubblegun.fx.set_complete",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/set_complete",
+        "stream": false
+      }
+    ]
+  },
+  "fx.pickup": {
+    "subtitle": "subtitles.bubblegun.fx.pickup",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/pickup",
+        "stream": false
+      }
+    ]
+  },
+  "fx.pickup_legendary": {
+    "subtitle": "subtitles.bubblegun.fx.pickup_legendary",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/pickup_legendary",
+        "stream": false
+      }
+    ]
   }
 }

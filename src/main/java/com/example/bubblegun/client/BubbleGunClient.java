@@ -19,6 +19,7 @@ import com.example.bubblegun.client.mop.MopBackFeatureRenderer;
 import com.example.bubblegun.client.mop.MopClient;
 import com.example.bubblegun.client.summon.MinionRenderers;
 import com.example.bubblegun.client.summoner.SummonerRenderers;
+import com.example.bubblegun.client.visual.ArmorFx;
 import com.example.bubblegun.client.visual.BubbleParticleStyles;
 import com.example.bubblegun.client.visual.CritMarkerHud;
 import com.example.bubblegun.client.visual.DropFx;
@@ -74,6 +75,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         CritMarkerHud.register();
         EquipFx.register();
         DropFx.register();
+        ArmorFx.register();
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
         particles.register(ModParticles.BIG_SOAP_BUBBLE, SoapBubbleParticle.BigFactory::new);

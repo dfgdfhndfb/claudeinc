@@ -545,5 +545,8 @@
   "command.bubblegun.particles": "Все стилизованные частицы Bubble Mod, слева направо",
   "subtitles.bubblegun.fx.crit": "Критический удар",
   "subtitles.bubblegun.fx.kill": "Враг повержен",
-  "subtitles.bubblegun.fx.equip": "Оружие в руке"
+  "subtitles.bubblegun.fx.equip": "Оружие в руке",
+  "subtitles.bubblegun.fx.set_complete": "Комплект брони собран",
+  "subtitles.bubblegun.fx.pickup": "Подобран редкий предмет",
+  "subtitles.bubblegun.fx.pickup_legendary": "Подобран легендарный предмет"
 }

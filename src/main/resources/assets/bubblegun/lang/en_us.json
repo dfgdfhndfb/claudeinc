@@ -545,5 +545,8 @@
   "command.bubblegun.particles": "Every styled particle of Bubble Mod, left to right",
   "subtitles.bubblegun.fx.crit": "Critical hit",
   "subtitles.bubblegun.fx.kill": "Foe vanquished",
-  "subtitles.bubblegun.fx.equip": "Weapon drawn"
+  "subtitles.bubblegun.fx.equip": "Weapon drawn",
+  "subtitles.bubblegun.fx.set_complete": "Armour set complete",
+  "subtitles.bubblegun.fx.pickup": "Rare item picked up",
+  "subtitles.bubblegun.fx.pickup_legendary": "Legendary item picked up"
 }

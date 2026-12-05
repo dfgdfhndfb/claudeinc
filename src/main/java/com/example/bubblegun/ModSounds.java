@@ -53,6 +53,12 @@ public final class ModSounds {
     public static final SoundEvent FX_KILL = register("fx.kill");
     /** Drawing a mod weapon: a soft sparkle, brighter for rarer weapons. */
     public static final SoundEvent FX_EQUIP = register("fx.equip");
+    /** A whole armour set put on: a rising chord with a shimmer. */
+    public static final SoundEvent FX_SET_COMPLETE = register("fx.set_complete");
+    /** Picking up a rare or epic item of the mod: a bright two-note chime. */
+    public static final SoundEvent FX_PICKUP = register("fx.pickup");
+    /** Picking up a legendary or mythic item: a short fanfare of bells and sparkle. */
+    public static final SoundEvent FX_PICKUP_LEGENDARY = register("fx.pickup_legendary");
 
     private ModSounds() {
     }

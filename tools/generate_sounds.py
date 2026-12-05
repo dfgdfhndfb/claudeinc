@@ -1018,6 +1018,31 @@ def fx_equip(rng: np.random.Generator) -> Signal:
     return finish(air + sparkle(rng, 0.6, 1.0), 0.55)
 
 
+def fx_set_complete(rng: np.random.Generator) -> Signal:
+    """A whole armour set put on: a rising major chord of soft bells with a shimmer on top."""
+    t = timeline(1.2)
+    chord = sum(at(bell(timeline(1.0), hz, (1.0, 2.0, 3.0), 0.5, rng) * 0.35, 0.09 * i, len(t))
+                for i, hz in enumerate((523.25, 659.25, 783.99)))
+    return finish(chord + at(sparkle(rng, 0.8, 0.8), 0.25, len(t)), 0.7)
+
+
+def fx_pickup(rng: np.random.Generator) -> Signal:
+    """A rare item picked up: two bright chime notes, a fifth apart."""
+    t = timeline(0.7)
+    first = bell(timeline(0.5), 1318.5, (1.0, 2.0, 3.0), 0.2, rng) * 0.5
+    second = bell(timeline(0.5), 1975.5, (1.0, 2.0, 3.0), 0.25, rng) * 0.5
+    return finish(at(first, 0.0, len(t)) + at(second, 0.09, len(t)), 0.65)
+
+
+def fx_pickup_legendary(rng: np.random.Generator) -> Signal:
+    """A legendary item picked up: a quick rising arpeggio of bells, a warm swell under it and a long sparkle."""
+    t = timeline(1.8)
+    notes = sum(at(bell(timeline(1.2), hz, (1.0, 2.0, 2.99, 4.2), 0.45, rng) * 0.4, 0.07 * i, len(t))
+                for i, hz in enumerate((783.99, 987.77, 1174.66, 1567.98)))
+    swell = sweep(t, 196.0, 392.0, 0.6) * envelope(t, 0.15, 0.6) * 0.25
+    return finish(notes + swell + at(sparkle(rng, 1.2, 1.2), 0.3, len(t)), 0.8)
+
+
 WARRIOR_SUBTITLES = {
     "equip": "drawn", "swing": "swings", "hit": "hits", "miss": "misses", "crit": "strikes critically",
     "charge": "charges", "charged": "unleashes", "special": "special", "block": "blocks", "parry": "parries",
@@ -1103,6 +1128,9 @@ SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "fx.crit": (fx_crit, "Critical hit"),
     "fx.kill": (fx_kill, "Foe vanquished"),
     "fx.equip": (fx_equip, "Weapon drawn"),
+    "fx.set_complete": (fx_set_complete, "Armour set complete"),
+    "fx.pickup": (fx_pickup, "Rare item picked up"),
+    "fx.pickup_legendary": (fx_pickup_legendary, "Legendary item picked up"),
 }
 
 for _weapon, _profile in WARRIOR_PROFILES.items():

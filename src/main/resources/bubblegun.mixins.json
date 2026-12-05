@@ -4,6 +4,7 @@
   "package": "com.example.bubblegun.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ItemEntityMixin",
     "LivingEntityMixin",
     "PlayerEntityMixin",
     "ServerPlayerEntityMixin"
@@ -15,7 +16,8 @@
     "client.LivingEntityRendererMixin",
     "client.MinecraftClientMixin",
     "client.GameRendererMixin",
-    "client.SoundSystemMixin"
+    "client.SoundSystemMixin",
+    "client.ItemEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
