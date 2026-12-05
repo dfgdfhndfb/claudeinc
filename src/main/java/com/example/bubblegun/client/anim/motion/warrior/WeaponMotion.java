@@ -123,12 +123,20 @@ public abstract class WeaponMotion {
     private record StrikeKey(WarriorMove move, boolean firstPerson, boolean off, float length) {
     }
 
+    /**
+     * How a move swings, for its sound: the top speed of the main weapon's tip while it strikes (blocks per tick,
+     * third person) and whether the body spins.
+     */
+    public record Swing(float speed, boolean spins) {
+    }
+
     /** A strike with no blade fast enough to turn. */
     private static final Strike NO_STRIKE = new Strike(-1, 0.0, 0.0, false);
 
     private final Map<WarriorMove, Clip> thirdPersonClips = new EnumMap<>(WarriorMove.class);
     private final Map<WarriorMove, Clip> firstPersonClips = new EnumMap<>(WarriorMove.class);
     private final Map<StrikeKey, Strike> strikes = new HashMap<>();
+    private final Map<StrikeKey, Swing> swings = new HashMap<>();
     private final Pose thirdBefore = new Pose(THIRD_PERSON);
     private final Pose thirdAfter = new Pose(THIRD_PERSON);
     private final Pose firstBefore = new Pose(FIRST_PERSON);
@@ -222,6 +230,45 @@ public abstract class WeaponMotion {
         this.cuts = cutDirections(main, tipLeads());
         this.offCuts = cutDirections(off, tipLeads());
         this.strikes.clear();
+        this.swings.clear();
+    }
+
+    /**
+     * How the input's move swings (see {@link Swing}), worked out once per move from its clips: a weapon without
+     * anchors, or no move, swings at a moderate speed without spinning.
+     */
+    public final Swing swing(Input input) {
+        WarriorMove move = input.move();
+        if (move == null || anchors == null) {
+            return new Swing(1.0f, false);
+        }
+        StrikeKey key = new StrikeKey(move, false, false, input.length());
+        Swing known = swings.get(key);
+        if (known != null) {
+            return known;
+        }
+        Pose before = new Pose(THIRD_PERSON);
+        Pose after = new Pose(THIRD_PERSON);
+        WeaponAnchors.Point tip = anchors.bladeTip();
+        float[] window = strikeWindow(input);
+        double fastest = 0.0;
+        boolean spins = false;
+        for (int step = 0; step <= STRIKE_SCAN_STEPS; step++) {
+            Input sample = input.at(window[0] + (window[1] - window[0]) * step / STRIKE_SCAN_STEPS);
+            Input early = sample.at(sample.elapsed() - EDGE_SAMPLE_TICKS);
+            Input late = sample.at(sample.elapsed() + EDGE_SAMPLE_TICKS);
+            spins |= bodySpin(sample) != 0.0f;
+            rawThirdPerson(early, before);
+            rawThirdPerson(late, after);
+            double[] from = WeaponKinematics.weapon(this, before, false, bodySpin(early), true).apply(tip);
+            double[] to = WeaponKinematics.weapon(this, after, false, bodySpin(late), true).apply(tip);
+            double distance = Math.sqrt((to[0] - from[0]) * (to[0] - from[0]) + (to[1] - from[1]) * (to[1] - from[1])
+                    + (to[2] - from[2]) * (to[2] - from[2]));
+            fastest = Math.max(fastest, distance / 16.0 / (2.0 * EDGE_SAMPLE_TICKS));
+        }
+        Swing found = new Swing((float) fastest, spins);
+        swings.put(key, found);
+        return found;
     }
 
     /** Whether {@link #bind} was called. */

@@ -1367,6 +1367,139 @@ for _weapon, _profile in WARRIOR_PROFILES.items():
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Weapon whooshes: the air a striking weapon cuts, played by the client as each blow passes (WeaponWhooshes);
+# several takes of each, so no two swings sound alike
+# ---------------------------------------------------------------------------------------------------------------
+
+WHOOSH_TAKES = 3
+"""How many takes of every whoosh are made; the game picks one at random."""
+
+
+def jitter(rng: np.random.Generator, value: float, amount: float = 0.08) -> float:
+    """A value varied by up to ``amount`` of itself, for one take."""
+    return value * (1.0 + rng.uniform(-amount, amount))
+
+
+def whistle(t: Signal, start_hz: float, end_hz: float, strength: float) -> Signal:
+    """The tone of air whistling over an edge, gliding from one pitch to another."""
+    return sweep(t, start_hz, end_hz) * strength
+
+
+def whoosh_short(rng: np.random.Generator) -> Signal:
+    """A quick blade: a short, sharp hiss with a thin whistle."""
+    seconds = jitter(rng, 0.28)
+    t = timeline(seconds)
+    air = whoosh(rng, (jitter(rng, 1500.0), 7500.0), seconds, 0.02)
+    tone = whistle(t, jitter(rng, 2400.0), jitter(rng, 3400.0), 0.12) * envelope(t, 0.03, seconds * 0.35)
+    return finish(air + tone, 0.7)
+
+
+def whoosh_long(rng: np.random.Generator) -> Signal:
+    """A long blade: a drawn-out sweep of air with a singing whistle along it."""
+    seconds = jitter(rng, 0.62)
+    t = timeline(seconds)
+    air = whoosh(rng, (jitter(rng, 600.0), 5000.0), seconds, 0.12)
+    tone = whistle(t, jitter(rng, 1150.0), jitter(rng, 1750.0), 0.14) * envelope(t, 0.15, seconds * 0.4)
+    return finish(air + tone, 0.7)
+
+
+def whoosh_heavy(rng: np.random.Generator) -> Signal:
+    """A heavy weapon: a deep roar of displaced air with a low rumble under it."""
+    seconds = jitter(rng, 0.78)
+    t = timeline(seconds)
+    air = whoosh(rng, (jitter(rng, 120.0), 1800.0), seconds, 0.16)
+    rumble = sweep(t, jitter(rng, 55.0), jitter(rng, 95.0)) * envelope(t, 0.2, seconds * 0.45) * 0.45
+    return finish(air + rumble, 0.8)
+
+
+def whoosh_cut(rng: np.random.Generator) -> Signal:
+    """A fast cut: air ripped open, a bright crack and a quick hiss."""
+    seconds = jitter(rng, 0.22)
+    t = timeline(seconds)
+    rip = highpass(noise(t, rng), jitter(rng, 2500.0)) * envelope(t, 0.004, 0.05)
+    hiss = whoosh(rng, (3000.0, 10000.0), seconds, 0.01) * 0.6
+    return finish(rip + hiss, 0.7)
+
+
+def whoosh_spin(rng: np.random.Generator) -> Signal:
+    """A spinning weapon: a whirring rush pulsing faster as it turns."""
+    seconds = jitter(rng, 0.7)
+    t = timeline(seconds)
+    air = whoosh(rng, (jitter(rng, 500.0), 4500.0), seconds, 0.12)
+    turn = 0.5 + 0.5 * np.sin(2.0 * np.pi * np.cumsum(np.linspace(jitter(rng, 13.0), 21.0, len(t))) / RATE)
+    return finish(air * (0.35 + 0.65 * turn), 0.7)
+
+
+def whoosh_scythe(rng: np.random.Generator) -> Signal:
+    """A scythe: a long reaping hiss through the air, a thin metallic ring trailing behind the hook."""
+    seconds = jitter(rng, 0.66)
+    t = timeline(seconds)
+    air = whoosh(rng, (jitter(rng, 420.0), 3600.0), seconds, 0.14)
+    hiss = highpass(noise(t, rng), 6000.0) * envelope(t, seconds * 0.4, seconds * 0.35) * 0.35
+    ring = at(bell(timeline(0.4), jitter(rng, 1850.0), (1.0, 2.76), 0.18, rng), seconds * 0.35, len(t)) * 0.18
+    return finish(air + hiss + ring, 0.7)
+
+
+def whoosh_chain(rng: np.random.Generator) -> Signal:
+    """A chain whipped out: links rattling, the chain creaking taut and the air it cuts."""
+    seconds = jitter(rng, 0.5)
+    t = timeline(seconds)
+    air = whoosh(rng, (jitter(rng, 800.0), 4200.0), seconds, 0.06) * 0.7
+    rattle = np.zeros(len(t))
+    for _ in range(10):
+        click = bell(timeline(0.05), rng.uniform(3200.0, 5200.0), (1.0, 2.3), 0.012, rng)
+        rattle += at(click, rng.uniform(0.0, seconds * 0.6), len(t)) * rng.uniform(0.15, 0.35)
+    creak = sweep(t, jitter(rng, 280.0), jitter(rng, 520.0)) * envelope(t, seconds * 0.3, 0.12) * 0.2
+    return finish(air + rattle + creak, 0.7)
+
+
+def whoosh_low(rng: np.random.Generator) -> Signal:
+    """A great heavy wind-up: a slow, rising, low surge of air."""
+    seconds = jitter(rng, 0.95)
+    t = timeline(seconds)
+    air = whoosh(rng, (jitter(rng, 80.0), 900.0), seconds, 0.4)
+    surge = sweep(t, jitter(rng, 45.0), jitter(rng, 110.0)) * envelope(t, 0.45, 0.3) * 0.5
+    return finish(air + surge, 0.8)
+
+
+def whoosh_punch(rng: np.random.Generator) -> Signal:
+    """A fist driven through the air: a short puff and a soft thump of pushed air."""
+    seconds = jitter(rng, 0.2)
+    t = timeline(seconds)
+    puff = whoosh(rng, (jitter(rng, 300.0), 2600.0), seconds, 0.015)
+    thump = sweep(t, jitter(rng, 110.0), 60.0) * envelope(t, 0.005, 0.05) * 0.5
+    return finish(puff + thump, 0.7)
+
+
+def charge_hum(rng: np.random.Generator) -> Signal:
+    """Energy gathering in a held charge: a steady hum with a shimmer over it, looping seamlessly (its parts
+    complete whole cycles over the loop)."""
+    seconds = 2.0
+    t = timeline(seconds)
+    hum = sum(np.sin(2.0 * np.pi * hz * t) * gain for hz, gain in ((110.0, 0.45), (165.0, 0.25), (220.0, 0.18)))
+    wobble = 0.8 + 0.2 * np.sin(2.0 * np.pi * 3.0 * t)
+    texture = lowpass(noise(t, rng), 1800.0) * 0.12
+    loop_fade = np.minimum(1.0, np.minimum(t, seconds - t) / 0.01)
+    return finish((hum * wobble + texture) * loop_fade, 0.6)
+
+
+WHOOSHES: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
+    "warrior.whoosh.short": (whoosh_short, "Blade whistles"),
+    "warrior.whoosh.long": (whoosh_long, "Long blade sweeps"),
+    "warrior.whoosh.heavy": (whoosh_heavy, "Heavy weapon swings"),
+    "warrior.whoosh.cut": (whoosh_cut, "Air is cut"),
+    "warrior.whoosh.spin": (whoosh_spin, "Blade whirls"),
+    "warrior.whoosh.scythe": (whoosh_scythe, "Scythe reaps the air"),
+    "warrior.whoosh.chain": (whoosh_chain, "Chain whips"),
+    "warrior.whoosh.low": (whoosh_low, "Heavy wind-up"),
+    "warrior.whoosh.punch": (whoosh_punch, "Fist cuts the air"),
+}
+"""The whooshes, each made in ``WHOOSH_TAKES`` takes (files ``<name>_<take>``)."""
+
+SOUNDS["warrior.charge_hum"] = (charge_hum, "Charge hums")
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Output
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -1402,6 +1535,12 @@ def update_sounds_json(path: Path) -> None:
             "subtitle": f"subtitles.{MOD_ID}.{name}",
             "sounds": [{"name": f"{MOD_ID}:{name.replace('.', '/')}", "stream": False}],
         }
+    for name in WHOOSHES:
+        data[name] = {
+            "subtitle": f"subtitles.{MOD_ID}.{name}",
+            "sounds": [{"name": f"{MOD_ID}:{name.replace('.', '/')}_{take}", "stream": False}
+                       for take in range(1, WHOOSH_TAKES + 1)],
+        }
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -1421,11 +1560,15 @@ def main(argv: list[str] | None = None) -> int:
         for index, (name, (build, _subtitle)) in enumerate(SOUNDS.items()):
             rng = np.random.default_rng(1000 + index)
             write_ogg(assets / "sounds" / f"{name.replace('.', '/')}.ogg", build(rng))
+        for index, (name, (build, _subtitle)) in enumerate(WHOOSHES.items()):
+            for take in range(1, WHOOSH_TAKES + 1):
+                rng = np.random.default_rng(5000 + index * 17 + take)
+                write_ogg(assets / "sounds" / f"{name.replace('.', '/')}_{take}.ogg", build(rng))
         update_sounds_json(assets / "sounds.json")
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"wrote {len(SOUNDS)} sounds")
+    print(f"wrote {len(SOUNDS)} sounds and {len(WHOOSHES) * WHOOSH_TAKES} whoosh takes")
     return 0
 
 

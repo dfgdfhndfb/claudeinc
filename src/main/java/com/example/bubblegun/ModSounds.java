@@ -114,6 +114,27 @@ public final class ModSounds {
     private ModSounds() {
     }
 
+    /** A quick blade cutting the air: a short, sharp hiss with a thin whistle (three takes). */
+    public static final SoundEvent WHOOSH_SHORT = register("warrior.whoosh.short");
+    /** A long blade's drawn-out sweep with a singing whistle. */
+    public static final SoundEvent WHOOSH_LONG = register("warrior.whoosh.long");
+    /** A heavy weapon's deep roar of displaced air. */
+    public static final SoundEvent WHOOSH_HEAVY = register("warrior.whoosh.heavy");
+    /** Air ripped open by a very fast cut. */
+    public static final SoundEvent WHOOSH_CUT = register("warrior.whoosh.cut");
+    /** The whirring rush of a spinning weapon. */
+    public static final SoundEvent WHOOSH_SPIN = register("warrior.whoosh.spin");
+    /** A scythe reaping the air, a thin ring behind the hook. */
+    public static final SoundEvent WHOOSH_SCYTHE = register("warrior.whoosh.scythe");
+    /** A chain whipped out, rattling and creaking taut. */
+    public static final SoundEvent WHOOSH_CHAIN = register("warrior.whoosh.chain");
+    /** The low surge of a great heavy wind-up. */
+    public static final SoundEvent WHOOSH_LOW = register("warrior.whoosh.low");
+    /** A fist driven through the air. */
+    public static final SoundEvent WHOOSH_PUNCH = register("warrior.whoosh.punch");
+    /** Energy humming in a held charge (a seamless loop, swelling with the charge). */
+    public static final SoundEvent CHARGE_HUM = register("warrior.charge_hum");
+
     private static SoundEvent register(String name) {
         Identifier id = Identifier.of(BubbleGunMod.MOD_ID, name);
         return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));

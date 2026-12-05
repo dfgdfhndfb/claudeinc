@@ -268,9 +268,12 @@ public final class WarriorCombat {
             state.pending.add(new Pending(now + timing.strikeAt(strike), move, strike, power, perfect, weapon));
         }
         toOthers(player, move, power);
-        SoundEvent sound = move == WarriorMove.SPECIAL ? weapon.sounds().special()
-                : move == WarriorMove.CHARGED ? weapon.sounds().charged() : weapon.sounds().swing();
-        play(player, sound, 0.9f, move.combo() ? 0.9f + 0.05f * move.comboIndex() : 1.0f);
+        // The whoosh of every blow is played by each client as the blade passes (WeaponWhooshes); a charged
+        // blow and a special also have their own sound as they begin.
+        if (move == WarriorMove.SPECIAL || move == WarriorMove.CHARGED) {
+            play(player, move == WarriorMove.SPECIAL ? weapon.sounds().special() : weapon.sounds().charged(), 0.9f,
+                    1.0f);
+        }
     }
 
     private static float chargeOf(WarriorWeaponSpec spec, State state, int now) {

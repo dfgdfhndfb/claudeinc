@@ -577,5 +577,15 @@
   "subtitles.bubblegun.fx.effect_off": "Мыло смылось",
   "subtitles.bubblegun.soap_puddle.step": "Шаги по мылу",
   "subtitles.bubblegun.soap_puddle.break": "Мыльная лужа стёрта",
-  "subtitles.bubblegun.ambient.bubble": "Пузырёк всплывает"
+  "subtitles.bubblegun.ambient.bubble": "Пузырёк всплывает",
+  "subtitles.bubblegun.warrior.whoosh.short": "Клинок свистит",
+  "subtitles.bubblegun.warrior.whoosh.long": "Длинный клинок рассекает воздух",
+  "subtitles.bubblegun.warrior.whoosh.heavy": "Тяжёлое оружие гудит в замахе",
+  "subtitles.bubblegun.warrior.whoosh.cut": "Воздух рассечён",
+  "subtitles.bubblegun.warrior.whoosh.spin": "Клинок вращается со свистом",
+  "subtitles.bubblegun.warrior.whoosh.scythe": "Коса жнёт воздух",
+  "subtitles.bubblegun.warrior.whoosh.chain": "Цепь хлещет",
+  "subtitles.bubblegun.warrior.whoosh.low": "Тяжёлый замах",
+  "subtitles.bubblegun.warrior.whoosh.punch": "Кулак рассекает воздух",
+  "subtitles.bubblegun.warrior.charge_hum": "Гудит заряд"
 }

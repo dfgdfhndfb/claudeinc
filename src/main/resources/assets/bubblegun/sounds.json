@@ -2209,5 +2209,167 @@
         "stream": false
       }
     ]
+  },
+  "warrior.charge_hum": {
+    "subtitle": "subtitles.bubblegun.warrior.charge_hum",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/charge_hum",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.short": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.short",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/short_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/short_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/short_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.long": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.long",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/long_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/long_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/long_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.heavy": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.heavy",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/heavy_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/heavy_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/heavy_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.cut": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.cut",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/cut_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/cut_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/cut_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.spin": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.spin",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/spin_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/spin_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/spin_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.scythe": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.scythe",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/scythe_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/scythe_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/scythe_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.chain": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.chain",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/chain_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/chain_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/chain_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.low": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.low",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/low_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/low_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/low_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.punch": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.punch",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/punch_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/punch_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/punch_3",
+        "stream": false
+      }
+    ]
   }
 }

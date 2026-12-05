@@ -577,5 +577,15 @@
   "subtitles.bubblegun.fx.effect_off": "Soap wears off",
   "subtitles.bubblegun.soap_puddle.step": "Footsteps in soap",
   "subtitles.bubblegun.soap_puddle.break": "Soap puddle wiped",
-  "subtitles.bubblegun.ambient.bubble": "Bubble drifts"
+  "subtitles.bubblegun.ambient.bubble": "Bubble drifts",
+  "subtitles.bubblegun.warrior.whoosh.short": "Blade whistles",
+  "subtitles.bubblegun.warrior.whoosh.long": "Long blade sweeps",
+  "subtitles.bubblegun.warrior.whoosh.heavy": "Heavy weapon swings",
+  "subtitles.bubblegun.warrior.whoosh.cut": "Air is cut",
+  "subtitles.bubblegun.warrior.whoosh.spin": "Blade whirls",
+  "subtitles.bubblegun.warrior.whoosh.scythe": "Scythe reaps the air",
+  "subtitles.bubblegun.warrior.whoosh.chain": "Chain whips",
+  "subtitles.bubblegun.warrior.whoosh.low": "Heavy wind-up",
+  "subtitles.bubblegun.warrior.whoosh.punch": "Fist cuts the air",
+  "subtitles.bubblegun.warrior.charge_hum": "Charge hums"
 }
