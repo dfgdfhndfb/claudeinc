@@ -1,6 +1,12 @@
 package com.example.bubblegun.client.warrior;
 
+import com.example.bubblegun.client.anim.motion.warrior.WeaponAnchors;
 import com.example.bubblegun.client.blower.BubbleShell;
+import com.example.bubblegun.client.slash.BladeAnchors;
+import com.example.bubblegun.client.slash.EffectMesh;
+import com.example.bubblegun.client.slash.SlashLayers;
+import com.example.bubblegun.client.slash.SlashTextures;
+import com.example.bubblegun.client.slash.WeaponSlashes;
 import com.example.bubblegun.client.visual.TrailFx;
 import com.example.bubblegun.visual.VisualConfig;
 import com.example.bubblegun.visual.WeaponVisuals;
@@ -23,6 +29,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
@@ -35,7 +42,9 @@ import java.util.Map;
  * end, pointing away along the chain, and the chain itself as real links (each a flat loop of metal, every other
  * one turned a quarter round, with small glowing inserts between them) hanging from the player's hand along a
  * simulated chain ({@link ChainRope}) that sags, swings and trails behind the blade. Wrapped around a creature
- * (Serpent Bind), the chain coils round its body before the blade.
+ * (Serpent Bind), the chain coils round its body before the blade. The blade leaves its swept trail
+ * ({@link WeaponSlashes}), harder with an afterimage when the chain snaps it back, and a whipped chain glows taut
+ * with energy along its links.
  */
 @Environment(EnvType.CLIENT)
 public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
@@ -48,6 +57,14 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
     private static final float INSERT_SIZE = 0.035f;
     private static final int METAL = 0x8C80A8;
     private static final int INSERT = 0x40E8D8;
+    private static final int VIOLET = 0xAA64EB;
+    private static final String WEAPON_ID = "serpent_chainblade";
+    private static final String HEAD_MODEL = "serpent_chainblade_head";
+    /** Faster than this (blocks per tick) the chain starts to glow taut; twice as fast, fully. */
+    private static final double TENSION_SPEED = 0.6;
+    /** Coming back faster than this, the blade is snapped back: a harder trail and an afterimage. */
+    private static final double SNAP_SPEED = 0.9;
+    private static final float TENSION_WIDTH = 0.1f;
     private static final int COIL_SEGMENTS = 26;
     private static final double COIL_TURNS = 2.5;
     private static final long STALE_NANOS = 2_000_000_000L;
@@ -99,7 +116,16 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
         }
         Vec3d[] points = rope.chain().points();
         Vec3d lastLink = coil != null ? coil[coil.length - 2] : points[points.length - 2];
-        blade(matrices, consumers, bladeAt.subtract(origin), bladeAt.subtract(lastLink), light);
+        // Whipped out or snapped back, the chain is taut with energy and the blade cuts harder.
+        Vec3d velocity = entity.getVelocity();
+        double speed = velocity.length();
+        boolean snapping = velocity.dotProduct(hand.subtract(bladeAt)) > 0.0 && speed > SNAP_SPEED;
+        float tension = (float) MathHelper.clamp((speed - TENSION_SPEED) / TENSION_SPEED, 0.0, 1.0);
+        blade(entity, matrices, consumers, bladeAt.subtract(origin), bladeAt.subtract(lastLink), light,
+                snapping ? 1.35f : 1.0f, snapping ? 1 : 0);
+        if (VisualConfig.get().weaponTrails() && tension > 0.02f && coil == null) {
+            tension(matrices, consumers, points, origin, tension);
+        }
         if (VisualConfig.get().trails() && entity.getVelocity().lengthSquared() > SHED_SPEED_SQUARED) {
             TrailFx.emit(TrailFx.Source.CHAIN_BLADE, entity.getId(), bladeAt.x, bladeAt.y, bladeAt.z,
                     WeaponVisuals.of(WarriorWeapons.SERPENT_CHAINBLADE));
@@ -193,12 +219,32 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
         return new Vector3f(axis).cross(helper).normalize();
     }
 
+    /** Energy running along a taut chain: a glowing thread through its links, brightest at the blade. */
+    private void tension(MatrixStack matrices, VertexConsumerProvider consumers, Vec3d[] points, Vec3d origin,
+                         float tension) {
+        Vec3d camera = dispatcher.camera.getPos();
+        Vector3f[] local = new Vector3f[points.length];
+        float[] strengths = new float[points.length];
+        for (int index = 0; index < points.length; index++) {
+            Vec3d point = points[index].subtract(origin);
+            local[index] = new Vector3f((float) point.x, (float) point.y, (float) point.z);
+            strengths[index] = tension * 0.55f * (0.35f + 0.65f * index / (float) (points.length - 1));
+        }
+        Vector3f eye = new Vector3f((float) (camera.x - origin.x), (float) (camera.y - origin.y),
+                (float) (camera.z - origin.z));
+        EffectMesh.strip(consumers.getBuffer(SlashLayers.glow(SlashTextures.CUT)), matrices.peek(), local,
+                strengths, eye, TENSION_WIDTH, INSERT, true);
+    }
+
     /**
      * The sickle blade at {@code at} (relative to the matrices), pointing along {@code direction} (from the chain
-     * out), its grip end on the chain.
+     * out), its grip end on the chain, leaving its swept trail.
+     *
+     * @param strength how strongly its trail shows
+     * @param ghosts   afterimages it leaves
      */
-    private static void blade(MatrixStack matrices, VertexConsumerProvider consumers, Vec3d at, Vec3d direction,
-                              int light) {
+    private static void blade(ChainBladeEntity entity, MatrixStack matrices, VertexConsumerProvider consumers,
+                              Vec3d at, Vec3d direction, int light, float strength, int ghosts) {
         matrices.push();
         matrices.translate(at.x, at.y, at.z);
         double horizontal = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
@@ -210,7 +256,13 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
             matrices.multiply(RotationAxis.POSITIVE_X.rotation(pitch));
         }
         matrices.translate(0.0f, 0.0f, 2.0f * PIXEL);
-        WarriorModels.draw("serpent_chainblade_head", matrices, consumers, light, OverlayTexture.DEFAULT_UV);
+        WarriorModels.draw(HEAD_MODEL, matrices, consumers, light, OverlayTexture.DEFAULT_UV);
+        WeaponAnchors anchors = BladeAnchors.of(HEAD_MODEL);
+        if (anchors != null) {
+            WeaponSlashes.flying(entity, 0, WEAPON_ID, anchors, VIOLET, strength, ghosts, matrices, consumers,
+                    (ghostMatrices, ghostConsumers, color) -> WarriorModels.drawGhost(HEAD_MODEL, ghostMatrices,
+                            ghostConsumers, color));
+        }
         matrices.pop();
     }
 

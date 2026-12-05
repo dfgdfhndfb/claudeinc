@@ -4,7 +4,6 @@ import com.example.bubblegun.client.anim.motion.warrior.WeaponAnchors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
@@ -193,10 +192,13 @@ final class SlashRenderer {
                 for (int column = 0; column + 1 < columns; column++) {
                     float v0 = MathHelper.clamp(sheet.v[column], UV_INSET, 1.0f - UV_INSET);
                     float v1 = MathHelper.clamp(sheet.v[column + 1], UV_INSET, 1.0f - UV_INSET);
-                    vertex(buffer, entry, previous[column], u0, v0, previousColor, previousStrength, additive);
-                    vertex(buffer, entry, previous[column + 1], u0, v1, previousColor, previousStrength, additive);
-                    vertex(buffer, entry, current[column + 1], u1, v1, colors[row], rowStrength, additive);
-                    vertex(buffer, entry, current[column], u1, v0, colors[row], rowStrength, additive);
+                    EffectMesh.vertex(buffer, entry, previous[column], u0, v0, previousColor, previousStrength,
+                            additive);
+                    EffectMesh.vertex(buffer, entry, previous[column + 1], u0, v1, previousColor,
+                            previousStrength, additive);
+                    EffectMesh.vertex(buffer, entry, current[column + 1], u1, v1, colors[row], rowStrength,
+                            additive);
+                    EffectMesh.vertex(buffer, entry, current[column], u1, v0, colors[row], rowStrength, additive);
                 }
             }
             if (u >= 1.0f) {
@@ -207,25 +209,6 @@ final class SlashRenderer {
             previousStrength = rowStrength;
             previousColor = colors[row];
         }
-    }
-
-    private static void vertex(VertexConsumer buffer, MatrixStack.Entry entry, Vector3f at, float u, float v,
-                               int color, float strength, boolean additive) {
-        float amount = MathHelper.clamp(strength, 0.0f, 1.0f);
-        int red = (color >> 16) & 0xFF;
-        int green = (color >> 8) & 0xFF;
-        int blue = color & 0xFF;
-        if (additive) {
-            red = Math.round(red * amount);
-            green = Math.round(green * amount);
-            blue = Math.round(blue * amount);
-        }
-        buffer.vertex(entry, at.x, at.y, at.z)
-                .color(red, green, blue, additive ? 255 : Math.round(255 * amount))
-                .texture(u, v)
-                .overlay(OverlayTexture.DEFAULT_UV)
-                .light(FULL_BRIGHT)
-                .normal(entry, 0.0f, 1.0f, 0.0f);
     }
 
     /** Afterimages of the weapon along its path, fading with their age. */

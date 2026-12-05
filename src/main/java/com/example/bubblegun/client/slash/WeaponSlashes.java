@@ -13,6 +13,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -94,6 +95,40 @@ public final class WeaponSlashes {
                 stretch));
         int glow = master ? SlashRenderer.gold() : offHalf ? style.offGlow() : style.glow();
         SlashRenderer.draw(trail, anchors, style, glow, scale, now, worldToLocal, stretch, matrices, consumers,
+                ghost == null ? null : ghost::draw);
+        cleanup(now);
+    }
+
+    /**
+     * Records a part of a weapon in flight (a thrown chakram, a blade out on its chain) and draws its trail. Call
+     * with the matrices at the part's model space (blocks) in the world pass.
+     *
+     * @param part     tells several trails of one entity apart
+     * @param itemId   the weapon's item id (its style)
+     * @param anchors  the line its trail sweeps
+     * @param glow     colour of the outer glow
+     * @param strength how strongly it shows (1 normally; more when it is whipped back)
+     * @param ghosts   afterimages it leaves
+     */
+    public static void flying(Entity entity, int part, String itemId, WeaponAnchors anchors, int glow, float strength,
+                              int ghosts, MatrixStack matrices, VertexConsumerProvider consumers,
+                              @Nullable Ghost ghost) {
+        VisualConfig config = VisualConfig.get();
+        SlashStyle style = SlashStyles.of(itemId);
+        if (!config.weaponTrails() || style == null) {
+            return;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        Camera camera = client.gameRenderer.getCamera();
+        double now = SlashClock.now();
+        long key = -(entity.getId() * 4L + part) - 1L;
+        SwingTrail trail = TRAILS.computeIfAbsent(key, ignored -> new SwingTrail(camera.getPos()));
+        Matrix4f model = new Matrix4f(matrices.peek().getPositionMatrix());
+        trail.record(now, model, camera.getPos(), null, new SwingTrail.Moment(1.0f, strength, 0.0f, ghosts));
+        SlashRenderer.Scale scale = scale(config.intensity());
+        trail.prune(now, style.life() * scale.life() * 1.5f + 2.0f);
+        Matrix4f worldToLocal = new Matrix4f(model).invert().mul(baseFromWorld(trail.origin(), camera, false, 1.0f));
+        SlashRenderer.draw(trail, anchors, style, glow, scale, now, worldToLocal, 1.0f, matrices, consumers,
                 ghost == null ? null : ghost::draw);
         cleanup(now);
     }
