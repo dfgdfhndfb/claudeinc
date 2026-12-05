@@ -105,6 +105,12 @@ RECIPES: tuple[Recipe, ...] = (
             "R": "minecraft:redstone_block"}, mod("celestial_droplet")),
 )
 
+#: Warrior weapons (the Warrior expansion): each its own recipe shape and key material.
+WARRIOR_RECIPES: tuple[Recipe, ...] = (
+    Recipe("abyssal_glaive", (" PG", " IP", "I  "),
+           {"P": mod("pearl_fragment"), "G": mod("abyssal_gel"), "I": "minecraft:iron_ingot"}, mod("abyssal_gel")),
+)
+
 #: Accessory kind tags (``bubblegun:accessory/<kind>``) the summoner accessories join; each kind decides which
 #: accessory bag slots an accessory fits.
 ACCESSORY_KINDS: dict[str, tuple[str, ...]] = {
@@ -260,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     data = args.resources / "data" / MOD_ID
     try:
-        for recipe in RECIPES:
+        for recipe in RECIPES + WARRIOR_RECIPES:
             recipe.validate()
             write_json(data / "recipe" / f"{recipe.result}.json", recipe_json(recipe))
             write_json(data / "advancement" / "recipes" / "combat" / f"{recipe.result}.json",
@@ -275,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"wrote {2 * len(RECIPES) + len(LOOT) + len(ACCESSORY_KINDS)} files")
+    print(f"wrote {2 * (len(RECIPES) + len(WARRIOR_RECIPES)) + len(LOOT) + len(ACCESSORY_KINDS)} files")
     return 0
 
 

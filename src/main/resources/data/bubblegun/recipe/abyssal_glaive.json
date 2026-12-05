@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " PG",
+    " IP",
+    "I  "
+  ],
+  "key": {
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    },
+    "G": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:abyssal_glaive",
+    "count": 1
+  }
+}

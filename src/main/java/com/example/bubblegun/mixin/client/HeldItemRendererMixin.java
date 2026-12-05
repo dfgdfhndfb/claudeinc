@@ -7,6 +7,9 @@ import com.example.bubblegun.client.GunSway;
 import com.example.bubblegun.client.blower.BlowerHandAnimation;
 import com.example.bubblegun.client.mop.MopFirstPerson;
 import com.example.bubblegun.client.mop.MopItemRenderer;
+import com.example.bubblegun.client.warrior.WarriorFirstPerson;
+import com.example.bubblegun.client.warrior.WarriorWeaponRenderer;
+import com.example.bubblegun.warrior.WarriorWeaponItem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -38,6 +41,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   <li>Bubble blower: idle bob, and raising it to the mouth while blowing (see {@link BlowerHandAnimation}).</li>
  *   <li>Bubble mop: its own first person animations replace the vanilla ones (see {@link MopFirstPerson}), and
  *       whoever holds an item is remembered while it is drawn, for the mop's fiber physics.</li>
+ *   <li>Warrior weapons: their own first person animations too (see {@link WarriorFirstPerson}); the holder is
+ *       remembered for their charge, flare and trail.</li>
  * </ul>
  */
 @Mixin(HeldItemRenderer.class)
@@ -82,6 +87,10 @@ public abstract class HeldItemRendererMixin {
             MopFirstPerson.render((HeldItemRenderer) (Object) this, player, tickDelta, hand, swingProgress, item,
                     equipProgress, matrices, vertexConsumers, light);
             ci.cancel();
+        } else if (item.getItem() instanceof WarriorWeaponItem && !player.isUsingSpyglass()) {
+            WarriorFirstPerson.render((HeldItemRenderer) (Object) this, player, tickDelta, hand, item, equipProgress,
+                    matrices, vertexConsumers, light);
+            ci.cancel();
         }
     }
 
@@ -90,6 +99,7 @@ public abstract class HeldItemRendererMixin {
                                           boolean leftHanded, MatrixStack matrices,
                                           VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
         MopItemRenderer.HOLDER.set(entity);
+        WarriorWeaponRenderer.HOLDER.set(entity);
     }
 
     @Inject(method = HELD_RENDER_ITEM, at = @At("RETURN"))
@@ -97,6 +107,7 @@ public abstract class HeldItemRendererMixin {
                                         boolean leftHanded, MatrixStack matrices,
                                         VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
         MopItemRenderer.HOLDER.remove();
+        WarriorWeaponRenderer.HOLDER.remove();
     }
 
     @Inject(

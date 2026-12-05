@@ -16,7 +16,11 @@ mkdir -p "$CLASSES" "$OUTPUT"
 javac -proc:none -encoding UTF-8 -d "$CLASSES" \
     src/main/java/com/example/bubblegun/client/anim/*.java \
     src/main/java/com/example/bubblegun/client/anim/motion/*.java \
+    src/main/java/com/example/bubblegun/client/anim/motion/warrior/*.java \
     src/main/java/com/example/bubblegun/mop/MopAnimation.java \
+    src/main/java/com/example/bubblegun/warrior/WarriorMove.java \
+    src/main/java/com/example/bubblegun/warrior/WarriorWeaponSpec.java \
+    src/main/java/com/example/bubblegun/warrior/weapon/WarriorSpecs.java \
     src/preview/stubs/org/jetbrains/annotations/Nullable.java \
     src/preview/java/com/example/bubblegun/preview/*.java
 

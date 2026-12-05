@@ -32,6 +32,10 @@ import com.example.bubblegun.client.anim.motion.SoapBeeMotion;
 import com.example.bubblegun.client.anim.motion.SoapDancerMotion;
 import com.example.bubblegun.client.anim.motion.SoapMothMotion;
 import com.example.bubblegun.client.anim.motion.StormJellyfishMotion;
+import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
+import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
+import com.example.bubblegun.warrior.WarriorWeaponSpec;
+import com.example.bubblegun.warrior.weapon.WarriorSpecs;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -131,6 +135,8 @@ public final class AnimPreview {
                     "upper", Channel.PITCH, true);
             preview.mopThirdPerson();
             preview.mopFirstPerson();
+            preview.warriorThirdPerson("abyssal_glaive", WarriorSpecs.ABYSSAL_GLAIVE, GlaiveMotion.INSTANCE);
+            preview.warriorFirstPerson("abyssal_glaive", WarriorSpecs.ABYSSAL_GLAIVE, GlaiveMotion.INSTANCE);
             preview.blowerThirdPerson();
             preview.blowerFirstPerson();
             preview.gunFirstPerson();
@@ -378,6 +384,88 @@ public final class AnimPreview {
             frames.add(label(frame, "mop, first person", t, stepName(input)));
         }
         finish("mop_first_person", frames, plot);
+    }
+
+    /** A warrior weapon in third person: its whole scripted fight, held by the biped. */
+    private void warriorThirdPerson(String id, WarriorWeaponSpec spec, WeaponMotion motion) throws IOException {
+        PreviewModels.LoadedRig weapon = PreviewModels.warriorWeapon(assets, id);
+        WarriorScript script = WarriorScript.of(spec);
+        Rig rig = WeaponMotion.THIRD_PERSON;
+        Inertializer smoothing = new Inertializer(rig);
+        Pose target = new Pose(rig);
+        Pose biped = new Pose(PreviewModels.BIPED.rig());
+        SoftRenderer renderer = new SoftRenderer(400, 400);
+        CurvePlot plot = new CurvePlot(id + ", third person");
+        script.mark(plot);
+        List<BufferedImage> frames = new ArrayList<>();
+        int main = rig.part("main_arm");
+        int support = rig.part("support_arm");
+        int body = rig.part("body");
+        int grip = rig.part("item");
+        for (float t = 0.0f; t < script.length(); t += TICKS_PER_FRAME) {
+            WeaponMotion.Input input = script.input(t);
+            motion.thirdPerson(input, target);
+            Pose pose = smoothing.update(motion.stateKey(input), target, t, motion.blendTicks(input));
+            plot.add("main arm pitch", t, pose.get(main, Channel.PITCH));
+            plot.add("main arm yaw", t, pose.get(main, Channel.YAW));
+            plot.add("support arm pitch", t, pose.get(support, Channel.PITCH));
+            plot.add("body twist", t, pose.get(body, Channel.YAW));
+            plot.add("grip pitch", t, pose.get(grip, Channel.PITCH));
+            plot.add("grip yaw", t, pose.get(grip, Channel.YAW));
+
+            biped.reset();
+            copyArm(pose, main, biped, "right_arm");
+            copyArm(pose, support, biped, "left_arm");
+            biped.set(PreviewModels.BIPED.rig().part("body"), Channel.YAW, pose.get(body, Channel.YAW));
+            walkLegs(biped, input.walkPhase(), input.walkAmount());
+
+            renderer.orthographic(orbit(0.0, 1.0, 0.6, 60.0, 14.0), 62.0);
+            ground(renderer);
+            Mat4 base = Mat4.identity().rotateY(Math.PI).rotateY(motion.bodySpin(input))
+                    .scale(-1.0, -1.0, 1.0).scale(0.9375, 0.9375, 0.9375).translate(0.0, -1.501, 0.0);
+            BoxMesh.draw(renderer, PreviewModels.BIPED, biped, base, null, PreviewModels::bipedColor,
+                    SoftRenderer.Material.OPAQUE, Set.of());
+            Mat4 hand = heldItem(base, biped, "right_arm");
+            hand.translate(0.0, 1.35 / 16.0, 1.6 / 16.0).rotateX(Math.PI / 2.0).translate(0.0, -0.1125, 0.084)
+                    .rotateX(WeaponMotion.gripPitch(pose)).rotateY(pose.get(grip, Channel.YAW))
+                    .rotateZ(pose.get(grip, Channel.ROLL));
+            PreviewModels.drawWeapon(renderer, weapon, hand);
+            frames.add(label(renderer.render(BACKGROUND_TOP, BACKGROUND_BOTTOM), id + ", third person", t,
+                    script.label(t)));
+        }
+        finish(id + "_third_person", frames, plot);
+    }
+
+    /** A warrior weapon in first person: its whole scripted fight as the player sees it. */
+    private void warriorFirstPerson(String id, WarriorWeaponSpec spec, WeaponMotion motion) throws IOException {
+        PreviewModels.LoadedRig weapon = PreviewModels.warriorWeapon(assets, id);
+        WarriorScript script = WarriorScript.of(spec);
+        Rig rig = WeaponMotion.FIRST_PERSON;
+        Inertializer smoothing = new Inertializer(rig);
+        Pose target = new Pose(rig);
+        SoftRenderer renderer = new SoftRenderer(480, 270);
+        CurvePlot plot = new CurvePlot(id + ", first person");
+        script.mark(plot);
+        List<BufferedImage> frames = new ArrayList<>();
+        int item = rig.part("item");
+        for (float t = 0.0f; t < script.length(); t += TICKS_PER_FRAME) {
+            WeaponMotion.Input input = script.input(t);
+            motion.firstPerson(input, target);
+            Pose pose = smoothing.update(motion.stateKey(input), target, t, motion.blendTicks(input));
+            for (Channel channel : new Channel[] {Channel.X, Channel.Y, Channel.Z, Channel.PITCH, Channel.YAW,
+                    Channel.ROLL}) {
+                plot.add(channel.name().toLowerCase(), t, pose.get(item, channel));
+            }
+            renderer.perspective(Mat4.identity(), 70.0);
+            Mat4 transform = Mat4.identity().translate(0.56, -0.52, -0.72).rotateX(Math.toRadians(10.0))
+                    .rotateY(Math.toRadians(7.0));
+            itemPose(transform, pose, item);
+            PreviewModels.drawWeapon(renderer, weapon, transform);
+            BufferedImage frame = renderer.render(0x5A7FA8, 0x2C3A52);
+            crosshair(frame);
+            frames.add(label(frame, id + ", first person", t, script.label(t)));
+        }
+        finish(id + "_first_person", frames, plot);
     }
 
     private void blowerThirdPerson() throws IOException {

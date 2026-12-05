@@ -1030,5 +1030,95 @@
         "stream": false
       }
     ]
+  },
+  "warrior.abyssal_glaive.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.special": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.block": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_glaive.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_glaive.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_glaive/parry",
+        "stream": false
+      }
+    ]
   }
 }

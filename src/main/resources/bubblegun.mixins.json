@@ -10,7 +10,8 @@
     "client.HeldItemRendererMixin",
     "client.BipedEntityModelMixin",
     "client.LivingEntityRendererMixin",
-    "client.MinecraftClientMixin"
+    "client.MinecraftClientMixin",
+    "client.GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

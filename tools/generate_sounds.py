@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import wave
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
@@ -734,6 +735,126 @@ def shield_pop(rng: np.random.Generator) -> Signal:
     return finish(pop(t, 300.0, rng, 0.6) + bell(t, 1760.0, (1.0, 2.76), 0.15, rng) * 0.4, 0.7)
 
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# Warrior weapons: a kit of ten sounds per weapon, shaped by the weapon's profile
+# ---------------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class WeaponProfile:
+    """The character of a warrior weapon's sounds.
+
+    Attributes:
+        swing_band: the whoosh's band (low, high Hz): long blades low and airy, small blades high and sharp.
+        swing_seconds: length of a swing's whoosh.
+        metal_hz: base pitch of the weapon's ring and clank.
+        weight: 0..1, how much low thud its blows carry.
+        shimmer: 0..1, how much soap-bubble sparkle colours its sounds.
+        special: the special ability's own sound.
+    """
+
+    swing_band: tuple[float, float]
+    swing_seconds: float
+    metal_hz: float
+    weight: float
+    shimmer: float
+    special: Callable[[np.random.Generator], Signal]
+
+
+def whoosh(rng: np.random.Generator, band: tuple[float, float], seconds: float, attack: float = 0.06) -> Signal:
+    """Air cut by a blade: band-passed noise swelling and fading, its pitch rising a little through the swing."""
+    t = timeline(seconds)
+    air = highpass(lowpass(noise(t, rng), band[1]), band[0])
+    rise = sweep(t, band[0] * 0.6, band[0] * 1.1) * 0.15
+    return (air + rise) * envelope(t, attack, seconds * 0.45)
+
+
+def sparkle(rng: np.random.Generator, seconds: float, amount: float) -> Signal:
+    """A few high soap-bubble chimes."""
+    t = timeline(seconds)
+    out = np.zeros(len(t))
+    for index in range(4):
+        out += at(bell(timeline(0.25), rng.uniform(2600.0, 4200.0), (1.0, 2.0), 0.08, rng),
+                  index * seconds / 5.0, len(t))
+    return out * amount * 0.35
+
+
+def thud(t: Signal, weight: float) -> Signal:
+    """A low body blow, heavier with weight."""
+    return sweep(t, 140.0 - 60.0 * weight, 45.0, 0.5) * envelope(t, 0.003, 0.08 + 0.12 * weight) * (0.3 + weight)
+
+
+def weapon_kit(profile: WeaponProfile) -> dict[str, Callable[[np.random.Generator], Signal]]:
+    """The ten sounds of a warrior weapon (see ``WeaponSounds.java``)."""
+
+    def equip(rng: np.random.Generator) -> Signal:
+        t = timeline(0.8)
+        shing = bell(t, profile.metal_hz * 2.0, (1.0, 2.76, 5.4), 0.25, rng) * 0.6
+        scrape = highpass(noise(t, rng), 3000.0) * envelope(t, 0.02, 0.12) * 0.5
+        return finish(shing + scrape + at(sparkle(rng, 0.5, profile.shimmer), 0.15, len(t)), 0.7)
+
+    def swing(rng: np.random.Generator) -> Signal:
+        return finish(whoosh(rng, profile.swing_band, profile.swing_seconds), 0.6)
+
+    def hit(rng: np.random.Generator) -> Signal:
+        t = timeline(0.35)
+        slice_ = highpass(noise(t, rng), 2500.0) * envelope(t, 0.001, 0.03)
+        return finish(thud(t, profile.weight) + slice_ + pop(t, 600.0, rng, 0.3) * 0.4, 0.8)
+
+    def miss(rng: np.random.Generator) -> Signal:
+        return finish(whoosh(rng, profile.swing_band, profile.swing_seconds * 0.8, 0.1), 0.35)
+
+    def crit(rng: np.random.Generator) -> Signal:
+        t = timeline(0.7)
+        ring = bell(t, profile.metal_hz * 3.0, (1.0, 2.0, 3.0), 0.2, rng) * 0.5
+        return finish(thud(t, profile.weight) * 1.3 + ring + sparkle(rng, 0.7, 0.4 + profile.shimmer), 0.9)
+
+    def charge(rng: np.random.Generator) -> Signal:
+        t = timeline(1.4)
+        hum = sweep(t, 110.0 + 80.0 * (1.0 - profile.weight), 420.0) * np.clip(t / 1.2, 0.0, 1.0) * 0.5
+        rush = highpass(lowpass(noise(t, rng), 2000.0), 300.0) * np.clip(t / 1.4, 0.0, 1.0) * 0.4
+        return finish(hum + rush + sparkle(rng, 1.4, profile.shimmer) * 0.6, 0.6)
+
+    def charged(rng: np.random.Generator) -> Signal:
+        t = timeline(0.9)
+        big = whoosh(rng, (profile.swing_band[0] * 0.7, profile.swing_band[1]), 0.9, 0.03)
+        ring = at(bell(timeline(0.6), profile.metal_hz * 1.5, (1.0, 2.76), 0.2, rng), 0.12, len(t)) * 0.4
+        return finish(big + ring + at(thud(timeline(0.4), profile.weight), 0.1, len(t)) * 1.2, 0.9)
+
+    def block(rng: np.random.Generator) -> Signal:
+        t = timeline(0.4)
+        clank = bell(t, profile.metal_hz * 0.8, (1.0, 1.6, 2.9), 0.05, rng)
+        return finish(clank + lowpass(noise(t, rng), 1500.0) * envelope(t, 0.001, 0.04) * 0.6, 0.75)
+
+    def parry(rng: np.random.Generator) -> Signal:
+        t = timeline(0.9)
+        ping = bell(t, profile.metal_hz * 2.5, (1.0, 2.0, 4.1), 0.4, rng) * 0.7
+        clank = bell(t, profile.metal_hz, (1.0, 1.6), 0.04, rng)
+        return finish(ping + clank + at(sparkle(rng, 0.6, profile.shimmer), 0.0, len(t)), 0.85)
+
+    return {"equip": equip, "swing": swing, "hit": hit, "miss": miss, "crit": crit, "charge": charge,
+            "charged": charged, "special": profile.special, "block": block, "parry": parry}
+
+
+def glaive_special(rng: np.random.Generator) -> Signal:
+    """Abyssal Crescent: a long rising whoosh, a shimmering energy sweep and a chime as the crescent flies."""
+    t = timeline(1.2)
+    rush = whoosh(rng, (500.0, 4000.0), 1.2, 0.15)
+    energy = sweep(t, 700.0, 2800.0, 1.5) * envelope(t, 0.2, 0.6) * 0.25
+    chime = at(bell(timeline(0.8), 1760.0, (1.0, 1.5, 2.0), 0.4, rng), 0.35, len(t)) * 0.5
+    return finish(rush + energy + chime + sparkle(rng, 1.2, 0.8), 0.85)
+
+
+WARRIOR_PROFILES: dict[str, WeaponProfile] = {
+    "abyssal_glaive": WeaponProfile((450.0, 3600.0), 0.5, 760.0, 0.25, 0.6, glaive_special),
+}
+
+WARRIOR_SUBTITLES = {
+    "equip": "drawn", "swing": "swings", "hit": "hits", "miss": "misses", "crit": "strikes critically",
+    "charge": "charges", "charged": "unleashes", "special": "special", "block": "blocks", "parry": "parries",
+}
+
+
 SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "bubble_wand.summon": (wand_summon, "Bubbleling summoned"),
     "bubbleling.shoot": (bubbleling_shoot, "Bubbleling shoots"),
@@ -811,6 +932,11 @@ SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "sacrificial_bubble.save": (sacrifice_save, "Sacrificial Bubble saves you"),
     "sacrificial_bubble.pop": (shield_pop, "Shield bubble pops"),
 }
+
+for _weapon, _profile in WARRIOR_PROFILES.items():
+    for _kind, _build in weapon_kit(_profile).items():
+        SOUNDS[f"warrior.{_weapon}.{_kind}"] = (_build, f"{_weapon.replace('_', ' ').title()} "
+                                                       f"{WARRIOR_SUBTITLES[_kind]}")
 
 
 # ---------------------------------------------------------------------------------------------------------------

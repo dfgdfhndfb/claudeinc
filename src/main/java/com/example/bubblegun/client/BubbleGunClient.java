@@ -10,6 +10,7 @@ import com.example.bubblegun.client.blower.BlownBubbleEntityRenderer;
 import com.example.bubblegun.client.blower.HeldBubbleRenderer;
 import com.example.bubblegun.client.mop.MopBackFeatureRenderer;
 import com.example.bubblegun.client.mop.MopClient;
+import com.example.bubblegun.client.warrior.WarriorClient;
 import com.example.bubblegun.client.armor.ArmorDecorFeatureRenderer;
 import com.example.bubblegun.client.armor.ArmorDecorModel;
 import com.example.bubblegun.client.armor.ArmorInlayFeatureRenderer;
@@ -97,6 +98,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BLOWN_BUBBLE, BlownBubbleEntityRenderer::new);
         HeldBubbleRenderer.register();
         MopClient.register();
+        WarriorClient.register();
         // Every living creature, modded ones included, can be covered with the soap film.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {

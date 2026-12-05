@@ -1,0 +1,189 @@
+package com.example.bubblegun.warrior;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * The numbers of one warrior weapon: its stats, how it blocks, and the timing of each of its moves. Shared by the
+ * server (which deals the damage) and the client (which predicts the player's own moves and animates them).
+ *
+ * @param id                   item id (without the namespace)
+ * @param damage               base attack damage, as the item's attack damage attribute shows it
+ * @param attackSpeed          attack speed shown in the tooltip (the moves' own timing is in {@code timings})
+ * @param reach                extra reach in blocks over a bare hand
+ * @param knockback            base knockback of a hit
+ * @param critChance           chance 0..1 that a hit is critical
+ * @param critMultiplier       damage multiplier of a critical hit
+ * @param weight               how heavy the weapon is: heavy weapons shake the camera and slow charging more
+ * @param comboLength          steps in the combo (1..5)
+ * @param comboResetTicks      the combo starts over after this long without an attack
+ * @param chargeFullTicks      ticks to a full charge; 0 if the weapon has no charged attack
+ * @param specialCooldownTicks cooldown of the special ability
+ * @param block                how the weapon blocks
+ * @param durability           item durability
+ * @param timings              timing of every move the weapon has
+ */
+public record WarriorWeaponSpec(String id, float damage, float attackSpeed, float reach, float knockback,
+                                float critChance, float critMultiplier, Weight weight, int comboLength,
+                                int comboResetTicks, int chargeFullTicks, int specialCooldownTicks, Block block,
+                                int durability, Map<WarriorMove, MoveTiming> timings) {
+
+    /** How heavy a weapon is. */
+    public enum Weight {
+        LIGHT, MEDIUM, HEAVY
+    }
+
+    /**
+     * How a weapon blocks.
+     *
+     * @param guard       share 0..1 of a frontal blow a held block takes off; 0 if the weapon cannot block
+     * @param parryTicks  a blow within this many ticks of raising the block is parried (negated and countered)
+     * @param counterTicks after a parry, an attack within this many ticks is a counter
+     */
+    public record Block(float guard, int parryTicks, int counterTicks) {
+
+        /** A weapon that cannot block. */
+        public static final Block NONE = new Block(0.0f, 0, 0);
+
+        /** Whether the weapon can block at all. */
+        public boolean canBlock() {
+            return guard > 0.0f || parryTicks > 0;
+        }
+    }
+
+    /**
+     * Timing of one move.
+     *
+     * @param duration ticks until the next move may start
+     * @param impact   ticks from the start to the moment it lands (the damage is dealt then)
+     */
+    public record MoveTiming(int duration, int impact) {
+
+        public MoveTiming {
+            if (duration <= 0 || impact < 0 || impact > duration) {
+                throw new IllegalArgumentException("bad move timing " + duration + "/" + impact);
+            }
+        }
+    }
+
+    public WarriorWeaponSpec {
+        if (comboLength < 1 || comboLength > 5) {
+            throw new IllegalArgumentException(id + ": combo length must be 1..5, got " + comboLength);
+        }
+        for (int i = 0; i < comboLength; i++) {
+            if (!timings.containsKey(WarriorMove.comboStep(i))) {
+                throw new IllegalArgumentException(id + ": no timing for combo step " + (i + 1));
+            }
+        }
+        timings = Collections.unmodifiableMap(new EnumMap<>(timings));
+    }
+
+    /** Timing of a move, or {@code null} if the weapon does not have it. */
+    public MoveTiming timing(WarriorMove move) {
+        return timings.get(move);
+    }
+
+    /** Whether the weapon has a move. */
+    public boolean has(WarriorMove move) {
+        return timings.containsKey(move);
+    }
+
+    /** Starts building a spec. */
+    public static Builder builder(String id) {
+        return new Builder(id);
+    }
+
+    /** Builds a {@link WarriorWeaponSpec}; every value has a sensible default. */
+    public static final class Builder {
+
+        private final String id;
+        private float damage = 6.0f;
+        private float attackSpeed = 1.2f;
+        private float reach;
+        private float knockback = 0.4f;
+        private float critChance = 0.05f;
+        private float critMultiplier = 1.5f;
+        private Weight weight = Weight.MEDIUM;
+        private int comboLength = 1;
+        private int comboResetTicks = 20;
+        private int chargeFullTicks;
+        private int specialCooldownTicks = 200;
+        private Block block = Block.NONE;
+        private int durability = 1000;
+        private final Map<WarriorMove, MoveTiming> timings = new EnumMap<>(WarriorMove.class);
+
+        private Builder(String id) {
+            this.id = id;
+        }
+
+        public Builder damage(float value) {
+            this.damage = value;
+            return this;
+        }
+
+        public Builder attackSpeed(float value) {
+            this.attackSpeed = value;
+            return this;
+        }
+
+        public Builder reach(float value) {
+            this.reach = value;
+            return this;
+        }
+
+        public Builder knockback(float value) {
+            this.knockback = value;
+            return this;
+        }
+
+        public Builder crit(float chance, float multiplier) {
+            this.critChance = chance;
+            this.critMultiplier = multiplier;
+            return this;
+        }
+
+        public Builder weight(Weight value) {
+            this.weight = value;
+            return this;
+        }
+
+        public Builder combo(int length, int resetTicks) {
+            this.comboLength = length;
+            this.comboResetTicks = resetTicks;
+            return this;
+        }
+
+        public Builder charge(int fullTicks) {
+            this.chargeFullTicks = fullTicks;
+            return this;
+        }
+
+        public Builder specialCooldown(int ticks) {
+            this.specialCooldownTicks = ticks;
+            return this;
+        }
+
+        public Builder block(float guard, int parryTicks, int counterTicks) {
+            this.block = new Block(guard, parryTicks, counterTicks);
+            return this;
+        }
+
+        public Builder durability(int value) {
+            this.durability = value;
+            return this;
+        }
+
+        /** Sets the timing of a move (and so gives the weapon that move). */
+        public Builder move(WarriorMove move, int duration, int impact) {
+            timings.put(move, new MoveTiming(duration, impact));
+            return this;
+        }
+
+        public WarriorWeaponSpec build() {
+            return new WarriorWeaponSpec(id, damage, attackSpeed, reach, knockback, critChance, critMultiplier,
+                    weight, comboLength, comboResetTicks, chargeFullTicks, specialCooldownTicks, block, durability,
+                    timings);
+        }
+    }
+}

@@ -1,0 +1,34 @@
+package com.example.bubblegun.client.warrior;
+
+import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
+import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
+import com.example.bubblegun.warrior.WarriorWeaponItem;
+import com.example.bubblegun.warrior.weapon.AbyssalGlaive;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+
+import java.util.Map;
+
+/** The motion of each warrior weapon, by its id. */
+@Environment(EnvType.CLIENT)
+public final class WeaponMotions {
+
+    private static final Map<String, WeaponMotion> MOTIONS = Map.of(
+            AbyssalGlaive.SPEC.id(), GlaiveMotion.INSTANCE);
+
+    private WeaponMotions() {
+    }
+
+    /**
+     * The motion of a weapon.
+     *
+     * @throws IllegalStateException if the weapon has no motion (a weapon registered without one)
+     */
+    public static WeaponMotion of(WarriorWeaponItem weapon) {
+        WeaponMotion motion = MOTIONS.get(weapon.spec().id());
+        if (motion == null) {
+            throw new IllegalStateException("no motion for warrior weapon " + weapon.spec().id());
+        }
+        return motion;
+    }
+}

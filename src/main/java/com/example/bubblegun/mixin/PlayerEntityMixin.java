@@ -2,6 +2,7 @@ package com.example.bubblegun.mixin;
 
 import com.example.bubblegun.ModAttributes;
 import com.example.bubblegun.summoner.SummonerAccessories;
+import com.example.bubblegun.warrior.WarriorCombat;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
@@ -15,15 +16,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Gives every player the mod's attributes: the summoner class ones (minion slots, summon damage, minion
  * multipliers) and the
  * bubble blower ones (bubble size, lifetime, shimmer, steering) and the soap weapon ones (soap saving,
- * thrust reach); and lets the summoner's Sacrificial Bubble soften blows.
+ * thrust reach); and lets warrior blocks and the summoner's Sacrificial Bubble soften blows.
  */
 @Mixin(PlayerEntity.class)
 public abstract class PlayerEntityMixin {
 
-    /** The summoner's Sacrificial Bubble shield (see {@link SummonerAccessories#onPlayerDamaged}). */
+    /**
+     * Blows on a player: first a warrior weapon's block or parry ({@link WarriorCombat#onPlayerDamaged}), then the
+     * summoner's Sacrificial Bubble shield ({@link SummonerAccessories#onPlayerDamaged}).
+     */
     @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)
-    private float bubblegun$sacrificialBubble(float amount, DamageSource source) {
-        return SummonerAccessories.onPlayerDamaged((PlayerEntity) (Object) this, source, amount);
+    private float bubblegun$guardBlow(float amount, DamageSource source) {
+        PlayerEntity player = (PlayerEntity) (Object) this;
+        float blocked = WarriorCombat.onPlayerDamaged(player, source, amount);
+        return SummonerAccessories.onPlayerDamaged(player, source, blocked);
     }
 
     @Inject(method = "createPlayerAttributes", at = @At("RETURN"))

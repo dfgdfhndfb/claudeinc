@@ -6,6 +6,7 @@ import com.example.bubblegun.summoner.SummonerAccessories;
 import com.example.bubblegun.summoner.SummonerItems;
 import com.example.bubblegun.summoner.SummonerMaterials;
 import com.example.bubblegun.summoner.wild.WildCreatures;
+import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
@@ -38,6 +39,7 @@ public final class ModItemGroup {
                         ModAccessories.amulets().forEach(entries::add);
                         ModArmor.all().forEach(entries::add);
                         ModArmor.warrior().forEach(entries::add);
+                        WarriorWeapons.ALL.forEach(entries::add);
                         SummonerItems.WEAPONS.forEach(entries::add);
                         SummonerAccessories.ALL.forEach(entries::add);
                         SummonerMaterials.ALL.forEach(entries::add);
