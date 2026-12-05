@@ -187,17 +187,22 @@ public final class DragonSlayerMotion extends WeaponMotion {
                         .channel("item", Channel.YAW, keys(0, GUARD_FIRST_PERSON_YAW, 10, 0))
                         .channel("item", Channel.ROLL, keys(0, 0, 10, 0.3f))
                         .build());
+        // The riposte: from the guard the blade dips, then rises through the front as the blow lands and
+        // finishes high over the shoulder.
         clips(WarriorMove.COUNTER,
                 Clip.builder(THIRD_PERSON, 20)
-                        .channel("main_arm", Channel.PITCH, keys(0, -0.6f, 4, -0.4f, 8, -2.4f, 14, -2.3f,
-                                20, REST_MAIN))
-                        .channel("support_arm", Channel.PITCH, keys(0, -0.7f, 8, -2.2f, 20, REST_SUPPORT))
-                        .channel("body", Channel.YAW, keys(0, 0, 4, -0.45f, 8, 0.65f, 20, 0))
-                        .channel("item", Channel.PITCH, keys(0, 0.0f, 4, -0.45f, 8, 1.9f, 14, 1.8f, 20, REST_GRIP))
+                        .channel("main_arm", Channel.PITCH, keys(0, -0.6f, 3.6f, -0.35f, 8, -1.45f, 11, -2.4f,
+                                14, -2.3f, 20, REST_MAIN))
+                        .channel("support_arm", Channel.PITCH, keys(0, -0.7f, 3.6f, -0.45f, 8, -1.4f,
+                                11, -2.2f, 20, REST_SUPPORT))
+                        .channel("body", Channel.YAW, keys(0, 0, 3.6f, -0.45f, 8, 0.25f, 11, 0.65f, 20, 0))
+                        .channel("item", Channel.PITCH, keys(0, 0.0f, 3.6f, -0.5f, 8, 0.05f, 11, 1.9f,
+                                14, 1.8f, 20, REST_GRIP))
                         .build(),
                 Clip.builder(FIRST_PERSON, 20)
-                        .channel("item", Channel.PITCH, keys(0, 0.0f, 4, -0.7f, 8, 1.7f, 14, 1.6f, 20, 1.2f))
-                        .channel("item", Channel.YAW, keys(0, 0, 4, 0.6f, 8, -0.5f, 20, 0))
+                        .channel("item", Channel.PITCH, keys(0, 0.0f, 3.6f, -0.7f, 8, 0.4f, 11, 1.7f,
+                                14, 1.6f, 20, 1.2f))
+                        .channel("item", Channel.YAW, keys(0, 0, 3.6f, 0.6f, 8, 0.1f, 11, -0.5f, 20, 0))
                         .build());
     }
 

@@ -4,6 +4,7 @@ import com.example.bubblegun.client.anim.Channel;
 import com.example.bubblegun.client.anim.Inertializer;
 import com.example.bubblegun.client.anim.Pose;
 import com.example.bubblegun.client.anim.Rig;
+import com.example.bubblegun.client.anim.motion.warrior.WeaponKinematics;
 import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
 import com.example.bubblegun.warrior.WarriorMove;
 import com.example.bubblegun.warrior.WarriorWeaponItem;
@@ -38,7 +39,7 @@ public final class WarriorPoses {
         float offGripPitch;
         float offGripYaw;
         float offGripRoll;
-        /** The pose of the last frame, for the off hand drawn after the main hand. */
+        /** The pose of the last frame, for the off hand drawn after the main hand (first person). */
         Pose last;
 
         View(Rig rig, WarriorWeaponItem weapon) {
@@ -76,8 +77,8 @@ public final class WarriorPoses {
         boolean right = entity.getMainArm() == Arm.RIGHT;
         float side = right ? 1.0f : -1.0f;
         Rig rig = WeaponMotion.THIRD_PERSON;
-        place(right ? model.rightArm : model.leftArm, pose, rig.part("main_arm"), side);
-        place(right ? model.leftArm : model.rightArm, pose, rig.part("support_arm"), side);
+        place(right ? model.rightArm : model.leftArm, pose, true, side);
+        place(right ? model.leftArm : model.rightArm, pose, false, side);
         model.body.yaw = pose.get(rig.part("body"), Channel.YAW) * side;
         int grip = rig.part("item");
         view.gripPitch = motion.gripPitch(pose);
@@ -134,10 +135,19 @@ public final class WarriorPoses {
                 entity.age + tickDelta);
     }
 
-    private static void place(ModelPart arm, Pose pose, int part, float side) {
+    /**
+     * Puts an arm in its pose, its shoulder carried round with the body's twist ({@link WeaponKinematics#shoulder})
+     * so a turning torso takes its arms with it.
+     *
+     * @param main whether it is the arm holding the weapon
+     */
+    private static void place(ModelPart arm, Pose pose, boolean main, float side) {
+        int part = WeaponMotion.THIRD_PERSON.part(main ? "main_arm" : "support_arm");
+        double[] shoulder = WeaponKinematics.shoulder(pose, main);
         arm.pitch = pose.get(part, Channel.PITCH);
         arm.yaw = pose.get(part, Channel.YAW) * side;
         arm.roll = pose.get(part, Channel.ROLL) * side;
-        arm.pivotZ += pose.get(part, Channel.Z);
+        arm.pivotX = (float) shoulder[0] * side;
+        arm.pivotZ = (float) shoulder[2];
     }
 }

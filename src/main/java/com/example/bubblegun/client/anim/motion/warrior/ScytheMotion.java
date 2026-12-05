@@ -14,6 +14,7 @@ import com.example.bubblegun.warrior.WarriorMove;
 public final class ScytheMotion extends WeaponMotion {
 
     private static final float WALK_FREQUENCY = 0.6662f;
+    private static final float PI = (float) Math.PI;
     private static final float REST_MAIN = -0.5f;
     private static final float REST_SUPPORT = -0.9f;
     private static final float REST_SUPPORT_YAW = 0.7f;
@@ -44,22 +45,31 @@ public final class ScytheMotion extends WeaponMotion {
         clips(WarriorMove.COMBO_1, sweep(18, 8, 1.0f), firstPersonSweep(18, 8, 1.0f));
         clips(WarriorMove.COMBO_2, sweep(18, 8, -1.0f), firstPersonSweep(18, 8, -1.0f));
         clips(WarriorMove.COMBO_3, outstretched(22, WHIRL[0], WHIRL[1]), firstPersonSpin(22, WHIRL[0], WHIRL[1]));
+        // The reaping pull: the snath driven straight out with the blade turned down like a hook, then dragged
+        // back so the inner edge reaps whatever it caught.
         clips(WarriorMove.COMBO_4,
                 Clip.builder(THIRD_PERSON, 20)
-                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 5, -1.45f, 9, -0.6f, 14, -0.7f,
-                                20, REST_MAIN))
-                        .channel("main_arm", Channel.Z, keys(0, 0, 5, -2.5f, 9, 2.0f, 14, 1.5f, 20, 0))
-                        .channel("support_arm", Channel.PITCH, keys(0, REST_SUPPORT, 5, -1.4f, 9, -0.7f,
-                                20, REST_SUPPORT))
-                        .channel("support_arm", Channel.Z, keys(0, 0, 5, -2.5f, 9, 2.0f, 20, 0))
-                        .channel("body", Channel.YAW, keys(0, 0, 5, 0.2f, 9, -0.35f, 20, 0))
-                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 5, 0.2f, 9, 0.7f, 20, REST_GRIP))
-                        .channel("item", Channel.YAW, keys(0, REST_GRIP_YAW, 5, 0, 14, 0, 20, REST_GRIP_YAW))
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 3, -0.95f, 6, -1.5f, 9, -1.2f,
+                                12, -0.9f, 20, REST_MAIN))
+                        .channel("main_arm", Channel.Z, keys(0, 0, 3, 2.0f, 6, -3.0f, 9, 1.5f, 12, 3.0f, 20, 0))
+                        .channel("support_arm", Channel.PITCH, keys(0, REST_SUPPORT, 3, -1.0f, 6, -1.45f, 9, -1.15f,
+                                12, -0.95f, 20, REST_SUPPORT))
+                        .channel("support_arm", Channel.Z, keys(0, 0, 3, 2.0f, 6, -3.0f, 9, 1.5f, 12, 3.0f, 20, 0))
+                        .channel("support_arm", Channel.YAW, keys(0, REST_SUPPORT_YAW, 6, 0.3f, 12, 0.3f,
+                                20, REST_SUPPORT_YAW))
+                        .channel("body", Channel.YAW, keys(0, 0, 3, 0.3f, 6, -0.2f, 9, 0.1f, 12, 0.25f, 20, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 3, 0.35f, 6, -0.05f, 9, 0.0f, 12, 0.2f,
+                                20, REST_GRIP))
+                        .channel("item", Channel.YAW, keys(0, REST_GRIP_YAW, 4, 0, 13, 0, 20, REST_GRIP_YAW))
+                        .channel("item", Channel.ROLL, keys(0, 0, 3, 1.4f, 5, PI, 12, PI, 20, 0))
                         .build(),
                 Clip.builder(FIRST_PERSON, 20)
-                        .channel("item", Channel.Z, keys(0, 0, 5, -8, 9, 5, 14, 4, 20, 0))
-                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 5, 0.2f, 9, 0.7f,
-                                20, REST_FIRST_PERSON_PITCH))
+                        .channel("item", Channel.Z, keys(0, 0, 3, 3, 6, -9, 9, 2, 12, 5, 20, 0))
+                        .channel("item", Channel.Y, keys(0, 0, 6, 1, 12, -1, 20, 0))
+                        .channel("item", Channel.X, keys(0, 0, 5, -4, 12, -3, 20, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 3, 0.25f, 6, 0.05f,
+                                9, 0.1f, 12, 0.3f, 20, REST_FIRST_PERSON_PITCH))
+                        .channel("item", Channel.ROLL, keys(0, 1.3f, 5, PI, 12, PI, 20, 1.3f))
                         .build());
         clips(WarriorMove.AIR,
                 Clip.builder(THIRD_PERSON, 18)
@@ -139,39 +149,49 @@ public final class ScytheMotion extends WeaponMotion {
     }
 
     /**
-     * A wide sweep landing at {@code impact}: wound to one side, the whole body turning through the cut, the blade
-     * levelled out ({@code side} 1 from right to left, -1 back).
+     * A wide reaping sweep landing at {@code impact} ({@code side} 1 from right to left, -1 back): the scythe is
+     * wound far round to one side with the body turned away and held there a moment, then the hips lead the turn,
+     * the snath swings level through the front so the blade passes straight ahead as the blow lands, and the
+     * sweep runs on past the other shoulder, slowing, before the scythe comes back up. The blade lies flat in the
+     * sweep with its point ahead (see {@link #tipLeads}).
      */
     private static Clip sweep(float length, float impact, float side) {
-        float wound = impact - 3.0f;
-        float through = Math.min(length - 2.0f, impact + 4.0f);
+        float wind = impact * 0.4f;
+        float load = impact - 2.6f;
+        float through = impact + 2.2f;
+        float settle = Math.min(length - 3.0f, impact + 5.5f);
         return Clip.builder(THIRD_PERSON, length)
-                .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, wound, -1.3f, impact, -1.4f, through, -1.2f,
-                        length, REST_MAIN))
-                .channel("main_arm", Channel.YAW, keys(0, 0, wound, 1.0f * side, impact, -0.9f * side,
-                        through, -1.1f * side, length, 0))
-                .channel("support_arm", Channel.PITCH, keys(0, REST_SUPPORT, wound, -1.2f, through, -1.1f,
-                        length, REST_SUPPORT))
-                .channel("support_arm", Channel.YAW, keys(0, REST_SUPPORT_YAW, wound, 1.1f * side,
-                        impact, 0.0f, length, REST_SUPPORT_YAW))
-                .channel("body", Channel.YAW, keys(0, 0, wound, -1.0f * side, impact, 0.7f * side,
-                        through, 1.0f * side, length, 0))
-                .channel("item", Channel.PITCH, keys(0, REST_GRIP, wound, 0.35f, impact, 0.15f, through, 0.2f,
-                        length, REST_GRIP))
-                .channel("item", Channel.YAW, keys(0, REST_GRIP_YAW, wound, 0, through, 0, length, REST_GRIP_YAW))
+                .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, wind, -1.15f, load, -1.2f, impact, -1.35f,
+                        through, -1.3f, settle, -1.05f, length, REST_MAIN))
+                .channel("main_arm", Channel.YAW, keys(0, 0, wind, 1.1f * side, load, 1.25f * side, impact, 0.0f,
+                        through, -1.15f * side, settle, -1.3f * side, length, 0))
+                .channel("main_arm", Channel.Z, keys(0, 0, load, 1.5f, impact, -2.0f, settle, 0.5f, length, 0))
+                .channel("support_arm", Channel.PITCH, keys(0, REST_SUPPORT, wind, -1.1f, impact, -1.3f,
+                        settle, -1.0f, length, REST_SUPPORT))
+                .channel("support_arm", Channel.YAW, keys(0, REST_SUPPORT_YAW, wind, 1.0f * side, impact, 0.2f * side,
+                        settle, -0.8f * side, length, REST_SUPPORT_YAW))
+                .channel("body", Channel.YAW, keys(0, 0, wind, -0.85f * side, load, -1.0f * side, impact, 0.15f * side,
+                        through, 0.8f * side, settle, 0.95f * side, length, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_GRIP, wind, 0.45f, load, 0.4f, impact, -0.05f,
+                        through, 0.0f, settle, 0.25f, length, REST_GRIP))
+                .channel("item", Channel.YAW, keys(0, REST_GRIP_YAW, wind, 0, settle, 0, length, REST_GRIP_YAW))
                 .build();
     }
 
+    /** First person sweep: the blade drawn across the whole view, straight ahead as the blow lands. */
     private static Clip firstPersonSweep(float length, float impact, float side) {
-        float wound = impact - 3.0f;
-        float through = Math.min(length - 2.0f, impact + 4.0f);
+        float wind = impact * 0.4f;
+        float load = impact - 2.6f;
+        float through = impact + 2.2f;
+        float settle = Math.min(length - 3.0f, impact + 5.5f);
         return Clip.builder(FIRST_PERSON, length)
-                .channel("item", Channel.YAW, keys(0, 0, wound, -1.1f * side, impact, 1.1f * side,
-                        through, 1.3f * side, length, 0))
-                .channel("item", Channel.X, keys(0, 0, wound, 8 * side, impact, -9 * side, through, -10 * side,
-                        length, 0))
-                .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, wound, 0.3f, through, 0.2f,
-                        length, REST_FIRST_PERSON_PITCH))
+                .channel("item", Channel.YAW, keys(0, 0, wind, -1.15f * side, load, -1.3f * side, impact, 0.2f * side,
+                        through, 1.25f * side, settle, 1.4f * side, length, 0))
+                .channel("item", Channel.X, keys(0, 0, wind, 8 * side, load, 9 * side, impact, -1 * side,
+                        through, -9 * side, settle, -10 * side, length, 0))
+                .channel("item", Channel.Z, keys(0, 0, load, 2, impact, -4, settle, 0, length, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, wind, 0.3f, impact, 0.12f,
+                        through, 0.15f, settle, 0.25f, length, REST_FIRST_PERSON_PITCH))
                 .build();
     }
 
@@ -246,6 +266,11 @@ public final class ScytheMotion extends WeaponMotion {
         float[] spin = move == WarriorMove.COMBO_3 ? WHIRL : move == WarriorMove.CHARGED ? CHARGED_WHIRL
                 : move == WarriorMove.SPECIAL ? HARVEST_WHIRL : null;
         return spin == null ? 0.0f : fullTurn(input, spin[0], spin[1], spin[2]);
+    }
+
+    @Override
+    protected boolean tipLeads() {
+        return true;
     }
 
     @Override

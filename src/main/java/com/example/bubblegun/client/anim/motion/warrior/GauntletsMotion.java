@@ -348,6 +348,12 @@ public final class GauntletsMotion extends WeaponMotion {
     }
 
     @Override
+    protected float bladeOrientation() {
+        // Fists strike with their faces whichever way they turn: nothing to turn into the cut.
+        return 0.0f;
+    }
+
+    @Override
     public float firstPersonScale() {
         // The big fists are drawn smaller in first person so they sit in the corners of the view.
         return 0.65f;

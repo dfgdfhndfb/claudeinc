@@ -220,6 +220,12 @@ public final class ChainbladeMotion extends WeaponMotion {
     }
 
     @Override
+    protected float bladeOrientation() {
+        // The sickle flies on its chain: its swings are shaped by the throw, not the wrist.
+        return 0.0f;
+    }
+
+    @Override
     public float firstPersonScale() {
         // A touch smaller in first person.
         return 0.9f;

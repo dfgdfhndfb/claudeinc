@@ -275,6 +275,12 @@ public final class ChakramsMotion extends WeaponMotion {
     }
 
     @Override
+    protected float bladeOrientation() {
+        // Round blades cut all round: nothing to turn into the cut.
+        return 0.0f;
+    }
+
+    @Override
     public float firstPersonScale() {
         // The wide rings are drawn smaller in first person so they sit in the lower corners.
         return 0.6f;

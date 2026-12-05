@@ -207,19 +207,25 @@ public final class TitanbreakerAxeMotion extends WeaponMotion {
                         .channel("item", Channel.PITCH, keys(0, 0.4f, 8, REST_FIRST_PERSON_PITCH))
                         .channel("item", Channel.YAW, keys(0, 1.3f, 8, 0))
                         .build());
+        // The riposte: from the guard the blade dips, then rises through the front as the blow lands and
+        // finishes high over the shoulder.
         clips(WarriorMove.COUNTER,
                 Clip.builder(THIRD_PERSON, 18)
-                        .channel("main_arm", Channel.PITCH, keys(0, -0.6f, 3, -0.3f, 7, -2.3f, 12, -2.2f,
-                                18, REST_MAIN))
-                        .channel("support_arm", Channel.PITCH, keys(0, -0.7f, 7, -2.0f, 18, REST_SUPPORT))
-                        .channel("body", Channel.YAW, keys(0, 0, 3, -0.4f, 7, 0.6f, 18, 0))
-                        .channel("item", Channel.PITCH, keys(0, 0.0f, 3, -0.5f, 7, 1.9f, 12, 1.8f, 18, REST_GRIP))
-                        .channel("item", Channel.YAW, keys(0, 0, 12, 0, 18, REST_GRIP_YAW))
+                        .channel("main_arm", Channel.PITCH, keys(0, -0.6f, 3.15f, -0.35f, 7, -1.45f, 10, -2.4f,
+                                13, -2.3f, 18, REST_MAIN))
+                        .channel("support_arm", Channel.PITCH, keys(0, -0.7f, 3.15f, -0.45f, 7, -1.4f,
+                                10, -2.2f, 18, REST_SUPPORT))
+                        .channel("body", Channel.YAW, keys(0, 0, 3.15f, -0.45f, 7, 0.25f, 10, 0.65f, 18, 0))
+                        .channel("item", Channel.PITCH, keys(0, 0.0f, 3.15f, -0.5f, 7, 0.05f, 10, 1.9f,
+                                13, 1.8f, 18, REST_GRIP))
+                        .channel("item", Channel.YAW, keys(0, 0, 13, 0, 18, REST_GRIP_YAW))
+                        // The wrist turns the edge up for the rising cut and back down on the way to rest.
+                        .channel("item", Channel.ROLL, keys(0, 0, 3.15f, (float) Math.PI, 13, (float) Math.PI, 18, 0))
                         .build(),
                 Clip.builder(FIRST_PERSON, 18)
-                        .channel("item", Channel.PITCH, keys(0, 0.0f, 3, -0.7f, 7, 1.7f, 12, 1.6f,
-                                18, REST_FIRST_PERSON_PITCH))
-                        .channel("item", Channel.YAW, keys(0, 0, 3, 0.6f, 7, -0.5f, 18, 0))
+                        .channel("item", Channel.PITCH, keys(0, 0.0f, 3.15f, -0.7f, 7, 0.4f, 10, 1.7f,
+                                13, 1.6f, 18, REST_FIRST_PERSON_PITCH))
+                        .channel("item", Channel.YAW, keys(0, 0, 3.15f, 0.6f, 7, 0.1f, 10, -0.5f, 18, 0))
                         .build());
     }
 

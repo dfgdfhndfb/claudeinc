@@ -41,12 +41,12 @@ import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
 import com.example.bubblegun.client.anim.motion.warrior.ScytheMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TitanbreakerAxeMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TwinBladesMotion;
-import com.example.bubblegun.client.anim.motion.warrior.WorldsplitterMotion;
+import com.example.bubblegun.client.anim.motion.warrior.WeaponKinematics;
 import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
+import com.example.bubblegun.client.anim.motion.warrior.WorldsplitterMotion;
 import com.example.bubblegun.warrior.WarriorWeaponSpec;
 import com.example.bubblegun.warrior.weapon.WarriorSpecs;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -59,6 +59,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import javax.imageio.ImageIO;
 
 /**
  * Renders the mod's animations outside the game, with the very same animation code the mod runs: for each scene
@@ -428,6 +429,7 @@ public final class AnimPreview {
     private void warriorThirdPerson(String id, WarriorWeaponSpec spec, WeaponMotion motion) throws IOException {
         PreviewModels.LoadedRig weapon = PreviewModels.warriorWeapon(assets, id);
         PreviewModels.LoadedRig offWeapon = spec.paired() ? PreviewModels.warriorWeapon(assets, id + "_off") : null;
+        motion.bind(spec, PreviewAnchors.load(assets, id), PreviewAnchors.load(assets, id + "_off"));
         WarriorScript script = WarriorScript.of(spec);
         Rig rig = WeaponMotion.THIRD_PERSON;
         Inertializer smoothing = new Inertializer(rig);
@@ -454,8 +456,8 @@ public final class AnimPreview {
             plot.add("grip yaw", t, pose.get(grip, Channel.YAW));
 
             biped.reset();
-            copyArm(pose, main, biped, "right_arm");
-            copyArm(pose, support, biped, "left_arm");
+            warriorArm(pose, true, biped);
+            warriorArm(pose, false, biped);
             biped.set(PreviewModels.BIPED.rig().part("body"), Channel.YAW, pose.get(body, Channel.YAW));
             walkLegs(biped, input.walkPhase(), input.walkAmount());
 
@@ -487,6 +489,7 @@ public final class AnimPreview {
     private void warriorFirstPerson(String id, WarriorWeaponSpec spec, WeaponMotion motion) throws IOException {
         PreviewModels.LoadedRig weapon = PreviewModels.warriorWeapon(assets, id);
         PreviewModels.LoadedRig offWeapon = spec.paired() ? PreviewModels.warriorWeapon(assets, id + "_off") : null;
+        motion.bind(spec, PreviewAnchors.load(assets, id), PreviewAnchors.load(assets, id + "_off"));
         WarriorScript script = WarriorScript.of(spec);
         Rig rig = WeaponMotion.FIRST_PERSON;
         Inertializer smoothing = new Inertializer(rig);
@@ -852,6 +855,19 @@ public final class AnimPreview {
             return "sprint";
         }
         return input.walkAmount() > 0.0f ? "walk" : "idle";
+    }
+
+    /** A warrior's arm on the biped: its angles, and its shoulder carried round with the body's twist. */
+    private static void warriorArm(Pose pose, boolean main, Pose biped) {
+        int part = main ? WeaponMotion.THIRD_PERSON.part("main_arm") : WeaponMotion.THIRD_PERSON.part("support_arm");
+        int index = PreviewModels.BIPED.rig().part(main ? "right_arm" : "left_arm");
+        var arm = PreviewModels.BIPED.parts().get(index);
+        double[] shoulder = WeaponKinematics.shoulder(pose, main);
+        biped.set(index, Channel.PITCH, pose.get(part, Channel.PITCH));
+        biped.set(index, Channel.YAW, pose.get(part, Channel.YAW));
+        biped.set(index, Channel.ROLL, pose.get(part, Channel.ROLL));
+        biped.set(index, Channel.X, (float) shoulder[0] - arm.pivotX());
+        biped.set(index, Channel.Z, (float) shoulder[2] - arm.pivotZ());
     }
 
     private static void copyArm(Pose from, int part, Pose biped, String arm) {
