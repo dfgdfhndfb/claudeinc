@@ -976,6 +976,20 @@ def splitter_special(rng: np.random.Generator) -> Signal:
     return finish(out, 0.95)
 
 
+def reaper_special(rng: np.random.Generator) -> Signal:
+    """Reaper's Maelstrom: a whirling rush building as the four blades spin faster, a low pull drawing in, the
+    thrum of each pass, then a ringing cross as the foes are flung out."""
+    t = timeline(2.6)
+    out = np.zeros(len(t))
+    for index in range(7):
+        start = 0.15 + index * 0.2
+        out += at(whoosh(rng, (420.0 + 40.0 * index, 4200.0), 0.3, 0.05), start, len(t)) * (0.5 + 0.07 * index)
+    pull = sweep(t, 60.0, 95.0) * envelope(t, 0.9, 0.5) * 0.4
+    cross = at(bell(timeline(0.9), 660.0, (1.0, 2.0, 2.76), 0.5, rng), 1.65, len(t)) * 0.5
+    out += pull + cross + at(thud(timeline(0.5), 0.6), 1.62, len(t))
+    return finish(out, 0.9)
+
+
 WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "abyssal_glaive": WeaponProfile((450.0, 3600.0), 0.5, 760.0, 0.25, 0.6, glaive_special),
     "dragon_slayer": WeaponProfile((160.0, 1800.0), 0.75, 330.0, 1.0, 0.2, slayer_special),
@@ -986,6 +1000,7 @@ WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "royal_chakrams": WeaponProfile((700.0, 5200.0), 0.3, 980.0, 0.2, 0.8, chakram_special),
     "serpent_chainblade": WeaponProfile((500.0, 4200.0), 0.4, 640.0, 0.35, 0.5, chain_special),
     "eclipse_scythe": WeaponProfile((300.0, 3200.0), 0.45, 520.0, 0.4, 0.5, scythe_special),
+    "quadruple_reaper": WeaponProfile((340.0, 3400.0), 0.45, 470.0, 0.5, 0.4, reaper_special),
     "worldsplitter_greatblade": WeaponProfile((180.0, 2600.0), 0.7, 300.0, 0.95, 0.4, splitter_special),
 }
 

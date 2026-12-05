@@ -132,7 +132,11 @@ WARRIOR_RECIPES: tuple[Recipe, ...] = (
     Recipe("eclipse_scythe", ("IIG", " BR", "B  "),
            {"I": "minecraft:iron_block", "G": mod("abyssal_gel"), "R": mod("rainbow_dust"),
             "B": "minecraft:blaze_rod"}, mod("abyssal_gel")),
-    # Stage 5, late (celestial droplets): the heaviest blade, and the legendary one forged from it.
+    # Stage 5, late (celestial droplets): a scythe given a second head and two more blades, the heaviest blade,
+    # and the legendary one forged from it.
+    Recipe("quadruple_reaper", ("C N", " S ", "N C"),
+           {"C": mod("celestial_droplet"), "N": "minecraft:netherite_scrap", "S": mod("eclipse_scythe")},
+           mod("celestial_droplet")),
     Recipe("dragon_slayer", (" BD", "BCB", "SB "),
            {"B": "minecraft:iron_block", "D": "minecraft:diamond", "C": mod("celestial_droplet"),
             "S": "minecraft:blaze_rod"}, mod("celestial_droplet")),

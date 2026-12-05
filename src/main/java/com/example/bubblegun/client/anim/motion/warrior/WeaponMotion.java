@@ -77,9 +77,9 @@ public abstract class WeaponMotion {
     private static final int GRIP_ITERATIONS = 3;
     /** The ground under the holder's feet in the player model's space (pixels, y down), less a pixel of give. */
     private static final double GROUND_Y = 23.0;
-    /** The most a blade is lifted to keep it out of the ground, radians, and the steps that find how much. */
+    /** The most a blade is turned to keep it out of the ground, radians, and the steps tried each way. */
     private static final float MAX_GROUND_LIFT = 1.6f;
-    private static final int GROUND_LIFT_STEPS = 14;
+    private static final int GROUND_LIFT_STEPS = 24;
 
     /**
      * What the motion depends on.
@@ -368,7 +368,7 @@ public abstract class WeaponMotion {
 
     /**
      * Stops a blade that would go through the ground at the ground, as a heavy blow ends on it: the weapon is
-     * lifted in the fist just enough to keep its lowest striking point above the holder's feet. Weapons that do
+     * turned in the fist just enough to keep its lowest striking point above the holder's feet. Weapons that do
      * not cut with an edge (see {@link #bladeOrientation}) are left alone: a fist or a thrown blade is posed as
      * it is.
      */
@@ -380,19 +380,29 @@ public abstract class WeaponMotion {
         if (lowestPoint(out, spin) <= GROUND_Y) {
             return;
         }
+        // The smallest turn either way that clears the ground (a weapon with blades at both ends may need to
+        // be lowered rather than lifted); if none does, the turn that keeps it highest.
         float posed = out.get(GRIP, Channel.PITCH);
-        float low = 0.0f;
-        float high = MAX_GROUND_LIFT;
-        for (int step = 0; step < GROUND_LIFT_STEPS; step++) {
-            float middle = (low + high) * 0.5f;
-            out.set(GRIP, Channel.PITCH, posed + middle);
-            if (lowestPoint(out, spin) > GROUND_Y) {
-                low = middle;
-            } else {
-                high = middle;
+        float best = 0.0f;
+        double bestLow = Double.POSITIVE_INFINITY;
+        boolean cleared = false;
+        for (int step = 1; step <= GROUND_LIFT_STEPS && !cleared; step++) {
+            float turn = MAX_GROUND_LIFT * step / GROUND_LIFT_STEPS;
+            for (float lift : new float[] {turn, -turn}) {
+                out.set(GRIP, Channel.PITCH, posed + lift);
+                double low = lowestPoint(out, spin);
+                if (low <= GROUND_Y) {
+                    best = lift;
+                    cleared = true;
+                    break;
+                }
+                if (low < bestLow) {
+                    bestLow = low;
+                    best = lift;
+                }
             }
         }
-        out.set(GRIP, Channel.PITCH, posed + high);
+        out.set(GRIP, Channel.PITCH, posed + best);
     }
 
     /** How low the main weapon's blades reach in the pose (the largest y of their lines and edges, pixels). */
@@ -785,6 +795,16 @@ public abstract class WeaponMotion {
         }
         float progress = (t - from) / (to - from);
         return Ease.SINE_IN_OUT.apply(progress) * (float) Math.PI * 2.0f;
+    }
+
+    /**
+     * Several whole turns of the body (radians) between two keys of a clip {@code clipLength} ticks long, eased in
+     * and out; 0 outside them (whole turns, so the end matches the start). For {@link #bodySpin}.
+     *
+     * @param count how many turns (at least 1)
+     */
+    protected static float turns(Input input, float from, float to, float clipLength, int count) {
+        return fullTurn(input, from, to, clipLength) * Math.max(1, count);
     }
 
     /** Cosine of the walk phase scaled by the walking speed: the basic stride sway. */

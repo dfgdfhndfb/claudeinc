@@ -19,6 +19,7 @@ import java.util.Map;
  *   <li>Cataclysm Maul: barely a smear of mass; its strength shows when it lands.</li>
  *   <li>Serpent Chainblade: a violet sickle cut with turquoise magic.</li>
  *   <li>Eclipse Scythe: a long crescent along its blade with a dark shadow behind the light.</li>
+ *   <li>Quadruple Reaper: four crimson crescents, one behind each blade, each on its own path.</li>
  *   <li>Titanbreaker Axe: a short, hot band behind its broad edge.</li>
  *   <li>Bubblebreaker Gauntlets: brief streaks behind the fists.</li>
  *   <li>Worldsplitter Greatblade: vast pearl-white cuts shimmering through the rainbow.</li>
@@ -55,6 +56,10 @@ public final class SlashStyles {
                     .dark(0x1C0C33, 0.7f).life(7.0f, 3.0f).halo(0.22f).taper(0.5f).speeds(0.45f, 1.4f)
                     .air(0.25f, 0.7f).ghosts(2, WarriorMove.SPECIAL)
                     .sparks(SlashStyle.SparkKind.SHADOW, 2.0f).build()),
+            Map.entry("quadruple_reaper", SlashStyle.builder(0xFFE6EC, 0xF03C6E)
+                    .dark(0x2A0614, 0.5f).life(6.0f, 3.0f).halo(0.2f).taper(0.5f).speeds(0.45f, 1.4f)
+                    .air(0.2f, 0.7f).ghosts(2, WarriorMove.COMBO_3, WarriorMove.CHARGED, WarriorMove.SPECIAL)
+                    .sparks(SlashStyle.SparkKind.MAGIC, 2.5f).build()),
             Map.entry("titanbreaker_axe", SlashStyle.builder(0xFFF2D2, 0xFFA850)
                     .edgeGlow().life(4.5f, 2.0f).halo(0.0f).taper(0.4f).speeds(0.5f, 1.5f).air(0.4f, 0.9f)
                     .ghosts(1, WarriorMove.SPECIAL)

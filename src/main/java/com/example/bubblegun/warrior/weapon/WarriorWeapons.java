@@ -41,6 +41,8 @@ public final class WarriorWeapons {
 
     public static final Item ECLIPSE_SCYTHE = register(new WarriorWeaponItem(EclipseScythe.SPEC, new EclipseScythe(),
             WeaponSounds.register(EclipseScythe.SPEC.id()), Rarity.EPIC, 16));
+    public static final Item QUADRUPLE_REAPER = register(new WarriorWeaponItem(QuadrupleReaper.SPEC,
+            new QuadrupleReaper(), WeaponSounds.register(QuadrupleReaper.SPEC.id()), Rarity.EPIC, 16));
     public static final Item WORLDSPLITTER_GREATBLADE = register(new WarriorWeaponItem(WorldsplitterGreatblade.SPEC,
             new WorldsplitterGreatblade(), WeaponSounds.register(WorldsplitterGreatblade.SPEC.id()), Rarity.EPIC,
             20));
@@ -48,7 +50,7 @@ public final class WarriorWeapons {
     /** The warrior weapons, in progression order (see each spec's stage), for the creative tab. */
     public static final List<Item> ALL = List.of(BUBBLEBREAKER_GAUNTLETS, CATACLYSM_MAUL, TITANBREAKER_AXE,
             ROYAL_CHAKRAMS, ABYSSAL_GLAIVE, TWIN_ABYSS_BLADES, SERPENT_CHAINBLADE, ECLIPSE_SCYTHE, DRAGON_SLAYER,
-            WORLDSPLITTER_GREATBLADE);
+            QUADRUPLE_REAPER, WORLDSPLITTER_GREATBLADE);
 
     public static final EntityType<AbyssalCrescentEntity> ABYSSAL_CRESCENT = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "abyssal_crescent"),

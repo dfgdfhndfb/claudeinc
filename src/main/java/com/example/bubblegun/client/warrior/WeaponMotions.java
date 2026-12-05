@@ -6,6 +6,7 @@ import com.example.bubblegun.client.anim.motion.warrior.ChakramsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.DragonSlayerMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GauntletsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
+import com.example.bubblegun.client.anim.motion.warrior.QuadrupleReaperMotion;
 import com.example.bubblegun.client.anim.motion.warrior.ScytheMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TitanbreakerAxeMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TwinBladesMotion;
@@ -18,6 +19,7 @@ import com.example.bubblegun.warrior.weapon.BubblebreakerGauntlets;
 import com.example.bubblegun.warrior.weapon.CataclysmMaul;
 import com.example.bubblegun.warrior.weapon.DragonSlayer;
 import com.example.bubblegun.warrior.weapon.EclipseScythe;
+import com.example.bubblegun.warrior.weapon.QuadrupleReaper;
 import com.example.bubblegun.warrior.weapon.RoyalChakrams;
 import com.example.bubblegun.warrior.weapon.SerpentChainblade;
 import com.example.bubblegun.warrior.weapon.TitanbreakerAxe;
@@ -32,17 +34,18 @@ import java.util.Map;
 @Environment(EnvType.CLIENT)
 public final class WeaponMotions {
 
-    private static final Map<String, WeaponMotion> MOTIONS = Map.of(
-            AbyssalGlaive.SPEC.id(), GlaiveMotion.INSTANCE,
-            DragonSlayer.SPEC.id(), DragonSlayerMotion.INSTANCE,
-            CataclysmMaul.SPEC.id(), CataclysmMaulMotion.INSTANCE,
-            TitanbreakerAxe.SPEC.id(), TitanbreakerAxeMotion.INSTANCE,
-            TwinAbyssBlades.SPEC.id(), TwinBladesMotion.INSTANCE,
-            BubblebreakerGauntlets.SPEC.id(), GauntletsMotion.INSTANCE,
-            RoyalChakrams.SPEC.id(), ChakramsMotion.INSTANCE,
-            SerpentChainblade.SPEC.id(), ChainbladeMotion.INSTANCE,
-            EclipseScythe.SPEC.id(), ScytheMotion.INSTANCE,
-            WorldsplitterGreatblade.SPEC.id(), WorldsplitterMotion.INSTANCE);
+    private static final Map<String, WeaponMotion> MOTIONS = Map.ofEntries(
+            Map.entry(AbyssalGlaive.SPEC.id(), GlaiveMotion.INSTANCE),
+            Map.entry(DragonSlayer.SPEC.id(), DragonSlayerMotion.INSTANCE),
+            Map.entry(CataclysmMaul.SPEC.id(), CataclysmMaulMotion.INSTANCE),
+            Map.entry(TitanbreakerAxe.SPEC.id(), TitanbreakerAxeMotion.INSTANCE),
+            Map.entry(TwinAbyssBlades.SPEC.id(), TwinBladesMotion.INSTANCE),
+            Map.entry(BubblebreakerGauntlets.SPEC.id(), GauntletsMotion.INSTANCE),
+            Map.entry(RoyalChakrams.SPEC.id(), ChakramsMotion.INSTANCE),
+            Map.entry(SerpentChainblade.SPEC.id(), ChainbladeMotion.INSTANCE),
+            Map.entry(EclipseScythe.SPEC.id(), ScytheMotion.INSTANCE),
+            Map.entry(QuadrupleReaper.SPEC.id(), QuadrupleReaperMotion.INSTANCE),
+            Map.entry(WorldsplitterGreatblade.SPEC.id(), WorldsplitterMotion.INSTANCE));
 
     private WeaponMotions() {
     }

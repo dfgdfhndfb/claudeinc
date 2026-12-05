@@ -885,6 +885,88 @@ def eclipse_scythe() -> Weapon:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Quadruple Reaper
+# ---------------------------------------------------------------------------------------------------------------
+
+REAPER_HAFT: Palette = ((70, 62, 78, 255), (44, 38, 52, 255), (26, 22, 32, 255), (10, 8, 14, 255))
+REAPER_GOLD: Palette = ((255, 228, 160, 255), (226, 170, 80, 255), (150, 98, 36, 255), (70, 42, 14, 255))
+REAPER_BLADE: Palette = ((96, 82, 98, 255), (62, 50, 66, 255), (38, 30, 42, 255), (16, 12, 20, 255))
+REAPER_EDGE: Palette = ((250, 232, 236, 255), (214, 180, 194, 255), (160, 118, 140, 255), (92, 62, 84, 255))
+REAPER_CRIMSON: Palette = ((255, 226, 232, 255), (255, 120, 150, 255), (220, 40, 90, 255), (140, 16, 60, 255))
+REAPER_SHELL: Palette = ((255, 236, 244, 170), (250, 196, 214, 110), (230, 150, 180, 150), (170, 80, 120, 210))
+
+REAPER_END = 28.0
+"""How far each end's collar is from the grip in the middle, pixels."""
+REAPER_LENGTHS = [5, 5, 4, 4, 3]
+REAPER_HEIGHTS = [4, 4, 3, 3, 2]
+REAPER_UPPER_ANGLES = [80.0, 96.0, 114.0, 134.0, 156.0]
+REAPER_LOWER_ANGLES = [100.0, 84.0, 66.0, 46.0, 24.0]
+
+
+def reaper_blade(z: float, angles: list[float], side: float) -> tuple[list[Box], Blade]:
+    """One of the four hooked blades: from the collar at depth ``z`` out to one side (``side`` +1: +y, -1: -y),
+    curving back along the haft, its pale edge and crimson vein on the inside of the curve, towards the haft.
+    Returns its boxes and its blade (trail along the edge, cutting inwards)."""
+    turned = [angle * side for angle in angles]
+    start = (0.0, 0.5 * side, z)
+    # Which local side of the strip is the inside of its curve: +y for a blade curving back down the haft from
+    # the upper end on the +y side, and mirrored for the others.
+    upper = angles[0] < 90.0
+    inside = (1.0 if upper else -1.0) * side
+    boxes = [
+        *segment_chain("body", "blade", start, REAPER_LENGTHS, turned, REAPER_HEIGHTS,
+                       below=0.3 if inside > 0 else 0.7),
+        *segment_chain("body", "edge", start, REAPER_LENGTHS[:4] + [2], turned, [1] * 5,
+                       below=1.6 if inside > 0 else -0.6, inflate=0.04),
+        *segment_chain("glow", "crimson", start, REAPER_LENGTHS[:3], turned[:3], [1] * 3,
+                       below=-0.4 if inside > 0 else 1.4, inflate=0.06),
+    ]
+    edge = chain_edge(start, [float(length) for length in REAPER_LENGTHS[:4]] + [2.0], turned,
+                      offset=1.1 * inside, side=inside)
+    return boxes, Blade(edge.points, [edge])
+
+
+def quadruple_reaper() -> Weapon:
+    """Quadruple Reaper: a long black haft held in the middle (the grip at the origin, a gold-wrapped grip either
+    side of it), a gold collar at each end and two hooked scythe blades out of each collar, one to either side,
+    curving back along the haft: four blades of dark metal with pale edges and crimson veins, a crimson core in a
+    glass shell floating beside each collar."""
+    boxes = [
+        Box("body", "haft", (-1.0, -1.0, -REAPER_END), (2, 2, int(REAPER_END * 2)), inflate=0.05),
+        Box("body", "gold", (-1.5, -1.5, -3.0), (3, 3, 2)),
+        Box("body", "gold", (-1.5, -1.5, 9.0), (3, 3, 2)),
+        *[ring("body", "gold", z) for z in (-10.0, -18.0, 16.0, 22.0)],
+        Box("body", "gold", (-1.5, -1.5, -REAPER_END - 2.0), (3, 3, 3), inflate=0.1),
+        Box("body", "gold", (-1.5, -1.5, REAPER_END - 1.0), (3, 3, 3), inflate=0.1),
+        Box("body", "gold", (-0.5, -0.5, -REAPER_END - 4.0), (1, 1, 2), inflate=0.1),
+        Box("body", "gold", (-0.5, -0.5, REAPER_END + 2.0), (1, 1, 2), inflate=0.1),
+        # The two floating cores, a pixel clear of the haft below each collar.
+        Box("glow", "crimson", (-0.5, -0.5, -REAPER_END + 3.5), (1, 1, 1), pivot=(0.0, 0.0, -REAPER_END + 4.0),
+            rotation=(0.0, 0.0, 45.0), inflate=0.15),
+        Box("glass", "shell", (2.0, -1.0, -REAPER_END + 3.0), (2, 2, 2), inflate=0.2),
+        Box("glass", "shell", (-4.0, -1.0, REAPER_END - 5.0), (2, 2, 2), inflate=0.2),
+        Box("glow", "crimson", (-3.5, -0.5, REAPER_END - 4.5), (1, 1, 1), inflate=0.15),
+    ]
+    blades = []
+    for z, angles in ((-REAPER_END - 0.5, REAPER_UPPER_ANGLES), (REAPER_END + 0.5, REAPER_LOWER_ANGLES)):
+        for side in (1.0, -1.0):
+            parts, blade = reaper_blade(z, angles, side)
+            boxes.extend(parts)
+            blades.append(blade)
+    materials = {
+        "haft": Material(REAPER_HAFT, "wood"),
+        "gold": Material(REAPER_GOLD, "metal"),
+        "blade": Material(REAPER_BLADE, "metal", scratches),
+        "edge": Material(REAPER_EDGE, "metal"),
+        "crimson": Material(REAPER_CRIMSON, "gem"),
+        "shell": Material(REAPER_SHELL, "glass"),
+    }
+    # The second hand holds the haft towards the upper end, the main hand in the middle.
+    anchors = Anchors(pivot=(0.0, 0.0, -4.0), support=(0.0, 0.0, -10.0), blades=blades)
+    return Weapon("quadruple_reaper", boxes, materials, atlas=(128, 128), anchors=anchors)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Worldsplitter Greatblade
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -980,7 +1062,7 @@ WEAPONS: list[Callable[[], Weapon]] = [glaive, dragon_slayer, cataclysm_maul, ti
                                        twin_abyss_blades, twin_abyss_blades_off, bubblebreaker_gauntlets,
                                        bubblebreaker_gauntlets_off, royal_chakrams, royal_chakrams_off,
                                        serpent_chainblade, serpent_chainblade_handle, serpent_chainblade_head,
-                                       eclipse_scythe, worldsplitter_greatblade]
+                                       eclipse_scythe, quadruple_reaper, worldsplitter_greatblade]
 
 
 # ---------------------------------------------------------------------------------------------------------------

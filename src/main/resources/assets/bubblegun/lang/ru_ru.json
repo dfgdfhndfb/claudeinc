@@ -587,5 +587,18 @@
   "subtitles.bubblegun.warrior.whoosh.chain": "Цепь хлещет",
   "subtitles.bubblegun.warrior.whoosh.low": "Тяжёлый замах",
   "subtitles.bubblegun.warrior.whoosh.punch": "Кулак рассекает воздух",
-  "subtitles.bubblegun.warrior.charge_hum": "Гудит заряд"
+  "subtitles.bubblegun.warrior.charge_hum": "Гудит заряд",
+  "item.bubblegun.quadruple_reaper": "Четырёхлезвийный жнец",
+  "item.bubblegun.quadruple_reaper.role": "Коса с четырьмя лезвиями · вращения и перекрёстные взмахи, каждый четвёртый удар подряд — Четверной разрез (×1,5)",
+  "item.bubblegun.quadruple_reaper.special": "Особое — Водоворот жнеца: три оборота на месте, лезвия режут всё вокруг и затягивают врагов, затем огромный крест отбрасывает их",
+  "subtitles.bubblegun.warrior.quadruple_reaper.equip": "Жнец обнажён",
+  "subtitles.bubblegun.warrior.quadruple_reaper.swing": "Жнец рассекает воздух",
+  "subtitles.bubblegun.warrior.quadruple_reaper.hit": "Жнец бьёт",
+  "subtitles.bubblegun.warrior.quadruple_reaper.miss": "Жнец промахивается",
+  "subtitles.bubblegun.warrior.quadruple_reaper.crit": "Жнец наносит критический удар",
+  "subtitles.bubblegun.warrior.quadruple_reaper.charge": "Жнец копит силу",
+  "subtitles.bubblegun.warrior.quadruple_reaper.charged": "Жнец высвобождает удар",
+  "subtitles.bubblegun.warrior.quadruple_reaper.special": "Водоворот жнеца",
+  "subtitles.bubblegun.warrior.quadruple_reaper.block": "Жнец блокирует",
+  "subtitles.bubblegun.warrior.quadruple_reaper.parry": "Жнец парирует"
 }

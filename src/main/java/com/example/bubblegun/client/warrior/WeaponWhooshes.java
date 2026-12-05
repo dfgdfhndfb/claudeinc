@@ -69,17 +69,18 @@ public final class WeaponWhooshes {
     private record Profile(Voice swing, Voice quick, float pitch) {
     }
 
-    private static final Map<String, Profile> PROFILES = Map.of(
-            "abyssal_glaive", new Profile(Voice.LONG, Voice.CUT, 1.0f),
-            "dragon_slayer", new Profile(Voice.HEAVY, Voice.LONG, 0.82f),
-            "twin_abyss_blades", new Profile(Voice.SHORT, Voice.CUT, 1.12f),
-            "royal_chakrams", new Profile(Voice.SPIN, Voice.SHORT, 1.15f),
-            "cataclysm_maul", new Profile(Voice.HEAVY, Voice.HEAVY, 0.72f),
-            "serpent_chainblade", new Profile(Voice.CHAIN, Voice.SHORT, 1.0f),
-            "eclipse_scythe", new Profile(Voice.SCYTHE, Voice.CUT, 1.0f),
-            "titanbreaker_axe", new Profile(Voice.HEAVY, Voice.CUT, 0.92f),
-            "bubblebreaker_gauntlets", new Profile(Voice.PUNCH, Voice.PUNCH, 1.05f),
-            "worldsplitter_greatblade", new Profile(Voice.HEAVY, Voice.LONG, 0.86f));
+    private static final Map<String, Profile> PROFILES = Map.ofEntries(
+            Map.entry("abyssal_glaive", new Profile(Voice.LONG, Voice.CUT, 1.0f)),
+            Map.entry("dragon_slayer", new Profile(Voice.HEAVY, Voice.LONG, 0.82f)),
+            Map.entry("twin_abyss_blades", new Profile(Voice.SHORT, Voice.CUT, 1.12f)),
+            Map.entry("royal_chakrams", new Profile(Voice.SPIN, Voice.SHORT, 1.15f)),
+            Map.entry("cataclysm_maul", new Profile(Voice.HEAVY, Voice.HEAVY, 0.72f)),
+            Map.entry("serpent_chainblade", new Profile(Voice.CHAIN, Voice.SHORT, 1.0f)),
+            Map.entry("eclipse_scythe", new Profile(Voice.SCYTHE, Voice.CUT, 1.0f)),
+            Map.entry("quadruple_reaper", new Profile(Voice.SCYTHE, Voice.CUT, 0.94f)),
+            Map.entry("titanbreaker_axe", new Profile(Voice.HEAVY, Voice.CUT, 0.92f)),
+            Map.entry("bubblebreaker_gauntlets", new Profile(Voice.PUNCH, Voice.PUNCH, 1.05f)),
+            Map.entry("worldsplitter_greatblade", new Profile(Voice.HEAVY, Voice.LONG, 0.86f)));
 
     /** The moves whose blows are its fastest. */
     private static final Set<WarriorMove> QUICK_MOVES = Set.of(WarriorMove.COUNTER);

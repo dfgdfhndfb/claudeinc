@@ -75,6 +75,9 @@ public final class WarriorClient {
                         0.9f, 0.5f), "serpent_chainblade_head", CHAIN_DOCK_Z));
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.ECLIPSE_SCYTHE, new WarriorWeaponRenderer(
                 new WarriorWeaponRenderer.Look("eclipse_scythe", 38.0f, 33.0f, 0.32f, 13.0f)));
+        // Held by the middle: the model runs as far behind the grip as ahead of it.
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.QUADRUPLE_REAPER, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("quadruple_reaper", 34.0f, 25.0f, 0.24f, 0.0f)));
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.WORLDSPLITTER_GREATBLADE,
                 new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("worldsplitter_greatblade", 53.0f, 28.0f,
                         0.27f, 22.0f)));

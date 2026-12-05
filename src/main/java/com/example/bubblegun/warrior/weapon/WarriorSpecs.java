@@ -192,6 +192,29 @@ public final class WarriorSpecs {
             .build();
 
     /**
+     * Quadruple Reaper: a long black haft with two hooked scythe blades at each end, four in all, crimson light in
+     * their veins; held in the middle and spun. A rising reap with the upper blades, a reap back with the lower
+     * ones, a twirl that sweeps all four through the front, a crossing double reap, a cartwheel from the air, a
+     * charged full spin, a quick double riposte, and Reaper's Maelstrom (the reaper spins in place while the
+     * blades drag foes in, then flings them out with a final cross). Every fourth blow that lands in quick
+     * succession is a Fourfold Cut, much harder.
+     */
+    public static final WarriorWeaponSpec QUADRUPLE_REAPER = WarriorWeaponSpec.builder("quadruple_reaper")
+            .damage(12.0f).attackSpeed(0.85f).reach(1.5f).knockback(0.5f).crit(0.07f, 1.8f).stage(5)
+            .weight(WarriorWeaponSpec.Weight.MEDIUM).combo(4, 28).charge(40).specialCooldown(400)
+            .block(0.45f, 6, 24).durability(2200)
+            .move(WarriorMove.EQUIP, 20, 10)
+            .move(WarriorMove.COMBO_1, 18, 8)
+            .move(WarriorMove.COMBO_2, 18, 8)
+            .move(WarriorMove.COMBO_3, 24, 8, 12, 16)
+            .move(WarriorMove.COMBO_4, 22, 9, 12)
+            .move(WarriorMove.AIR, 20, 7, 11)
+            .move(WarriorMove.CHARGED, 26, 8, 12, 16, 20)
+            .move(WarriorMove.SPECIAL, 44, 6, 10, 14, 18, 22, 26, 32)
+            .move(WarriorMove.COUNTER, 14, 4, 7)
+            .build();
+
+    /**
      * Worldsplitter Greatblade: the class's legendary weapon, a vast pearl-layered blade split by a glowing rainbow
      * crack, gold and dark metal at the hilt, fragments floating round the blade. A heavy horizontal blow, a
      * vertical one, a strike behind a short dash, a double slash, a plunge from the air, a charged blow that throws

@@ -38,6 +38,7 @@ import com.example.bubblegun.client.anim.motion.warrior.ChakramsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.DragonSlayerMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GauntletsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
+import com.example.bubblegun.client.anim.motion.warrior.QuadrupleReaperMotion;
 import com.example.bubblegun.client.anim.motion.warrior.ScytheMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TitanbreakerAxeMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TwinBladesMotion;
@@ -169,6 +170,10 @@ public final class AnimPreview {
                     ChainbladeMotion.INSTANCE);
             preview.warriorThirdPerson("eclipse_scythe", WarriorSpecs.ECLIPSE_SCYTHE, ScytheMotion.INSTANCE);
             preview.warriorFirstPerson("eclipse_scythe", WarriorSpecs.ECLIPSE_SCYTHE, ScytheMotion.INSTANCE);
+            preview.warriorThirdPerson("quadruple_reaper", WarriorSpecs.QUADRUPLE_REAPER,
+                    QuadrupleReaperMotion.INSTANCE);
+            preview.warriorFirstPerson("quadruple_reaper", WarriorSpecs.QUADRUPLE_REAPER,
+                    QuadrupleReaperMotion.INSTANCE);
             preview.warriorThirdPerson("worldsplitter_greatblade", WarriorSpecs.WORLDSPLITTER_GREATBLADE,
                     WorldsplitterMotion.INSTANCE);
             preview.warriorFirstPerson("worldsplitter_greatblade", WarriorSpecs.WORLDSPLITTER_GREATBLADE,

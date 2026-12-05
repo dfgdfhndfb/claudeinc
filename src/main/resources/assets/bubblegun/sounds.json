@@ -2371,5 +2371,95 @@
         "stream": false
       }
     ]
+  },
+  "warrior.quadruple_reaper.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.special": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.block": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.quadruple_reaper.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.quadruple_reaper.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/quadruple_reaper/parry",
+        "stream": false
+      }
+    ]
   }
 }

@@ -7,7 +7,8 @@ import java.util.Objects;
  * in (any key: the playing move, sprinting or not...) and what pose that state wants. While the key stays the same
  * the pose passes through untouched; when it changes, the jump between the last shown pose and the new target is
  * not shown at once but fades out along a quintic curve that also carries over the speed the parts had, so a new
- * move picks up from wherever the old one was, with no pop and no sudden stop.
+ * move picks up from wherever the old one was, with no pop and no sudden stop. Rotations blend the shorter way
+ * round, so a move may end whole turns away from where it began.
  *
  * <p>One instance per animated creature. Times are in ticks and must come from a clock that keeps running
  * (the creature's age plus the frame's tick delta).
@@ -71,7 +72,10 @@ public final class Inertializer {
             this.blendTicks = Math.max(0.0f, blendTicks);
             boolean recent = time - previousTime <= MAX_SPEED_GAP;
             for (int slot = 0; slot < previous.length; slot++) {
-                startOffset[slot] = previous[slot] - target.slotValue(slot);
+                float offset = previous[slot] - target.slotValue(slot);
+                // A turn of a whole number of revolutions looks the same: a spinning move ending several turns
+                // on from where its rest pose starts blends by the shorter way, not back through every turn.
+                startOffset[slot] = isAngle(slot) ? (float) Math.IEEEremainder(offset, Math.PI * 2.0) : offset;
                 startSpeed[slot] = recent ? speed[slot] : 0.0f;
             }
         }
@@ -82,6 +86,13 @@ public final class Inertializer {
         }
         remember(time, false);
         return output;
+    }
+
+    /** Whether a pose slot holds a rotation (radians) rather than an offset or a scale. */
+    private static boolean isAngle(int slot) {
+        int channel = slot % Channel.COUNT;
+        return channel == Channel.PITCH.ordinal() || channel == Channel.YAW.ordinal()
+                || channel == Channel.ROLL.ordinal();
     }
 
     /** Forgets the state; the next update shows its target as it is. */

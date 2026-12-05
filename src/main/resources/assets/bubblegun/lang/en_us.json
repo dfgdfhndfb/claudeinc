@@ -587,5 +587,18 @@
   "subtitles.bubblegun.warrior.whoosh.chain": "Chain whips",
   "subtitles.bubblegun.warrior.whoosh.low": "Heavy wind-up",
   "subtitles.bubblegun.warrior.whoosh.punch": "Fist cuts the air",
-  "subtitles.bubblegun.warrior.charge_hum": "Charge hums"
+  "subtitles.bubblegun.warrior.charge_hum": "Charge hums",
+  "item.bubblegun.quadruple_reaper": "Quadruple Reaper",
+  "item.bubblegun.quadruple_reaper.role": "Four-bladed scythe · spins and crossing reaps, every fourth blow in a row is a Fourfold Cut (×1.5)",
+  "item.bubblegun.quadruple_reaper.special": "Special — Reaper's Maelstrom: three turns in place, the blades cutting all round and dragging foes in, then a great cross flings them out",
+  "subtitles.bubblegun.warrior.quadruple_reaper.equip": "Quadruple Reaper drawn",
+  "subtitles.bubblegun.warrior.quadruple_reaper.swing": "Quadruple Reaper swings",
+  "subtitles.bubblegun.warrior.quadruple_reaper.hit": "Quadruple Reaper hits",
+  "subtitles.bubblegun.warrior.quadruple_reaper.miss": "Quadruple Reaper misses",
+  "subtitles.bubblegun.warrior.quadruple_reaper.crit": "Quadruple Reaper strikes critically",
+  "subtitles.bubblegun.warrior.quadruple_reaper.charge": "Quadruple Reaper charges",
+  "subtitles.bubblegun.warrior.quadruple_reaper.charged": "Quadruple Reaper unleashes",
+  "subtitles.bubblegun.warrior.quadruple_reaper.special": "Reaper's Maelstrom",
+  "subtitles.bubblegun.warrior.quadruple_reaper.block": "Quadruple Reaper blocks",
+  "subtitles.bubblegun.warrior.quadruple_reaper.parry": "Quadruple Reaper parries"
 }
