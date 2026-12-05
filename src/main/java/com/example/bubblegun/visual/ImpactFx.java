@@ -69,7 +69,7 @@ public final class ImpactFx {
         float strength = MathHelper.clamp(amount / FULL_STRENGTH_DAMAGE, MIN_STRENGTH, MAX_STRENGTH);
         ImpactPayload payload = new ImpactPayload(at, direction, (float) (at.y - target.getY()),
                 Math.max(0.3f, target.getWidth()), materialOf(target), look.family(), look.accent(),
-                look.secondary(), strength, look.legendary());
+                look.secondary(), strength, look.legendary(), player.getId());
         for (ServerPlayerEntity viewer : PlayerLookup.around(world, at, VIEW_DISTANCE)) {
             ServerPlayNetworking.send(viewer, payload);
         }

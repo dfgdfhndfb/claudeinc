@@ -1,6 +1,7 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMastery;
@@ -32,7 +33,6 @@ public final class DragonSlayer implements WeaponBehavior {
 
     public static final WarriorWeaponSpec SPEC = WarriorSpecs.DRAGON_SLAYER;
 
-    private static final int STEEL = 0x5C6274;
     private static final int CRACK = 0x5AC8FF;
     private static final float CHARGE_PIERCE = 0.8f;
     private static final float EXECUTION_PIERCE = 1.5f;
@@ -41,7 +41,6 @@ public final class DragonSlayer implements WeaponBehavior {
     public void impact(WarriorCombat.Context hit, WarriorMove move, float power) {
         ServerWorld world = hit.world();
         double reach = hit.reach();
-        ParticleEffect steel = WarriorFx.dust(STEEL, 1.4f);
         ParticleEffect crack = WarriorFx.dust(CRACK, 1.2f);
         switch (move) {
             case EQUIP -> {
@@ -51,11 +50,9 @@ public final class DragonSlayer implements WeaponBehavior {
                 hit.shake(0.3f);
             }
             case COMBO_1 -> {
-                WarriorFx.arc(world, hit.player(), reach, 100.0, 10.0, steel, 22);
                 HeavyMoves.strike(hit, hit.sweep(reach + 1.0, 100.0), 1.0f, 1.0, 0.0f);
             }
             case COMBO_2 -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.8, 30.0, 90.0, crack, 14);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.5, 30.0), 1.5f, 0.6, 0.2f);
                 Vec3d landing = HeavyMoves.groundAhead(hit.player(), 2.5);
                 HeavyMoves.strike(hit, hit.around(landing, 1.6), 0.6f, 0.5, 0.0f);
@@ -66,7 +63,6 @@ public final class DragonSlayer implements WeaponBehavior {
             case COMBO_3 -> {
                 Vec3d front = HeavyMoves.groundAhead(hit.player(), 2.0);
                 sparks(world, front);
-                WarriorFx.arc(world, hit.player(), reach, 120.0, -20.0, steel, 22);
                 for (LivingEntity target : HeavyMoves.strike(hit, hit.sweep(reach + 1.0, 120.0), 1.1f, 0.4,
                         0.0f)) {
                     target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 30, 1), hit.player());
@@ -79,9 +75,8 @@ public final class DragonSlayer implements WeaponBehavior {
                         ShockwaveEntity.Shape.RING, 3.0, 0.0, 7, 0.0f, 0.0f, 0.0, 0.0, 0, 0, crack));
                 hit.shake(0.6f);
             }
-            case CHARGED -> berserkerWeight(hit, power, steel, crack);
+            case CHARGED -> berserkerWeight(hit, power, crack);
             case COUNTER -> {
-                WarriorFx.arc(world, hit.player(), reach, 70.0, 40.0, crack, 18);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.5, 70.0), 1.8f, 1.2, 0.3f);
             }
             case SPECIAL -> execution(hit, crack);
@@ -92,19 +87,17 @@ public final class DragonSlayer implements WeaponBehavior {
     }
 
     /** Berserker Weight: the charged blow, mightier the longer it was charged. */
-    private static void berserkerWeight(WarriorCombat.Context hit, float power, ParticleEffect steel,
-                                        ParticleEffect crack) {
+    private static void berserkerWeight(WarriorCombat.Context hit, float power, ParticleEffect crack) {
         ServerWorld world = hit.world();
         double reach = hit.reach() + 1.0 + power;
         double width = 40.0 + 60.0 * power;
-        WarriorFx.arc(hit.world(), hit.player(), reach * 0.8, width, 70.0, steel, 18 + Math.round(18 * power));
         HeavyMoves.strike(hit, hit.sweep(reach, width), 1.2f + 2.3f * power, 0.8 + 0.8 * power,
                 CHARGE_PIERCE * power);
         if (power >= 1.0f) {
             Vec3d landing = HeavyMoves.groundAhead(hit.player(), 2.5);
             ShockwaveEntity.start(world, hit.player(), landing, new ShockwaveEntity.Wave(
                     ShockwaveEntity.Shape.RING, 5.0, 0.0, 10, hit.damage(0.8f), 0.3f, 0.9, 0.35, 0, 0, crack));
-            WarriorFx.burst(world, landing.add(0.0, 0.5, 0.0), ParticleTypes.EXPLOSION, 2, 0.4, 0.0);
+            CombatWaves.burst(world, landing.add(0.0, 0.6, 0.0), 1.8, CRACK, 0xFFFFFF, 1.1f);
         }
         hit.shake(0.5f + 0.6f * power);
     }
@@ -126,7 +119,7 @@ public final class DragonSlayer implements WeaponBehavior {
                 hit.damage(master ? 2.6f : 2.0f), EXECUTION_PIERCE, 1.4, 0.45, 0, 0, crack));
         ShockwaveEntity.start(world, hit.player(), landing, new ShockwaveEntity.Wave(
                 ShockwaveEntity.Shape.RING, 3.5, 0.0, 8, 0.0f, 0.0f, 0.0, 0.0, 0, 0, crack));
-        WarriorFx.burst(world, landing.add(0.0, 0.5, 0.0), ParticleTypes.EXPLOSION_EMITTER, 1, 0.0, 0.0);
+        CombatWaves.burst(world, landing.add(0.0, 0.7, 0.0), 2.6, CRACK, 0xFFFFFF, 1.5f);
         WarriorFx.burst(world, landing.add(0.0, 0.6, 0.0), ModParticles.SOAP_BUBBLE, 30, 1.0, 0.2);
         hit.shake(1.0f);
     }

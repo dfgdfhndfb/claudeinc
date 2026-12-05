@@ -1,6 +1,7 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMastery;
@@ -28,14 +29,14 @@ public final class CataclysmMaul implements WeaponBehavior {
     public static final WarriorWeaponSpec SPEC = WarriorSpecs.CATACLYSM_MAUL;
 
     private static final int CORE = 0x7FD8FF;
-    private static final int IRON = 0x6E6A78;
+    /** The pale dust of the second, slower ring of the collapse. */
+    private static final int DUST = 0xDCD4EC;
 
     @Override
     public void impact(WarriorCombat.Context hit, WarriorMove move, float power) {
         ServerWorld world = hit.world();
         double reach = hit.reach();
         ParticleEffect core = WarriorFx.dust(CORE, 1.3f);
-        ParticleEffect iron = WarriorFx.dust(IRON, 1.5f);
         switch (move) {
             case EQUIP -> {
                 Vec3d at = HeavyMoves.groundAhead(hit.player(), 1.0);
@@ -44,11 +45,9 @@ public final class CataclysmMaul implements WeaponBehavior {
                 hit.shake(0.35f);
             }
             case COMBO_1 -> {
-                WarriorFx.arc(world, hit.player(), reach + 0.4, 90.0, 15.0, iron, 18);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.8, 90.0), 1.0f, 1.3, 0.1f);
             }
             case COMBO_2 -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.8, 25.0, 90.0, core, 12);
                 stunAll(hit, HeavyMoves.strike(hit, hit.sweep(reach + 0.5, 30.0), 1.4f, 0.5, 0.2f), 30);
                 smallRing(hit, HeavyMoves.groundAhead(hit.player(), 2.0), 2.0, core);
             }
@@ -60,7 +59,6 @@ public final class CataclysmMaul implements WeaponBehavior {
             }
             case COMBO_4 -> {
                 HeavyMoves.dash(hit.player(), 0.9);
-                WarriorFx.arc(world, hit.player(), reach + 1.0, 40.0, 0.0, iron, 14);
                 HeavyMoves.strike(hit, hit.sweep(reach + 1.8, 40.0), 1.2f, 1.5, 0.1f);
             }
             case AIR -> {
@@ -93,9 +91,9 @@ public final class CataclysmMaul implements WeaponBehavior {
         ShockwaveEntity.start(world, hit.player(), point, new ShockwaveEntity.Wave(ShockwaveEntity.Shape.RING,
                 master ? 9.0 : 7.0, 0.0, 12, hit.damage(1.6f), 0.3f, 0.8, 0.4, 60, 0, core));
         ShockwaveEntity.start(world, hit.player(), point, new ShockwaveEntity.Wave(ShockwaveEntity.Shape.RING,
-                master ? 6.0 : 4.5, 0.0, 16, 0.0f, 0.0f, 0.0, 0.0, 0, 0, ParticleTypes.CLOUD));
+                master ? 6.0 : 4.5, 0.0, 16, 0.0f, 0.0f, 0.0, 0.0, 0, 0, WarriorFx.dust(DUST, 1.2f)));
         ground(world, point, 30);
-        WarriorFx.burst(world, point.add(0.0, 0.5, 0.0), ParticleTypes.EXPLOSION_EMITTER, 1, 0.0, 0.0);
+        CombatWaves.burst(world, point.add(0.0, 0.8, 0.0), 2.8, CORE, 0xFFFFFF, 1.6f);
         WarriorFx.burst(world, point.add(0.0, 0.8, 0.0), ModParticles.SOAP_BUBBLE, 40, 1.5, 0.25);
         hit.shake(1.0f);
     }

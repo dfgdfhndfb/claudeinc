@@ -1,5 +1,6 @@
 package com.example.bubblegun.warrior.weapon;
 
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMastery;
@@ -8,7 +9,6 @@ import com.example.bubblegun.warrior.WarriorWeaponSpec;
 import com.example.bubblegun.warrior.WeaponBehavior;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleEffect;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
@@ -55,41 +55,35 @@ public final class EclipseScythe implements WeaponBehavior {
     public void impact(WarriorCombat.Context hit, WarriorMove move, float power) {
         ServerWorld world = hit.world();
         double reach = hit.reach();
-        ParticleEffect violet = WarriorFx.dust(VIOLET, 1.1f);
-        ParticleEffect turquoise = WarriorFx.dust(TURQUOISE, 1.0f);
         switch (move) {
             case EQUIP -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.8, 90.0, 20.0, violet, 14);
                 WarriorFx.burst(world, hit.player().getPos().add(0.0, 1.2, 0.0), WarriorFx.dust(DUSK, 1.2f), 8,
                         0.5, 0.02);
             }
-            case COMBO_1 -> reap(hit, hit.sweep(reach + 0.3, 120.0), 1.0f, 0.5, violet, 120.0, -10.0);
-            case COMBO_2 -> reap(hit, hit.sweep(reach + 0.3, 120.0), 1.0f, 0.5, turquoise, 120.0, 10.0);
+            case COMBO_1, COMBO_2 -> reap(hit, hit.sweep(reach + 0.3, 120.0), 1.0f, 0.5);
             case COMBO_3 -> {
-                WarriorFx.ring(world, hit.player().getPos().add(0.0, 1.0, 0.0), reach * 0.8, violet, 28, 0.0);
-                reap(hit, hit.around(hit.player().getPos(), reach + 0.5), 1.1f, 0.6, turquoise, 180.0, 0.0);
+                // The full circle round the wielder: a crescent ring of the eclipse spreading out.
+                CombatWaves.sweep(world, WarriorFx.chest(hit.player()), reach + 0.5, VIOLET, TURQUOISE, 0.8f);
+                reap(hit, hit.around(hit.player().getPos(), reach + 0.5), 1.1f, 0.6);
             }
-            case COMBO_4 -> reapingPull(hit, violet);
-            case AIR -> reap(hit, hit.sweep(reach + 0.3, 70.0), 1.3f, 0.4, violet, 60.0, 80.0);
+            case COMBO_4 -> reapingPull(hit);
+            case AIR -> reap(hit, hit.sweep(reach + 0.3, 70.0), 1.3f, 0.4);
             case CHARGED -> {
                 double radius = reach + 0.5 + 1.5 * power;
-                WarriorFx.ring(world, hit.player().getPos().add(0.0, 1.0, 0.0), radius * 0.85, violet,
-                        24 + Math.round(16 * power), 0.0);
-                reap(hit, hit.around(hit.player().getPos(), radius), 1.1f + 1.4f * power, 0.6 + 0.6 * power,
-                        turquoise, 180.0, 0.0);
+                CombatWaves.sweep(world, WarriorFx.chest(hit.player()), radius, VIOLET, TURQUOISE,
+                        0.8f + 0.6f * power);
+                reap(hit, hit.around(hit.player().getPos(), radius), 1.1f + 1.4f * power, 0.6 + 0.6 * power);
             }
-            case COUNTER -> reap(hit, hit.sweep(reach + 0.3, 90.0), 1.6f, 0.8, turquoise, 90.0, -20.0);
-            case SPECIAL -> eclipseHarvest(hit, violet, turquoise);
+            case COUNTER -> reap(hit, hit.sweep(reach + 0.3, 90.0), 1.6f, 0.8);
+            case SPECIAL -> eclipseHarvest(hit);
             default -> {
                 // Charging, blocking and flashes have no impact of their own.
             }
         }
     }
 
-    /** A reaping cut: the arc of light, the blows, and a little life back from each blow. */
-    private void reap(WarriorCombat.Context hit, List<LivingEntity> targets, float multiplier, double knockback,
-                      ParticleEffect particle, double arc, double tilt) {
-        WarriorFx.arc(hit.world(), hit.player(), hit.reach() * 0.8, arc / 2.0, tilt, particle, 18);
+    /** A reaping cut: the blows, and a little life back from each blow. */
+    private void reap(WarriorCombat.Context hit, List<LivingEntity> targets, float multiplier, double knockback) {
         for (LivingEntity target : targets) {
             if (hit.hit(target, multiplier, knockback)) {
                 drink(hit.player(), hit.damage(multiplier) * LIFESTEAL_SHARE, hit.player().age);
@@ -98,10 +92,10 @@ public final class EclipseScythe implements WeaponBehavior {
     }
 
     /** The reaping pull: the blade hooks foes in front and drags the light ones in towards the wielder. */
-    private void reapingPull(WarriorCombat.Context hit, ParticleEffect violet) {
+    private void reapingPull(WarriorCombat.Context hit) {
         ServerPlayerEntity player = hit.player();
         List<LivingEntity> hooked = hit.sweep(hit.reach() + 1.0, 60.0);
-        reap(hit, hooked, 1.2f, 0.0, violet, 60.0, 0.0);
+        reap(hit, hooked, 1.2f, 0.0);
         for (LivingEntity target : hooked) {
             if (target.getMaxHealth() > HeavyMoves.WEAK_HEALTH || !target.isAlive()) {
                 continue;
@@ -120,15 +114,17 @@ public final class EclipseScythe implements WeaponBehavior {
      * Eclipse Harvest: a great circular sweep; each foe cut gives off a mote carrying back a share of the damage
      * as healing, the motes together at most the cap.
      */
-    private void eclipseHarvest(WarriorCombat.Context hit, ParticleEffect violet, ParticleEffect turquoise) {
+    private void eclipseHarvest(WarriorCombat.Context hit) {
         ServerWorld world = hit.world();
         ServerPlayerEntity player = hit.player();
         boolean master = hit.masteryLevel() >= WarriorMastery.MAX_LEVEL;
         double radius = hit.reach() + 2.5 + (master ? 1.0 : 0.0);
         Vec3d center = player.getPos().add(0.0, 1.0, 0.0);
-        WarriorFx.ring(world, center, radius * 0.9, violet, 40, 0.0);
-        WarriorFx.ring(world, center.add(0.0, 0.3, 0.0), radius * 0.7, turquoise, 30, 0.0);
-        WarriorFx.ring(world, player.getPos().add(0.0, 0.1, 0.0), radius, WarriorFx.dust(DUSK, 1.5f), 36, 0.05);
+        // The eclipse: a dark-edged ring sweeping out round the wielder, a turquoise one inside it, and the
+        // ground darkening under them.
+        CombatWaves.sweep(world, center, radius, VIOLET, TURQUOISE, 1.5f);
+        CombatWaves.ground(world, player.getPos().add(0.0, 0.05, 0.0), radius, DUSK, VIOLET, 1.1f);
+        WarriorFx.ring(world, center.add(0.0, 0.3, 0.0), radius * 0.7, WarriorFx.dust(TURQUOISE, 1.0f), 20, 0.0);
         float multiplier = 1.8f;
         float budget = master ? MASTER_HARVEST_CAP : HARVEST_CAP;
         for (LivingEntity target : hit.around(player.getPos(), radius)) {

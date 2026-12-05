@@ -2,6 +2,8 @@ package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summon.MinionEntity;
+import com.example.bubblegun.visual.CombatWaves;
+import com.example.bubblegun.visual.TintedParticleEffect;
 import com.example.bubblegun.warrior.WarriorConfig;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -28,8 +30,9 @@ import java.util.UUID;
  * A shockwave rolling over the ground from a heavy blow: either a ring spreading out from the impact or a straight
  * wave running ahead of the blow. It throws up dust of the ground it crosses (cracks), soap bubbles and the
  * weapon's own particles along its front, and hurts every creature its front passes (each once), with optional
- * knockback, a throw upwards, a stun for weaker creatures and sundered armour. Lives on the server only (its
- * look is all particles) and is never saved.
+ * knockback, a throw upwards, a stun for weaker creatures and sundered armour. Lives on the server only and is
+ * never saved; as it starts, the players around are told to draw its wave of force ({@link CombatWaves}): a
+ * shock ring with cracks of energy for a ring, a cut of light along the ground for a line.
  */
 public class ShockwaveEntity extends Entity {
 
@@ -63,6 +66,8 @@ public class ShockwaveEntity extends Entity {
     private static final double HEIGHT = 2.0;
     private static final int SUNDER_TICKS = 100;
     private static final int MAX_FRONT_PARTICLES = 40;
+    /** Colour of the wave of force when the weapon's particle has none of its own. */
+    private static final int DEFAULT_COLOR = 0xDDE8FF;
 
     @Nullable
     private Wave wave;
@@ -86,6 +91,15 @@ public class ShockwaveEntity extends Entity {
         entity.direction = facing.lengthSquared() < 1.0e-6 ? new Vec3d(0.0, 0.0, 1.0) : facing.normalize();
         entity.setPosition(at);
         world.spawnEntity(entity);
+        int color = wave.particle() instanceof TintedParticleEffect tinted ? tinted.color() : DEFAULT_COLOR;
+        float strength = wave.damage() > 0.0f ? 1.0f : 0.7f;
+        if (wave.shape() == Shape.RING) {
+            CombatWaves.ground(world, at.add(0.0, 0.05, 0.0), wave.reach(), color, 0xFFFFFF, strength);
+        } else {
+            Vec3d from = at.add(0.0, 0.2, 0.0);
+            CombatWaves.cut(world, from, from.add(entity.direction.multiply(wave.reach())), color, 0xFFFFFF,
+                    strength);
+        }
     }
 
     @Override

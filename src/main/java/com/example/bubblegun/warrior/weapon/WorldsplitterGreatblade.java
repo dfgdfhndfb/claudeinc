@@ -1,6 +1,7 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMastery;
@@ -31,6 +32,7 @@ public final class WorldsplitterGreatblade implements WeaponBehavior {
 
     private static final int PEARL = 0xF4EEFF;
     private static final int GOLD = 0xFFD45A;
+    private static final int PINK = 0xFF78DC;
     private static final double WAVE_LENGTH = 14.0;
     private static final double MASTER_WAVE_LENGTH = 18.0;
     private static final double GATHER_RADIUS = 3.0;
@@ -49,35 +51,28 @@ public final class WorldsplitterGreatblade implements WeaponBehavior {
                 WarriorFx.ring(world, hit.player().getPos().add(0.0, 0.1, 0.0), 1.2, gold, 16, 0.0);
             }
             case COMBO_1 -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.85, 60.0, -5.0, pearl, 22);
-                WarriorFx.arc(world, hit.player(), reach * 0.7, 60.0, -5.0, WarriorFx.rainbow(0.3f, 1.0f), 14);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.5, 110.0), 1.0f, 0.6, 0.2f);
                 hit.shake(0.25f);
             }
             case COMBO_2 -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.8, 25.0, 85.0, pearl, 18);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.5, 40.0), 1.4f, 0.8, 0.3f);
-                Vec3d landing = HeavyMoves.groundAhead(hit.player(), 2.0);
-                WarriorFx.line(world, landing, HeavyMoves.groundAhead(hit.player(), 5.0).add(0.0, 0.1, 0.0),
-                        WarriorFx.rainbow(0.6f, 1.0f), 12);
+                // The vertical blow splits the ground ahead: a cut of light runs along it.
+                Vec3d landing = HeavyMoves.groundAhead(hit.player(), 2.0).add(0.0, 0.15, 0.0);
+                CombatWaves.cut(world, landing, HeavyMoves.groundAhead(hit.player(), 5.0).add(0.0, 0.15, 0.0), PINK,
+                        PEARL, 0.9f);
+                CombatWaves.ground(world, landing, 1.6, PEARL, PINK, 0.7f);
                 hit.shake(0.35f);
             }
             case COMBO_3 -> {
                 HeavyMoves.dash(hit.player(), 1.0);
-                WarriorFx.arc(world, hit.player(), reach + 0.5, 45.0, 20.0, gold, 16);
                 HeavyMoves.strike(hit, hit.sweep(reach + 1.5, 50.0), 1.3f, 0.7, 0.2f);
             }
             case COMBO_4 -> {
-                double tilt = hit.strike() == 0 ? -35.0 : 35.0;
-                WarriorFx.arc(world, hit.player(), reach * 0.8, 50.0, tilt, pearl, 16);
-                WarriorFx.arc(world, hit.player(), reach * 0.65, 50.0, tilt,
-                        WarriorFx.rainbow(hit.strike() * 0.5f, 1.0f), 10);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.4, 90.0), 0.9f, 0.4, 0.2f);
             }
             case AIR -> plunge(hit, gold);
             case CHARGED -> chargedBlow(hit, power, pearl);
             case COUNTER -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.8, 50.0, 60.0, gold, 18);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.5, 60.0), 1.8f, 1.0, 0.4f);
             }
             case SPECIAL -> {
@@ -107,12 +102,9 @@ public final class WorldsplitterGreatblade implements WeaponBehavior {
     /** The charged blow: wider and harder with the charge; from half a charge it throws an energy wave too. */
     private static void chargedBlow(WarriorCombat.Context hit, float power, ParticleEffect pearl) {
         double reach = hit.reach() + power;
-        WarriorFx.arc(hit.world(), hit.player(), reach * 0.85, 60.0 + 40.0 * power, 10.0, pearl,
-                22 + Math.round(18 * power));
-        WarriorFx.arc(hit.world(), hit.player(), reach * 0.7, 60.0 + 40.0 * power, 10.0,
-                WarriorFx.rainbow(0.8f, 1.2f), 16);
         HeavyMoves.strike(hit, hit.sweep(reach, 120.0 + 60.0 * power), 1.2f + 2.0f * power, 0.8 + 0.8 * power,
                 0.5f * power);
+        CombatWaves.sweep(hit.world(), WarriorFx.chest(hit.player()), reach, PEARL, PINK, 0.6f + 0.7f * power);
         if (power >= 0.5f) {
             AbyssalCrescentEntity.launch(hit.world(), hit.player(), 3.0f + 2.0f * power,
                     hit.damage(0.8f + 0.8f * power), hit.sounds().hit());
@@ -152,8 +144,13 @@ public final class WorldsplitterGreatblade implements WeaponBehavior {
         float yaw = player.getYaw();
         RiftEntity.open(world, player.getPos(), yaw, (float) length);
         Vec3d cut = HeavyMoves.groundAhead(player, 3.0).add(0.0, 1.5, 0.0);
-        world.spawnParticles(ParticleTypes.FLASH, cut.x, cut.y, cut.z, 1, 0.0, 0.0, 0.0, 0.0);
-        WarriorFx.burst(world, cut, ParticleTypes.EXPLOSION_EMITTER, 1, 0.0, 0.0);
+        // The vast cut in the air: a tall blade of light from the sky down to the ground, a burst where it lands.
+        Vec3d look = player.getRotationVec(1.0f).multiply(1.0, 0.0, 1.0);
+        Vec3d along = look.lengthSquared() < 1.0e-6 ? new Vec3d(0.0, 0.0, 1.0) : look.normalize();
+        CombatWaves.cut(world, cut.add(0.0, 3.0, 0.0).subtract(along.multiply(0.5)),
+                cut.add(0.0, -1.4, 0.0).add(along.multiply(1.5)), PINK, PEARL, 2.0f);
+        CombatWaves.burst(world, cut, 3.2, PEARL, PINK, 1.8f);
+        CombatWaves.ground(world, start.add(0.0, 0.05, 0.0), 4.0, PEARL, GOLD, 1.5f);
         WarriorFx.burst(world, cut, ModParticles.SOAP_BUBBLE, hit.particles(20), 1.5, 0.15);
         hit.sound(hit.sounds().crit(), 1.2f, 0.6f);
         hit.shake(1.0f);

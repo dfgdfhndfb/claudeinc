@@ -1,6 +1,9 @@
 package com.example.bubblegun.client.visual;
 
+import com.example.bubblegun.client.slash.WaveRenderer;
+import com.example.bubblegun.client.slash.WeaponSlashes;
 import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.visual.ImpactFx;
 import com.example.bubblegun.visual.ImpactPayload;
 import com.example.bubblegun.visual.VisualConfig;
@@ -25,7 +28,10 @@ import net.minecraft.util.math.random.Random;
  *       droplets, thrown along the same spray;</li>
  *   <li>the weapon family's mark: crescent cuts for blades, a shockwave rolling over the ground for blunt
  *       weapons, a rune and a swirl of motes for magic, a ring of bubbles for bubble weapons, a puff for foam;</li>
- *   <li>a few motes of the weapon's colour lingering after the blow.</li>
+ *   <li>a few motes of the weapon's colour lingering after the blow;</li>
+ *   <li>smooth waves ({@link WaveRenderer}): a ring of force facing the blow, a cut of light along the very swing
+ *       that landed it for blades, a shock ring over the ground for heavy blunt blows, a starburst on steel, a
+ *       burst for the heaviest blows of all.</li>
  * </ol>
  * Legendary weapons throw rainbow sparks. Counts follow the particle intensity.
  */
@@ -36,6 +42,10 @@ public final class ImpactRenderer {
     private static final double SPRAY_HALF_ANGLE = 1.05;
     private static final int SHOCKWAVE_POINTS = 14;
     private static final int BUBBLE_RING_POINTS = 10;
+    /** From this strength a blunt blow shakes the ground with a shock ring. */
+    private static final float HEAVY_BLOW = 0.7f;
+    /** From this strength any blow bursts with rings of force. */
+    private static final float CRUSHING_BLOW = 1.15f;
 
     private ImpactRenderer() {
     }
@@ -48,7 +58,7 @@ public final class ImpactRenderer {
     /** Draws one impact. */
     public static void play(ImpactPayload impact) {
         ClientWorld world = MinecraftClient.getInstance().world;
-        if (world == null || !VisualConfig.get().particles()) {
+        if (world == null) {
             return;
         }
         Random random = world.getRandom();
@@ -58,12 +68,66 @@ public final class ImpactRenderer {
                 : impact.direction().normalize();
         // Sparks burst back out of the struck side, a little upwards.
         Vec3d sprayAxis = blow.multiply(-1.0).add(0.0, 0.35, 0.0).normalize();
-
+        waves(at, blow, impact, strength);
+        if (!VisualConfig.get().particles()) {
+            return;
+        }
         flash(world, at, impact, strength);
         sparks(world, random, at, sprayAxis, impact, strength);
         debris(world, random, at, sprayAxis, impact, strength);
         mark(world, random, at, blow, impact, strength);
         linger(world, random, at, impact);
+    }
+
+    /** The smooth waves of the blow, scaled by how hard it landed (a light blow shows only a small ring). */
+    private static void waves(Vec3d at, Vec3d blow, ImpactPayload impact, float strength) {
+        int accent = accent(impact, 0.0f);
+        WaveRenderer.add(CombatWaves.Kind.PULSE, at, blow, 0.3f + 0.45f * strength, accent, impact.secondary(),
+                0.35f + 0.35f * strength);
+        switch (impact.family()) {
+            case BLADE -> {
+                Vec3d along = cutDirection(impact.attacker(), blow);
+                double length = 0.6 + impact.width() * 0.8 + 0.4 * strength;
+                Vec3d from = at.subtract(along.multiply(length * 0.5));
+                WaveRenderer.add(CombatWaves.Kind.CUT, from, along.multiply(length), 0.14f + 0.1f * strength, accent,
+                        impact.secondary(), 0.6f + 0.4f * strength);
+            }
+            case BLUNT -> {
+                if (strength >= HEAVY_BLOW) {
+                    WaveRenderer.add(CombatWaves.Kind.GROUND, at.subtract(0.0, impact.drop() - 0.05, 0.0),
+                            new Vec3d(0.0, 1.0, 0.0), 0.9f + 0.9f * strength, accent, impact.secondary(),
+                            0.5f * strength);
+                }
+            }
+            default -> {
+                // Magic, bubble and foam blows show their particles only.
+            }
+        }
+        if (impact.material() == ImpactFx.Material.ARMORED || impact.material() == ImpactFx.Material.CRYSTAL) {
+            WaveRenderer.add(CombatWaves.Kind.FLASH, at, blow, 0.3f + 0.25f * strength, sparkColor(impact),
+                    impact.secondary(), 0.6f + 0.3f * strength);
+        }
+        if (strength >= CRUSHING_BLOW) {
+            WaveRenderer.add(CombatWaves.Kind.BURST, at, blow, 0.8f + 0.5f * strength, accent, impact.secondary(),
+                    0.5f * strength);
+        }
+    }
+
+    /**
+     * Which way a cut runs across the struck side: along the attacker's swing as their blade was last drawn, or
+     * (if it is not known) level across the blow.
+     */
+    private static Vec3d cutDirection(int attacker, Vec3d blow) {
+        Vec3d swing = WeaponSlashes.swingDirection(attacker);
+        if (swing != null) {
+            // Only the part of the swing across the blow shows on the struck side.
+            Vec3d across = swing.subtract(blow.multiply(swing.dotProduct(blow)));
+            if (across.lengthSquared() > 1.0e-3) {
+                return across.normalize();
+            }
+        }
+        Vec3d side = blow.crossProduct(new Vec3d(0.0, 1.0, 0.0));
+        return side.lengthSquared() < 1.0e-6 ? new Vec3d(1.0, 0.0, 0.0) : side.normalize();
     }
 
     /** The flash: rays and a ring of light. */
@@ -125,7 +189,7 @@ public final class ImpactRenderer {
     private static void mark(ClientWorld world, Random random, Vec3d at, Vec3d blow, ImpactPayload impact,
                              float strength) {
         switch (impact.family()) {
-            case BLADE -> cuts(world, random, at, blow, impact, strength);
+            case BLADE -> cuts(world, at, impact, strength);
             case BLUNT -> shockwave(world, random, at, impact, strength);
             case MAGIC -> {
                 world.addParticle(BubbleParticles.RUNE.of(impact.accent(), 1.2f), at.x, at.y, at.z, 0.0, 0.0, 0.0);
@@ -142,28 +206,19 @@ public final class ImpactRenderer {
         }
     }
 
-    /** One or two crescent cuts across the blow, in a plane square to it, with a thin trail of sparks. */
-    private static void cuts(ClientWorld world, Random random, Vec3d at, Vec3d blow, ImpactPayload impact,
-                             float strength) {
-        Vec3d side = blow.crossProduct(new Vec3d(0.0, 1.0, 0.0));
-        side = side.lengthSquared() < 1.0e-6 ? new Vec3d(1.0, 0.0, 0.0) : side.normalize();
-        Vec3d up = side.crossProduct(blow).normalize();
-        int cuts = strength > 0.9f ? 2 : 1;
-        for (int i = 0; i < cuts; i++) {
-            double tilt = (random.nextDouble() - 0.5) * 1.6;
-            Vec3d along = side.multiply(Math.cos(tilt)).add(up.multiply(Math.sin(tilt)));
-            // The cut's tiny drift sets the way its crescent faces; it barely moves.
-            Vec3d drift = along.multiply(random.nextBoolean() ? 0.02 : -0.02);
-            int color = i == 0 ? accent(impact, 0.0f) : impact.secondary();
-            world.addParticle(BubbleParticles.SLASH.of(color, 0.9f + 0.6f * strength), at.x, at.y, at.z, drift.x,
+    /** Sparks strung along the cut (the cut itself is a wave of light, see {@link #waves}). */
+    private static void cuts(ClientWorld world, Vec3d at, ImpactPayload impact, float strength) {
+        Vec3d blow = impact.direction().lengthSquared() < 1.0e-6 ? new Vec3d(0.0, -1.0, 0.0)
+                : impact.direction().normalize();
+        Vec3d along = cutDirection(impact.attacker(), blow);
+        int color = accent(impact, 0.0f);
+        int trail = VisualConfig.get().count(Math.round(4 + 3 * strength));
+        for (int j = 0; j < trail; j++) {
+            double share = (j / (double) Math.max(1, trail - 1) - 0.5) * (impact.width() * 1.2 + 0.4);
+            Vec3d point = at.add(along.multiply(share));
+            Vec3d drift = along.multiply(0.03).add(blow.multiply(0.02));
+            world.addParticle(BubbleParticles.MAGIC_SPARK.of(color, 0.6f), point.x, point.y, point.z, drift.x,
                     drift.y, drift.z);
-            int trail = VisualConfig.get().count(5);
-            for (int j = 0; j < trail; j++) {
-                double share = (j / (double) Math.max(1, trail - 1) - 0.5) * impact.width() * 1.4;
-                Vec3d point = at.add(along.multiply(share));
-                world.addParticle(BubbleParticles.MAGIC_SPARK.of(color, 0.6f), point.x, point.y, point.z,
-                        drift.x * 2.0, drift.y * 2.0, drift.z * 2.0);
-            }
         }
     }
 

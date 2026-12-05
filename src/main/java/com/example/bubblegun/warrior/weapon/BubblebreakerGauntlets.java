@@ -1,6 +1,7 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMastery;
@@ -9,7 +10,6 @@ import com.example.bubblegun.warrior.WarriorWeaponSpec;
 import com.example.bubblegun.warrior.WeaponBehavior;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
@@ -54,24 +54,26 @@ public final class BubblebreakerGauntlets implements WeaponBehavior {
             }
             case COMBO_1, COMBO_2 -> jab(hit, move == WarriorMove.COMBO_1 ? magenta : foam, 0.9f, 0.15);
             case COMBO_3 -> jab(hit, hit.strike() % 2 == 0 ? magenta : foam, 0.6f, 0.05);
-            case COMBO_4 -> uppercut(hit, foam);
-            case COMBO_5 -> hammer(hit, foam, magenta);
-            case AIR -> dive(hit, foam);
+            case COMBO_4 -> uppercut(hit);
+            case COMBO_5 -> hammer(hit);
+            case AIR -> dive(hit);
             case CHARGED -> powerPunch(hit, power, foam);
             case COUNTER -> jab(hit, hit.strike() == 0 ? magenta : foam, 1.4f, 0.4);
-            case SPECIAL -> barrage(hit, foam, magenta);
+            case SPECIAL -> barrage(hit, foam);
             default -> {
                 // Charging, blocking and flashes have no impact of their own.
             }
         }
     }
 
-    /** A straight punch at the nearest foe ahead; bubbles burst where it lands. */
+    /** A straight punch at the nearest foe ahead: a ring of force off the fist, bubbles bursting where it lands. */
     private static void jab(WarriorCombat.Context hit, ParticleEffect particle, float multiplier,
                             double knockback) {
         List<LivingEntity> ahead = hit.sweep(hit.reach() + 0.2, 40.0);
         Vec3d fist = hit.player().getEyePos().add(hit.look().multiply(Math.min(hit.reach(), 1.6)));
         WarriorFx.burst(hit.world(), fist, particle, 4, 0.08, 0.02);
+        CombatWaves.pulse(hit.world(), fist, hit.look(), 0.3 + 0.15 * multiplier, FOAM, MAGENTA,
+                0.35f + 0.2f * multiplier);
         if (ahead.isEmpty()) {
             return;
         }
@@ -83,8 +85,7 @@ public final class BubblebreakerGauntlets implements WeaponBehavior {
     }
 
     /** An uppercut that throws light foes into the air. */
-    private static void uppercut(WarriorCombat.Context hit, ParticleEffect foam) {
-        WarriorFx.arc(hit.world(), hit.player(), hit.reach() * 0.6, 25.0, 90.0, foam, 10);
+    private static void uppercut(WarriorCombat.Context hit) {
         for (LivingEntity target : hit.sweep(hit.reach() + 0.3, 45.0)) {
             if (!hit.hit(target, 1.3f, 0.1)) {
                 continue;
@@ -99,19 +100,18 @@ public final class BubblebreakerGauntlets implements WeaponBehavior {
     }
 
     /** Both fists brought down together: a heavy blow that dazes light foes and splashes foam on the ground. */
-    private static void hammer(WarriorCombat.Context hit, ParticleEffect foam, ParticleEffect magenta) {
-        WarriorFx.arc(hit.world(), hit.player(), hit.reach() * 0.7, 45.0, 80.0, magenta, 12);
+    private static void hammer(WarriorCombat.Context hit) {
         for (LivingEntity target : HeavyMoves.strike(hit, hit.sweep(hit.reach() + 0.5, 70.0), 1.6f, 0.7, 0.0f)) {
             HeavyMoves.stun(target, hit.player(), HAMMER_STUN_TICKS);
         }
         Vec3d ground = HeavyMoves.groundAhead(hit.player(), 1.4).add(0.0, 0.15, 0.0);
-        WarriorFx.ring(hit.world(), ground, 1.0, foam, 14, 0.1);
+        CombatWaves.ground(hit.world(), ground, 1.6, FOAM, MAGENTA, 0.8f);
         WarriorFx.burst(hit.world(), ground, ModParticles.SOAP_BUBBLE, 8, 0.5, 0.1);
         hit.shake(0.2f);
     }
 
     /** From the air: the wielder drives down into the ground, fists first, and the landing hits all around. */
-    private static void dive(WarriorCombat.Context hit, ParticleEffect foam) {
+    private static void dive(WarriorCombat.Context hit) {
         ServerPlayerEntity player = hit.player();
         Vec3d velocity = player.getVelocity();
         player.setVelocity(velocity.x * 0.3, Math.min(velocity.y, DIVE_SPEED), velocity.z * 0.3);
@@ -121,7 +121,7 @@ public final class BubblebreakerGauntlets implements WeaponBehavior {
         for (LivingEntity target : hit.around(center.add(0.0, -1.0, 0.0), DIVE_RADIUS)) {
             hit.hit(target, 1.4f, 0.6, center);
         }
-        WarriorFx.ring(hit.world(), center, DIVE_RADIUS * 0.7, foam, 16, 0.12);
+        CombatWaves.ground(hit.world(), center.add(0.0, 0.05, 0.0), DIVE_RADIUS, FOAM, MAGENTA, 1.0f);
         hit.shake(0.3f);
     }
 
@@ -133,6 +133,7 @@ public final class BubblebreakerGauntlets implements WeaponBehavior {
         }
         Vec3d fist = hit.player().getEyePos().add(hit.look().multiply(1.4));
         WarriorFx.burst(hit.world(), fist, ModParticles.BIG_SOAP_BUBBLE, 2 + Math.round(4 * power), 0.2, 0.1);
+        CombatWaves.pulse(hit.world(), fist, hit.look(), 0.5 + 0.8 * power, FOAM, MAGENTA, 0.6f + 0.6f * power);
         if (power >= 1.0f) {
             ShockwaveEntity.start(hit.world(), hit.player(), HeavyMoves.groundAhead(hit.player(), 1.0),
                     new ShockwaveEntity.Wave(ShockwaveEntity.Shape.LINE, 4.5, 2.0, 6, hit.damage(0.8f), 0.0f, 1.0,
@@ -145,13 +146,10 @@ public final class BubblebreakerGauntlets implements WeaponBehavior {
      * Bubble Barrage, one strike of it: a punch from alternating fists at everything close ahead, and for the last
      * strike the concentrated blow and its soap shockwave, stronger with the streak.
      */
-    private static void barrage(WarriorCombat.Context hit, ParticleEffect foam, ParticleEffect magenta) {
+    private static void barrage(WarriorCombat.Context hit, ParticleEffect foam) {
         ServerWorld world = hit.world();
         double reach = hit.reach();
         if (!hit.lastStrike()) {
-            ParticleEffect particle = hit.strike() % 2 == 0 ? magenta : foam;
-            WarriorFx.arc(world, hit.player(), reach * 0.6, 20.0, hit.strike() % 2 == 0 ? -20.0 : 20.0, particle,
-                    6);
             for (LivingEntity target : hit.sweep(reach + 0.4, 50.0)) {
                 if (hit.hit(target, 0.45f, 0.02)) {
                     WarriorFx.burst(world, target.getPos().add(0.0, target.getHeight() * 0.6, 0.0),
@@ -172,7 +170,7 @@ public final class BubblebreakerGauntlets implements WeaponBehavior {
                 length, 2.5, 8, hit.damage(0.8f * strength), 0.0f, 1.2 * strength, 0.25, 0, 0, foam));
         Vec3d fist = hit.player().getEyePos().add(hit.look().multiply(1.3));
         WarriorFx.burst(world, fist, ModParticles.BIG_SOAP_BUBBLE, 4 + Math.round(6 * streak), 0.3, 0.12);
-        world.spawnParticles(ParticleTypes.FLASH, fist.x, fist.y, fist.z, 1, 0.0, 0.0, 0.0, 0.0);
+        CombatWaves.burst(world, fist, 1.2 + 1.2 * streak, FOAM, MAGENTA, 1.0f + 0.6f * streak);
         hit.sound(hit.sounds().crit(), 1.0f, 0.8f);
         hit.shake(0.3f + 0.4f * streak);
     }

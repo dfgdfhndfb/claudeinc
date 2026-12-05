@@ -1,6 +1,7 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMastery;
@@ -44,20 +45,18 @@ public final class RoyalChakrams implements WeaponBehavior {
     @Override
     public void impact(WarriorCombat.Context hit, WarriorMove move, float power) {
         ParticleEffect gold = WarriorFx.dust(GOLD, 0.9f);
-        ParticleEffect turquoise = WarriorFx.dust(TURQUOISE, 0.9f);
         switch (move) {
             case EQUIP -> {
                 Vec3d at = hit.player().getPos().add(0.0, 1.1, 0.0);
                 WarriorFx.ring(hit.world(), at, 0.7, gold, 14, 0.0);
                 WarriorFx.burst(hit.world(), at, ModParticles.SOAP_BUBBLE, 5, 0.4, 0.05);
             }
-            case COMBO_1 -> slash(hit, gold, -30.0, 1.0f);
-            case COMBO_2 -> slash(hit, turquoise, 30.0, 1.0f);
+            case COMBO_1, COMBO_2 -> slash(hit, 1.0f);
             case COMBO_3 -> throwOne(hit, move);
             case COMBO_4 -> throwHand(hit, move, hit.strike() == 0 ? MAIN : OFF);
-            case AIR -> spin(hit, gold, turquoise, 0.9f);
-            case CHARGED -> chargedOrbit(hit, move, power, gold);
-            case COUNTER -> spin(hit, gold, turquoise, 1.4f);
+            case AIR -> spin(hit, 0.9f);
+            case CHARGED -> chargedOrbit(hit, move, power);
+            case COUNTER -> spin(hit, 1.4f);
             case SPECIAL -> royalOrbit(hit, move);
             default -> {
                 // Charging, blocking and flashes have no impact of their own.
@@ -66,21 +65,18 @@ public final class RoyalChakrams implements WeaponBehavior {
     }
 
     /** A spinning slash with one chakram in hand. */
-    private static void slash(WarriorCombat.Context hit, ParticleEffect particle, double tilt, float multiplier) {
+    private static void slash(WarriorCombat.Context hit, float multiplier) {
         double reach = hit.reach();
-        WarriorFx.arc(hit.world(), hit.player(), reach * 0.7, 60.0, tilt, particle, 12);
         for (LivingEntity target : hit.sweep(reach + 0.4, 60.0)) {
             hit.hit(target, multiplier, 0.25);
         }
     }
 
-    /** Both chakrams whirled round the player in hand. */
-    private static void spin(WarriorCombat.Context hit, ParticleEffect gold, ParticleEffect turquoise,
-                             float multiplier) {
+    /** Both chakrams whirled round the player in hand: a golden ring of light spinning out. */
+    private static void spin(WarriorCombat.Context hit, float multiplier) {
         Vec3d center = hit.player().getPos().add(0.0, 1.0, 0.0);
         double radius = hit.reach() * 0.6 + 0.6;
-        WarriorFx.ring(hit.world(), center, radius, gold, 18, 0.0);
-        WarriorFx.ring(hit.world(), center.add(0.0, 0.3, 0.0), radius * 0.85, turquoise, 14, 0.0);
+        CombatWaves.sweep(hit.world(), center, radius, GOLD, TURQUOISE, 0.6f + 0.3f * multiplier);
         for (LivingEntity target : hit.around(hit.player().getPos(), radius + 1.0)) {
             hit.hit(target, multiplier, 0.4);
         }
@@ -94,7 +90,7 @@ public final class RoyalChakrams implements WeaponBehavior {
         } else if ((away & OFF) == 0) {
             toss(hit, move, true);
         } else {
-            spin(hit, WarriorFx.dust(GOLD, 0.8f), WarriorFx.dust(TURQUOISE, 0.8f), 0.6f);
+            spin(hit, 0.6f);
         }
     }
 
@@ -112,11 +108,12 @@ public final class RoyalChakrams implements WeaponBehavior {
     }
 
     /** The charged circular attack: both chakrams in hand flung once round the player, wider the longer held. */
-    private static void chargedOrbit(WarriorCombat.Context hit, WarriorMove move, float power, ParticleEffect gold) {
+    private static void chargedOrbit(WarriorCombat.Context hit, WarriorMove move, float power) {
         double radius = 2.5 + 2.0 * power;
         sendRound(hit, move, radius, CHARGED_ORBIT_TICKS, Math.PI * 2.0 / CHARGED_ORBIT_TICKS, 1.0f + 1.2f * power,
                 0.5 + 0.5 * power);
-        WarriorFx.ring(hit.world(), hit.player().getPos().add(0.0, 1.0, 0.0), radius, gold, 28, 0.05);
+        CombatWaves.sweep(hit.world(), hit.player().getPos().add(0.0, 1.0, 0.0), radius, GOLD, TURQUOISE,
+                0.7f + 0.6f * power);
         if (power >= 1.0f) {
             hit.shake(0.2f);
         }

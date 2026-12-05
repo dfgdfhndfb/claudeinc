@@ -1,6 +1,8 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMove;
@@ -16,7 +18,6 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -286,7 +287,9 @@ public class ChainBladeEntity extends ProjectileEntity {
             HitResult wall = world.raycast(new RaycastContext(getPos(), next, RaycastContext.ShapeType.COLLIDER,
                     RaycastContext.FluidHandling.NONE, this));
             if (wall.getType() != HitResult.Type.MISS) {
-                WarriorFx.burst(world, wall.getPos(), ParticleTypes.CRIT, 6, 0.1, 0.2);
+                WarriorFx.burst(world, wall.getPos(), BubbleParticles.METAL_SPARK, 6, 0.1, 0.2);
+                CombatWaves.send(world, CombatWaves.Kind.FLASH, wall.getPos(), getVelocity(), 0.35, 0xAA64EB,
+                        0xFFFFFF, 0.8f);
                 returning = true;
                 return wall.getPos();
             }

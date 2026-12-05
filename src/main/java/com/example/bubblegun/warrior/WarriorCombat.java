@@ -3,6 +3,8 @@ package com.example.bubblegun.warrior;
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summon.MinionEntity;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.visual.CritFx;
 import com.example.bubblegun.visual.NoticePayload;
 import com.example.bubblegun.warrior.WarriorWeaponSpec.MoveTiming;
@@ -23,7 +25,6 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -386,7 +387,11 @@ public final class WarriorCombat {
         }
         ServerWorld world = player.getServerWorld();
         Vec3d at = player.getEyePos().add(horizontalLook(player).multiply(0.8));
-        world.spawnParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+        // The blow turned aside: steel rings on steel, a ring of force bursts out in front.
+        CombatWaves.send(world, CombatWaves.Kind.FLASH, at, horizontalLook(player), 0.6, 0xFFF4D0, 0xFFFFFF, 1.0f);
+        CombatWaves.pulse(world, at, horizontalLook(player), 1.1, 0xBFE8FF, 0xFFFFFF, 0.9f);
+        world.spawnParticles(BubbleParticles.METAL_SPARK, at.x, at.y, at.z, WarriorConfig.get().particles(8),
+                0.2, 0.2, 0.2, 0.25);
         world.spawnParticles(ModParticles.SOAP_BUBBLE, at.x, at.y, at.z, WarriorConfig.get().particles(14),
                 0.3, 0.3, 0.3, 0.15);
         play(player, weapon.sounds().parry(), 1.0f, 1.0f);

@@ -71,6 +71,7 @@ final class SwingTrail {
     private final Vec3d origin;
     private final List<Frame> frames = new ArrayList<>();
     private double lastSeen;
+    private final Vector3f tipVelocity = new Vector3f();
 
     /** A trail whose positions are kept relative to {@code origin} (a point near the weapon). */
     SwingTrail(Vec3d origin) {
@@ -80,6 +81,16 @@ final class SwingTrail {
     /** The point positions are relative to. */
     Vec3d origin() {
         return origin;
+    }
+
+    /** How the blade's tip was last moving (blocks per tick, in the world). */
+    Vector3f tipVelocity() {
+        return tipVelocity;
+    }
+
+    /** Sets how the blade's tip is moving now (blocks per tick, in the world). */
+    void tipVelocity(Vector3f velocity) {
+        tipVelocity.set(velocity);
     }
 
     /** When the weapon was last drawn, in ticks of the {@link SlashClock}. */

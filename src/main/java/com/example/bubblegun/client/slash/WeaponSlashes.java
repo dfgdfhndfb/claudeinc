@@ -20,6 +20,7 @@ import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -46,6 +47,9 @@ public final class WeaponSlashes {
     private static final double HAND_FOV_DEGREES = 70.0;
     /** A parry is a quick flick: shown as a short blow striking two ticks in. */
     private static final WarriorWeaponSpec.MoveTiming PARRY_TIMING = new WarriorWeaponSpec.MoveTiming(10, 2);
+
+    /** Ticks over which a blade's speed is measured. */
+    private static final double VELOCITY_SPAN = 0.5;
 
     private static final Map<Long, SwingTrail> TRAILS = new HashMap<>();
     private static double lastCleanup;
@@ -93,6 +97,9 @@ public final class WeaponSlashes {
         float stretch = firstPerson ? stretch(client) : 1.0f;
         Matrix4f worldToLocal = new Matrix4f(model).invert().mul(baseFromWorld(trail.origin(), camera, firstPerson,
                 stretch));
+        if (!offHalf) {
+            trail.tipVelocity(tipVelocity(trail, anchors, stretch));
+        }
         int glow = master ? SlashRenderer.gold() : offHalf ? style.offGlow() : style.glow();
         SlashRenderer.draw(trail, anchors, style, glow, scale, now, worldToLocal, stretch, matrices, consumers,
                 ghost == null ? null : ghost::draw);
@@ -131,6 +138,42 @@ public final class WeaponSlashes {
         SlashRenderer.draw(trail, anchors, style, glow, scale, now, worldToLocal, 1.0f, matrices, consumers,
                 ghost == null ? null : ghost::draw);
         cleanup(now);
+    }
+
+    /**
+     * Which way the blade of an entity's main-hand weapon is moving now (a unit vector in the world), from the
+     * trail drawn last, or {@code null} if it is not moving or not being drawn. Impacts line their cuts up with it.
+     */
+    @Nullable
+    public static Vec3d swingDirection(int entityId) {
+        SwingTrail best = null;
+        for (long key : new long[] {entityId * 4L, entityId * 4L + 2L}) {
+            SwingTrail trail = TRAILS.get(key);
+            if (trail != null && (best == null || trail.lastSeen() > best.lastSeen())) {
+                best = trail;
+            }
+        }
+        if (best == null || SlashClock.now() - best.lastSeen() > 2.0 || best.tipVelocity().lengthSquared() < 1.0e-4f) {
+            return null;
+        }
+        Vector3f direction = new Vector3f(best.tipVelocity()).normalize();
+        return new Vec3d(direction.x, direction.y, direction.z);
+    }
+
+    /** How fast and which way the blade's tip moves at the newest frame (blocks per tick, in the world). */
+    private static Vector3f tipVelocity(SwingTrail trail, WeaponAnchors anchors, float stretch) {
+        if (!trail.drawable()) {
+            return new Vector3f();
+        }
+        WeaponAnchors.Point tip = anchors.bladeTip();
+        Vector3f model = new Vector3f(tip.x(), tip.y(), tip.z()).mul(1.0f / 16.0f);
+        SwingTrail.Placement now = new SwingTrail.Placement();
+        SwingTrail.Placement before = new SwingTrail.Placement();
+        double newest = trail.newest();
+        trail.placement(newest, now);
+        trail.placement(newest - VELOCITY_SPAN, before);
+        return SwingTrail.toWorld(now, model, stretch, new Vector3f())
+                .sub(SwingTrail.toWorld(before, model, stretch, new Vector3f())).div((float) VELOCITY_SPAN);
     }
 
     /** What the holder's move is doing now, as far as its swing's look goes. */

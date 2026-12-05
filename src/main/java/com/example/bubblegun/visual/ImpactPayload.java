@@ -22,10 +22,11 @@ import net.minecraft.util.math.Vec3d;
  * @param secondary the weapon's second colour (0xRRGGBB)
  * @param strength  how heavy the blow was, 0.3 (a tap) to 1.5 (a crushing blow)
  * @param legendary whether the weapon is legendary (rainbow sparks)
+ * @param attacker  the entity id of who struck (so the client can line the cut up with their swing)
  */
 public record ImpactPayload(Vec3d at, Vec3d direction, float drop, float width, ImpactFx.Material material,
                             WeaponVisuals.Family family, int accent, int secondary, float strength,
-                            boolean legendary) implements CustomPayload {
+                            boolean legendary, int attacker) implements CustomPayload {
 
     public static final CustomPayload.Id<ImpactPayload> ID =
             new CustomPayload.Id<>(Identifier.of(BubbleGunMod.MOD_ID, "impact"));
@@ -48,6 +49,7 @@ public record ImpactPayload(Vec3d at, Vec3d direction, float drop, float width, 
         buf.writeInt(secondary);
         buf.writeFloat(strength);
         buf.writeBoolean(legendary);
+        buf.writeVarInt(attacker);
     }
 
     private static ImpactPayload read(RegistryByteBuf buf) {
@@ -63,7 +65,9 @@ public record ImpactPayload(Vec3d at, Vec3d direction, float drop, float width, 
         int secondary = buf.readInt();
         float strength = buf.readFloat();
         boolean legendary = buf.readBoolean();
-        return new ImpactPayload(at, direction, drop, width, material, family, accent, secondary, strength, legendary);
+        int attacker = buf.readVarInt();
+        return new ImpactPayload(at, direction, drop, width, material, family, accent, secondary, strength, legendary,
+                attacker);
     }
 
     @Override

@@ -1,6 +1,8 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMastery;
@@ -9,7 +11,6 @@ import com.example.bubblegun.warrior.WarriorWeaponSpec;
 import com.example.bubblegun.warrior.WeaponBehavior;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Box;
@@ -50,31 +51,23 @@ public final class TwinAbyssBlades implements WeaponBehavior {
         ServerWorld world = hit.world();
         double reach = hit.reach();
         ParticleEffect teal = WarriorFx.dust(TEAL, 0.9f);
-        ParticleEffect deep = WarriorFx.dust(DEEP, 0.9f);
         switch (move) {
             case EQUIP -> {
                 Vec3d at = hit.player().getPos().add(0.0, 1.2, 0.0);
                 WarriorFx.burst(world, at, ModParticles.SOAP_BUBBLE, 6, 0.4, 0.05);
-                WarriorFx.arc(world, hit.player(), 0.9, 40.0, 45.0, teal, 8);
-                WarriorFx.arc(world, hit.player(), 0.9, 40.0, -45.0, deep, 8);
             }
-            case COMBO_1 -> slash(hit, teal, -25.0, 1.0f);
-            case COMBO_2 -> slash(hit, deep, 25.0, 1.0f);
+            case COMBO_1, COMBO_2 -> slash(hit, 1.0f);
             case COMBO_3 -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.75, 110.0, 0.0, teal, 16);
-                WarriorFx.arc(world, hit.player(), reach * 0.6, 110.0, 0.0, deep, 12);
                 strike(hit, hit.sweep(reach + 0.2, 110.0), 1.1f, 0.3);
             }
             case COMBO_4 -> {
                 HeavyMoves.dash(hit.player(), 0.85);
-                WarriorFx.arc(world, hit.player(), reach + 0.5, 35.0, 30.0, teal, 10);
-                WarriorFx.arc(world, hit.player(), reach + 0.5, 35.0, -30.0, deep, 10);
                 strike(hit, hit.sweep(reach + 1.6, 40.0), 1.2f, 0.4);
             }
-            case COMBO_5 -> crossStrike(hit, teal, deep);
-            case AIR -> airStrike(hit, hit.strike() % 2 == 0 ? teal : deep);
+            case COMBO_5 -> crossStrike(hit);
+            case AIR -> airStrike(hit);
             case CHARGED -> phantomDash(hit, power, teal);
-            case COUNTER -> slash(hit, hit.strike() == 0 ? teal : deep, hit.strike() == 0 ? -35.0 : 35.0, 1.3f);
+            case COUNTER -> slash(hit, 1.3f);
             case SPECIAL -> phantomDance(hit, teal);
             default -> {
                 // Charging, blocking and flashes have no impact of their own.
@@ -82,18 +75,15 @@ public final class TwinAbyssBlades implements WeaponBehavior {
         }
     }
 
-    /** One quick slash of one blade, the arc tilted to its side. */
-    private static void slash(WarriorCombat.Context hit, ParticleEffect particle, double tilt, float multiplier) {
+    /** One quick slash of one blade. */
+    private static void slash(WarriorCombat.Context hit, float multiplier) {
         double reach = hit.reach();
-        WarriorFx.arc(hit.world(), hit.player(), reach * 0.7, 55.0, tilt, particle, 12);
         strike(hit, hit.sweep(reach + 0.3, 55.0), multiplier, 0.2);
     }
 
     /** Both blades crossed: an X of light ahead and a heavy cut. */
-    private static void crossStrike(WarriorCombat.Context hit, ParticleEffect teal, ParticleEffect deep) {
+    private static void crossStrike(WarriorCombat.Context hit) {
         double reach = hit.reach();
-        WarriorFx.arc(hit.world(), hit.player(), reach * 0.8, 50.0, 45.0, teal, 14);
-        WarriorFx.arc(hit.world(), hit.player(), reach * 0.8, 50.0, -45.0, deep, 14);
         List<LivingEntity> cut = hit.sweep(reach + 0.5, 60.0);
         strike(hit, cut, 1.7f, 0.6);
         if (!cut.isEmpty()) {
@@ -103,9 +93,8 @@ public final class TwinAbyssBlades implements WeaponBehavior {
     }
 
     /** A slash in the air: a hit keeps the wielder aloft and throws a light foe up with them. */
-    private static void airStrike(WarriorCombat.Context hit, ParticleEffect particle) {
+    private static void airStrike(WarriorCombat.Context hit) {
         double reach = hit.reach();
-        WarriorFx.arc(hit.world(), hit.player(), reach * 0.7, 60.0, hit.strike() == 0 ? -40.0 : 40.0, particle, 12);
         List<LivingEntity> struck = strike(hit, hit.sweep(reach + 0.3, 70.0), 0.9f, 0.0);
         if (struck.isEmpty()) {
             return;
@@ -174,15 +163,13 @@ public final class TwinAbyssBlades implements WeaponBehavior {
             }
             cross(world, center.add(0.0, 1.0, 0.0), hit.facing(), radius, hue);
             WarriorFx.ring(world, center.add(0.0, 0.2, 0.0), radius * 0.6, ModParticles.SOAP_BUBBLE, 18, 0.15);
-            world.spawnParticles(ParticleTypes.FLASH, center.x, center.y + 1.0, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+            CombatWaves.sweep(world, center.add(0.0, 1.0, 0.0), radius, TEAL, DEEP, 1.2f);
             hit.sound(hit.sounds().crit(), 1.0f, 1.3f);
             hit.shake(0.35f);
             return;
         }
         if (foe == null) {
             // Nobody to dance around: the blades still flicker through the air ahead.
-            WarriorFx.arc(world, player, hit.reach() * 0.7, 70.0, hit.strike() % 2 == 0 ? -40.0 : 40.0,
-                    WarriorFx.rainbow(hue, 1.0f), 10);
             return;
         }
         Vec3d from = player.getPos();
@@ -197,8 +184,6 @@ public final class TwinAbyssBlades implements WeaponBehavior {
         }
         hit.hit(foe, 0.8f, 0.0);
         flash(world, foe);
-        WarriorFx.arc(world, player, 1.2, 50.0, hit.strike() % 2 == 0 ? -35.0 : 35.0,
-                WarriorFx.rainbow(hue, 1.1f), 10);
     }
 
     /** The nearest foe in front, or else the nearest around, within the dance's range. */
@@ -212,22 +197,24 @@ public final class TwinAbyssBlades implements WeaponBehavior {
         return around.isEmpty() ? null : around.get(0);
     }
 
-    /** A crossing wave: two lines of light crossing at a point, turned 45 degrees to the facing. */
+    /**
+     * A crossing wave: two cuts of light crossing at a point, turned 45 degrees to the facing, each tilted the
+     * opposite way (one per blade), with a trace of the rainbow in the second.
+     */
     private static void cross(ServerWorld world, Vec3d center, Vec3d facing, double radius, float hue) {
         double base = Math.atan2(facing.z, facing.x);
         for (int arm = 0; arm < 2; arm++) {
             double angle = base + Math.PI / 4.0 + arm * Math.PI / 2.0;
-            Vec3d offset = new Vec3d(Math.cos(angle), 0.0, Math.sin(angle)).multiply(radius);
-            WarriorFx.line(world, center.subtract(offset), center.add(offset),
-                    WarriorFx.rainbow(hue + arm * 0.35f, 1.3f), Math.max(8, MathHelper.ceil(radius * 6.0)));
+            Vec3d offset = new Vec3d(Math.cos(angle), arm == 0 ? 0.35 : -0.35, Math.sin(angle)).multiply(radius);
+            int color = arm == 0 ? TEAL : MathHelper.hsvToRgb(MathHelper.fractionalPart(hue + 0.35f), 0.5f, 1.0f);
+            CombatWaves.cut(world, center.subtract(offset), center.add(offset), color, DEEP, 1.1f);
         }
     }
 
-    /** A flash where a strike lands. */
+    /** Sparks where a strike of a dash lands (the impact itself draws the rest). */
     private static void flash(ServerWorld world, LivingEntity target) {
         Vec3d at = target.getPos().add(0.0, target.getHeight() * 0.6, 0.0);
-        world.spawnParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
-        WarriorFx.burst(world, at, ParticleTypes.CRIT, 4, 0.2, 0.2);
+        WarriorFx.burst(world, at, BubbleParticles.SPARK_STREAK.of(TEAL), 4, 0.2, 0.2);
     }
 
     /** A trail of after-images (fading teal and rainbow dust) between two places. */

@@ -1,6 +1,7 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMastery;
@@ -35,7 +36,6 @@ public final class TitanbreakerAxe implements WeaponBehavior {
         ServerWorld world = hit.world();
         double reach = hit.reach();
         ParticleEffect ember = WarriorFx.dust(EMBER, 1.3f);
-        ParticleEffect gold = WarriorFx.dust(GOLD, 1.1f);
         switch (move) {
             case EQUIP -> {
                 WarriorFx.burst(world, hit.player().getPos().add(0.0, 1.3, 0.0), ember, 12, 0.5, 0.05);
@@ -43,11 +43,9 @@ public final class TitanbreakerAxe implements WeaponBehavior {
                         0.02);
             }
             case COMBO_1 -> {
-                WarriorFx.arc(world, hit.player(), reach + 0.3, 80.0, 10.0, ember, 18);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.8, 80.0), 1.1f, 0.9, PIERCE);
             }
             case COMBO_2 -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.8, 25.0, 90.0, ember, 12);
                 for (LivingEntity target : HeavyMoves.strike(hit, hit.sweep(reach + 0.4, 25.0), 1.5f, 0.5,
                         PIERCE)) {
                     HeavyMoves.sunder(target, hit.player(), 1, SUNDER_TICKS);
@@ -55,18 +53,15 @@ public final class TitanbreakerAxe implements WeaponBehavior {
                 hit.shake(0.45f);
             }
             case COMBO_3 -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.7, 50.0, 20.0, gold, 10);
                 for (LivingEntity target : HeavyMoves.strike(hit, hit.sweep(reach, 50.0), 0.8f, 1.4, 0.0f)) {
                     HeavyMoves.stun(target, hit.player(), 15);
                 }
             }
             case COMBO_4 -> {
                 HeavyMoves.dash(hit.player(), 0.9);
-                WarriorFx.arc(world, hit.player(), reach + 1.0, 40.0, 0.0, ember, 14);
                 HeavyMoves.strike(hit, hit.sweep(reach + 1.8, 40.0), 1.2f, 1.0, PIERCE);
             }
             case AIR -> {
-                WarriorFx.arc(world, hit.player(), reach * 0.8, 30.0, 80.0, ember, 12);
                 for (LivingEntity target : HeavyMoves.strike(hit, hit.sweep(reach + 0.5, 35.0), 1.4f, 0.6,
                         PIERCE)) {
                     HeavyMoves.sunder(target, hit.player(), 1, SUNDER_TICKS);
@@ -74,16 +69,17 @@ public final class TitanbreakerAxe implements WeaponBehavior {
                 hit.shake(0.5f);
             }
             case CHARGED -> {
-                WarriorFx.arc(world, hit.player(), reach + 0.4, 45.0, 60.0, ember, 16 + Math.round(12 * power));
                 int level = power >= 1.0f ? 2 : 1;
                 for (LivingEntity target : HeavyMoves.strike(hit, hit.sweep(reach + 0.6, 45.0),
                         1.3f + 2.0f * power, 0.8 + 0.5 * power, PIERCE + power)) {
                     HeavyMoves.sunder(target, hit.player(), level, SUNDER_TICKS);
                 }
+                // The air ahead of the bit is driven out in a ring of force.
+                Vec3d ahead = WarriorFx.chest(hit.player()).add(hit.look().multiply(reach * 0.8));
+                CombatWaves.pulse(world, ahead, hit.look(), 1.0 + power, EMBER, GOLD, 0.7f + 0.6f * power);
                 hit.shake(0.4f + 0.5f * power);
             }
             case COUNTER -> {
-                WarriorFx.arc(world, hit.player(), reach, 60.0, 30.0, gold, 14);
                 HeavyMoves.strike(hit, hit.sweep(reach + 0.5, 60.0), 1.6f, 1.0, PIERCE);
             }
             case SPECIAL -> titanBreaker(hit, ember);
@@ -104,6 +100,7 @@ public final class TitanbreakerAxe implements WeaponBehavior {
         Vec3d point = HeavyMoves.groundAhead(hit.player(), 1.5);
         ShockwaveEntity.start(world, hit.player(), point, new ShockwaveEntity.Wave(ShockwaveEntity.Shape.LINE,
                 master ? 11.0 : 8.0, 2.0, 10, hit.damage(1.2f), 1.0f, 1.0, 0.3, 0, level, ember));
+        CombatWaves.ground(world, point.add(0.0, 0.05, 0.0), 2.5, EMBER, GOLD, 1.3f);
         WarriorFx.burst(world, point.add(0.0, 0.5, 0.0), ParticleTypes.LAVA, 8, 0.4, 0.0);
         WarriorFx.burst(world, point.add(0.0, 0.5, 0.0), ModParticles.SOAP_BUBBLE, 20, 0.8, 0.15);
         hit.shake(0.9f);

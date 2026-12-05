@@ -19,6 +19,7 @@ import com.example.bubblegun.client.mop.MopBackFeatureRenderer;
 import com.example.bubblegun.client.mop.MopClient;
 import com.example.bubblegun.client.summon.MinionRenderers;
 import com.example.bubblegun.client.summoner.SummonerRenderers;
+import com.example.bubblegun.client.slash.WaveRenderer;
 import com.example.bubblegun.client.slash.WeaponSlashes;
 import com.example.bubblegun.client.ui.Notices;
 import com.example.bubblegun.client.visual.AmbientFx;
@@ -84,6 +85,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         AmbientFx.register();
         ImpactRenderer.register();
         WeaponSlashes.register();
+        WaveRenderer.register();
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
         particles.register(ModParticles.BIG_SOAP_BUBBLE, SoapBubbleParticle.BigFactory::new);

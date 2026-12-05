@@ -1,6 +1,8 @@
 package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMove;
@@ -14,7 +16,6 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -235,7 +236,9 @@ public class ChakramEntity extends ProjectileEntity {
                 RaycastContext.FluidHandling.NONE, this));
         if (wall.getType() != HitResult.Type.MISS) {
             // Glances off the wall and turns back.
-            WarriorFx.burst(world, wall.getPos(), ParticleTypes.CRIT, 6, 0.1, 0.2);
+            WarriorFx.burst(world, wall.getPos(), BubbleParticles.METAL_SPARK, 6, 0.1, 0.2);
+            CombatWaves.send(world, CombatWaves.Kind.FLASH, wall.getPos(), getVelocity(), 0.35, 0xFFD76A, 0xFFFFFF,
+                    0.8f);
             setPhase(Phase.RETURN);
             return getPos().add(getVelocity().multiply(-0.4));
         }
@@ -302,7 +305,7 @@ public class ChakramEntity extends ProjectileEntity {
             struck.put(target.getUuid(), age);
             if (WarriorCombat.remoteHit(owner, weapon, move, target, multiplier, knockback, from)) {
                 Vec3d at = target.getPos().add(0.0, target.getHeight() * 0.6, 0.0);
-                WarriorFx.burst(world, at, ParticleTypes.CRIT, 5, 0.2, 0.25);
+                WarriorFx.burst(world, at, BubbleParticles.SPARK_STREAK.of(0xFFD76A), 5, 0.2, 0.25);
             }
         }
     }
@@ -311,6 +314,8 @@ public class ChakramEntity extends ProjectileEntity {
     private void catchIn(ServerWorld world, ServerPlayerEntity owner) {
         Vec3d hand = HandAnchor.hand(owner, offHand(), 1.0f);
         WarriorFx.burst(world, hand, WarriorFx.dust(0xFFE08A, 0.7f), 5, 0.15, 0.02);
+        // Caught: a small ring of light snaps shut round the hand.
+        CombatWaves.pulse(world, hand, owner.getRotationVec(1.0f), 0.45, 0x46EBDC, 0xFFD76A, 0.7f);
         if (weapon != null) {
             world.playSound(null, hand.x, hand.y, hand.z, weapon.sounds().equip(), SoundCategory.PLAYERS, 0.5f,
                     1.6f);
