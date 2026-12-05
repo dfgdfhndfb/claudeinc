@@ -54,6 +54,8 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
     private static final double SHED_SPEED_SQUARED = 0.04;
     /** First person: the hand's place in front of the eyes (right, down, forward), in blocks. */
     private static final double[] FIRST_PERSON_HAND = {0.32, 0.32, 0.55};
+    /** The tip of the chainblade's handle, where the chain leaves it, in the handle model (blocks from the grip). */
+    private static final Vector3f HANDLE_TIP = new Vector3f(0.0f, 0.0f, -10.0f / 16.0f);
 
     private record Rope(ChainRope chain, long[] lastNanos) {
     }
@@ -109,6 +111,11 @@ public class ChainBladeRenderer extends EntityRenderer<ChainBladeEntity> {
     private static Vec3d handOf(PlayerEntity owner, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (owner == client.player && client.options.getPerspective() == Perspective.FIRST_PERSON) {
+            // Where the handle's tip is actually drawn; the fixed guess below only until it has been drawn.
+            Vec3d tip = WarriorFirstPerson.mainHandPoint(HANDLE_TIP, client.gameRenderer.getCamera());
+            if (tip != null) {
+                return tip;
+            }
             Vec3d forward = owner.getRotationVec(tickDelta);
             Vec3d right = forward.crossProduct(new Vec3d(0.0, 1.0, 0.0));
             right = right.lengthSquared() < 1.0e-6 ? new Vec3d(1.0, 0.0, 0.0) : right.normalize();

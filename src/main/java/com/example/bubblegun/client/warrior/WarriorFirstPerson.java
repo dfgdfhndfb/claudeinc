@@ -6,7 +6,9 @@ import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
 import com.example.bubblegun.warrior.WarriorWeaponItem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
@@ -15,6 +17,10 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -34,6 +40,14 @@ public final class WarriorFirstPerson {
     private static final float PIXEL = 1.0f / 16.0f;
 
     private static final Map<AbstractClientPlayerEntity, WarriorPoses.View> VIEWS = new WeakHashMap<>();
+    /** A grip drawn longer ago than this is no longer where the weapon is. */
+    private static final long GRIP_STALE_NANOS = 250_000_000L;
+    /** The hand projection's fixed field of view (the game draws held items at 70 degrees whatever the setting). */
+    private static final double HAND_FOV_DEGREES = 70.0;
+
+    /** Where the local player's main-hand weapon grip was last drawn: grip space to view space. */
+    private static final Matrix4f MAIN_GRIP = new Matrix4f();
+    private static long mainGripNanos;
 
     private WarriorFirstPerson() {
     }
@@ -63,10 +77,37 @@ public final class WarriorFirstPerson {
             // Big weapons are drawn smaller in first person, about the grip, so they frame the view.
             float scale = WeaponMotions.of(weapon).firstPersonScale();
             matrices.scale(scale, scale, scale);
+            if (hand == Hand.MAIN_HAND && player == MinecraftClient.getInstance().player) {
+                MAIN_GRIP.set(matrices.peek().getPositionMatrix());
+                mainGripNanos = System.nanoTime();
+            }
         }
         renderer.renderItem(player, item, rightArm ? ModelTransformationMode.FIRST_PERSON_RIGHT_HAND
                 : ModelTransformationMode.FIRST_PERSON_LEFT_HAND, !rightArm, matrices, consumers, light);
         matrices.pop();
+    }
+
+    /**
+     * Where a point of the local player's main-hand weapon is in the world, as it was last drawn in first person,
+     * so things attached to it (a chain) start where the weapon is seen. The held weapon is drawn with its own
+     * fixed field of view, so the point is moved to where it shows up on screen in the world's view.
+     *
+     * @param gripPoint the point in the weapon's model space (blocks; the grip at the origin)
+     * @return the point in the world, or {@code null} if the weapon has not been drawn in first person just now
+     */
+    @Nullable
+    public static Vec3d mainHandPoint(Vector3f gripPoint, Camera camera) {
+        if (System.nanoTime() - mainGripNanos > GRIP_STALE_NANOS) {
+            return null;
+        }
+        Vector3f view = MAIN_GRIP.transformPosition(new Vector3f(gripPoint));
+        MinecraftClient client = MinecraftClient.getInstance();
+        double worldFov = client.options.getFov().getValue();
+        float stretch = (float) (Math.tan(Math.toRadians(worldFov) / 2.0)
+                / Math.tan(Math.toRadians(HAND_FOV_DEGREES) / 2.0));
+        view.mul(stretch, stretch, 1.0f);
+        camera.getRotation().transform(view);
+        return camera.getPos().add(view.x, view.y, view.z);
     }
 
     /** This frame's first person pose of the player's weapon. */
