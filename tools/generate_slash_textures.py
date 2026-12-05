@@ -146,14 +146,14 @@ def slash_core(f: Field) -> np.ndarray:
 
 def slash_glow(f: Field) -> np.ndarray:
     """The outer part of a cut: a broad glow on both sides of the tip's path, dissolving into wisps."""
-    body = gauss(f.v, TIP_V, 0.13) + 0.3 * smooth(0.0, TIP_V, f.v) * smooth(TIP_V + 0.1, TIP_V, f.v)
+    body = gauss(f.v, TIP_V, 0.13) + 0.4 * smooth(0.1, TIP_V, f.v) * smooth(TIP_V + 0.1, TIP_V, f.v)
     fade = (1.0 - f.u) ** 1.3
     return glowing(body * fade * appear(f, 0.05) * dissolve(f, 0.35, 23) * streaks(f.v, 24, 29, 0.35))
 
 
 def slash_wide(f: Field) -> np.ndarray:
     """A heavy blade's trail: a wide, dense band of light with pressure ripples running along it."""
-    body = gauss(f.v, TIP_V - 0.05, 0.22) + 0.35 * smooth(0.0, 0.6, f.v) * smooth(0.95, TIP_V, f.v)
+    body = gauss(f.v, TIP_V - 0.04, 0.2) + 0.55 * smooth(0.05, 0.6, f.v) * smooth(0.95, TIP_V, f.v)
     ripples = 0.85 + 0.15 * np.cos((f.v * 9.0 - f.u * 3.0) * math.pi)
     fade = (1.0 - f.u) ** 1.1
     return glowing(0.8 * body * ripples * fade * appear(f, 0.06) * dissolve(f, 0.5, 31))
