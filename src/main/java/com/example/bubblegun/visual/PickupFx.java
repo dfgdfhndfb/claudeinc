@@ -3,11 +3,13 @@ package com.example.bubblegun.visual;
 import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.accessory.AccessoryRarity;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -18,7 +20,7 @@ import java.util.List;
  * Picking up one of the mod's items, by rarity: a few sparks for common things; from rare up a ring of light
  * and a chime; legendary and mythic items play a short sequence over half a second (a ring at the feet, a
  * spiral of gold or of the rainbow rising round the player, a crown of sparks and a second ring overhead) with
- * their own fanfare. Purely visual.
+ * their own fanfare and a notice card naming the find. Purely visual.
  */
 public final class PickupFx {
 
@@ -62,6 +64,8 @@ public final class PickupFx {
             PENDING.add(new Step(player, rarity, 2, world.getTime() + 2L * STEP_TICKS));
             world.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.FX_PICKUP_LEGENDARY,
                     SoundCategory.PLAYERS, 0.9f, rarity == AccessoryRarity.MYTHIC ? 1.15f : 1.0f);
+            ServerPlayNetworking.send(player, new NoticePayload(NoticePayload.Kind.TREASURE, stack.copyWithCount(1),
+                    Text.translatable("notice.bubblegun.treasure." + rarity.asString()), stack.getName()));
         } else if (rank >= AccessoryRarity.RARE.ordinal()) {
             VisualFx.burst(world, chest, BubbleParticles.LIGHT_RING.of(color, 1.4f), 1, 0.0, 0.0);
             world.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.FX_PICKUP,

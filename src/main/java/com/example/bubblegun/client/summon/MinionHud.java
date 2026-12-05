@@ -4,6 +4,7 @@ import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.summon.MinionEntity;
 import com.example.bubblegun.summon.MinionSummonItem;
 import com.example.bubblegun.summon.MinionSummoning;
+import com.example.bubblegun.visual.VisualConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -18,6 +19,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Util;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * The summoner HUD above the hotbar: a soap-bubble panel with a jellyfish icon, "Minions 1/1" and a row of
@@ -53,8 +56,14 @@ public final class MinionHud {
     /** Top of the panel, counted up from the bottom of the screen: just above the action bar line. */
     private static final int OFFSET_FROM_BOTTOM = 92;
 
+    /** How long the panel takes to rise into place when it appears, and from how far below. */
+    private static final long RISE_MS = 220L;
+    private static final int RISE_PIXELS = 8;
+
     private static int minionCount;
     private static boolean visible;
+    /** When the panel last appeared (ms). */
+    private static long shownAt;
 
     private MinionHud() {
     }
@@ -79,7 +88,11 @@ public final class MinionHud {
             }
         }
         minionCount = count;
-        visible = count > 0 || holdsSummonerWeapon(player);
+        boolean show = count > 0 || holdsSummonerWeapon(player);
+        if (show && !visible) {
+            shownAt = Util.getMeasuringTimeMs();
+        }
+        visible = show;
     }
 
     private static boolean holdsSummonerWeapon(ClientPlayerEntity player) {
@@ -104,7 +117,7 @@ public final class MinionHud {
         int bubblesWidth = bubbles > 0 ? GAP + bubbles * SLOT_STEP - (SLOT_STEP - SLOT_SIZE) : 0;
         int width = PADDING + ICON_SIZE + GAP + font.getWidth(label) + bubblesWidth + PADDING;
         int x = (context.getScaledWindowWidth() - width) / 2;
-        int y = context.getScaledWindowHeight() - OFFSET_FROM_BOTTOM;
+        int y = context.getScaledWindowHeight() - OFFSET_FROM_BOTTOM + rise();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -121,6 +134,15 @@ public final class MinionHud {
                     SHEET_WIDTH, SHEET_HEIGHT);
         }
         RenderSystem.disableBlend();
+    }
+
+    /** How far below its place the panel still is while it rises in (0 once in place or without animations). */
+    private static int rise() {
+        if (!VisualConfig.get().uiAnimations()) {
+            return 0;
+        }
+        float progress = MathHelper.clamp((Util.getMeasuringTimeMs() - shownAt) / (float) RISE_MS, 0.0f, 1.0f);
+        return Math.round(RISE_PIXELS * (1.0f - progress) * (1.0f - progress));
     }
 
     /** Draws the panel at any width: both caps as they are, the middle slice stretched in between. */

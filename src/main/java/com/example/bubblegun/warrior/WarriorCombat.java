@@ -4,6 +4,7 @@ import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summon.MinionEntity;
 import com.example.bubblegun.visual.CritFx;
+import com.example.bubblegun.visual.NoticePayload;
 import com.example.bubblegun.warrior.WarriorWeaponSpec.MoveTiming;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -30,7 +31,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -767,9 +767,11 @@ public final class WarriorCombat {
 
         private void announceMastery(int level) {
             if (level > 0) {
-                player.sendMessage(Text.translatable("message.bubblegun.mastery_up",
-                        player.getMainHandStack().getName(), Text.translatable("mastery.bubblegun.level_" + level))
-                        .formatted(Formatting.GOLD), false);
+                ItemStack weapon = player.getMainHandStack();
+                ServerPlayNetworking.send(player, new NoticePayload(NoticePayload.Kind.MASTERY, weapon.copy(),
+                        Text.translatable("notice.bubblegun.mastery_up"),
+                        Text.translatable("notice.bubblegun.mastery_level", weapon.getName(),
+                                Text.translatable("mastery.bubblegun.level_" + level))));
                 play(player, sounds().special(), 0.6f, 1.5f);
             }
         }

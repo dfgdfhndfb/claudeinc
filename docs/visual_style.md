@@ -137,6 +137,17 @@ Bubble Mod узнавали без подписи: фэнтезийная RPG, �
   искры; столб смотрит на камеру и дышит.
 - **Подбор** — `ItemEntityMixin` → `PickupFx` (легендарное — три шага по 4 тика).
 
+## Интерфейс
+
+Общий набор — `client/accessory/BubbleGui` (палитра, панели со срезанными углами, слоты, пузырьки, радужная
+линия) и `client/ui`:
+- **`HudRings`** — любые индикаторы перезарядки и заряда (кольцо на подложке, «звон» по готовности).
+- **`BubbleToast`** + **`Notices`** (`NoticePayload` с сервера: `MASTERY`, `TREASURE`; комплект — с клиента).
+- **`TooltipFrames`** — фон и рамка подсказок предметов мода, подсветка слотов (миксины `HandledScreenMixin`,
+  `TooltipBackgroundRendererMixin`, оба необязательные).
+- **`BossBarStyle`** — полосы здоровья мини-боссов мода (`BossBarHudMixin`, необязательный).
+- **`WindowAnimation`** — проявление и растворение окон (вуаль поверх окна, закрытие через тик).
+
 ## Интенсивность и выключатели
 
 `config/bubblegun-visuals.json` (`visual/VisualConfig.java`):

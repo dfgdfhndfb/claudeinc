@@ -398,7 +398,6 @@
   "entity.bubblegun.abyssal_crescent": "Abyssal Crescent",
   "tooltip.bubblegun.warrior_controls": "LMB combo · hold RMB charge · Sneak+RMB block/parry · R special",
   "hud.bubblegun.counter": "COUNTER!",
-  "message.bubblegun.mastery_up": "%s mastery: %s!",
   "mastery.bubblegun.level_1": "Adept (+5% damage)",
   "mastery.bubblegun.level_2": "Expert (special recharges 20% faster)",
   "mastery.bubblegun.level_3": "Master (enhanced special, golden trail)",
@@ -548,5 +547,10 @@
   "subtitles.bubblegun.fx.equip": "Weapon drawn",
   "subtitles.bubblegun.fx.set_complete": "Armour set complete",
   "subtitles.bubblegun.fx.pickup": "Rare item picked up",
-  "subtitles.bubblegun.fx.pickup_legendary": "Legendary item picked up"
+  "subtitles.bubblegun.fx.pickup_legendary": "Legendary item picked up",
+  "notice.bubblegun.mastery_up": "Mastery up!",
+  "notice.bubblegun.mastery_level": "%s: %s",
+  "notice.bubblegun.set_complete": "Armour set complete",
+  "notice.bubblegun.treasure.legendary": "Legendary find!",
+  "notice.bubblegun.treasure.mythic": "Mythic find!"
 }

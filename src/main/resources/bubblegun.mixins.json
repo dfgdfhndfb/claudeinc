@@ -17,7 +17,10 @@
     "client.MinecraftClientMixin",
     "client.GameRendererMixin",
     "client.SoundSystemMixin",
-    "client.ItemEntityRendererMixin"
+    "client.ItemEntityRendererMixin",
+    "client.HandledScreenMixin",
+    "client.TooltipBackgroundRendererMixin",
+    "client.BossBarHudMixin"
   ],
   "injectors": {
     "defaultRequire": 1

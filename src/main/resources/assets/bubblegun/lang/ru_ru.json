@@ -398,7 +398,6 @@
   "entity.bubblegun.abyssal_crescent": "Полумесяц бездны",
   "tooltip.bubblegun.warrior_controls": "ЛКМ комбо · зажать ПКМ заряд · Shift+ПКМ блок/парирование · R способность",
   "hud.bubblegun.counter": "КОНТРУДАР!",
-  "message.bubblegun.mastery_up": "Мастерство «%s»: %s!",
   "mastery.bubblegun.level_1": "Адепт (+5% урона)",
   "mastery.bubblegun.level_2": "Эксперт (способность перезаряжается на 20% быстрее)",
   "mastery.bubblegun.level_3": "Мастер (усиленная способность, золотой шлейф)",
@@ -548,5 +547,10 @@
   "subtitles.bubblegun.fx.equip": "Оружие в руке",
   "subtitles.bubblegun.fx.set_complete": "Комплект брони собран",
   "subtitles.bubblegun.fx.pickup": "Подобран редкий предмет",
-  "subtitles.bubblegun.fx.pickup_legendary": "Подобран легендарный предмет"
+  "subtitles.bubblegun.fx.pickup_legendary": "Подобран легендарный предмет",
+  "notice.bubblegun.mastery_up": "Мастерство выросло!",
+  "notice.bubblegun.mastery_level": "%s: %s",
+  "notice.bubblegun.set_complete": "Комплект брони собран",
+  "notice.bubblegun.treasure.legendary": "Легендарная находка!",
+  "notice.bubblegun.treasure.mythic": "Мифическая находка!"
 }

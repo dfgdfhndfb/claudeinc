@@ -5,6 +5,7 @@ import com.example.bubblegun.accessory.AccessoryBagLayout;
 import com.example.bubblegun.accessory.AccessoryBagScreenHandler;
 import com.example.bubblegun.accessory.AccessoryRarity;
 import com.example.bubblegun.accessory.AccessorySlotType;
+import com.example.bubblegun.client.ui.WindowAnimation;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
@@ -50,6 +51,7 @@ public class AccessoryBagScreen extends HandledScreen<AccessoryBagScreenHandler>
     private Slot selected;
     private boolean expanded;
     private AccessoryInfoPanel info;
+    private final WindowAnimation animation = new WindowAnimation();
 
     public AccessoryBagScreen(AccessoryBagScreenHandler handler, PlayerInventory inventory, Text title) {
         super(handler, inventory, title);
@@ -244,6 +246,23 @@ public class AccessoryBagScreen extends HandledScreen<AccessoryBagScreenHandler>
         context.drawText(textRenderer, playerInventoryTitle, playerInventoryTitleX, playerInventoryTitleY,
                 BubbleGui.SILVER, false);
         drawHints(context);
+        animation.drawVeil(context, backgroundWidth, backgroundHeight, BubbleGui.DEEP_BLUE);
+    }
+
+    /** Closes after the window has dissolved (see {@link WindowAnimation}). */
+    @Override
+    public void close() {
+        if (animation.requestClose()) {
+            super.close();
+        }
+    }
+
+    @Override
+    protected void handledScreenTick() {
+        super.handledScreenTick();
+        if (animation.readyToClose()) {
+            super.close();
+        }
     }
 
     private void drawCloseButton(DrawContext context, int localMouseX, int localMouseY) {
@@ -318,6 +337,9 @@ public class AccessoryBagScreen extends HandledScreen<AccessoryBagScreenHandler>
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (animation.closing()) {
+            return true;
+        }
         double localX = mouseX - x;
         double localY = mouseY - y;
         if (button == 0 && localX >= closeLeft() && localX < closeLeft() + CLOSE_SIZE

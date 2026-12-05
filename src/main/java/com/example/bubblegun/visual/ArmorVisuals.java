@@ -36,6 +36,7 @@ public final class ArmorVisuals {
     /**
      * One set's look.
      *
+     * @param id        the set's id (as in {@code armor_set.bubblegun.<id>})
      * @param primary   the colour of its inserts (0xRRGGBB)
      * @param secondary its second colour
      * @param kind      what drifts off it
@@ -43,22 +44,32 @@ public final class ArmorVisuals {
      * @param rainbow   whether its colour runs through the rainbow
      * @param warrior   whether it is warrior plate (struck, it throws steel sparks)
      */
-    public record Look(int primary, int secondary, Kind kind, int rank, boolean rainbow, boolean warrior) {
+    public record Look(String id, int primary, int secondary, Kind kind, int rank, boolean rainbow, boolean warrior) {
     }
 
     private static final Map<SummonerArmorTier, Look> SUMMONER = Map.of(
-            SummonerArmorTier.FOAM, new Look(0xC8D6E2, VisualPalette.FOAM_WHITE, Kind.FOAM, 0, false, false),
-            SummonerArmorTier.JELLY, new Look(0x46D278, 0xC8FFD2, Kind.GLOW, 1, false, false),
-            SummonerArmorTier.PEARL, new Look(0x6EC8F0, 0xE1EBFF, Kind.SPARK, 2, false, false),
-            SummonerArmorTier.RAINBOW, new Look(0xDC78E6, 0xFFDCFA, Kind.SPARK, 3, true, false),
-            SummonerArmorTier.BUBBLE_KING, new Look(0xFFB43C, 0x9696DC, Kind.GLOW, 4, false, false));
+            SummonerArmorTier.FOAM, new Look(SummonerArmorTier.FOAM.id(),
+                    0xC8D6E2, VisualPalette.FOAM_WHITE, Kind.FOAM, 0, false, false),
+            SummonerArmorTier.JELLY, new Look(SummonerArmorTier.JELLY.id(),
+                    0x46D278, 0xC8FFD2, Kind.GLOW, 1, false, false),
+            SummonerArmorTier.PEARL, new Look(SummonerArmorTier.PEARL.id(),
+                    0x6EC8F0, 0xE1EBFF, Kind.SPARK, 2, false, false),
+            SummonerArmorTier.RAINBOW, new Look(SummonerArmorTier.RAINBOW.id(),
+                    0xDC78E6, 0xFFDCFA, Kind.SPARK, 3, true, false),
+            SummonerArmorTier.BUBBLE_KING, new Look(SummonerArmorTier.BUBBLE_KING.id(),
+                    0xFFB43C, 0x9696DC, Kind.GLOW, 4, false, false));
 
     private static final Map<WarriorArmorTier, Look> WARRIOR = Map.of(
-            WarriorArmorTier.FOAM_SQUIRE, new Look(0xC4D6E0, VisualPalette.FOAM_WHITE, Kind.FOAM, 0, false, true),
-            WarriorArmorTier.BRASS_FROTH, new Look(0x46D278, 0xF0CCA0, Kind.BUBBLE, 1, false, true),
-            WarriorArmorTier.GEYSER_GUARD, new Look(0x6ED2FA, 0xD6FAFF, Kind.BUBBLE, 2, false, true),
-            WarriorArmorTier.DIAMOND_SURGE, new Look(0x82ECF0, 0xDECCFA, Kind.SPARK, 3, false, true),
-            WarriorArmorTier.TSUNAMI_LORD, new Look(0xFFB43C, 0xFFF0B4, Kind.GLOW, 4, false, true));
+            WarriorArmorTier.FOAM_SQUIRE, new Look(WarriorArmorTier.FOAM_SQUIRE.id(),
+                    0xC4D6E0, VisualPalette.FOAM_WHITE, Kind.FOAM, 0, false, true),
+            WarriorArmorTier.BRASS_FROTH, new Look(WarriorArmorTier.BRASS_FROTH.id(),
+                    0x46D278, 0xF0CCA0, Kind.BUBBLE, 1, false, true),
+            WarriorArmorTier.GEYSER_GUARD, new Look(WarriorArmorTier.GEYSER_GUARD.id(),
+                    0x6ED2FA, 0xD6FAFF, Kind.BUBBLE, 2, false, true),
+            WarriorArmorTier.DIAMOND_SURGE, new Look(WarriorArmorTier.DIAMOND_SURGE.id(),
+                    0x82ECF0, 0xDECCFA, Kind.SPARK, 3, false, true),
+            WarriorArmorTier.TSUNAMI_LORD, new Look(WarriorArmorTier.TSUNAMI_LORD.id(),
+                    0xFFB43C, 0xFFF0B4, Kind.GLOW, 4, false, true));
 
     private ArmorVisuals() {
     }

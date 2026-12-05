@@ -1,6 +1,8 @@
 package com.example.bubblegun.client.visual;
 
 import com.example.bubblegun.ModSounds;
+import com.example.bubblegun.client.ui.BubbleToast;
+import com.example.bubblegun.client.ui.Notices;
 import com.example.bubblegun.visual.ArmorVisuals;
 import com.example.bubblegun.visual.BubbleParticles;
 import com.example.bubblegun.visual.VisualConfig;
@@ -13,6 +15,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Item;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.random.Random;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,9 +26,9 @@ import java.util.Set;
 
 /**
  * The mod's armour on every player in sight. Each piece put on sparkles where it sits; completing a set rings
- * out (a ring of its particles rising round the player and a chime); a full set wears a faint aura of its
- * colour drifting up from the wearer, a little livelier for better sets. Auras follow the aura setting, the
- * rest the equipment effects setting.
+ * out (a ring of its particles rising round the player, a chime, and a notice card for the wearer); a full set
+ * wears a faint aura of its colour drifting up from the wearer, a little livelier for better sets. Auras follow
+ * the aura setting, the rest the equipment effects setting.
  */
 @Environment(EnvType.CLIENT)
 public final class ArmorFx {
@@ -40,6 +43,8 @@ public final class ArmorFx {
     private static final int PIECE_SPARKS = 5;
     private static final int SET_RING = 16;
     private static final double SET_RING_RADIUS = 0.8;
+    /** From this set rank on, the set's notice card shimmers. */
+    private static final int PRECIOUS_RANK = 3;
 
     /** What each player had on at the last tick, slot by slot. */
     private record Worn(Item[] pieces, @Nullable ArmorVisuals.Look set) {
@@ -123,6 +128,12 @@ public final class ArmorFx {
                 player.getX(), player.getY() + player.getHeight() * 0.5, player.getZ(), 0.0, 0.0, 0.0);
         world.playSound(player.getX(), player.getY(), player.getZ(), ModSounds.FX_SET_COMPLETE, SoundCategory.PLAYERS,
                 0.5f + 0.08f * set.rank(), 0.95f + 0.05f * set.rank(), false);
+        if (player == MinecraftClient.getInstance().player) {
+            Notices.add(new BubbleToast(player.getEquippedStack(EquipmentSlot.CHEST),
+                    Text.translatable("notice.bubblegun.set_complete"),
+                    Text.translatable("armor_set.bubblegun." + set.id()), ArmorVisuals.color(set, world.getTime()),
+                    set.rank() >= PRECIOUS_RANK));
+        }
     }
 
     /** The faint aura of a full set, drifting up from the wearer. */
