@@ -943,6 +943,39 @@ def chain_special(rng: np.random.Generator) -> Signal:
     return finish(out, 0.9)
 
 
+def scythe_special(rng: np.random.Generator) -> Signal:
+    """Eclipse Harvest: a dark hum swelling as the scythe rises, a great sweeping whoosh around, then soft chimes
+    as the motes fly home."""
+    t = timeline(2.2)
+    hum = (sweep(t, 70.0, 110.0) + sweep(t, 105.0, 165.0) * 0.5) * envelope(t, 0.5, 0.35) * 0.35
+    swirl = at(whoosh(rng, (250.0, 2800.0), 0.6, 0.15), 0.55, len(t)) * 1.1
+    out = hum + swirl
+    for index in range(5):
+        out += at(bell(timeline(0.4), 1320.0 + 110.0 * index, (1.0, 2.0), 0.15, rng), 1.0 + index * 0.13,
+                  len(t)) * 0.25
+    return finish(out, 0.85)
+
+
+def splitter_special(rng: np.random.Generator) -> Signal:
+    """Worldsplitter: energy gathering in three rising pulses, then the world tearing: a crack, a deep boom, a
+    ripping roar running away and a shimmering ring slowly fading."""
+    t = timeline(3.4)
+    out = np.zeros(len(t))
+    for index, start in enumerate((0.15, 0.45, 0.75)):
+        pulse = timeline(0.35)
+        out += at(sweep(pulse, 180.0 + 90.0 * index, 360.0 + 140.0 * index) * envelope(pulse, 0.08, 0.12) * 0.35,
+                  start, len(t))
+    out += at(sweep(timeline(1.1), 120.0, 900.0, 2.0) * envelope(timeline(1.1), 0.9, 0.1) * 0.3, 0.1, len(t))
+    crack = highpass(noise(timeline(0.4), rng), 1500.0) * envelope(timeline(0.4), 0.001, 0.08)
+    out += at(crack, 1.2, len(t))
+    out += at(thud(timeline(0.9), 1.0) * 2.0, 1.2, len(t))
+    out += at(rumble(rng, 1.8, 220.0), 1.22, len(t))
+    ring = bell(timeline(2.0), 520.0, (1.0, 1.5, 2.76, 4.2), 0.9, rng) * 0.3
+    out += at(ring, 1.25, len(t))
+    out += at(sparkle(rng, 1.6, 1.4), 1.3, len(t))
+    return finish(out, 0.95)
+
+
 WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "abyssal_glaive": WeaponProfile((450.0, 3600.0), 0.5, 760.0, 0.25, 0.6, glaive_special),
     "dragon_slayer": WeaponProfile((160.0, 1800.0), 0.75, 330.0, 1.0, 0.2, slayer_special),
@@ -952,6 +985,8 @@ WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "bubblebreaker_gauntlets": WeaponProfile((300.0, 2600.0), 0.25, 520.0, 0.6, 0.7, gauntlets_special),
     "royal_chakrams": WeaponProfile((700.0, 5200.0), 0.3, 980.0, 0.2, 0.8, chakram_special),
     "serpent_chainblade": WeaponProfile((500.0, 4200.0), 0.4, 640.0, 0.35, 0.5, chain_special),
+    "eclipse_scythe": WeaponProfile((300.0, 3200.0), 0.45, 520.0, 0.4, 0.5, scythe_special),
+    "worldsplitter_greatblade": WeaponProfile((180.0, 2600.0), 0.7, 300.0, 0.95, 0.4, splitter_special),
 }
 
 WARRIOR_SUBTITLES = {

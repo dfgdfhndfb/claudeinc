@@ -90,8 +90,16 @@ public class WarriorWeaponItem extends Item {
     }
 
     @Override
+    public Text getName(ItemStack stack) {
+        Text name = super.getName(stack);
+        return spec.legendary() ? name.copy().formatted(Formatting.GOLD) : name;
+    }
+
+    @Override
     public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         String key = getTranslationKey();
+        tooltip.add(Text.translatable("tooltip.bubblegun.warrior_stage", spec.stage(),
+                Text.translatable("tooltip.bubblegun.warrior_stage." + spec.stage())).formatted(Formatting.GRAY));
         tooltip.add(Text.translatable(key + ".role").formatted(Formatting.GOLD));
         tooltip.add(Text.translatable(key + ".special").formatted(Formatting.LIGHT_PURPLE));
         tooltip.add(Text.translatable("tooltip.bubblegun.warrior_controls").formatted(Formatting.DARK_GRAY));

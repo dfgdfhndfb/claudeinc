@@ -79,6 +79,13 @@ public final class WarriorClient {
                         15.0f))
                 .whenAway(WarriorClient::chainAway, new WarriorWeaponRenderer.Look("serpent_chainblade_handle", 10.0f,
                         -6.0f, 0.08f, violet, turquoise, 0.9f, 0.5f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.ECLIPSE_SCYTHE, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("eclipse_scythe", 38.0f, 33.0f, 0.2f, violet, turquoise, 0.32f, 13.0f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.WORLDSPLITTER_GREATBLADE,
+                new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("worldsplitter_greatblade", 53.0f, 28.0f,
+                        0.3f, new int[] {255, 245, 255}, new int[] {255, 120, 220}, 0.27f, 22.0f)));
+        EntityRendererRegistry.register(WarriorWeapons.HARVEST_WISP, EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(WarriorWeapons.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(WarriorWeapons.CHAKRAM, ChakramRenderer::new);
         EntityRendererRegistry.register(WarriorWeapons.CHAIN_BLADE, ChainBladeRenderer::new);
         EntityRendererRegistry.register(WarriorWeapons.ABYSSAL_CRESCENT, AbyssalCrescentRenderer::new);

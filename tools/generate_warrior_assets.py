@@ -647,6 +647,110 @@ def serpent_chainblade_head() -> Weapon:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Eclipse Scythe
+# ---------------------------------------------------------------------------------------------------------------
+
+SCYTHE_HAFT: Palette = ((90, 76, 104, 255), (60, 48, 72, 255), (36, 28, 46, 255), (16, 12, 22, 255))
+SCYTHE_SILVER: Palette = ((214, 214, 232, 255), (156, 156, 184, 255), (100, 100, 130, 255), (48, 48, 70, 255))
+SCYTHE_BLADE: Palette = ((84, 76, 104, 255), (52, 44, 70, 255), (32, 26, 46, 255), (14, 10, 22, 255))
+SCYTHE_EDGE: Palette = ((230, 222, 250, 255), (176, 164, 214, 255), (120, 106, 166, 255), (64, 54, 100, 255))
+SCYTHE_VIOLET: Palette = ((250, 230, 255, 255), (210, 150, 255, 255), (160, 80, 235, 255), (100, 40, 180, 255))
+SCYTHE_TEAL: Palette = ((225, 255, 250, 255), (120, 250, 235, 255), (50, 215, 210, 255), (20, 150, 165, 255))
+SCYTHE_SHELL: Palette = ((245, 235, 255, 170), (210, 190, 250, 110), (170, 140, 230, 150), (110, 80, 190, 210))
+
+
+def eclipse_scythe() -> Weapon:
+    """Eclipse Scythe: a long dark haft with silver rings, a collar at the top, and a huge curved blade sweeping
+    out to the side (+y) and back down along the haft, dark metal with a pale edge and violet and turquoise veins
+    glowing through it; a small core floats beside the joint of blade and haft, in a glass shell."""
+    angles = [80.0, 96.0, 114.0, 134.0, 156.0]
+    boxes = [
+        Box("body", "haft", (-1.0, -1.0, -34.0), (2, 2, 44), inflate=0.05),
+        Box("body", "silver", (-1.5, -1.5, 10.0), (3, 3, 2)),
+        *[ring("body", "silver", z) for z in (-6.0, 3.0, -16.0, -24.0, -30.0)],
+        Box("body", "silver", (-1.5, -1.5, -37.0), (3, 3, 3), inflate=0.1),
+        Box("body", "silver", (-0.5, -0.5, -39.0), (1, 1, 2), inflate=0.1),
+        *segment_chain("body", "blade", (0.0, 0.5, -35.5), [6, 6, 5, 5, 4], angles, [5, 5, 4, 3, 2], below=0.3),
+        # The pale cutting edge along the inside of the curve (towards the haft).
+        *segment_chain("body", "edge", (0.0, 0.5, -35.5), [6, 6, 5, 5, 3], angles, [1, 1, 1, 1, 1], below=1.6,
+                       inflate=0.04),
+        *segment_chain("glow", "violet", (0.0, 0.5, -35.5), [6, 6, 4], angles[:3], [1, 1, 1], inflate=0.06),
+        *segment_chain("glow", "teal", (0.0, 0.5, -35.5), [6, 5, 4], angles[:3], [1, 1, 1], below=-1.5,
+                       inflate=0.06),
+        # The floating core, a pixel clear of the haft.
+        Box("glow", "violet", (-0.5, -3.5, -33.5), (1, 1, 1), inflate=0.15),
+        Box("glass", "shell", (-1.0, -4.0, -34.0), (2, 2, 2), inflate=0.2),
+    ]
+    materials = {
+        "haft": Material(SCYTHE_HAFT, "wood"),
+        "silver": Material(SCYTHE_SILVER, "metal"),
+        "blade": Material(SCYTHE_BLADE, "metal", scratches),
+        "edge": Material(SCYTHE_EDGE, "metal"),
+        "violet": Material(SCYTHE_VIOLET, "gem"),
+        "teal": Material(SCYTHE_TEAL, "gem"),
+        "shell": Material(SCYTHE_SHELL, "glass"),
+    }
+    return Weapon("eclipse_scythe", boxes, materials, atlas=(128, 128))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Worldsplitter Greatblade
+# ---------------------------------------------------------------------------------------------------------------
+
+SPLITTER_STEEL: Palette = ((200, 204, 224, 255), (140, 144, 170, 255), (88, 92, 120, 255), (40, 42, 62, 255))
+SPLITTER_PEARL: Palette = ((255, 252, 255, 220), (236, 230, 246, 190), (204, 200, 230, 180), (160, 160, 206, 210))
+SPLITTER_GOLD: Palette = ((255, 238, 170, 255), (240, 190, 80, 255), (170, 116, 34, 255), (84, 52, 14, 255))
+SPLITTER_DARK: Palette = ((84, 80, 100, 255), (54, 50, 68, 255), (32, 30, 44, 255), (14, 12, 20, 255))
+SPLITTER_RIFT: Palette = ((255, 255, 255, 255), (250, 240, 255, 255), (220, 210, 250, 255), (180, 170, 240, 255))
+SPLITTER_RUNE: Palette = ((255, 250, 220, 255), (255, 225, 140, 255), (245, 190, 80, 255), (200, 140, 40, 255))
+SPLITTER_SHARD: Palette = ((240, 250, 255, 190), (200, 230, 250, 130), (160, 200, 240, 160), (110, 150, 220, 210))
+
+
+def worldsplitter_greatblade() -> Weapon:
+    """Worldsplitter Greatblade: a vast blade of pale steel, 44 pixels long and 10 wide, layered with pearl on both
+    faces and split down its length by a glowing rainbow crack; small golden runes along its edge bands; a wide
+    gold guard over dark metal, a dark grip and a gold pommel holding a rainbow gem; and shards of pearl and glass
+    floating clear of both edges."""
+    boxes = [
+        # Hilt.
+        Box("body", "dark", (-1.0, -1.0, -4.0), (2, 2, 10), inflate=0.1),
+        ring("body", "gold", -1.0, inflate=0.2), ring("body", "gold", 3.0, inflate=0.2),
+        Box("body", "gold", (-1.5, -1.5, 6.0), (3, 3, 2), inflate=0.1),
+        Box("glow", "rift", (-1.0, -1.0, 8.0), (2, 2, 1), inflate=0.1),
+        Box("body", "dark", (-1.5, -6.0, -6.0), (3, 12, 2), inflate=0.05),
+        Box("body", "gold", (-2.0, -8.0, -5.5), (4, 16, 1), inflate=0.05),
+        Box("body", "gold", (-1.5, -9.0, -6.0), (3, 2, 2)),
+        Box("body", "gold", (-1.5, 7.0, -6.0), (3, 2, 2)),
+        # The blade, its tapering point, and its pearl layers.
+        Box("body", "steel", (-1.0, -5.0, -48.0), (2, 10, 42)),
+        Box("body", "steel", (-1.0, -3.5, -51.0), (2, 7, 3)),
+        Box("body", "steel", (-0.5, -2.0, -53.0), (1, 4, 2)),
+        Box("glass", "pearl", (-1.0, -3.5, -46.0), (2, 7, 38), inflate=0.15),
+        # The rainbow crack down the middle, standing proud of the pearl.
+        *segment_chain("glow", "rift", (0.0, 0.0, -8.0), [5, 6, 5, 6, 5, 6, 5],
+                       [8.0, -10.0, 6.0, -8.0, 10.0, -6.0, 4.0], [1] * 7, thickness=2, inflate=0.22),
+        # Runes along the edge bands.
+        *[Box("glow", "rune", (-1.0, y, z), (2, 1, 1), inflate=0.08)
+          for z in (-12.0, -15.0, -18.0, -36.0, -39.0) for y in (-4.6, 3.6)],
+        # Floating shards, clear of the edges.
+        Box("glass", "shard", (-0.5, 7.0, -22.0), (1, 2, 3), pivot=(0.0, 8.0, -20.5), rotation=(30.0, 0.0, 0.0)),
+        Box("glass", "shard", (-0.5, -9.0, -30.0), (1, 2, 2), pivot=(0.0, -8.0, -29.0), rotation=(-40.0, 0.0, 0.0)),
+        Box("glass", "shard", (-0.5, 7.0, -40.0), (1, 1, 2), pivot=(0.0, 7.5, -39.0), rotation=(55.0, 0.0, 0.0)),
+        Box("body", "gold", (-0.5, -8.5, -44.0), (1, 1, 1), inflate=-0.1),
+    ]
+    materials = {
+        "dark": Material(SPLITTER_DARK, "rubber"),
+        "gold": Material(SPLITTER_GOLD, "metal"),
+        "steel": Material(SPLITTER_STEEL, "metal", scratches),
+        "pearl": Material(SPLITTER_PEARL, "glass", nacre),
+        "rift": Material(SPLITTER_RIFT, "gem", rainbow_edge),
+        "rune": Material(SPLITTER_RUNE, "gem"),
+        "shard": Material(SPLITTER_SHARD, "glass", nacre),
+    }
+    return Weapon("worldsplitter_greatblade", boxes, materials, atlas=(128, 256))
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Status effect icons
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -680,7 +784,8 @@ def build_sundered_icon() -> Pixels:
 WEAPONS: list[Callable[[], Weapon]] = [glaive, dragon_slayer, cataclysm_maul, titanbreaker_axe,
                                        twin_abyss_blades, twin_abyss_blades_off, bubblebreaker_gauntlets,
                                        bubblebreaker_gauntlets_off, royal_chakrams, royal_chakrams_off,
-                                       serpent_chainblade, serpent_chainblade_handle, serpent_chainblade_head]
+                                       serpent_chainblade, serpent_chainblade_handle, serpent_chainblade_head,
+                                       eclipse_scythe, worldsplitter_greatblade]
 
 
 # ---------------------------------------------------------------------------------------------------------------

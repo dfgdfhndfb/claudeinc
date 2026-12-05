@@ -1750,5 +1750,185 @@
         "stream": false
       }
     ]
+  },
+  "warrior.eclipse_scythe.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.special": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.block": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eclipse_scythe.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.eclipse_scythe.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eclipse_scythe/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.special": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.block": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.worldsplitter_greatblade.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.worldsplitter_greatblade.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/worldsplitter_greatblade/parry",
+        "stream": false
+      }
+    ]
   }
 }

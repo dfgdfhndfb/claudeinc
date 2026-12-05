@@ -26,12 +26,15 @@ import java.util.Map;
  * @param durability           item durability
  * @param paired               whether the weapon is a pair held in both hands (twin blades, gauntlets): the
  *                             second one is drawn in the off hand
+ * @param stage                where in the mod's progression it is made, 1 (start) to 5 (late game)
+ * @param legendary            whether it is the class's legendary weapon (its name shows in gold)
  * @param timings              timing of every move the weapon has
  */
 public record WarriorWeaponSpec(String id, float damage, float attackSpeed, float reach, float knockback,
                                 float critChance, float critMultiplier, Weight weight, int comboLength,
                                 int comboResetTicks, int chargeFullTicks, int specialCooldownTicks, Block block,
-                                int durability, boolean paired, Map<WarriorMove, MoveTiming> timings) {
+                                int durability, boolean paired, int stage, boolean legendary,
+                                Map<WarriorMove, MoveTiming> timings) {
 
     /** How heavy a weapon is. */
     public enum Weight {
@@ -142,6 +145,8 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
         private Block block = Block.NONE;
         private int durability = 1000;
         private boolean paired;
+        private int stage = 1;
+        private boolean legendary;
         private final Map<WarriorMove, MoveTiming> timings = new EnumMap<>(WarriorMove.class);
 
         private Builder(String id) {
@@ -205,6 +210,21 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
             return this;
         }
 
+        /** Sets where in the progression the weapon is made, 1 to 5. */
+        public Builder stage(int stage) {
+            if (stage < 1 || stage > 5) {
+                throw new IllegalArgumentException("stage must be 1..5, got " + stage);
+            }
+            this.stage = stage;
+            return this;
+        }
+
+        /** Makes the weapon the class's legendary one. */
+        public Builder legendary() {
+            this.legendary = true;
+            return this;
+        }
+
         /** Makes the weapon a pair held in both hands. */
         public Builder paired() {
             this.paired = true;
@@ -228,7 +248,7 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
         public WarriorWeaponSpec build() {
             return new WarriorWeaponSpec(id, damage, attackSpeed, reach, knockback, critChance, critMultiplier,
                     weight, comboLength, comboResetTicks, chargeFullTicks, specialCooldownTicks, block, durability,
-                    paired, timings);
+                    paired, stage, legendary, timings);
         }
     }
 }

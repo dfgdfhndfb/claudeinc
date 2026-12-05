@@ -107,28 +107,39 @@ RECIPES: tuple[Recipe, ...] = (
 
 #: Warrior weapons (the Warrior expansion): each its own recipe shape and key material.
 WARRIOR_RECIPES: tuple[Recipe, ...] = (
-    Recipe("abyssal_glaive", (" PG", " IP", "I  "),
-           {"P": mod("pearl_fragment"), "G": mod("abyssal_gel"), "I": "minecraft:iron_ingot"}, mod("abyssal_gel")),
-    Recipe("dragon_slayer", (" BD", "BCB", "SB "),
-           {"B": "minecraft:iron_block", "D": "minecraft:diamond", "C": mod("celestial_droplet"),
-            "S": "minecraft:blaze_rod"}, mod("celestial_droplet")),
-    Recipe("cataclysm_maul", ("SAS", "SCS", " H "),
-           {"S": "minecraft:polished_blackstone", "A": "minecraft:amethyst_shard", "C": mod("bubble_crystal"),
-            "H": "minecraft:breeze_rod"}, mod("bubble_crystal")),
-    Recipe("titanbreaker_axe", ("GI ", "AHI", " H "),
-           {"G": "minecraft:gold_ingot", "I": "minecraft:iron_block", "A": mod("amber_essence"),
-            "H": "minecraft:blaze_rod"}, mod("amber_essence")),
-    Recipe("twin_abyss_blades", ("A A", "B B", "P P"),
-           {"A": mod("abyssal_gel"), "B": "minecraft:iron_ingot", "P": mod("pearl_fragment")}, mod("abyssal_gel")),
+    # Stage 1, start (crab, golem): fists of foam and crystal.
     Recipe("bubblebreaker_gauntlets", ("CIC", "IFI", "L L"),
            {"C": mod("bubble_crystal"), "I": "minecraft:iron_ingot", "F": mod("dense_foam"),
             "L": "minecraft:leather"}, mod("dense_foam")),
-    # Chakrams: rare metal rings (gold, the pearl's nacre) and crystal.
-    Recipe("royal_chakrams", ("GCG", "PDP", "GCG"),
-           {"G": "minecraft:gold_ingot", "C": mod("bubble_crystal"), "P": mod("pearl_fragment"),
-            "D": "minecraft:diamond"}, mod("bubble_crystal")),
+    # Stage 2, early (hopper): the heavy pair on amber, a stone maul and an iron axe.
+    Recipe("cataclysm_maul", ("SAS", "SCS", " H "),
+           {"S": "minecraft:polished_blackstone", "A": "minecraft:amethyst_shard", "C": mod("amber_essence"),
+            "H": "minecraft:breeze_rod"}, mod("amber_essence")),
+    Recipe("titanbreaker_axe", ("GI ", "AHI", " H "),
+           {"G": "minecraft:gold_ingot", "I": "minecraft:iron_block", "A": mod("amber_essence"),
+            "H": "minecraft:blaze_rod"}, mod("amber_essence")),
+    # Stage 3, middle (moth): chakrams of rare metal rings (gold, diamond) and crystal, lit by rainbow dust.
+    Recipe("royal_chakrams", ("GCG", "RDR", "GCG"),
+           {"G": "minecraft:gold_ingot", "C": mod("bubble_crystal"), "R": mod("rainbow_dust"),
+            "D": "minecraft:diamond"}, mod("rainbow_dust")),
+    # Stage 4, advanced (mimic): the abyssal weapons.
+    Recipe("abyssal_glaive", (" PG", " IP", "I  "),
+           {"P": mod("pearl_fragment"), "G": mod("abyssal_gel"), "I": "minecraft:iron_ingot"}, mod("abyssal_gel")),
+    Recipe("twin_abyss_blades", ("A A", "B B", "P P"),
+           {"A": mod("abyssal_gel"), "B": "minecraft:iron_ingot", "P": mod("pearl_fragment")}, mod("abyssal_gel")),
     Recipe("serpent_chainblade", ("  B", " C ", "H  "),
            {"B": mod("abyssal_gel"), "C": "minecraft:chain", "H": "minecraft:iron_ingot"}, mod("abyssal_gel")),
+    Recipe("eclipse_scythe", ("IIG", " BR", "B  "),
+           {"I": "minecraft:iron_block", "G": mod("abyssal_gel"), "R": mod("rainbow_dust"),
+            "B": "minecraft:blaze_rod"}, mod("abyssal_gel")),
+    # Stage 5, late (celestial droplets): the heaviest blade, and the legendary one forged from it.
+    Recipe("dragon_slayer", (" BD", "BCB", "SB "),
+           {"B": "minecraft:iron_block", "D": "minecraft:diamond", "C": mod("celestial_droplet"),
+            "S": "minecraft:blaze_rod"}, mod("celestial_droplet")),
+    Recipe("worldsplitter_greatblade", ("CSC", "RDR", "NGN"),
+           {"C": mod("celestial_droplet"), "S": "minecraft:nether_star", "R": mod("rainbow_dust"),
+            "D": mod("dragon_slayer"), "N": "minecraft:netherite_ingot", "G": mod("abyssal_gel")},
+           mod("dragon_slayer")),
 )
 
 #: Accessory kind tags (``bubblegun:accessory/<kind>``) the summoner accessories join; each kind decides which

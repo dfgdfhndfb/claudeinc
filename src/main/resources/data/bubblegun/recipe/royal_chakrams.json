@@ -3,7 +3,7 @@
   "category": "equipment",
   "pattern": [
     "GCG",
-    "PDP",
+    "RDR",
     "GCG"
   ],
   "key": {
@@ -13,8 +13,8 @@
     "C": {
       "item": "bubblegun:bubble_crystal"
     },
-    "P": {
-      "item": "bubblegun:pearl_fragment"
+    "R": {
+      "item": "bubblegun:rainbow_dust"
     },
     "D": {
       "item": "minecraft:diamond"

@@ -24,23 +24,31 @@ public final class WarriorWeapons {
     public static final Item DRAGON_SLAYER = register(new WarriorWeaponItem(DragonSlayer.SPEC, new DragonSlayer(),
             WeaponSounds.register(DragonSlayer.SPEC.id()), Rarity.EPIC, 12));
     public static final Item CATACLYSM_MAUL = register(new WarriorWeaponItem(CataclysmMaul.SPEC, new CataclysmMaul(),
-            WeaponSounds.register(CataclysmMaul.SPEC.id()), Rarity.EPIC, 12));
+            WeaponSounds.register(CataclysmMaul.SPEC.id()), Rarity.RARE, 12));
     public static final Item TITANBREAKER_AXE = register(new WarriorWeaponItem(TitanbreakerAxe.SPEC,
-            new TitanbreakerAxe(), WeaponSounds.register(TitanbreakerAxe.SPEC.id()), Rarity.EPIC, 13));
+            new TitanbreakerAxe(), WeaponSounds.register(TitanbreakerAxe.SPEC.id()), Rarity.RARE, 13));
 
     public static final Item TWIN_ABYSS_BLADES = register(new WarriorWeaponItem(TwinAbyssBlades.SPEC,
             new TwinAbyssBlades(), WeaponSounds.register(TwinAbyssBlades.SPEC.id()), Rarity.RARE, 18));
     public static final Item BUBBLEBREAKER_GAUNTLETS = register(new WarriorWeaponItem(BubblebreakerGauntlets.SPEC,
-            new BubblebreakerGauntlets(), WeaponSounds.register(BubblebreakerGauntlets.SPEC.id()), Rarity.RARE, 15));
+            new BubblebreakerGauntlets(), WeaponSounds.register(BubblebreakerGauntlets.SPEC.id()), Rarity.UNCOMMON,
+            15));
 
     public static final Item ROYAL_CHAKRAMS = register(new WarriorWeaponItem(RoyalChakrams.SPEC, new RoyalChakrams(),
-            WeaponSounds.register(RoyalChakrams.SPEC.id()), Rarity.EPIC, 17));
+            WeaponSounds.register(RoyalChakrams.SPEC.id()), Rarity.RARE, 17));
     public static final Item SERPENT_CHAINBLADE = register(new WarriorWeaponItem(SerpentChainblade.SPEC,
             new SerpentChainblade(), WeaponSounds.register(SerpentChainblade.SPEC.id()), Rarity.RARE, 15));
 
-    /** The warrior weapons, in progression order, for the creative tab. */
-    public static final List<Item> ALL = List.of(ABYSSAL_GLAIVE, BUBBLEBREAKER_GAUNTLETS, TWIN_ABYSS_BLADES,
-            SERPENT_CHAINBLADE, ROYAL_CHAKRAMS, CATACLYSM_MAUL, TITANBREAKER_AXE, DRAGON_SLAYER);
+    public static final Item ECLIPSE_SCYTHE = register(new WarriorWeaponItem(EclipseScythe.SPEC, new EclipseScythe(),
+            WeaponSounds.register(EclipseScythe.SPEC.id()), Rarity.EPIC, 16));
+    public static final Item WORLDSPLITTER_GREATBLADE = register(new WarriorWeaponItem(WorldsplitterGreatblade.SPEC,
+            new WorldsplitterGreatblade(), WeaponSounds.register(WorldsplitterGreatblade.SPEC.id()), Rarity.EPIC,
+            20));
+
+    /** The warrior weapons, in progression order (see each spec's stage), for the creative tab. */
+    public static final List<Item> ALL = List.of(BUBBLEBREAKER_GAUNTLETS, CATACLYSM_MAUL, TITANBREAKER_AXE,
+            ROYAL_CHAKRAMS, ABYSSAL_GLAIVE, TWIN_ABYSS_BLADES, SERPENT_CHAINBLADE, ECLIPSE_SCYTHE, DRAGON_SLAYER,
+            WORLDSPLITTER_GREATBLADE);
 
     public static final EntityType<AbyssalCrescentEntity> ABYSSAL_CRESCENT = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "abyssal_crescent"),
@@ -75,6 +83,22 @@ public final class WarriorWeapons {
                     .trackingTickInterval(1)
                     .disableSaving()
                     .build("chain_blade"));
+
+    public static final EntityType<HarvestWispEntity> HARVEST_WISP = Registry.register(
+            Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "harvest_wisp"),
+            EntityType.Builder.<HarvestWispEntity>create(HarvestWispEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.1f, 0.1f)
+                    .maxTrackingRange(4)
+                    .disableSaving()
+                    .build("harvest_wisp"));
+
+    public static final EntityType<RiftEntity> RIFT = Registry.register(
+            Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "rift"),
+            EntityType.Builder.<RiftEntity>create(RiftEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.5f, 0.5f)
+                    .maxTrackingRange(8)
+                    .disableSaving()
+                    .build("rift"));
 
     private WarriorWeapons() {
     }
