@@ -33,6 +33,8 @@ import com.example.bubblegun.client.anim.motion.SoapDancerMotion;
 import com.example.bubblegun.client.anim.motion.SoapMothMotion;
 import com.example.bubblegun.client.anim.motion.StormJellyfishMotion;
 import com.example.bubblegun.client.anim.motion.warrior.CataclysmMaulMotion;
+import com.example.bubblegun.client.anim.motion.warrior.ChainbladeMotion;
+import com.example.bubblegun.client.anim.motion.warrior.ChakramsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.DragonSlayerMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GauntletsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
@@ -156,6 +158,12 @@ public final class AnimPreview {
                     GauntletsMotion.INSTANCE);
             preview.warriorFirstPerson("bubblebreaker_gauntlets", WarriorSpecs.BUBBLEBREAKER_GAUNTLETS,
                     GauntletsMotion.INSTANCE);
+            preview.warriorThirdPerson("royal_chakrams", WarriorSpecs.ROYAL_CHAKRAMS, ChakramsMotion.INSTANCE);
+            preview.warriorFirstPerson("royal_chakrams", WarriorSpecs.ROYAL_CHAKRAMS, ChakramsMotion.INSTANCE);
+            preview.warriorThirdPerson("serpent_chainblade", WarriorSpecs.SERPENT_CHAINBLADE,
+                    ChainbladeMotion.INSTANCE);
+            preview.warriorFirstPerson("serpent_chainblade", WarriorSpecs.SERPENT_CHAINBLADE,
+                    ChainbladeMotion.INSTANCE);
             preview.blowerThirdPerson();
             preview.blowerFirstPerson();
             preview.gunFirstPerson();

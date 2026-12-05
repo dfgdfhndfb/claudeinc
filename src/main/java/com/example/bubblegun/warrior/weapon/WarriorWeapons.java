@@ -33,9 +33,14 @@ public final class WarriorWeapons {
     public static final Item BUBBLEBREAKER_GAUNTLETS = register(new WarriorWeaponItem(BubblebreakerGauntlets.SPEC,
             new BubblebreakerGauntlets(), WeaponSounds.register(BubblebreakerGauntlets.SPEC.id()), Rarity.RARE, 15));
 
+    public static final Item ROYAL_CHAKRAMS = register(new WarriorWeaponItem(RoyalChakrams.SPEC, new RoyalChakrams(),
+            WeaponSounds.register(RoyalChakrams.SPEC.id()), Rarity.EPIC, 17));
+    public static final Item SERPENT_CHAINBLADE = register(new WarriorWeaponItem(SerpentChainblade.SPEC,
+            new SerpentChainblade(), WeaponSounds.register(SerpentChainblade.SPEC.id()), Rarity.RARE, 15));
+
     /** The warrior weapons, in progression order, for the creative tab. */
     public static final List<Item> ALL = List.of(ABYSSAL_GLAIVE, BUBBLEBREAKER_GAUNTLETS, TWIN_ABYSS_BLADES,
-            CATACLYSM_MAUL, TITANBREAKER_AXE, DRAGON_SLAYER);
+            SERPENT_CHAINBLADE, ROYAL_CHAKRAMS, CATACLYSM_MAUL, TITANBREAKER_AXE, DRAGON_SLAYER);
 
     public static final EntityType<AbyssalCrescentEntity> ABYSSAL_CRESCENT = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "abyssal_crescent"),
@@ -52,6 +57,24 @@ public final class WarriorWeapons {
                     .maxTrackingRange(4)
                     .disableSaving()
                     .build("shockwave"));
+
+    public static final EntityType<ChakramEntity> CHAKRAM = Registry.register(
+            Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "chakram"),
+            EntityType.Builder.<ChakramEntity>create(ChakramEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.2f)
+                    .maxTrackingRange(8)
+                    .trackingTickInterval(1)
+                    .disableSaving()
+                    .build("chakram"));
+
+    public static final EntityType<ChainBladeEntity> CHAIN_BLADE = Registry.register(
+            Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "chain_blade"),
+            EntityType.Builder.<ChainBladeEntity>create(ChainBladeEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.5f, 0.5f)
+                    .maxTrackingRange(8)
+                    .trackingTickInterval(1)
+                    .disableSaving()
+                    .build("chain_blade"));
 
     private WarriorWeapons() {
     }

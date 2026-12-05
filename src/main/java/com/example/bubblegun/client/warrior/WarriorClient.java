@@ -4,6 +4,8 @@ import com.example.bubblegun.warrior.WarriorAnimationPayload;
 import com.example.bubblegun.warrior.WarriorMove;
 import com.example.bubblegun.warrior.WarriorShakePayload;
 import com.example.bubblegun.warrior.WarriorStatePayload;
+import com.example.bubblegun.warrior.weapon.ChainBladeEntity;
+import com.example.bubblegun.warrior.weapon.ChakramEntity;
 import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -13,6 +15,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.render.entity.EmptyEntityRenderer;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 
 /**
  * Client side of the warrior weapons: the weapon renderers, the entities of their moves, the input, the HUD, the
@@ -21,7 +25,21 @@ import net.minecraft.entity.Entity;
 @Environment(EnvType.CLIENT)
 public final class WarriorClient {
 
+    /** How far around a player to look for their weapon parts in flight. */
+    private static final double AWAY_RANGE = 48.0;
+
     private WarriorClient() {
+    }
+
+    /** Whether a player's chakram of one hand is in flight (so that hand is empty). */
+    private static boolean chakramAway(LivingEntity holder, boolean offHand) {
+        return holder instanceof PlayerEntity player
+                && (ChakramEntity.away(player.getWorld(), player, AWAY_RANGE) & (offHand ? 2 : 1)) != 0;
+    }
+
+    /** Whether a player's chainblade is out on its chain (so the hand holds only the handle). */
+    private static boolean chainAway(LivingEntity holder, boolean offHand) {
+        return holder instanceof PlayerEntity player && ChainBladeEntity.away(player.getWorld(), player, AWAY_RANGE);
     }
 
     /** Registers everything. Call once from the client entrypoint. */
@@ -49,6 +67,20 @@ public final class WarriorClient {
                         new int[] {170, 240, 255}, new int[] {225, 110, 255}, 0.75f, -3.5f),
                 new WarriorWeaponRenderer.Look("bubblebreaker_gauntlets_off", 2.0f, -2.0f, 0.12f,
                         new int[] {225, 110, 255}, new int[] {170, 240, 255}, 0.75f, -3.5f)));
+        int[] gold = {255, 215, 110};
+        int[] turquoise = {70, 235, 220};
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.ROYAL_CHAKRAMS, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("royal_chakrams", 11.5f, 4.5f, 0.12f, gold, turquoise, 0.85f, 4.5f),
+                new WarriorWeaponRenderer.Look("royal_chakrams_off", 11.5f, 4.5f, 0.12f, turquoise, gold, 0.85f, 4.5f))
+                .whenAway(WarriorClient::chakramAway, null));
+        int[] violet = {170, 100, 235};
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.SERPENT_CHAINBLADE, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("serpent_chainblade", 33.0f, -6.0f, 0.1f, violet, turquoise, 0.42f,
+                        15.0f))
+                .whenAway(WarriorClient::chainAway, new WarriorWeaponRenderer.Look("serpent_chainblade_handle", 10.0f,
+                        -6.0f, 0.08f, violet, turquoise, 0.9f, 0.5f)));
+        EntityRendererRegistry.register(WarriorWeapons.CHAKRAM, ChakramRenderer::new);
+        EntityRendererRegistry.register(WarriorWeapons.CHAIN_BLADE, ChainBladeRenderer::new);
         EntityRendererRegistry.register(WarriorWeapons.ABYSSAL_CRESCENT, AbyssalCrescentRenderer::new);
         // Shockwaves are drawn entirely by their particles.
         EntityRendererRegistry.register(WarriorWeapons.SHOCKWAVE, EmptyEntityRenderer::new);

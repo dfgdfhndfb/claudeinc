@@ -128,6 +128,48 @@ public final class WarriorSpecs {
             .move(WarriorMove.COUNTER, 8, 2, 5)
             .build();
 
+    /**
+     * Royal Chakrams: two large round blades, one in each hand. Quick spinning slashes, a throw of one chakram that
+     * curves out and back to the hand, both thrown one after the other, a spin in the air, a charged circular
+     * attack with both chakrams sent round the player, and Royal Orbit (both circling the player for six seconds).
+     * Paired: one in each hand.
+     */
+    public static final WarriorWeaponSpec ROYAL_CHAKRAMS = WarriorWeaponSpec.builder("royal_chakrams")
+            .damage(6.0f).attackSpeed(1.6f).knockback(0.3f).crit(0.1f, 1.7f)
+            .weight(WarriorWeaponSpec.Weight.LIGHT).combo(4, 20).charge(24).specialCooldown(320)
+            .block(0.35f, 7, 26).durability(1600).paired()
+            .move(WarriorMove.EQUIP, 14, 7)
+            .move(WarriorMove.COMBO_1, 9, 4)
+            .move(WarriorMove.COMBO_2, 9, 4)
+            .move(WarriorMove.COMBO_3, 12, 5)
+            .move(WarriorMove.COMBO_4, 16, 5, 9)
+            .move(WarriorMove.AIR, 14, 5)
+            .move(WarriorMove.CHARGED, 22, 6)
+            .move(WarriorMove.SPECIAL, 24, 8)
+            .move(WarriorMove.COUNTER, 10, 3)
+            .build();
+
+    /**
+     * Serpent Chainblade: a sickle blade on a long chain from a short heavy handle. Lashes along an arc, a spin
+     * with the chain at full length, a throw that hooks light foes and drags them back, a vertical lash from the
+     * air, a charged spin that grows wider, and Serpent Bind (the chain wraps a foe: slows it, pulls a light one
+     * in). The chain's reach is its own: the blade sweeps four and more blocks out.
+     */
+    public static final WarriorWeaponSpec SERPENT_CHAINBLADE = WarriorWeaponSpec.builder("serpent_chainblade")
+            .damage(7.0f).attackSpeed(1.2f).knockback(0.4f).crit(0.08f, 1.8f)
+            .weight(WarriorWeaponSpec.Weight.MEDIUM).combo(4, 24).charge(30).specialCooldown(300)
+            .block(0.4f, 6, 24).durability(1700)
+            .move(WarriorMove.EQUIP, 14, 7)
+            .move(WarriorMove.COMBO_1, 15, 2)
+            .move(WarriorMove.COMBO_2, 15, 2)
+            .move(WarriorMove.COMBO_3, 21, 2)
+            .move(WarriorMove.COMBO_4, 18, 3)
+            .move(WarriorMove.AIR, 15, 2)
+            .move(WarriorMove.CHARGED, 26, 3)
+            .move(WarriorMove.SPECIAL, 30, 4)
+            .move(WarriorMove.COUNTER, 13, 2)
+            .build();
+
     private WarriorSpecs() {
     }
 }

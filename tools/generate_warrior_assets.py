@@ -491,6 +491,162 @@ def bubblebreaker_gauntlets_off() -> Weapon:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Royal Chakrams
+# ---------------------------------------------------------------------------------------------------------------
+
+CHAKRAM_CENTER = -4.5
+
+
+def disc_ring(group: str, material: str, radius: float, band: int, chord: int, thickness: int, segments: int,
+              center_z: float = CHAKRAM_CENTER, inflate: float = 0.0, offset: float = 0.0) -> list[Box]:
+    """A flat ring in the x-z plane around (0, 0, ``center_z``): ``segments`` boxes ``chord`` wide, ``band`` deep
+    and ``thickness`` thick, each turned round the centre to its place, its middle ``radius`` from the centre.
+    ``offset`` turns the whole ring by that many degrees."""
+    boxes = []
+    for index in range(segments):
+        angle = offset + 360.0 * index / segments
+        boxes.append(Box(group, material, (-chord / 2.0, -thickness / 2.0, center_z - radius - band / 2.0),
+                         (chord, thickness, band), pivot=(0.0, 0.0, center_z), rotation=(0.0, angle, 0.0),
+                         inflate=inflate))
+    return boxes
+
+
+def disc_teeth(group: str, material: str, radius: float, count: int, lean: float) -> list[Box]:
+    """Sharp teeth standing out from a disc's rim, each leaning ``lean`` degrees the same way round."""
+    boxes = []
+    for index in range(count):
+        angle = 360.0 * index / count
+        radians = math.radians(angle)
+        base = (-math.sin(radians) * radius, 0.0, CHAKRAM_CENTER - math.cos(radians) * radius)
+        boxes.append(Box(group, material, (base[0] - 0.5, -0.5, base[2] - 2.0), (1, 1, 2), pivot=base,
+                         rotation=(0.0, angle + lean, 0.0), inflate=-0.05))
+    return boxes
+
+
+CHAKRAM_EDGE: Palette = ((215, 250, 248, 255), (140, 220, 225, 255), (80, 160, 180, 255), (36, 90, 110, 255))
+CHAKRAM_PLATE: Palette = ((90, 200, 200, 255), (44, 140, 150, 255), (24, 90, 104, 255), (10, 48, 60, 255))
+CHAKRAM_GOLD: Palette = ((255, 236, 160, 255), (236, 182, 70, 255), (164, 110, 30, 255), (80, 48, 12, 255))
+CHAKRAM_PEARL: Palette = ((255, 252, 246, 255), (232, 226, 236, 255), (190, 190, 214, 255), (130, 132, 170, 255))
+CHAKRAM_GLOW: Palette = ((240, 255, 250, 255), (150, 255, 240, 255), (70, 230, 220, 255), (30, 170, 180, 255))
+CHAKRAM_WRAP: Palette = ((120, 70, 160, 255), (84, 46, 120, 255), (54, 28, 82, 255), (26, 12, 40, 255))
+
+
+def royal_chakrams() -> Weapon:
+    """A Royal Chakram, lying flat (x-z plane) around a centre 4.5 pixels ahead of the grip: a sharp
+    turquoise-silver outer blade with leaning teeth, a teal plate inside it with a glowing circle and four pearl
+    inlays, and a thick gold inner ring wrapped where the hand holds it."""
+    boxes = [
+        *disc_ring("body", "edge", 6.0, 2, 3, 1, 16),
+        *disc_teeth("body", "edge", 7.0, 8, 25.0),
+        *disc_ring("body", "plate", 4.6, 1, 2, 1, 14, inflate=0.05),
+        *disc_ring("glow", "glow", 5.3, 1, 3, 1, 16, inflate=-0.3, offset=11.25),
+        *disc_ring("body", "gold", 3.75, 1, 2, 2, 12, inflate=0.05),
+        # Pearl inlays on the plate, between the spokes of the circle.
+        *[Box("glass", "pearl", (-0.5, -0.5, CHAKRAM_CENTER - 4.6 - 0.5), (1, 1, 1),
+              pivot=(0.0, 0.0, CHAKRAM_CENTER), rotation=(0.0, angle, 0.0), inflate=0.2)
+          for angle in (45.0, 135.0, 225.0, 315.0)],
+        # The wrapped grip across the near side of the gold ring.
+        Box("body", "wrap", (-1.5, -1.0, -1.5), (3, 2, 2), inflate=0.1),
+    ]
+    materials = {
+        "edge": Material(CHAKRAM_EDGE, "metal"),
+        "plate": Material(CHAKRAM_PLATE, "metal", nacre),
+        "gold": Material(CHAKRAM_GOLD, "metal"),
+        "pearl": Material(CHAKRAM_PEARL, "pearl", nacre),
+        "glow": Material(CHAKRAM_GLOW, "gem"),
+        "wrap": Material(CHAKRAM_WRAP, "rubber"),
+    }
+    return Weapon("royal_chakrams", boxes, materials)
+
+
+def royal_chakrams_off() -> Weapon:
+    """The off hand's chakram: the same, mirrored (its teeth lean the other way)."""
+    return mirrored(royal_chakrams(), "royal_chakrams_off")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Serpent Chainblade
+# ---------------------------------------------------------------------------------------------------------------
+
+SERPENT_HANDLE: Palette = ((96, 84, 110, 255), (62, 52, 76, 255), (38, 30, 50, 255), (18, 12, 26, 255))
+SERPENT_STEEL: Palette = ((176, 170, 196, 255), (120, 112, 144, 255), (74, 68, 96, 255), (34, 30, 48, 255))
+SERPENT_BLADE: Palette = ((130, 80, 180, 255), (88, 46, 136, 255), (54, 24, 92, 255), (26, 8, 48, 255))
+SERPENT_VEIN: Palette = ((225, 255, 250, 255), (120, 250, 235, 255), (50, 215, 210, 255), (20, 150, 165, 255))
+SERPENT_EDGE: Palette = ((236, 226, 255, 255), (190, 172, 230, 255), (140, 118, 190, 255), (80, 60, 130, 255))
+
+
+def serpent_handle() -> list[Box]:
+    """The short heavy handle: leather-bound grip, a heavy pommel with a turquoise eye, a collar and the ring the
+    chain hangs from."""
+    return [
+        Box("body", "handle", (-1.5, -1.5, -4.0), (3, 3, 8), inflate=0.05),
+        ring("body", "steel", -2.0, size=3, inflate=0.2),
+        ring("body", "steel", 2.0, size=3, inflate=0.2),
+        Box("body", "steel", (-2.0, -2.0, 4.0), (4, 4, 2)),
+        Box("glow", "vein", (-1.0, -1.0, 5.5), (2, 2, 1), inflate=0.1),
+        Box("body", "steel", (-2.0, -2.0, -5.0), (4, 4, 1)),
+        Box("body", "steel", (-0.5, -1.5, -7.0), (1, 3, 2)),
+    ]
+
+
+def serpent_links(start_z: float, count: int) -> list[Box]:
+    """A short hanging chain along -z: links three pixels long, every other one turned a quarter round, with a
+    small glowing insert at each joint."""
+    boxes: list[Box] = []
+    z = start_z
+    for index in range(count):
+        if index % 2 == 0:
+            rails = [(-0.5, -1.5), (-0.5, 0.5)]
+        else:
+            rails = [(-1.5, -0.5), (0.5, -0.5)]
+        for x, y in rails:
+            boxes.append(Box("body", "steel", (x, y, z - 3.0), (1, 1, 3), inflate=-0.1))
+        boxes.append(Box("glow", "vein", (-0.5, -0.5, z - 3.25), (1, 1, 1), inflate=-0.25))
+        z -= 3.0
+    return boxes
+
+
+def sickle(start_z: float) -> list[Box]:
+    """The curved sickle blade from a collar at ``start_z`` along -z: dark violet, a pale edge along its inside,
+    turquoise veins glowing through it."""
+    return [
+        Box("body", "steel", (-1.0, -1.0, start_z - 2.0), (2, 2, 2), inflate=0.1),
+        *segment_chain("body", "blade", (0.0, 0.0, start_z - 2.0), [3, 3, 3, 3, 2], [5.0, 30.0, 60.0, 95.0, 130.0],
+                       [3, 3, 3, 2, 2], below=0.2),
+        *segment_chain("body", "edge", (0.0, 0.6, start_z - 2.0), [3, 3, 3, 2], [5.0, 30.0, 60.0, 95.0],
+                       [1, 1, 1, 1], inflate=0.04, below=0.0),
+        *segment_chain("glow", "vein", (0.0, -1.2, start_z - 3.0), [3, 3, 2], [10.0, 40.0, 75.0], [1, 1, 1],
+                       inflate=0.06),
+    ]
+
+
+SERPENT_MATERIALS = {
+    "handle": Material(SERPENT_HANDLE, "rubber"),
+    "steel": Material(SERPENT_STEEL, "metal", scratches),
+    "blade": Material(SERPENT_BLADE, "metal", nacre),
+    "edge": Material(SERPENT_EDGE, "metal"),
+    "vein": Material(SERPENT_VEIN, "gem"),
+}
+
+
+def serpent_chainblade() -> Weapon:
+    """The Serpent Chainblade at rest: the handle, five links of its chain and the sickle blade at the end."""
+    return Weapon("serpent_chainblade", [*serpent_handle(), *serpent_links(-7.0, 5), *sickle(-22.0)],
+                  SERPENT_MATERIALS)
+
+
+def serpent_chainblade_handle() -> Weapon:
+    """The handle with the first link of the chain, shown in hand while the blade is out on its chain."""
+    return Weapon("serpent_chainblade_handle", [*serpent_handle(), *serpent_links(-7.0, 1)], SERPENT_MATERIALS,
+                  is_item=False)
+
+
+def serpent_chainblade_head() -> Weapon:
+    """The sickle blade alone, its collar at the origin, for the blade out on its chain."""
+    return Weapon("serpent_chainblade_head", sickle(2.0), SERPENT_MATERIALS, is_item=False)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Status effect icons
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -523,7 +679,8 @@ def build_sundered_icon() -> Pixels:
 
 WEAPONS: list[Callable[[], Weapon]] = [glaive, dragon_slayer, cataclysm_maul, titanbreaker_axe,
                                        twin_abyss_blades, twin_abyss_blades_off, bubblebreaker_gauntlets,
-                                       bubblebreaker_gauntlets_off]
+                                       bubblebreaker_gauntlets_off, royal_chakrams, royal_chakrams_off,
+                                       serpent_chainblade, serpent_chainblade_handle, serpent_chainblade_head]
 
 
 # ---------------------------------------------------------------------------------------------------------------

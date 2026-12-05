@@ -437,6 +437,48 @@ public final class WarriorCombat {
         ServerPlayNetworking.send(player, new WarriorAnimationPayload(player.getId(), move.ordinal(), power));
     }
 
+    /**
+     * Whether a warrior weapon of {@code player} may hurt {@code entity}: a living, attackable creature that is not
+     * the player, nor one of their minions or pets, nor a player they may not hurt.
+     */
+    public static boolean canHurt(PlayerEntity player, Entity entity) {
+        if (!(entity instanceof LivingEntity living) || entity == player || !living.isAlive()
+                || !living.isAttackable() || living.isInvulnerable()) {
+            return false;
+        }
+        if (living instanceof MinionEntity minion && minion.isOwnedBy(player)) {
+            return false;
+        }
+        if (living instanceof PlayerEntity other && !player.shouldDamagePlayer(other)) {
+            return false;
+        }
+        return !(living instanceof TameableEntity pet && pet.isOwner(player));
+    }
+
+    /**
+     * A hit by a part of a warrior weapon away from the hand (a thrown chakram, the blade on a chain), worth
+     * {@code multiplier} times the weapon's damage with every bonus of a hit in hand (momentum, mastery, crits,
+     * enchantments) and counted the same way (momentum, streak, mastery, wear). Only while the player still holds
+     * that weapon.
+     *
+     * @param move the move the part was sent out by
+     * @param from where the blow comes from, for the knockback
+     * @return whether it hurt the creature
+     */
+    public static boolean remoteHit(ServerPlayerEntity player, WarriorWeaponItem weapon, WarriorMove move,
+                                    LivingEntity target, float multiplier, double knockback, Vec3d from) {
+        if (player.getMainHandStack().getItem() != weapon || !(player.getWorld() instanceof ServerWorld world)) {
+            return false;
+        }
+        State state = STATES.computeIfAbsent(player.getUuid(), id -> new State());
+        Context context = new Context(player, world, state, weapon, move, 0, false);
+        if (!context.hit(target, multiplier, knockback, from)) {
+            return false;
+        }
+        context.finish();
+        return true;
+    }
+
     private static void play(PlayerEntity player, SoundEvent sound, float volume, float pitch) {
         float variation = 0.92f + player.getRandom().nextFloat() * 0.16f;
         player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundCategory.PLAYERS,
@@ -523,6 +565,16 @@ public final class WarriorCombat {
         /** Hits landed by this strike so far. */
         public int hits() {
             return hits;
+        }
+
+        /** The weapon making the move. */
+        public WarriorWeaponItem weapon() {
+            return weapon;
+        }
+
+        /** The move being made. */
+        public WarriorMove move() {
+            return move;
         }
 
         /** Which strike of the move this is: 0 for its impact, then 1, 2... for its follow-ups. */
@@ -627,17 +679,7 @@ public final class WarriorCombat {
 
         /** Whether the player may hit this creature: alive, not themselves, nor their pets or minions. */
         public boolean canHit(Entity entity) {
-            if (!(entity instanceof LivingEntity living) || entity == player || !living.isAlive()
-                    || !living.isAttackable() || living.isInvulnerable()) {
-                return false;
-            }
-            if (living instanceof MinionEntity minion && minion.isOwnedBy(player)) {
-                return false;
-            }
-            if (living instanceof PlayerEntity other && !player.shouldDamagePlayer(other)) {
-                return false;
-            }
-            return !(living instanceof TameableEntity pet && pet.isOwner(player));
+            return canHurt(player, entity);
         }
 
         /**

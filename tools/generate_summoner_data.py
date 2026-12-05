@@ -123,6 +123,12 @@ WARRIOR_RECIPES: tuple[Recipe, ...] = (
     Recipe("bubblebreaker_gauntlets", ("CIC", "IFI", "L L"),
            {"C": mod("bubble_crystal"), "I": "minecraft:iron_ingot", "F": mod("dense_foam"),
             "L": "minecraft:leather"}, mod("dense_foam")),
+    # Chakrams: rare metal rings (gold, the pearl's nacre) and crystal.
+    Recipe("royal_chakrams", ("GCG", "PDP", "GCG"),
+           {"G": "minecraft:gold_ingot", "C": mod("bubble_crystal"), "P": mod("pearl_fragment"),
+            "D": "minecraft:diamond"}, mod("bubble_crystal")),
+    Recipe("serpent_chainblade", ("  B", " C ", "H  "),
+           {"B": mod("abyssal_gel"), "C": "minecraft:chain", "H": "minecraft:iron_ingot"}, mod("abyssal_gel")),
 )
 
 #: Accessory kind tags (``bubblegun:accessory/<kind>``) the summoner accessories join; each kind decides which

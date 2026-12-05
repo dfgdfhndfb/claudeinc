@@ -1,6 +1,8 @@
 package com.example.bubblegun.client.warrior;
 
 import com.example.bubblegun.client.anim.motion.warrior.CataclysmMaulMotion;
+import com.example.bubblegun.client.anim.motion.warrior.ChainbladeMotion;
+import com.example.bubblegun.client.anim.motion.warrior.ChakramsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.DragonSlayerMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GauntletsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
@@ -12,6 +14,8 @@ import com.example.bubblegun.warrior.weapon.AbyssalGlaive;
 import com.example.bubblegun.warrior.weapon.BubblebreakerGauntlets;
 import com.example.bubblegun.warrior.weapon.CataclysmMaul;
 import com.example.bubblegun.warrior.weapon.DragonSlayer;
+import com.example.bubblegun.warrior.weapon.RoyalChakrams;
+import com.example.bubblegun.warrior.weapon.SerpentChainblade;
 import com.example.bubblegun.warrior.weapon.TitanbreakerAxe;
 import com.example.bubblegun.warrior.weapon.TwinAbyssBlades;
 import net.fabricmc.api.EnvType;
@@ -29,7 +33,9 @@ public final class WeaponMotions {
             CataclysmMaul.SPEC.id(), CataclysmMaulMotion.INSTANCE,
             TitanbreakerAxe.SPEC.id(), TitanbreakerAxeMotion.INSTANCE,
             TwinAbyssBlades.SPEC.id(), TwinBladesMotion.INSTANCE,
-            BubblebreakerGauntlets.SPEC.id(), GauntletsMotion.INSTANCE);
+            BubblebreakerGauntlets.SPEC.id(), GauntletsMotion.INSTANCE,
+            RoyalChakrams.SPEC.id(), ChakramsMotion.INSTANCE,
+            SerpentChainblade.SPEC.id(), ChainbladeMotion.INSTANCE);
 
     private WeaponMotions() {
     }

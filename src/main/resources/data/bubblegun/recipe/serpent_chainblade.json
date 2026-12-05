@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  B",
+    " C ",
+    "H  "
+  ],
+  "key": {
+    "B": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "H": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:serpent_chainblade",
+    "count": 1
+  }
+}

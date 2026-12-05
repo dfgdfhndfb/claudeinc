@@ -1570,5 +1570,185 @@
         "stream": false
       }
     ]
+  },
+  "warrior.royal_chakrams.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.special": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.block": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.royal_chakrams.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.royal_chakrams.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/royal_chakrams/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.special": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.block": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.serpent_chainblade.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.serpent_chainblade.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/serpent_chainblade/parry",
+        "stream": false
+      }
+    ]
   }
 }

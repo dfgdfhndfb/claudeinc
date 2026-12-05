@@ -913,6 +913,36 @@ def gauntlets_special(rng: np.random.Generator) -> Signal:
     return finish(out, 0.9)
 
 
+def chakram_special(rng: np.random.Generator) -> Signal:
+    """Royal Orbit: two whirling blades circling, their hums swelling and fading as they pass (each its own
+    pitch), over a rising golden chime and a fizz of bubbles."""
+    t = timeline(2.4)
+    out = np.zeros(len(t))
+    for pitch, rate, phase in ((620.0, 3.0, 0.0), (780.0, 3.0, np.pi)):
+        hum = sweep(t, pitch * 0.9, pitch * 1.1) * 0.25 + highpass(noise(t, rng), 3000.0) * 0.15
+        passing = 0.55 + 0.45 * np.sin(2.0 * np.pi * rate * t + phase)
+        out += hum * passing * envelope(t, 0.3, 1.2)
+    out += at(bell(timeline(1.0), 1046.0, (1.0, 2.0, 3.0), 0.4, rng) * 0.35, 0.05, len(t))
+    out += sparkle(rng, 2.4, 1.2)
+    return finish(out, 0.85)
+
+
+def chain_special(rng: np.random.Generator) -> Signal:
+    """Serpent Bind: a chain rattling out fast, a clank as it wraps, then a heavy pull with links grinding."""
+    t = timeline(2.0)
+    out = np.zeros(len(t))
+    for index in range(14):
+        start = 0.02 + index * 0.03
+        out += at(bell(timeline(0.06), rng.uniform(2600.0, 3400.0), (1.0, 2.7), 0.015, rng), start, len(t)) * 0.4
+    out += at(whoosh(rng, (500.0, 4000.0), 0.4, 0.02), 0.0, len(t)) * 0.6
+    out += at(bell(timeline(0.6), 330.0, (1.0, 2.4, 5.1), 0.2, rng) * 0.7, 0.45, len(t))
+    for index in range(10):
+        start = 0.9 + index * 0.06
+        out += at(bell(timeline(0.08), rng.uniform(1800.0, 2400.0), (1.0, 2.3), 0.02, rng), start, len(t)) * 0.3
+    out += at(thud(timeline(0.4), 0.6), 0.9, len(t))
+    return finish(out, 0.9)
+
+
 WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "abyssal_glaive": WeaponProfile((450.0, 3600.0), 0.5, 760.0, 0.25, 0.6, glaive_special),
     "dragon_slayer": WeaponProfile((160.0, 1800.0), 0.75, 330.0, 1.0, 0.2, slayer_special),
@@ -920,6 +950,8 @@ WARRIOR_PROFILES: dict[str, WeaponProfile] = {
     "titanbreaker_axe": WeaponProfile((220.0, 2400.0), 0.6, 420.0, 0.85, 0.15, axe_special),
     "twin_abyss_blades": WeaponProfile((900.0, 6000.0), 0.28, 1180.0, 0.15, 0.6, blades_special),
     "bubblebreaker_gauntlets": WeaponProfile((300.0, 2600.0), 0.25, 520.0, 0.6, 0.7, gauntlets_special),
+    "royal_chakrams": WeaponProfile((700.0, 5200.0), 0.3, 980.0, 0.2, 0.8, chakram_special),
+    "serpent_chainblade": WeaponProfile((500.0, 4200.0), 0.4, 640.0, 0.35, 0.5, chain_special),
 }
 
 WARRIOR_SUBTITLES = {
