@@ -39,8 +39,11 @@ public class KamikazeJellyfishEntity extends BubbleJellyfishEntity {
     private static final int BURST_FOUNTAIN = 40;
     /** Closer than this to its target, the diving kamikaze warns everyone around: it hisses and flashes. */
     private static final double WARN_DISTANCE = 4.0;
-    /** Entity status sent to clients when the warning starts. */
-    private static final byte WARN_STATUS = 63;
+    /**
+     * Entity status sent to clients when the warning starts. It must not be 21, 35 or 63: the game's client handles
+     * those itself before the entity sees them (63 plays the sniffer's digging and breaks on anything else).
+     */
+    private static final byte WARN_STATUS = 80;
     /** Ticks the warning flash lasts on clients (the dive is usually over sooner). */
     private static final int WARN_TICKS = 24;
     private static final float FUSE_SPARK_CHANCE = 0.6f;
