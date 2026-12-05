@@ -1,5 +1,9 @@
 package com.example.bubblegun.warrior.weapon;
 
+import com.example.bubblegun.ModSounds;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.VisualFx;
+import com.example.bubblegun.visual.VisualPalette;
 import com.example.bubblegun.warrior.WarriorFx;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -10,7 +14,6 @@ import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -91,8 +94,10 @@ public class HarvestWispEntity extends Entity {
         world.spawnParticles(ParticleTypes.HEART, player.getX(), player.getBodyY(0.8), player.getZ(), 1, 0.2, 0.1,
                 0.2, 0.0);
         WarriorFx.burst(world, getPos(), WarriorFx.dust(TURQUOISE, 1.0f), 4, 0.15, 0.02);
-        world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
-                SoundCategory.PLAYERS, 0.4f, 1.6f);
+        world.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.FX_HEAL,
+                SoundCategory.PLAYERS, 0.6f, 1.0f);
+        VisualFx.spiral(world, player.getPos(), 0.6, player.getHeight(),
+                BubbleParticles.GLOWING_BUBBLE.of(VisualPalette.PASTEL_MINT, 0.7f), 8);
         discard();
     }
 

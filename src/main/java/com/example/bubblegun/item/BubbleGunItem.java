@@ -3,6 +3,7 @@ package com.example.bubblegun.item;
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModComponents;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.entity.BigBubbleEntity;
 import com.example.bubblegun.entity.BubbleProjectileEntity;
 import net.minecraft.entity.EquipmentSlot;
@@ -14,7 +15,6 @@ import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -134,7 +134,7 @@ public class BubbleGunItem extends Item {
         stack.set(ModComponents.FIRE_MODE, next.ordinal());
         user.sendMessage(Text.translatable(MODE_MESSAGE_KEY, Text.translatable(next.getTranslationKey())), true);
         world.playSound(null, user.getX(), user.getY(), user.getZ(),
-                SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.PLAYERS, SWITCH_VOLUME, SWITCH_PITCH);
+                ModSounds.GUN_MODE_SWITCH, SoundCategory.PLAYERS, SWITCH_VOLUME, SWITCH_PITCH);
     }
 
     private static void fire(ServerPlayerEntity shooter, ItemStack stack, Hand hand, FireMode mode) {
@@ -199,7 +199,7 @@ public class BubbleGunItem extends Item {
     private static void playShotSound(ServerWorld world, PlayerEntity shooter, float basePitch, float volume) {
         float pitch = basePitch + (world.getRandom().nextFloat() - 0.5f) * SHOT_PITCH_JITTER;
         world.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(),
-                SoundEvents.ENTITY_PUFFER_FISH_BLOW_OUT, SoundCategory.PLAYERS, volume, pitch);
+                ModSounds.GUN_SHOT, SoundCategory.PLAYERS, volume, pitch);
     }
 
     /**

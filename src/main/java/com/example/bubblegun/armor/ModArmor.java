@@ -1,6 +1,7 @@
 package com.example.bubblegun.armor;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.ModSounds;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.item.ArmorMaterial;
 import net.minecraft.item.Item;
@@ -8,7 +9,7 @@ import net.minecraft.recipe.Ingredient;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
@@ -34,7 +35,8 @@ public final class ModArmor {
     static {
         for (SummonerArmorTier tier : SummonerArmorTier.values()) {
             RegistryEntry<ArmorMaterial> material = registerMaterial(tier.id(), tier.defenseMap(),
-                    tier.enchantability(), tier.repairItem(), tier.toughness(), KNOCKBACK_RESISTANCE);
+                    tier.enchantability(), tier.repairItem(), tier.toughness(), KNOCKBACK_RESISTANCE,
+                    ModSounds.ARMOR_EQUIP_FOAM);
             for (ArmorItem.Type type : PIECES) {
                 ALL.add(registerPiece(tier.id(), type, new SummonerArmorItem(material, tier, type,
                         new Item.Settings().maxDamage(type.getMaxDamage(tier.durabilityMultiplier())))));
@@ -42,7 +44,8 @@ public final class ModArmor {
         }
         for (WarriorArmorTier tier : WarriorArmorTier.values()) {
             RegistryEntry<ArmorMaterial> material = registerMaterial(tier.id(), tier.defenseMap(),
-                    tier.enchantability(), tier.repairItem(), tier.toughness(), tier.knockbackResistance());
+                    tier.enchantability(), tier.repairItem(), tier.toughness(), tier.knockbackResistance(),
+                    ModSounds.ARMOR_EQUIP_PLATE);
             for (ArmorItem.Type type : PIECES) {
                 WARRIOR.add(registerPiece(tier.id(), type, new WarriorArmorItem(material, tier, type,
                         new Item.Settings().maxDamage(type.getMaxDamage(tier.durabilityMultiplier())))));
@@ -60,9 +63,11 @@ public final class ModArmor {
 
     private static RegistryEntry<ArmorMaterial> registerMaterial(String setId, Map<ArmorItem.Type, Integer> defense,
                                                                  int enchantability, Item repairItem,
-                                                                 float toughness, float knockbackResistance) {
+                                                                 float toughness, float knockbackResistance,
+                                                                 SoundEvent equipSound) {
         Identifier id = Identifier.of(BubbleGunMod.MOD_ID, setId);
-        ArmorMaterial material = new ArmorMaterial(defense, enchantability, SoundEvents.ITEM_ARMOR_EQUIP_GENERIC,
+        ArmorMaterial material = new ArmorMaterial(defense, enchantability,
+                Registries.SOUND_EVENT.getEntry(equipSound),
                 () -> Ingredient.ofItems(repairItem), List.of(new ArmorMaterial.Layer(id)), toughness,
                 knockbackResistance);
         return Registry.registerReference(Registries.ARMOR_MATERIAL, id, material);

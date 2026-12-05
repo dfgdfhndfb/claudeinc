@@ -16,6 +16,10 @@ public final class ModBlocks {
 
     private static final String SOAP_PUDDLE_ID = "soap_puddle";
 
+    /** Sounds of soap underfoot: squelching steps, a splash when wiped away. */
+    private static final BlockSoundGroup SOAP_SOUNDS = new BlockSoundGroup(0.8f, 1.0f, ModSounds.PUDDLE_BREAK,
+            ModSounds.PUDDLE_STEP, ModSounds.SOAP_SPLASH, ModSounds.PUDDLE_STEP, ModSounds.PUDDLE_STEP);
+
     /**
      * A thin film of soap solution left on floors and walls by big pops and grenade explosions.
      * It cannot be walked into or targeted, drops nothing and dries out on its own.
@@ -30,7 +34,7 @@ public final class ModBlocks {
                     .replaceable()
                     .breakInstantly()
                     .dropsNothing()
-                    .sounds(BlockSoundGroup.HONEY)
+                    .sounds(SOAP_SOUNDS)
                     .pistonBehavior(PistonBehavior.DESTROY)));
 
     private ModBlocks() {

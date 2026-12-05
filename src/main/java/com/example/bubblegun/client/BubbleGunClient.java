@@ -20,6 +20,7 @@ import com.example.bubblegun.client.mop.MopClient;
 import com.example.bubblegun.client.summon.MinionRenderers;
 import com.example.bubblegun.client.summoner.SummonerRenderers;
 import com.example.bubblegun.client.ui.Notices;
+import com.example.bubblegun.client.visual.AmbientFx;
 import com.example.bubblegun.client.visual.ArmorFx;
 import com.example.bubblegun.client.visual.BubbleParticleStyles;
 import com.example.bubblegun.client.visual.CritMarkerHud;
@@ -78,6 +79,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         DropFx.register();
         ArmorFx.register();
         Notices.register();
+        AmbientFx.register();
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SOAP_BUBBLE, SoapBubbleParticle.Factory::new);
         particles.register(ModParticles.BIG_SOAP_BUBBLE, SoapBubbleParticle.BigFactory::new);

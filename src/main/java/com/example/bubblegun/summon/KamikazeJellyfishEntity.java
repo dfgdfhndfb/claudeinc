@@ -1,6 +1,7 @@
 package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.entity.SoapSplash;
 import com.example.bubblegun.entity.SplashProfile;
 import com.example.bubblegun.visual.BubbleParticles;
@@ -13,7 +14,6 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -74,7 +74,7 @@ public class KamikazeJellyfishEntity extends BubbleJellyfishEntity {
         if (reformTicks > 0 && --reformTicks == 0 && getWorld() instanceof ServerWorld world) {
             setInvisible(false);
             appear(world);
-            world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_PUFFER_FISH_BLOW_UP,
+            world.playSound(null, getX(), getY(), getZ(), ModSounds.KAMIKAZE_REFORM,
                     SoundCategory.PLAYERS, 0.6f, 1.6f);
         }
         warn();
@@ -91,8 +91,8 @@ public class KamikazeJellyfishEntity extends BubbleJellyfishEntity {
                 && getWorld() instanceof ServerWorld world) {
             warned = true;
             world.sendEntityStatus(this, WARN_STATUS);
-            world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_CREEPER_PRIMED, SoundCategory.PLAYERS,
-                    0.6f, 1.7f);
+            world.playSound(null, getX(), getY(), getZ(), ModSounds.KAMIKAZE_FUSE, SoundCategory.PLAYERS,
+                    0.7f, 1.0f);
         }
     }
 
@@ -107,8 +107,7 @@ public class KamikazeJellyfishEntity extends BubbleJellyfishEntity {
         world.spawnParticles(ModParticles.SOAP_BUBBLE, getX(), getBodyY(0.5), getZ(),
                 BURST_FOUNTAIN, 0.4, 0.4, 0.4, 0.3);
         blast(world);
-        world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_PUFFER_FISH_BLOW_OUT,
-                SoundCategory.PLAYERS, 1.2f, 0.7f);
+        world.playSound(null, getX(), getY(), getZ(), ModSounds.GRENADE_BURST, SoundCategory.PLAYERS, 1.0f, 1.3f);
         // Burst: hide, drift back to the owner and grow again there.
         setInvisible(true);
         warned = false;

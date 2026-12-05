@@ -3,6 +3,7 @@ package com.example.bubblegun.entity;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModItems;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.visual.BubbleParticles;
 import com.example.bubblegun.visual.VisualConfig;
 import net.minecraft.entity.Entity;
@@ -13,7 +14,6 @@ import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Direction;
@@ -124,7 +124,7 @@ public class SoapGrenadeEntity extends ThrownItemEntity {
         spinSpeed *= SPIN_KEPT_ON_BOUNCE;
 
         if (!getWorld().isClient && velocity.length() > MIN_BOUNCE_SOUND_SPEED) {
-            playSound(SoundEvents.BLOCK_SLIME_BLOCK_HIT, 0.5f, 1.3f);
+            playSound(ModSounds.GRENADE_BOUNCE, 0.5f, 1.0f + random.nextFloat() * 0.2f);
         }
     }
 
@@ -172,10 +172,8 @@ public class SoapGrenadeEntity extends ThrownItemEntity {
             serverWorld.spawnParticles(ModParticles.SOAP_FOG_EMITTER, center.x, getY(), center.z, 1, 0.0, 0.0, 0.0, 0.0);
             // A single emitter: the client turns it into a two second geyser of hundreds of bubbles.
             serverWorld.spawnParticles(ModParticles.SOAP_GEYSER, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
-            serverWorld.playSound(null, center.x, center.y, center.z,
-                    SoundEvents.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, SoundCategory.PLAYERS, 1.5f, 0.8f);
-            serverWorld.playSound(null, center.x, center.y, center.z,
-                    SoundEvents.ENTITY_PUFFER_FISH_BLOW_UP, SoundCategory.PLAYERS, 1.2f, 0.5f);
+            serverWorld.playSound(null, center.x, center.y, center.z, ModSounds.GRENADE_BURST,
+                    SoundCategory.PLAYERS, 1.5f, 0.9f + random.nextFloat() * 0.1f);
         }
         discard();
     }

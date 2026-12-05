@@ -4,6 +4,7 @@ import com.example.bubblegun.ModEffects;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModItems;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.ModSounds;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -13,7 +14,6 @@ import net.minecraft.item.Item;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -106,7 +106,7 @@ public class SoapBlobEntity extends ThrownItemEntity {
             Vec3d at = hitResult.getPos();
             serverWorld.spawnParticles(ParticleTypes.SPLASH, at.x, at.y, at.z, LANDING_DROPLETS, 0.2, 0.05, 0.2, 0.1);
             serverWorld.spawnParticles(ModParticles.SOAP_BUBBLE, at.x, at.y, at.z, LANDING_BUBBLES, 0.2, 0.05, 0.2, 0.05);
-            serverWorld.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_SLIME_SQUISH_SMALL, SoundCategory.PLAYERS,
+            serverWorld.playSound(null, at.x, at.y, at.z, ModSounds.PUDDLE_STEP, SoundCategory.PLAYERS,
                     LANDING_VOLUME, 0.9f + random.nextFloat() * 0.4f);
             discard();
         }

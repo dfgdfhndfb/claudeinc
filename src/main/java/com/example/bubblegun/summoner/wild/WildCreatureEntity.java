@@ -5,6 +5,8 @@ import com.example.bubblegun.summon.AnimatedCreature;
 import com.example.bubblegun.summon.SpawnAnimation;
 import com.example.bubblegun.summon.SpawningCreature;
 import com.example.bubblegun.visual.CreatureFx;
+import com.example.bubblegun.visual.CreatureVisuals;
+import com.example.bubblegun.visual.VisualConfig;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityData;
 import net.minecraft.entity.EntityType;
@@ -24,6 +26,9 @@ import org.jetbrains.annotations.Nullable;
  * creature's attack sound when a melee hit lands, and bursts into soap bubbles when it dies.
  */
 public abstract class WildCreatureEntity extends PathAwareEntity implements AnimatedCreature, SpawningCreature {
+
+    /** Chance per client tick that a mote drifts off the creature. */
+    private static final float AMBIENT_CHANCE = 0.04f;
 
     /** Client only: the attack and special animations. */
     private final ActionAnimations animations = new ActionAnimations();
@@ -81,10 +86,19 @@ public abstract class WildCreatureEntity extends PathAwareEntity implements Anim
         if (getWorld().isClient()) {
             animations.tick();
             spawnAnimation.tick();
+            ambience();
         } else if (appearancePending && getWorld() instanceof ServerWorld world) {
             appearancePending = false;
             world.sendEntityStatus(this, SpawnAnimation.SPAWN_STATUS);
             CreatureFx.spawn(world, this, true);
+        }
+    }
+
+    /** Client: now and then a mote of what the creature is made of drifts off it (the ambient setting). */
+    private void ambience() {
+        if (isAlive() && !isInvisible() && VisualConfig.get().ambient() && random.nextFloat() < AMBIENT_CHANCE) {
+            getWorld().addParticle(CreatureFx.material(CreatureVisuals.own(this)), getParticleX(0.6),
+                    getY() + random.nextDouble() * getHeight(), getParticleZ(0.6), 0.0, 0.01, 0.0);
         }
     }
 

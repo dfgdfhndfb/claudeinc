@@ -2,6 +2,7 @@ package com.example.bubblegun.block;
 
 import com.example.bubblegun.ModEffects;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.visual.BubbleParticles;
 import com.mojang.serialization.MapCodec;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -12,7 +13,6 @@ import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
@@ -78,6 +78,10 @@ public class SoapPuddleBlock extends Block {
     private static final float BUBBLE_CHANCE = 0.35f;
     /** Chance per display tick of a tiny pop on the surface. */
     private static final float POP_CHANCE = 0.08f;
+    /** Chance per display tick of a flake of foam on a floor puddle. */
+    private static final float FOAM_CHANCE = 0.05f;
+    /** Chance per display tick of a rainbow shimmer on a floor puddle. */
+    private static final float SHIMMER_CHANCE = 0.02f;
     /** Chance per display tick that a drop runs off a wall splotch. */
     private static final float DRIP_CHANCE = 0.2f;
     /** Distance from the block centre to the film, slightly less than half a block. */
@@ -238,11 +242,18 @@ public class SoapPuddleBlock extends Block {
                         BUBBLE_RISE_SPEED + random.nextDouble() * BUBBLE_RISE_SPEED,
                         random.nextGaussian() * BUBBLE_DRIFT);
             }
+            if (random.nextFloat() < FOAM_CHANCE) {
+                world.addParticle(BubbleParticles.FOAM_FLAKE, x, y + 0.02, z, 0.0, 0.01, 0.0);
+            }
+            if (random.nextFloat() < SHIMMER_CHANCE) {
+                // Light catching the soap film: a rainbow bubble swells on it and pops.
+                world.addParticle(BubbleParticles.IRIDESCENT_BUBBLE, x, y + 0.05, z, 0.0, 0.005, 0.0);
+            }
         } else if (random.nextFloat() < DRIP_CHANCE) {
-            world.addParticle(ParticleTypes.DRIPPING_WATER, x, y, z, 0.0, 0.0, 0.0);
+            world.addParticle(BubbleParticles.SOAP_DROPLET, x, y, z, 0.0, 0.0, 0.0);
         }
         if (random.nextFloat() < POP_CHANCE) {
-            world.addParticle(ParticleTypes.BUBBLE_POP, x, y, z, 0.0, 0.0, 0.0);
+            world.addParticle(BubbleParticles.BUBBLE_POP, x, y, z, 0.0, 0.0, 0.0);
         }
     }
 

@@ -1,6 +1,10 @@
 package com.example.bubblegun.accessory;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.ModSounds;
+import com.example.bubblegun.visual.BubbleParticles;
+import com.example.bubblegun.visual.VisualFx;
+import com.example.bubblegun.visual.VisualPalette;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ContainerComponent;
 import net.minecraft.entity.player.PlayerEntity;
@@ -10,14 +14,15 @@ import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 import java.util.List;
@@ -97,8 +102,15 @@ public class AccessoryBagItem extends Item {
                     (syncId, playerInventory, player) ->
                             new AccessoryBagScreenHandler(syncId, playerInventory, new BagInventory(bag)),
                     bag.getName()));
-            world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.ITEM_BUNDLE_DROP_CONTENTS,
-                    SoundCategory.PLAYERS, 0.8f, 1.2f);
+            world.playSound(null, user.getX(), user.getY(), user.getZ(), ModSounds.UI_BAG_OPEN,
+                    SoundCategory.PLAYERS, 0.8f, 1.0f);
+            if (world instanceof ServerWorld serverWorld) {
+                // A puff of bubbles from the bag's mouth as it opens.
+                Vec3d mouth = user.getEyePos().add(user.getRotationVector().multiply(0.5)).add(0.0, -0.4, 0.0);
+                VisualFx.burst(serverWorld, mouth, BubbleParticles.TINY_BUBBLE, 6, 0.15, 0.04);
+                VisualFx.burst(serverWorld, mouth, BubbleParticles.MAGIC_SPARK.of(VisualPalette.TURQUOISE, 0.6f), 3,
+                        0.15, 0.03);
+            }
         }
         return TypedActionResult.success(bag, world.isClient());
     }

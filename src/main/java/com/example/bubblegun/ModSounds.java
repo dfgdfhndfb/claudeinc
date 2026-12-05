@@ -60,6 +60,57 @@ public final class ModSounds {
     /** Picking up a legendary or mythic item: a short fanfare of bells and sparkle. */
     public static final SoundEvent FX_PICKUP_LEGENDARY = register("fx.pickup_legendary");
 
+    /** Bubble Gun shot: a soft air puff and a wet bubble leaving the barrel. */
+    public static final SoundEvent GUN_SHOT = register("bubble_gun.shot");
+    /** Bubble Gun fire mode switched: a latch click and a squeak of soap. */
+    public static final SoundEvent GUN_MODE_SWITCH = register("bubble_gun.mode_switch");
+    /** Soap grenade thrown: a whoosh and soap sloshing inside. */
+    public static final SoundEvent GRENADE_THROW = register("soap_grenade.throw");
+    /** Soap grenade bouncing: a rubbery boing. */
+    public static final SoundEvent GRENADE_BOUNCE = register("soap_grenade.bounce");
+    /** Soap grenade bursting: a deep foamy boom and a shower of pops. */
+    public static final SoundEvent GRENADE_BURST = register("soap_grenade.burst");
+    /** Soap splashing over the ground. */
+    public static final SoundEvent SOAP_SPLASH = register("soap.splash");
+    /** Jellyfish Staff summon: a rising column of bubbles and a glassy bloom. */
+    public static final SoundEvent JELLYFISH_STAFF_SUMMON = register("jellyfish_staff.summon");
+    /** Slug Bell summon: a damp hand bell. */
+    public static final SoundEvent SLUG_BELL_SUMMON = register("slug_bell.summon");
+    /** A summoner weapon switched to its next minion. */
+    public static final SoundEvent SUMMON_VARIANT = register("summon.variant");
+    /** Soap slug leaping at its prey. */
+    public static final SoundEvent SOAP_SLUG_LEAP = register("soap_slug.leap");
+    /** Bubble jellyfish stinging. */
+    public static final SoundEvent BUBBLE_JELLYFISH_STING = register("bubble_jellyfish.sting");
+    /** Kamikaze jellyfish fuse fizzing before the burst. */
+    public static final SoundEvent KAMIKAZE_FUSE = register("kamikaze_jellyfish.fuse");
+    /** Kamikaze jellyfish re-forming after its burst. */
+    public static final SoundEvent KAMIKAZE_REFORM = register("kamikaze_jellyfish.reform");
+    /** Summoner armour put on. */
+    public static final SoundEvent ARMOR_EQUIP_FOAM = register("armor.equip_foam");
+    /** Warrior armour put on. */
+    public static final SoundEvent ARMOR_EQUIP_PLATE = register("armor.equip_plate");
+    /** Accessory bag opened. */
+    public static final SoundEvent UI_BAG_OPEN = register("ui.bag_open");
+    /** Accessory bag closed. */
+    public static final SoundEvent UI_BAG_CLOSE = register("ui.bag_close");
+    /** A button of the mod's windows pressed. */
+    public static final SoundEvent UI_CLICK = register("ui.click");
+    /** An ability ready again (its ring on the HUD filled). */
+    public static final SoundEvent UI_READY = register("ui.ready");
+    /** Healed by the mod (a harvest wisp). */
+    public static final SoundEvent FX_HEAL = register("fx.heal");
+    /** A status effect of the mod taking hold (soaked). */
+    public static final SoundEvent FX_EFFECT_ON = register("fx.effect_on");
+    /** A status effect of the mod wearing off. */
+    public static final SoundEvent FX_EFFECT_OFF = register("fx.effect_off");
+    /** Footsteps in a soap puddle. */
+    public static final SoundEvent PUDDLE_STEP = register("soap_puddle.step");
+    /** A soap puddle wiped away. */
+    public static final SoundEvent PUDDLE_BREAK = register("soap_puddle.break");
+    /** A lone bubble drifting up from water. */
+    public static final SoundEvent AMBIENT_BUBBLE = register("ambient.bubble");
+
     private ModSounds() {
     }
 

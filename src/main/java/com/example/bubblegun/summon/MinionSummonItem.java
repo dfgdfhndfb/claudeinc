@@ -1,6 +1,8 @@
 package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModComponents;
+import com.example.bubblegun.ModSounds;
+import com.example.bubblegun.summoner.SummonerSounds;
 import com.example.bubblegun.visual.SummonFx;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -9,7 +11,6 @@ import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -108,8 +109,8 @@ public class MinionSummonItem extends Item {
         int recalled = MinionSummoning.recallAll(world, user);
         user.sendMessage(Text.translatable("message.bubblegun.minions_recalled", recalled), true);
         if (recalled > 0) {
-            world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
-                    SoundCategory.PLAYERS, 0.8f, 1.6f);
+            world.playSound(null, user.getX(), user.getY(), user.getZ(), SummonerSounds.MINION_RECALL,
+                    SoundCategory.PLAYERS, 0.8f, 1.0f);
         }
     }
 
@@ -118,7 +119,7 @@ public class MinionSummonItem extends Item {
         stack.set(ModComponents.MINION_VARIANT, next);
         user.sendMessage(Text.translatable("message.bubblegun.variant",
                 Text.translatable(variants.get(next).translationKey())), true);
-        world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.BLOCK_LEVER_CLICK,
+        world.playSound(null, user.getX(), user.getY(), user.getZ(), ModSounds.SUMMON_VARIANT,
                 SoundCategory.PLAYERS, SWITCH_VOLUME, SWITCH_PITCH);
     }
 

@@ -1043,6 +1043,208 @@ def fx_pickup_legendary(rng: np.random.Generator) -> Signal:
     return finish(notes + swell + at(sparkle(rng, 1.2, 1.2), 0.3, len(t)), 0.8)
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Sound audit: the mod's own voices where it borrowed the game's
+# ---------------------------------------------------------------------------------------------------------------
+
+def gun_shot(rng: np.random.Generator) -> Signal:
+    """Bubble Gun shot: a soft round air puff, a wet bubble leaving the barrel and a tiny glassy tail."""
+    t = timeline(0.4)
+    puff = lowpass(noise(t, rng), 1800.0) * envelope(t, 0.004, 0.05) * 0.8
+    body = sweep(t, 420.0, 240.0, 0.4) * envelope(t, 0.003, 0.06) * 0.6
+    tail = at(bell(timeline(0.2), rng.uniform(2200.0, 2600.0), (1.0, 2.0), 0.05, rng) * 0.2, 0.03, len(t))
+    return finish(puff + body + pop(t, 700.0, rng, 0.25) * 0.4 + tail, 0.75)
+
+
+def gun_mode_switch(rng: np.random.Generator) -> Signal:
+    """Bubble Gun fire mode switch: a small latch click and a squeak of soap in the chamber."""
+    t = timeline(0.25)
+    latch = bell(t, 1800.0, (1.0, 2.6), 0.012, rng) * 0.7
+    squeak = at(sweep(timeline(0.08), 1400.0, 2100.0) * envelope(timeline(0.08), 0.01, 0.03) * 0.25, 0.05, len(t))
+    return finish(latch + squeak + at(pop(timeline(0.1), 1200.0, rng), 0.09, len(t)) * 0.3, 0.6)
+
+
+def grenade_throw(rng: np.random.Generator) -> Signal:
+    """Soap grenade thrown: a short whoosh and the slosh of soap inside."""
+    t = timeline(0.45)
+    slosh = gurgle(t, rng, 18.0, 250.0, 500.0) * envelope(t, 0.02, 0.15) * 0.5
+    return finish(at(whoosh(rng, (500.0, 2500.0), 0.35), 0.0, len(t)) + slosh, 0.6)
+
+
+def grenade_bounce(rng: np.random.Generator) -> Signal:
+    """Soap grenade bouncing: a rubbery boing with a wet slap."""
+    t = timeline(0.3)
+    boing = sweep(t, 320.0, 180.0, 0.6) * envelope(t, 0.002, 0.06) * 0.7
+    slap = lowpass(noise(t, rng), 2500.0) * envelope(t, 0.001, 0.02) * 0.5
+    return finish(boing + slap, 0.6)
+
+
+def grenade_burst(rng: np.random.Generator) -> Signal:
+    """Soap grenade bursting: a deep foamy boom, a rush of foam and a shower of popping bubbles."""
+    t = timeline(1.4)
+    boom = sweep(t, 110.0, 38.0, 0.5) * envelope(t, 0.004, 0.25) * 0.9
+    rush = lowpass(noise(t, rng), 2200.0) * envelope(t, 0.01, 0.35) * 0.6
+    pops = at(gurgle(timeline(1.1), rng, 26.0, 500.0, 1600.0), 0.15, len(t)) * envelope(t, 0.2, 0.6) * 0.6
+    return finish(boom + rush + pops, 0.9)
+
+
+def soap_splash(rng: np.random.Generator) -> Signal:
+    """Soap splashing over the ground: a wet slap, a fizz of foam and a few pops."""
+    t = timeline(0.7)
+    slap = lowpass(noise(t, rng), 3000.0) * envelope(t, 0.002, 0.05) * 0.7
+    fizz = highpass(noise(t, rng), 4000.0) * envelope(t, 0.03, 0.25) * 0.25
+    return finish(slap + fizz + gurgle(t, rng, 12.0, 700.0, 1500.0) * 0.4, 0.75)
+
+
+def summon_jellyfish(rng: np.random.Generator) -> Signal:
+    """Jellyfish Staff: bubbles rising in a column and a soft glassy bloom."""
+    t = timeline(1.1)
+    rising = gurgle(t, rng, 20.0, 500.0, 1200.0) * np.linspace(0.4, 1.0, len(t)) * 0.5
+    bloom = at(bell(timeline(0.8), 1046.5, (1.0, 2.0, 3.0), 0.3, rng) * 0.5, 0.35, len(t))
+    return finish(rising + bloom, 0.75)
+
+
+def summon_slug(rng: np.random.Generator) -> Signal:
+    """Slug Bell: a small damp hand bell and a slurp."""
+    t = timeline(1.0)
+    ring = bell(t, 880.0, (1.0, 2.4, 3.9), 0.35, rng) * lowpass(np.ones(len(t)), 50.0) * 0.6
+    slurp = at(sweep(timeline(0.25), 300.0, 160.0) * envelope(timeline(0.25), 0.03, 0.08) * 0.4, 0.3, len(t))
+    return finish(ring + slurp, 0.7)
+
+
+def summon_variant(rng: np.random.Generator) -> Signal:
+    """Switching a summon variant: two soft wooden ticks with a bubble between."""
+    t = timeline(0.3)
+    ticks = bell(t, 1300.0, (1.0, 2.2), 0.01, rng) + at(bell(timeline(0.1), 1600.0, (1.0, 2.2), 0.01, rng),
+                                                         0.1, len(t))
+    return finish(ticks * 0.6 + at(pop(timeline(0.1), 1000.0, rng), 0.05, len(t)) * 0.3, 0.55)
+
+
+def slug_leap(rng: np.random.Generator) -> Signal:
+    """Soap slug leaping: a sticky unpeeling and a springy boing."""
+    t = timeline(0.4)
+    peel = highpass(noise(t, rng), 1500.0) * envelope(t, 0.01, 0.04) * 0.4
+    boing = at(sweep(timeline(0.25), 220.0, 480.0, 0.7) * envelope(timeline(0.25), 0.005, 0.08), 0.03, len(t))
+    return finish(peel + boing * 0.7, 0.65)
+
+
+def jellyfish_sting(rng: np.random.Generator) -> Signal:
+    """Bubble jellyfish sting: a tiny electric zap and a wet bloop."""
+    t = timeline(0.35)
+    zap = np.sign(np.sin(2 * np.pi * 90.0 * t)) * highpass(noise(t, rng), 2000.0) * envelope(t, 0.002, 0.04) * 0.4
+    return finish(zap + at(pop(timeline(0.2), 500.0, rng), 0.03, len(t)) * 0.6, 0.65)
+
+
+def kamikaze_fuse(rng: np.random.Generator) -> Signal:
+    """Kamikaze jellyfish fuse: a sizzling fizz rising in pitch, crackling as it burns."""
+    t = timeline(1.2)
+    fizz = highpass(noise(t, rng), 3000.0) * np.linspace(0.3, 1.0, len(t)) * 0.4
+    whine = sweep(t, 600.0, 1400.0) * 0.12
+    crackle = clicks(t, rng, 14, 2500.0) * 0.5
+    return finish((fizz + whine + crackle) * envelope(t, 0.05, 2.0), 0.7)
+
+
+def kamikaze_reform(rng: np.random.Generator) -> Signal:
+    """Kamikaze jellyfish re-forming: a bubble inflating with a stretchy rising tone and a little plink."""
+    t = timeline(0.8)
+    inflate = sweep(t, 180.0, 520.0, 0.8) * envelope(t, 0.15, 0.4) * 0.5
+    air = lowpass(noise(t, rng), 1200.0) * envelope(t, 0.1, 0.3) * 0.3
+    plink = at(bell(timeline(0.3), 1567.98, (1.0, 2.0), 0.1, rng) * 0.4, 0.55, len(t))
+    return finish(inflate + air + plink, 0.65)
+
+
+def armor_equip_foam(rng: np.random.Generator) -> Signal:
+    """Summoner armour put on: soft cloth and foam rustling with a faint chime."""
+    t = timeline(0.7)
+    rustle = lowpass(highpass(noise(t, rng), 600.0), 4000.0) * envelope(t, 0.03, 0.15) * 0.6
+    chime = at(bell(timeline(0.5), 1318.5, (1.0, 2.0), 0.15, rng) * 0.3, 0.12, len(t))
+    return finish(rustle + chime + gurgle(t, rng, 8.0, 900.0, 1500.0) * 0.2, 0.6)
+
+
+def armor_equip_plate(rng: np.random.Generator) -> Signal:
+    """Warrior armour put on: plates clanking together, a strap pulled tight and a foamy hiss."""
+    t = timeline(0.8)
+    clank = bell(t, 420.0, (1.0, 2.7, 4.1, 5.9), 0.12, rng) * 0.6
+    second = at(bell(timeline(0.4), 520.0, (1.0, 2.7, 4.1), 0.08, rng) * 0.4, 0.12, len(t))
+    strap = at(highpass(noise(timeline(0.12), rng), 1500.0) * envelope(timeline(0.12), 0.02, 0.04) * 0.3, 0.25,
+               len(t))
+    hiss = highpass(noise(t, rng), 5000.0) * envelope(t, 0.1, 0.2) * 0.12
+    return finish(clank + second + strap + hiss, 0.7)
+
+
+def ui_bag_open(rng: np.random.Generator) -> Signal:
+    """Accessory bag opened: a soft drawstring pull and a bright bubble pop."""
+    t = timeline(0.45)
+    pull = highpass(lowpass(noise(t, rng), 3500.0), 800.0) * envelope(t, 0.04, 0.08) * 0.5
+    return finish(pull + at(pop(timeline(0.15), 1100.0, rng), 0.12, len(t)) * 0.6
+                  + at(sparkle(rng, 0.25, 0.6), 0.15, len(t)), 0.55)
+
+
+def ui_bag_close(rng: np.random.Generator) -> Signal:
+    """Accessory bag closed: a short drawstring and a soft low pop."""
+    t = timeline(0.35)
+    pull = highpass(lowpass(noise(t, rng), 2500.0), 600.0) * envelope(t, 0.02, 0.05) * 0.45
+    return finish(pull + at(pop(timeline(0.15), 600.0, rng), 0.08, len(t)) * 0.6, 0.5)
+
+
+def ui_click(rng: np.random.Generator) -> Signal:
+    """A button of the mod's windows: a tiny glassy tick and a pop."""
+    t = timeline(0.15)
+    tick = bell(t, 2400.0, (1.0, 2.0), 0.015, rng) * 0.6
+    return finish(tick + pop(t, 1300.0, rng, 0.2) * 0.3, 0.5)
+
+
+def ui_ready(rng: np.random.Generator) -> Signal:
+    """An ability ready again: a quiet bright two-note chime."""
+    t = timeline(0.5)
+    first = bell(timeline(0.4), 1567.98, (1.0, 2.0), 0.12, rng) * 0.4
+    second = bell(timeline(0.4), 2093.0, (1.0, 2.0), 0.15, rng) * 0.4
+    return finish(at(first, 0.0, len(t)) + at(second, 0.07, len(t)), 0.45)
+
+
+def fx_heal(rng: np.random.Generator) -> Signal:
+    """Healing: a warm rising shimmer, like light filling a bubble."""
+    t = timeline(0.9)
+    warm = sweep(t, 392.0, 587.33, 0.6) * envelope(t, 0.1, 0.4) * 0.35
+    return finish(warm + at(sparkle(rng, 0.6, 0.9), 0.1, len(t)), 0.6)
+
+
+def fx_effect_on(rng: np.random.Generator) -> Signal:
+    """A soap effect taking hold: a wet splat and fizz settling on."""
+    t = timeline(0.5)
+    splat = lowpass(noise(t, rng), 2000.0) * envelope(t, 0.002, 0.04) * 0.6
+    fizz = highpass(noise(t, rng), 5000.0) * envelope(t, 0.02, 0.2) * 0.25
+    return finish(splat + fizz + gurgle(t, rng, 10.0, 800.0, 1500.0) * 0.25, 0.55)
+
+
+def fx_effect_off(rng: np.random.Generator) -> Signal:
+    """A soap effect wearing off: droplets shaken off with a few high pops."""
+    t = timeline(0.5)
+    shake = highpass(noise(t, rng), 2500.0) * envelope(t, 0.02, 0.08) * 0.35
+    return finish(shake + gurgle(t, rng, 14.0, 1200.0, 2200.0) * 0.35, 0.5)
+
+
+def puddle_step(rng: np.random.Generator) -> Signal:
+    """Stepping in soap: a squelch."""
+    t = timeline(0.25)
+    squelch = sweep(t, 260.0, 140.0) * envelope(t, 0.005, 0.04) * 0.5
+    wet = lowpass(noise(t, rng), 2500.0) * envelope(t, 0.004, 0.03) * 0.6
+    return finish(squelch + wet, 0.5)
+
+
+def puddle_break(rng: np.random.Generator) -> Signal:
+    """A soap puddle wiped away: a splash and a handful of pops."""
+    t = timeline(0.5)
+    splash = lowpass(noise(t, rng), 3000.0) * envelope(t, 0.003, 0.06) * 0.6
+    return finish(splash + gurgle(t, rng, 16.0, 800.0, 1800.0) * 0.4, 0.6)
+
+
+def ambient_bubble(rng: np.random.Generator) -> Signal:
+    """A lone bubble drifting up from water: a faint far-off blip."""
+    t = timeline(0.3)
+    return finish(lowpass(pop(t, rng.uniform(500.0, 800.0), rng, 0.1), 2500.0), 0.35)
+
+
 WARRIOR_SUBTITLES = {
     "equip": "drawn", "swing": "swings", "hit": "hits", "miss": "misses", "crit": "strikes critically",
     "charge": "charges", "charged": "unleashes", "special": "special", "block": "blocks", "parry": "parries",
@@ -1131,6 +1333,31 @@ SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "fx.set_complete": (fx_set_complete, "Armour set complete"),
     "fx.pickup": (fx_pickup, "Rare item picked up"),
     "fx.pickup_legendary": (fx_pickup_legendary, "Legendary item picked up"),
+    "bubble_gun.shot": (gun_shot, "Bubble Gun fires"),
+    "bubble_gun.mode_switch": (gun_mode_switch, "Fire mode switched"),
+    "soap_grenade.throw": (grenade_throw, "Soap grenade thrown"),
+    "soap_grenade.bounce": (grenade_bounce, "Soap grenade bounces"),
+    "soap_grenade.burst": (grenade_burst, "Soap grenade bursts"),
+    "soap.splash": (soap_splash, "Soap splashes"),
+    "jellyfish_staff.summon": (summon_jellyfish, "Bubble jellyfish summoned"),
+    "slug_bell.summon": (summon_slug, "Soap slug summoned"),
+    "summon.variant": (summon_variant, "Summon switched"),
+    "soap_slug.leap": (slug_leap, "Soap slug leaps"),
+    "bubble_jellyfish.sting": (jellyfish_sting, "Jellyfish stings"),
+    "kamikaze_jellyfish.fuse": (kamikaze_fuse, "Kamikaze fizzes"),
+    "kamikaze_jellyfish.reform": (kamikaze_reform, "Kamikaze re-forms"),
+    "armor.equip_foam": (armor_equip_foam, "Summoner armour equipped"),
+    "armor.equip_plate": (armor_equip_plate, "Warrior armour equipped"),
+    "ui.bag_open": (ui_bag_open, "Accessory bag opened"),
+    "ui.bag_close": (ui_bag_close, "Accessory bag closed"),
+    "ui.click": (ui_click, "Click"),
+    "ui.ready": (ui_ready, "Ability ready"),
+    "fx.heal": (fx_heal, "Healed"),
+    "fx.effect_on": (fx_effect_on, "Soaked"),
+    "fx.effect_off": (fx_effect_off, "Soap wears off"),
+    "soap_puddle.step": (puddle_step, "Footsteps in soap"),
+    "soap_puddle.break": (puddle_break, "Soap puddle wiped"),
+    "ambient.bubble": (ambient_bubble, "Bubble drifts"),
 }
 
 for _weapon, _profile in WARRIOR_PROFILES.items():

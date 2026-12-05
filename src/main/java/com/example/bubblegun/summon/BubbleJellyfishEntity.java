@@ -2,6 +2,7 @@ package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModEffects;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.ModSounds;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
@@ -12,7 +13,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -153,7 +153,7 @@ public class BubbleJellyfishEntity extends MinionEntity {
         world.sendEntityStatus(this, STING_STATUS);
         world.spawnParticles(ModParticles.SOAP_BUBBLE, victim.getX(), victim.getBodyY(0.6), victim.getZ(),
                 8, 0.3, 0.3, 0.3, 0.08);
-        world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_PUFFER_FISH_STING,
+        world.playSound(null, getX(), getY(), getZ(), ModSounds.BUBBLE_JELLYFISH_STING,
                 SoundCategory.PLAYERS, 0.6f, 1.4f);
     }
 

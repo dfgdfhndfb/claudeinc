@@ -1984,5 +1984,230 @@
         "stream": false
       }
     ]
+  },
+  "bubble_gun.shot": {
+    "subtitle": "subtitles.bubblegun.bubble_gun.shot",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_gun/shot",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_gun.mode_switch": {
+    "subtitle": "subtitles.bubblegun.bubble_gun.mode_switch",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_gun/mode_switch",
+        "stream": false
+      }
+    ]
+  },
+  "soap_grenade.throw": {
+    "subtitle": "subtitles.bubblegun.soap_grenade.throw",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_grenade/throw",
+        "stream": false
+      }
+    ]
+  },
+  "soap_grenade.bounce": {
+    "subtitle": "subtitles.bubblegun.soap_grenade.bounce",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_grenade/bounce",
+        "stream": false
+      }
+    ]
+  },
+  "soap_grenade.burst": {
+    "subtitle": "subtitles.bubblegun.soap_grenade.burst",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_grenade/burst",
+        "stream": false
+      }
+    ]
+  },
+  "soap.splash": {
+    "subtitle": "subtitles.bubblegun.soap.splash",
+    "sounds": [
+      {
+        "name": "bubblegun:soap/splash",
+        "stream": false
+      }
+    ]
+  },
+  "jellyfish_staff.summon": {
+    "subtitle": "subtitles.bubblegun.jellyfish_staff.summon",
+    "sounds": [
+      {
+        "name": "bubblegun:jellyfish_staff/summon",
+        "stream": false
+      }
+    ]
+  },
+  "slug_bell.summon": {
+    "subtitle": "subtitles.bubblegun.slug_bell.summon",
+    "sounds": [
+      {
+        "name": "bubblegun:slug_bell/summon",
+        "stream": false
+      }
+    ]
+  },
+  "summon.variant": {
+    "subtitle": "subtitles.bubblegun.summon.variant",
+    "sounds": [
+      {
+        "name": "bubblegun:summon/variant",
+        "stream": false
+      }
+    ]
+  },
+  "soap_slug.leap": {
+    "subtitle": "subtitles.bubblegun.soap_slug.leap",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_slug/leap",
+        "stream": false
+      }
+    ]
+  },
+  "bubble_jellyfish.sting": {
+    "subtitle": "subtitles.bubblegun.bubble_jellyfish.sting",
+    "sounds": [
+      {
+        "name": "bubblegun:bubble_jellyfish/sting",
+        "stream": false
+      }
+    ]
+  },
+  "kamikaze_jellyfish.fuse": {
+    "subtitle": "subtitles.bubblegun.kamikaze_jellyfish.fuse",
+    "sounds": [
+      {
+        "name": "bubblegun:kamikaze_jellyfish/fuse",
+        "stream": false
+      }
+    ]
+  },
+  "kamikaze_jellyfish.reform": {
+    "subtitle": "subtitles.bubblegun.kamikaze_jellyfish.reform",
+    "sounds": [
+      {
+        "name": "bubblegun:kamikaze_jellyfish/reform",
+        "stream": false
+      }
+    ]
+  },
+  "armor.equip_foam": {
+    "subtitle": "subtitles.bubblegun.armor.equip_foam",
+    "sounds": [
+      {
+        "name": "bubblegun:armor/equip_foam",
+        "stream": false
+      }
+    ]
+  },
+  "armor.equip_plate": {
+    "subtitle": "subtitles.bubblegun.armor.equip_plate",
+    "sounds": [
+      {
+        "name": "bubblegun:armor/equip_plate",
+        "stream": false
+      }
+    ]
+  },
+  "ui.bag_open": {
+    "subtitle": "subtitles.bubblegun.ui.bag_open",
+    "sounds": [
+      {
+        "name": "bubblegun:ui/bag_open",
+        "stream": false
+      }
+    ]
+  },
+  "ui.bag_close": {
+    "subtitle": "subtitles.bubblegun.ui.bag_close",
+    "sounds": [
+      {
+        "name": "bubblegun:ui/bag_close",
+        "stream": false
+      }
+    ]
+  },
+  "ui.click": {
+    "subtitle": "subtitles.bubblegun.ui.click",
+    "sounds": [
+      {
+        "name": "bubblegun:ui/click",
+        "stream": false
+      }
+    ]
+  },
+  "ui.ready": {
+    "subtitle": "subtitles.bubblegun.ui.ready",
+    "sounds": [
+      {
+        "name": "bubblegun:ui/ready",
+        "stream": false
+      }
+    ]
+  },
+  "fx.heal": {
+    "subtitle": "subtitles.bubblegun.fx.heal",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/heal",
+        "stream": false
+      }
+    ]
+  },
+  "fx.effect_on": {
+    "subtitle": "subtitles.bubblegun.fx.effect_on",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/effect_on",
+        "stream": false
+      }
+    ]
+  },
+  "fx.effect_off": {
+    "subtitle": "subtitles.bubblegun.fx.effect_off",
+    "sounds": [
+      {
+        "name": "bubblegun:fx/effect_off",
+        "stream": false
+      }
+    ]
+  },
+  "soap_puddle.step": {
+    "subtitle": "subtitles.bubblegun.soap_puddle.step",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_puddle/step",
+        "stream": false
+      }
+    ]
+  },
+  "soap_puddle.break": {
+    "subtitle": "subtitles.bubblegun.soap_puddle.break",
+    "sounds": [
+      {
+        "name": "bubblegun:soap_puddle/break",
+        "stream": false
+      }
+    ]
+  },
+  "ambient.bubble": {
+    "subtitle": "subtitles.bubblegun.ambient.bubble",
+    "sounds": [
+      {
+        "name": "bubblegun:ambient/bubble",
+        "stream": false
+      }
+    ]
   }
 }

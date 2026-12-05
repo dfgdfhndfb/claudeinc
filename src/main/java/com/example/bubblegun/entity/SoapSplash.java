@@ -2,6 +2,7 @@ package com.example.bubblegun.entity;
 
 import com.example.bubblegun.ModEffects;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.ModSounds;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -10,7 +11,6 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -142,9 +142,7 @@ public final class SoapSplash {
                 POP_PARTICLES, 0.15, 0.15, 0.15, 0.02);
 
         float volume = BASE_VOLUME + (float) radius * VOLUME_PER_BLOCK;
-        world.playSound(null, center.x, center.y, center.z,
-                SoundEvents.ENTITY_GENERIC_SPLASH, SoundCategory.PLAYERS, volume, 1.1f);
-        world.playSound(null, center.x, center.y, center.z,
-                SoundEvents.BLOCK_BUBBLE_COLUMN_BUBBLE_POP, SoundCategory.PLAYERS, volume, 1.2f);
+        world.playSound(null, center.x, center.y, center.z, ModSounds.SOAP_SPLASH, SoundCategory.PLAYERS, volume,
+                0.95f + world.getRandom().nextFloat() * 0.15f);
     }
 }

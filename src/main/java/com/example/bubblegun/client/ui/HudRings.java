@@ -1,5 +1,6 @@
 package com.example.bubblegun.client.ui;
 
+import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.client.accessory.BubbleGui;
 import com.example.bubblegun.visual.VisualConfig;
 import net.fabricmc.api.EnvType;
@@ -51,8 +52,11 @@ public final class HudRings {
         }
         Boolean before = WAS_FULL.put(key, full);
         long now = Util.getMeasuringTimeMs();
-        if (full && Boolean.FALSE.equals(before) && VisualConfig.get().uiAnimations()) {
-            PINGED_AT.put(key, now);
+        if (full && Boolean.FALSE.equals(before)) {
+            UiSounds.play(ModSounds.UI_READY, 1.0f);
+            if (VisualConfig.get().uiAnimations()) {
+                PINGED_AT.put(key, now);
+            }
         }
         Long pinged = PINGED_AT.get(key);
         if (pinged != null) {

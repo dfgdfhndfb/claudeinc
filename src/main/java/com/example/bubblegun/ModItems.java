@@ -13,7 +13,6 @@ import com.example.bubblegun.summon.SoapSlugEntity;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 
 import java.util.List;
@@ -46,14 +45,14 @@ public final class ModItems {
                             BubbleJellyfishEntity.BASE_DAMAGE),
                     new MinionVariant("kamikaze_jellyfish", () -> ModEntities.KAMIKAZE_JELLYFISH,
                             KamikazeJellyfishEntity.BASE_DAMAGE)),
-                    SoundEvents.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE));
+                    ModSounds.JELLYFISH_STAFF_SUMMON));
 
     /** Summoner weapon: summons a soap slug minion. */
     public static final Item SLUG_BELL = register(
             "slug_bell",
             new MinionSummonItem(new Item.Settings().maxCount(1), List.of(
                     new MinionVariant("soap_slug", () -> ModEntities.SOAP_SLUG, SoapSlugEntity.BASE_DAMAGE)),
-                    SoundEvents.BLOCK_BELL_USE));
+                    ModSounds.SLUG_BELL_SUMMON));
 
     /** Soap (durability) of the bubble blower; a bubble uses one or more depending on how long it was blown. */
     private static final int BUBBLE_BLOWER_SOAP = 200;

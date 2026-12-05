@@ -1,11 +1,11 @@
 package com.example.bubblegun.item;
 
+import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.entity.SoapGrenadeEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
@@ -33,7 +33,7 @@ public class SoapGrenadeItem extends Item {
         ItemStack stack = user.getStackInHand(hand);
 
         world.playSound(null, user.getX(), user.getY(), user.getZ(),
-                SoundEvents.ENTITY_SNOWBALL_THROW, SoundCategory.PLAYERS, THROW_VOLUME, THROW_PITCH);
+                ModSounds.GRENADE_THROW, SoundCategory.PLAYERS, THROW_VOLUME, THROW_PITCH);
 
         if (!world.isClient) {
             SoapGrenadeEntity grenade = new SoapGrenadeEntity(world, user);

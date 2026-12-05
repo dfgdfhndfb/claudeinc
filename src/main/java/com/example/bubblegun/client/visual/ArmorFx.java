@@ -83,6 +83,7 @@ public final class ArmorFx {
             if (before != null && visible && config.equipmentEffects()) {
                 for (int i = 0; i < SLOTS.length; i++) {
                     if (pieces[i] != before.pieces()[i]) {
+                        pieceOff(world, player, i, before.pieces()[i]);
                         pieceOn(world, player, i);
                     }
                 }
@@ -109,6 +110,20 @@ public final class ArmorFx {
             world.addParticle(BubbleParticles.MAGIC_SPARK.of(ArmorVisuals.color(look, world.getTime()), 0.6f),
                     player.getParticleX(0.6), y + (random.nextDouble() - 0.5) * 0.2, player.getParticleZ(0.6),
                     0.0, 0.03, 0.0);
+        }
+    }
+
+    /** A piece of the mod's armour was taken off: a little foam falls from where it sat. */
+    private static void pieceOff(ClientWorld world, AbstractClientPlayerEntity player, int slot, Item removed) {
+        if (ArmorVisuals.of(removed.getDefaultStack()) == null) {
+            return;
+        }
+        Random random = world.getRandom();
+        double y = player.getY() + player.getHeight() * SLOT_HEIGHTS[slot];
+        for (int i = 0; i < VisualConfig.get().count(PIECE_SPARKS); i++) {
+            world.addParticle(random.nextBoolean() ? BubbleParticles.FOAM_FLAKE : BubbleParticles.SOAP_DROPLET,
+                    player.getParticleX(0.6), y + (random.nextDouble() - 0.5) * 0.2, player.getParticleZ(0.6),
+                    0.0, 0.0, 0.0);
         }
     }
 

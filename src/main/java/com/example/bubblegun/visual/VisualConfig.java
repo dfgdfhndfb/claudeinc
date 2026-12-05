@@ -24,7 +24,8 @@ import java.util.Locale;
  *   <li>{@code intensity}: {@code low} (fewest particles, simpler extras), {@code standard} or {@code max}
  *       (densest particles and extra trails and decorations).</li>
  *   <li>{@code particles}, {@code glow}, {@code auras}, {@code trails}, {@code uiAnimations},
- *       {@code equipmentEffects}: switch each kind of effect off on its own.</li>
+ *       {@code equipmentEffects}, {@code ambient}, {@code uiSounds}: switch each kind of effect off on its
+ *       own.</li>
  *   <li>{@code effectsVolume}: loudness of every sound of the mod, 0 (silent) to 2, on top of the game's own
  *       volume sliders.</li>
  * </ul>
@@ -67,6 +68,8 @@ public final class VisualConfig {
     private boolean trails = true;
     private boolean uiAnimations = true;
     private boolean equipmentEffects = true;
+    private boolean ambient = true;
+    private boolean uiSounds = true;
     private float effectsVolume = 1.0f;
 
     /** The values in force. */
@@ -125,6 +128,16 @@ public final class VisualConfig {
     /** Whether armour and accessories show their decorative effects. */
     public boolean equipmentEffects() {
         return equipmentEffects;
+    }
+
+    /** Whether the world around shows the mod's ambient touches (bubbles off water, creatures' motes). */
+    public boolean ambient() {
+        return ambient;
+    }
+
+    /** Whether the mod's windows and HUD make their little sounds (clicks, the ready chime). */
+    public boolean uiSounds() {
+        return uiSounds;
     }
 
     /** Loudness multiplier of the mod's sounds, 0..2. */

@@ -1,10 +1,12 @@
 package com.example.bubblegun.client.accessory;
 
+import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.accessory.AccessoryBagItem;
 import com.example.bubblegun.accessory.AccessoryBagLayout;
 import com.example.bubblegun.accessory.AccessoryBagScreenHandler;
 import com.example.bubblegun.accessory.AccessoryRarity;
 import com.example.bubblegun.accessory.AccessorySlotType;
+import com.example.bubblegun.client.ui.UiSounds;
 import com.example.bubblegun.client.ui.WindowAnimation;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -252,6 +254,9 @@ public class AccessoryBagScreen extends HandledScreen<AccessoryBagScreenHandler>
     /** Closes after the window has dissolved (see {@link WindowAnimation}). */
     @Override
     public void close() {
+        if (!animation.closing()) {
+            UiSounds.play(ModSounds.UI_BAG_CLOSE, 1.0f);
+        }
         if (animation.requestClose()) {
             super.close();
         }
@@ -355,6 +360,7 @@ public class AccessoryBagScreen extends HandledScreen<AccessoryBagScreenHandler>
                     ? selected.id
                     : AccessoryBagScreenHandler.UNEQUIP_BUTTON + selected.id - AccessoryBagItem.STORAGE_SLOTS;
             client.interactionManager.clickButton(handler.syncId, id);
+            UiSounds.play(ModSounds.UI_CLICK, 1.0f);
             selected = null;
             return true;
         }

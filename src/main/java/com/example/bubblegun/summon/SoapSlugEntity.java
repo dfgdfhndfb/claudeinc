@@ -2,6 +2,7 @@ package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModEffects;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.ModSounds;
 import com.example.bubblegun.entity.SoapPuddles;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -12,7 +13,6 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -124,7 +124,7 @@ public class SoapSlugEntity extends MinionEntity implements SquashingCreature {
         world.sendEntityStatus(this, LEAP_STATUS);
         world.spawnParticles(ModParticles.SOAP_BUBBLE, victim.getX(), victim.getBodyY(0.5), victim.getZ(),
                 10, 0.3, 0.3, 0.3, 0.08);
-        world.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_SLIME_JUMP_SMALL,
+        world.playSound(null, getX(), getY(), getZ(), ModSounds.SOAP_SLUG_LEAP,
                 SoundCategory.PLAYERS, 0.8f, 1.2f);
     }
 
