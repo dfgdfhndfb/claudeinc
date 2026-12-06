@@ -21,6 +21,7 @@ import com.example.bubblegun.client.slash.WaveRenderer;
 import com.example.bubblegun.client.slash.WeaponSlashes;
 import com.example.bubblegun.client.summon.MinionRenderers;
 import com.example.bubblegun.client.summoner.SummonerRenderers;
+import com.example.bubblegun.client.summoner.whip.WhipClient;
 import com.example.bubblegun.client.ui.Notices;
 import com.example.bubblegun.client.visual.AmbientFx;
 import com.example.bubblegun.client.visual.ArmorFx;
@@ -121,6 +122,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         HeldBubbleRenderer.register();
         MopClient.register();
         WarriorClient.register();
+        WhipClient.register();
         // Every living creature, modded ones included, can be covered with the soap film.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {

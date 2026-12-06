@@ -2,6 +2,8 @@ package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModAttributes;
 import com.example.bubblegun.summoner.SummonerAccessories;
+import com.example.bubblegun.summoner.whip.MinionMarks;
+import com.example.bubblegun.summoner.whip.MinionOrders;
 import com.example.bubblegun.visual.CreatureFx;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -32,7 +34,9 @@ import java.util.List;
  * Base of the summoner's battle minions: unlike the first minions they can be hurt and killed. Each kind has
  * its own {@link MinionStats} (health, damage, speed, attack speed, ranges, slot cost, healing) multiplied by the
  * owner's minion attributes, its own way of fighting ({@link #attack}) and of moving ({@link #combatGoal}),
- * and its own sounds.
+ * and its own sounds. The owner's summoner weapons can command them ({@link MinionOrders}: a focus, a
+ * synchronized strike, guarding, calling back, a formation, buffs), and the marks those weapons leave on
+ * creatures make the minions attack them faster ({@link MinionMarks}).
  *
  * <p>The base class does the common work on the server: keeping stats in step with the owner's accessories,
  * finding targets, steering (flying minions glide through the air and never get stuck in blocks; walking ones use
@@ -51,6 +55,10 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     private static final double FLIGHT_PULL = 0.12;
     /** A flying minion's top speed per point of its speed stat, in blocks per tick. */
     private static final double FLIGHT_SPEED_SCALE = 2.0;
+    /** Ordered positions round the owner: in formation, and gathered (guarding or called back). */
+    public static final double FORMATION_RADIUS = 2.6;
+    public static final double GATHER_RADIUS = 1.4;
+    private static final double GOLDEN_ANGLE = 2.399963;
     /** Conductor's Whistle: farther than this from their owner, idle minions hurry back... */
     private static final double RETURN_DISTANCE = 6.0;
     /** ...this much faster. */
@@ -66,6 +74,8 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     private double attackSpeedMultiplier = 1.0;
     private double rangeMultiplier = 1.0;
     private double responsiveness = 1.0;
+    /** The owner's last synchronized strike this minion answered (see {@link MinionOrders#syncStrike}). */
+    private long answeredSyncStrike = Long.MIN_VALUE;
     /** Client only: the attack and special animations. */
     private final ActionAnimations animations = new ActionAnimations();
 
@@ -147,6 +157,7 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     protected void onSummoned(PlayerEntity owner) {
         refreshStats(owner);
         setHealth(getMaxHealth());
+        answeredSyncStrike = MinionOrders.syncStrikeTime(owner);
     }
 
     /** Attack cooldown points left before the next attack may land (0 when ready). */
@@ -208,11 +219,18 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
             refreshStats(owner);
         }
         heal(owner);
+        // A synchronized strike from the owner's weapon makes the next attack ready at once.
+        long syncStrike = MinionOrders.syncStrikeTime(owner);
+        if (syncStrike > answeredSyncStrike) {
+            answeredSyncStrike = syncStrike;
+            attackCooldown = 0.0f;
+        }
         if (attackCooldown > 0.0f) {
-            attackCooldown -= (float) attackSpeedMultiplier;
+            attackCooldown -= (float) (attackSpeedMultiplier * MinionOrders.attackSpeedMultiplier(owner)
+                    * MinionMarks.attackSpeedFactor(owner, target));
         }
         int retarget = Math.max(2, (int) Math.round(BASE_RETARGET_INTERVAL_TICKS / responsiveness));
-        if (!canFight()) {
+        if (!canFight() || MinionOrders.mode(owner) == MinionOrders.Mode.RETURN) {
             target = null;
         } else if (!isValidTarget(owner, target, detectRange()) || age % retarget == 0) {
             target = findTarget(owner, detectRange());
@@ -232,12 +250,13 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
     }
 
     private void steer(PlayerEntity owner) {
-        Vec3d goal = target != null ? combatGoal(owner, target) : idleGoal(owner);
+        Vec3d goal = target != null ? combatGoal(owner, target) : orderedGoal(owner);
         boolean hurryBack = target == null && accessoryEffects.fastReturn()
                 && squaredDistanceTo(owner) > RETURN_DISTANCE * RETURN_DISTANCE;
         double returnBoost = hurryBack ? RETURN_BOOST : 1.0;
         if (flies()) {
-            double maxSpeed = stats().speed() * speedMultiplier * FLIGHT_SPEED_SCALE * returnBoost
+            double maxSpeed = stats().speed() * speedMultiplier * MinionOrders.speedMultiplier(owner)
+                    * FLIGHT_SPEED_SCALE * returnBoost
                     * (target == null ? 1.0 : 1.0 + 0.2 * responsiveness);
             Vec3d toGoal = goal.subtract(getPos());
             double distance = toGoal.length();
@@ -257,11 +276,29 @@ public abstract class CombatMinionEntity extends MinionEntity implements Animate
             }
         } else if (age % 5 == 0 || getNavigation().isIdle()) {
             double speed = target != null ? chaseSpeed(target) : returnBoost;
-            getNavigation().startMovingTo(goal.x, goal.y, goal.z, speed + 0.25 * (responsiveness - 1.0));
+            getNavigation().startMovingTo(goal.x, goal.y, goal.z, (speed + 0.25 * (responsiveness - 1.0))
+                    * MinionOrders.speedMultiplier(owner));
         }
         if (target != null) {
             getLookControl().lookAt(target, 30.0f, 30.0f);
         }
+    }
+
+    /**
+     * Where to be without a target, as the owner's orders say: gathered close round them when called back or
+     * guarding, in a wide ring round them in formation, otherwise wherever the minion likes ({@link #idleGoal}).
+     */
+    private Vec3d orderedGoal(PlayerEntity owner) {
+        MinionOrders.Mode mode = MinionOrders.mode(owner);
+        if (mode == MinionOrders.Mode.FREE) {
+            return idleGoal(owner);
+        }
+        boolean ring = mode == MinionOrders.Mode.FORMATION;
+        // Spread round the owner by the golden angle, so any number of minions share the ring evenly.
+        double angle = getId() * GOLDEN_ANGLE + age * (ring ? 0.05 : 0.02);
+        double radius = ring ? FORMATION_RADIUS : GATHER_RADIUS;
+        double height = flies() ? owner.getHeight() + (ring ? 0.8 : 0.3) : 0.0;
+        return owner.getPos().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
     }
 
     private void heal(PlayerEntity owner) {

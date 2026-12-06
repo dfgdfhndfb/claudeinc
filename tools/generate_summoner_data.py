@@ -146,6 +146,14 @@ WARRIOR_RECIPES: tuple[Recipe, ...] = (
            mod("dragon_slayer")),
 )
 
+#: The summoner's whips (the summoner weapons overhaul): a handle of leather, a lash of string or better, and the
+#: whip's key material at the tip.
+WHIP_RECIPES: tuple[Recipe, ...] = (
+    # Stage 1, start: a braided leather grip with a soapy string lash and a bubble crystal at its tip.
+    Recipe("bubble_tamer", (" SC", "LS ", "L  "),
+           {"S": "minecraft:string", "C": mod("bubble_crystal"), "L": "minecraft:leather"}, mod("bubble_crystal")),
+)
+
 #: Accessory kind tags (``bubblegun:accessory/<kind>``) the summoner accessories join; each kind decides which
 #: accessory bag slots an accessory fits.
 ACCESSORY_KINDS: dict[str, tuple[str, ...]] = {
@@ -301,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     data = args.resources / "data" / MOD_ID
     try:
-        for recipe in RECIPES + WARRIOR_RECIPES:
+        for recipe in RECIPES + WARRIOR_RECIPES + WHIP_RECIPES:
             recipe.validate()
             write_json(data / "recipe" / f"{recipe.result}.json", recipe_json(recipe))
             write_json(data / "advancement" / "recipes" / "combat" / f"{recipe.result}.json",
@@ -316,7 +324,8 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"wrote {2 * (len(RECIPES) + len(WARRIOR_RECIPES)) + len(LOOT) + len(ACCESSORY_KINDS)} files")
+    recipes = len(RECIPES) + len(WARRIOR_RECIPES) + len(WHIP_RECIPES)
+    print(f"wrote {2 * recipes + len(LOOT) + len(ACCESSORY_KINDS)} files")
     return 0
 
 

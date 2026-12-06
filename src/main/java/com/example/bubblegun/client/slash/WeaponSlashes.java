@@ -223,7 +223,7 @@ public final class WeaponSlashes {
      * 0..1: how far into a strike of the move the weapon is: rising through the swing before each blow lands and
      * falling through its follow-through.
      */
-    private static float strike(WarriorWeaponSpec.MoveTiming timing, float elapsed) {
+    static float strike(WarriorWeaponSpec.MoveTiming timing, float elapsed) {
         float best = 0.0f;
         for (int index = 0; index < timing.strikes(); index++) {
             float at = timing.strikeAt(index);
@@ -252,7 +252,7 @@ public final class WeaponSlashes {
      * The matrix from the world (relative to {@code origin}) to the space the weapon is drawn in: the world shifted
      * by the camera in third person; in first person the held item's view space, whose field of view is fixed.
      */
-    private static Matrix4f baseFromWorld(Vec3d origin, Camera camera, boolean firstPerson, float stretch) {
+    static Matrix4f baseFromWorld(Vec3d origin, Camera camera, boolean firstPerson, float stretch) {
         Vec3d cameraPos = camera.getPos();
         Matrix4f matrix = new Matrix4f();
         if (firstPerson) {
@@ -264,7 +264,7 @@ public final class WeaponSlashes {
     }
 
     /** How much wider the world's view is than the held item's (see {@code WarriorFirstPerson#mainHandPoint}). */
-    private static float stretch(MinecraftClient client) {
+    static float stretch(MinecraftClient client) {
         double worldFov = client.options.getFov().getValue();
         return (float) (Math.tan(Math.toRadians(worldFov) / 2.0) / Math.tan(Math.toRadians(HAND_FOV_DEGREES) / 2.0));
     }

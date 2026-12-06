@@ -1375,6 +1375,126 @@ SOUNDS: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "ambient.bubble": (ambient_bubble, "Bubble drifts"),
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# Summoner whips: the same ten sounds as a warrior weapon (they share WeaponSounds), voiced as a whip: a crack at
+# the end of every swing, the lash uncoiling when drawn, a stinging snap on a hit
+# ---------------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class WhipProfile:
+    """The character of a whip's sounds.
+
+    Attributes:
+        crack_hz: brightness of the crack (the high edge of its snap).
+        body: what the lash is: "soap", "scale", "chain", "flesh" or "light".
+        shimmer: 0..1, how much bubble sparkle colours it.
+        special: the ability's own sound.
+    """
+
+    crack_hz: float
+    body: str
+    shimmer: float
+    special: Callable[[np.random.Generator], Signal]
+
+
+def crack(rng: np.random.Generator, brightness: float, strength: float = 1.0) -> Signal:
+    """The snap of a whip's tip breaking the air: a very short bright burst with a ringing body."""
+    t = timeline(0.18)
+    snap = highpass(noise(t, rng), brightness) * envelope(t, 0.0008, 0.012) * 1.6
+    body = sweep(t, 1800.0, 600.0) * envelope(t, 0.0008, 0.03) * 0.5
+    return (snap + body) * strength
+
+
+def lash_body(rng: np.random.Generator, body: str, seconds: float) -> Signal:
+    """The lash's own sound as it moves: soap squeaks and fizzes, scales rasp, chains rattle, flesh slaps,
+    light hums."""
+    t = timeline(seconds)
+    if body == "soap":
+        return sum(at(pop(timeline(0.08), rng.uniform(700.0, 1500.0), rng, 0.3), rng.uniform(0.0, seconds * 0.8),
+                      len(t)) for _ in range(4)) * 0.25
+    if body == "scale":
+        return highpass(lowpass(noise(t, rng), 3200.0), 900.0) * np.abs(np.sin(2 * np.pi * 34.0 * t)) * 0.35
+    if body == "chain":
+        out = np.zeros(len(t))
+        for _ in range(7):
+            out += at(bell(timeline(0.05), rng.uniform(2800.0, 4800.0), (1.0, 2.3), 0.01, rng),
+                      rng.uniform(0.0, seconds * 0.8), len(t)) * 0.25
+        return out
+    if body == "flesh":
+        return lowpass(noise(t, rng), 500.0) * envelope(t, seconds * 0.3, seconds * 0.3) * 0.8
+    return sweep(t, 330.0, 660.0) * envelope(t, seconds * 0.2, seconds * 0.5) * 0.25
+
+
+def whip_kit(profile: WhipProfile) -> dict[str, Callable[[np.random.Generator], Signal]]:
+    """The ten sounds of a whip (the slots of ``WeaponSounds.java``)."""
+
+    def equip(rng: np.random.Generator) -> Signal:
+        t = timeline(0.9)
+        uncoil = whoosh(rng, (500.0, 3000.0), 0.7, 0.3)
+        out = np.concatenate([uncoil, np.zeros(len(t) - len(uncoil))]) + lash_body(rng, profile.body, 0.9)
+        out += at(crack(rng, profile.crack_hz, 0.6), 0.62, len(t))
+        return finish(out + sparkle(rng, 0.9, profile.shimmer), 0.7)
+
+    def swing(rng: np.random.Generator) -> Signal:
+        t = timeline(0.45)
+        swish = whoosh(rng, (600.0, 4500.0), 0.32, 0.2)
+        out = np.concatenate([swish, np.zeros(len(t) - len(swish))]) + at(crack(rng, profile.crack_hz), 0.28,
+                                                                           len(t))
+        return finish(out + lash_body(rng, profile.body, 0.45) * 0.5, 0.75)
+
+    def hit(rng: np.random.Generator) -> Signal:
+        t = timeline(0.3)
+        sting = highpass(noise(t, rng), 1800.0) * envelope(t, 0.001, 0.02)
+        return finish(sting + thud(t, 0.2) * 0.6 + pop(t, 900.0, rng, 0.3) * 0.3, 0.8)
+
+    def miss(rng: np.random.Generator) -> Signal:
+        return finish(whoosh(rng, (700.0, 4000.0), 0.3, 0.12), 0.35)
+
+    def crit(rng: np.random.Generator) -> Signal:
+        t = timeline(0.7)
+        out = crack(rng, profile.crack_hz * 0.8, 1.3)
+        out = np.concatenate([out, np.zeros(len(t) - len(out))])
+        return finish(out + bell(t, 1400.0, (1.0, 2.0, 3.0), 0.25, rng) * 0.4 + sparkle(rng, 0.7, 0.5), 0.9)
+
+    def charge(rng: np.random.Generator) -> Signal:
+        t = timeline(1.4)
+        whirl = highpass(lowpass(noise(t, rng), 2500.0), 400.0) * (0.5 + 0.5 * np.sin(2 * np.pi * 6.0 * t * t))
+        return finish(whirl * np.clip(t / 1.2, 0.0, 1.0) * 0.6 + sparkle(rng, 1.4, profile.shimmer), 0.6)
+
+    def charged(rng: np.random.Generator) -> Signal:
+        t = timeline(0.8)
+        swish = whoosh(rng, (400.0, 5000.0), 0.5, 0.25)
+        out = np.concatenate([swish, np.zeros(len(t) - len(swish))])
+        out += at(crack(rng, profile.crack_hz * 0.7, 1.6), 0.45, len(t)) + at(thud(timeline(0.3), 0.4), 0.45, len(t))
+        return finish(out + lash_body(rng, profile.body, 0.8), 0.9)
+
+    def quiet(rng: np.random.Generator) -> Signal:
+        t = timeline(0.2)
+        return finish(lowpass(noise(t, rng), 1500.0) * envelope(t, 0.002, 0.05), 0.3)
+
+    return {"equip": equip, "swing": swing, "hit": hit, "miss": miss, "crit": crit, "charge": charge,
+            "charged": charged, "special": profile.special, "block": quiet, "parry": quiet}
+
+
+def tamer_special(rng: np.random.Generator) -> Signal:
+    """Bubble Mark: the lash snaps out, a big bubble swells round the creature and seals with a bright chord."""
+    t = timeline(1.4)
+    snap = at(crack(rng, 3500.0, 1.2), 0.25, len(t))
+    swell = sweep(t, 300.0, 900.0) * envelope(t, 0.5, 0.4) * 0.3
+    chord = sum(at(bell(timeline(0.9), hz, (1.0, 2.0), 0.5, rng), 0.55, len(t)) for hz in (880.0, 1108.0, 1320.0))
+    return finish(snap + swell + chord * 0.35 + at(pop(timeline(0.2), 500.0, rng, 0.5), 0.5, len(t))
+                  + sparkle(rng, 1.4, 0.8), 0.85)
+
+
+WHIP_PROFILES: dict[str, WhipProfile] = {
+    "bubble_tamer": WhipProfile(3500.0, "soap", 0.7, tamer_special),
+}
+
+for _whip, _whip_profile in WHIP_PROFILES.items():
+    for _kind, _build in whip_kit(_whip_profile).items():
+        SOUNDS[f"warrior.{_whip}.{_kind}"] = (_build, f"{_whip.replace('_', ' ').title()} "
+                                                     f"{WARRIOR_SUBTITLES[_kind]}")
+
 for _weapon, _profile in WARRIOR_PROFILES.items():
     for _kind, _build in weapon_kit(_profile).items():
         SOUNDS[f"warrior.{_weapon}.{_kind}"] = (_build, f"{_weapon.replace('_', ' ').title()} "
@@ -1498,6 +1618,15 @@ def charge_hum(rng: np.random.Generator) -> Signal:
     return finish((hum * wobble + texture) * loop_fade, 0.6)
 
 
+def whoosh_whip(rng: np.random.Generator) -> Signal:
+    """A whip: the lash hisses round, faster and faster, and its tip cracks at the end."""
+    seconds = jitter(rng, 0.42)
+    t = timeline(seconds)
+    swish = whoosh(rng, (jitter(rng, 700.0), 5000.0), seconds * 0.8, seconds * 0.5)
+    out = np.concatenate([swish, np.zeros(len(t) - len(swish))])
+    return finish(out + at(crack(rng, jitter(rng, 3200.0)), seconds * 0.72, len(t)), 0.75)
+
+
 WHOOSHES: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "warrior.whoosh.short": (whoosh_short, "Blade whistles"),
     "warrior.whoosh.long": (whoosh_long, "Long blade sweeps"),
@@ -1508,6 +1637,7 @@ WHOOSHES: dict[str, tuple[Callable[[np.random.Generator], Signal], str]] = {
     "warrior.whoosh.chain": (whoosh_chain, "Chain whips"),
     "warrior.whoosh.low": (whoosh_low, "Heavy wind-up"),
     "warrior.whoosh.punch": (whoosh_punch, "Fist cuts the air"),
+    "warrior.whoosh.whip": (whoosh_whip, "Whip cracks"),
 }
 """The whooshes, each made in ``WHOOSH_TAKES`` takes (files ``<name>_<take>``)."""
 

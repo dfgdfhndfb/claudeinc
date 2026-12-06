@@ -132,6 +132,8 @@ public final class ModSounds {
     public static final SoundEvent WHOOSH_LOW = register("warrior.whoosh.low");
     /** A fist driven through the air. */
     public static final SoundEvent WHOOSH_PUNCH = register("warrior.whoosh.punch");
+    /** A whip: the lash hissing round faster and faster and its tip cracking. */
+    public static final SoundEvent WHOOSH_WHIP = register("warrior.whoosh.whip");
     /** Energy humming in a held charge (a seamless loop, swelling with the charge). */
     public static final SoundEvent CHARGE_HUM = register("warrior.charge_hum");
 

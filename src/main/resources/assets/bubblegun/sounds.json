@@ -2461,5 +2461,112 @@
         "stream": false
       }
     ]
+  },
+  "warrior.bubble_tamer.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.special": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.block": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_tamer.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_tamer.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_tamer/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.whoosh.whip": {
+    "subtitle": "subtitles.bubblegun.warrior.whoosh.whip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/whoosh/whip_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/whip_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/whoosh/whip_3",
+        "stream": false
+      }
+    ]
   }
 }

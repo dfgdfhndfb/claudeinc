@@ -11,8 +11,10 @@ import com.example.bubblegun.client.anim.motion.warrior.ScytheMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TitanbreakerAxeMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TwinBladesMotion;
 import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
+import com.example.bubblegun.client.anim.motion.warrior.WhipMotion;
 import com.example.bubblegun.client.anim.motion.warrior.WorldsplitterMotion;
 import com.example.bubblegun.client.slash.BladeAnchors;
+import com.example.bubblegun.summoner.whip.WhipSpecs;
 import com.example.bubblegun.warrior.WarriorWeaponItem;
 import com.example.bubblegun.warrior.weapon.AbyssalGlaive;
 import com.example.bubblegun.warrior.weapon.BubblebreakerGauntlets;
@@ -45,7 +47,8 @@ public final class WeaponMotions {
             Map.entry(SerpentChainblade.SPEC.id(), ChainbladeMotion.INSTANCE),
             Map.entry(EclipseScythe.SPEC.id(), ScytheMotion.INSTANCE),
             Map.entry(QuadrupleReaper.SPEC.id(), QuadrupleReaperMotion.INSTANCE),
-            Map.entry(WorldsplitterGreatblade.SPEC.id(), WorldsplitterMotion.INSTANCE));
+            Map.entry(WorldsplitterGreatblade.SPEC.id(), WorldsplitterMotion.INSTANCE),
+            Map.entry(WhipSpecs.BUBBLE_TAMER.id(), WhipMotion.COMMAND));
 
     private WeaponMotions() {
     }

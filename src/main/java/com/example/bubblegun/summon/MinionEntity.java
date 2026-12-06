@@ -1,6 +1,7 @@
 package com.example.bubblegun.summon;
 
 import com.example.bubblegun.ModAttributes;
+import com.example.bubblegun.summoner.whip.MinionOrders;
 import com.example.bubblegun.visual.CreatureFx;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -31,8 +32,9 @@ import java.util.UUID;
  * logged out, dead, a spectator or in another dimension. Its damage is its base damage times the owner's summon
  * damage attribute.
  *
- * <p>Targets are chosen like this: whatever the owner is fighting (the entity they hit last, or the one that
- * hit them), otherwise the nearest monster around the owner.
+ * <p>Targets are chosen like this: the creature the owner's weapon set them on ({@link MinionOrders#focus}),
+ * whatever the owner is fighting (the entity they hit last, or the one that hit them), otherwise the nearest
+ * monster around the owner. Called back, they fight nothing; guarding, only what comes near the owner.
  */
 public abstract class MinionEntity extends PathAwareEntity implements SpawningCreature {
 
@@ -43,6 +45,8 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
     private static final double TELEPORT_DISTANCE = 24.0;
     /** Ticks after the owner hits something during which their minions still go for it. */
     private static final int OWNER_FIGHT_MEMORY_TICKS = 200;
+    /** Guarding, minions fight only what comes this close to their owner. */
+    public static final double GUARD_RANGE = 5.0;
     /** Targets farther from the owner than this many times the search range are given up. */
     private static final double TARGET_LEASH_FACTOR = 1.5;
 
@@ -147,6 +151,18 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
      */
     @Nullable
     protected LivingEntity findTarget(PlayerEntity owner, double range) {
+        // The owner's weapon orders come first: the focused creature, or nothing while called back.
+        MinionOrders.Mode mode = MinionOrders.mode(owner);
+        if (mode == MinionOrders.Mode.RETURN) {
+            return null;
+        }
+        LivingEntity focus = MinionOrders.focus(owner);
+        if (focus != null && isValidTarget(owner, focus, range)) {
+            return focus;
+        }
+        if (mode == MinionOrders.Mode.GUARD) {
+            return guardTarget(owner);
+        }
         LivingEntity fought = owner.getAttacking();
         if (fought != null && owner.age - owner.getLastAttackTime() < OWNER_FIGHT_MEMORY_TICKS
                 && isValidTarget(owner, fought, range)) {
@@ -160,6 +176,19 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
         List<LivingEntity> monsters = getWorld().getEntitiesByClass(LivingEntity.class, area,
                 entity -> entity instanceof Monster && isValidTarget(owner, entity, range));
         return monsters.stream().min(Comparator.comparingDouble(owner::squaredDistanceTo)).orElse(null);
+    }
+
+    /** Guarding: whoever hurt the owner, or the nearest monster that came close to them. */
+    @Nullable
+    private LivingEntity guardTarget(PlayerEntity owner) {
+        LivingEntity attacker = owner.getAttacker();
+        if (attacker != null && isValidTarget(owner, attacker, GUARD_RANGE)) {
+            return attacker;
+        }
+        Box area = owner.getBoundingBox().expand(GUARD_RANGE);
+        return getWorld().getEntitiesByClass(LivingEntity.class, area,
+                        entity -> entity instanceof Monster && isValidTarget(owner, entity, GUARD_RANGE)).stream()
+                .min(Comparator.comparingDouble(owner::squaredDistanceTo)).orElse(null);
     }
 
     /** Whether {@code target} is still worth chasing: alive, not on the owner's side and not too far away. */

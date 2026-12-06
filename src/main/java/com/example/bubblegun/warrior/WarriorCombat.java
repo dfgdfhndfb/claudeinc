@@ -1,6 +1,7 @@
 package com.example.bubblegun.warrior;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.ModAttributes;
 import com.example.bubblegun.ModParticles;
 import com.example.bubblegun.summon.MinionEntity;
 import com.example.bubblegun.visual.BubbleParticles;
@@ -692,9 +693,18 @@ public final class WarriorCombat {
 
         /**
          * Damage of a blow worth {@code multiplier} times the weapon's attack damage, with the move's bonuses
-         * (perfect timing, momentum, mastery), before enchantments and critical hits.
+         * (perfect timing, momentum, mastery), before enchantments and critical hits. A summoner's whip is worth
+         * its own damage times the player's summon damage instead, without momentum.
          */
         public float damage(float multiplier) {
+            if (spec().summoner()) {
+                // A whip is a summoner's weapon: it grows with summon damage, not with strength.
+                float base = spec().damage() * (float) player.getAttributeValue(ModAttributes.SUMMON_DAMAGE)
+                        * multiplier;
+                float bonus = 1.0f + (perfect ? PERFECT_DAMAGE : 0.0f)
+                        + (masteryLevel >= 1 ? WarriorMastery.ADEPT_DAMAGE : 0.0f);
+                return base * bonus;
+            }
             float base = (float) player.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * multiplier;
             float bonus = 1.0f + state.momentum * MOMENTUM_DAMAGE;
             if (perfect) {
@@ -744,8 +754,10 @@ public final class WarriorCombat {
             }
             EnchantmentHelper.onTargetDamaged(world, target, source, stack);
             player.onAttacking(target);
-            state.momentum = Math.min(MOMENTUM_MAX, state.momentum + (perfect || critical ? MOMENTUM_PER_PERFECT
-                    : MOMENTUM_PER_HIT));
+            if (!spec().summoner()) {
+                state.momentum = Math.min(MOMENTUM_MAX, state.momentum + (perfect || critical
+                        ? MOMENTUM_PER_PERFECT : MOMENTUM_PER_HIT));
+            }
             state.lastHitAge = player.age;
             if (!target.isAlive()) {
                 killed = true;

@@ -38,8 +38,17 @@ public class WarriorWeaponItem extends Item {
      */
     public WarriorWeaponItem(WarriorWeaponSpec spec, WeaponBehavior behavior, WeaponSounds sounds, Rarity rarity,
                              int enchantability) {
-        super(new Settings().maxDamage(spec.durability()).rarity(rarity)
-                .component(DataComponentTypes.ATTRIBUTE_MODIFIERS, modifiers(spec)));
+        this(spec, behavior, sounds, settings(spec, rarity), enchantability);
+    }
+
+    /**
+     * A weapon with settings of its own (start them from {@link #settings}).
+     *
+     * @param enchantability how well it takes enchantments
+     */
+    protected WarriorWeaponItem(WarriorWeaponSpec spec, WeaponBehavior behavior, WeaponSounds sounds,
+                                Settings settings, int enchantability) {
+        super(settings);
         this.spec = spec;
         this.behavior = behavior;
         this.sounds = sounds;
@@ -51,11 +60,22 @@ public class WarriorWeaponItem extends Item {
         return enchantability;
     }
 
+    /** The settings every warrior-framework weapon starts from: durability, rarity and its attribute modifiers. */
+    protected static Settings settings(WarriorWeaponSpec spec, Rarity rarity) {
+        return new Settings().maxDamage(spec.durability()).rarity(rarity)
+                .component(DataComponentTypes.ATTRIBUTE_MODIFIERS, modifiers(spec));
+    }
+
     private static AttributeModifiersComponent modifiers(WarriorWeaponSpec spec) {
         Identifier reach = Identifier.of(BubbleGunMod.MOD_ID, "warrior_reach");
-        return AttributeModifiersComponent.builder()
-                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, new EntityAttributeModifier(BASE_ATTACK_DAMAGE_MODIFIER_ID,
-                        spec.damage() - 1.0, EntityAttributeModifier.Operation.ADD_VALUE), AttributeModifierSlot.MAINHAND)
+        AttributeModifiersComponent.Builder builder = AttributeModifiersComponent.builder();
+        if (!spec.summoner()) {
+            // A whip's damage comes from summon damage (see WarriorCombat), not from the attack damage attribute.
+            builder.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, new EntityAttributeModifier(
+                    BASE_ATTACK_DAMAGE_MODIFIER_ID, spec.damage() - 1.0, EntityAttributeModifier.Operation.ADD_VALUE),
+                    AttributeModifierSlot.MAINHAND);
+        }
+        return builder
                 .add(EntityAttributes.GENERIC_ATTACK_SPEED, new EntityAttributeModifier(BASE_ATTACK_SPEED_MODIFIER_ID,
                         spec.attackSpeed() - 4.0, EntityAttributeModifier.Operation.ADD_VALUE),
                         AttributeModifierSlot.MAINHAND)

@@ -28,12 +28,14 @@ import java.util.Map;
  *                             second one is drawn in the off hand
  * @param stage                where in the mod's progression it is made, 1 (start) to 5 (late game)
  * @param legendary            whether it is the class's legendary weapon (its name shows in gold)
+ * @param summoner             whether it is a summoner's weapon (a whip): its blows are worth its damage times
+ *                             the player's summon damage, build no berserker momentum and command minions
  * @param timings              timing of every move the weapon has
  */
 public record WarriorWeaponSpec(String id, float damage, float attackSpeed, float reach, float knockback,
                                 float critChance, float critMultiplier, Weight weight, int comboLength,
                                 int comboResetTicks, int chargeFullTicks, int specialCooldownTicks, Block block,
-                                int durability, boolean paired, int stage, boolean legendary,
+                                int durability, boolean paired, int stage, boolean legendary, boolean summoner,
                                 Map<WarriorMove, MoveTiming> timings) {
 
     /** How heavy a weapon is. */
@@ -147,6 +149,7 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
         private boolean paired;
         private int stage = 1;
         private boolean legendary;
+        private boolean summoner;
         private final Map<WarriorMove, MoveTiming> timings = new EnumMap<>(WarriorMove.class);
 
         private Builder(String id) {
@@ -225,6 +228,12 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
             return this;
         }
 
+        /** Makes the weapon a summoner's whip (see {@link WarriorWeaponSpec#summoner}). */
+        public Builder summoner() {
+            this.summoner = true;
+            return this;
+        }
+
         /** Makes the weapon a pair held in both hands. */
         public Builder paired() {
             this.paired = true;
@@ -248,7 +257,7 @@ public record WarriorWeaponSpec(String id, float damage, float attackSpeed, floa
         public WarriorWeaponSpec build() {
             return new WarriorWeaponSpec(id, damage, attackSpeed, reach, knockback, critChance, critMultiplier,
                     weight, comboLength, comboResetTicks, chargeFullTicks, specialCooldownTicks, block, durability,
-                    paired, stage, legendary, timings);
+                    paired, stage, legendary, summoner, timings);
         }
     }
 }

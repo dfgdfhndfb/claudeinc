@@ -2,6 +2,7 @@ package com.example.bubblegun.client.warrior;
 
 import com.example.bubblegun.client.blower.BubbleShell;
 import com.example.bubblegun.client.slash.WeaponSlashes;
+import com.example.bubblegun.client.slash.WhipLashes;
 import com.example.bubblegun.warrior.WarriorMastery;
 import com.example.bubblegun.warrior.WarriorMove;
 import net.fabricmc.api.EnvType;
@@ -36,6 +37,9 @@ import org.joml.Vector3f;
  * <p>A paired weapon (twin blades, gauntlets) has a second half with its own model ({@code off} look), drawn when
  * the weapon is shown in the holder's off hand, and crossed over the first in the inventory. A half that is away
  * from the hand (see {@link #whenAway}) is not drawn there, or is replaced by a stand-in.
+ *
+ * <p>A whip ({@link #lashed}) shows its handle in hand with its lash hanging from it ({@link WhipLashes}) instead
+ * of a swing trail, and a model with the lash coiled up everywhere else.
  */
 @Environment(EnvType.CLIENT)
 public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer {
@@ -88,6 +92,10 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
     @Nullable
     private String dockedId;
     private float dockedZ;
+    @Nullable
+    private Look iconLook;
+    @Nullable
+    private WhipLashes.Style lash;
 
     /** A renderer for a single weapon. */
     public WarriorWeaponRenderer(Look look) {
@@ -126,6 +134,18 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
         return this;
     }
 
+    /**
+     * Makes the weapon a whip: its lash ({@code style}) hangs from the handle in hand, and {@code icon} (the handle
+     * with the lash coiled) is shown in the inventory, in frames and on the ground.
+     *
+     * @return this renderer
+     */
+    public WarriorWeaponRenderer lashed(Look icon, WhipLashes.Style style) {
+        this.iconLook = icon;
+        this.lash = style;
+        return this;
+    }
+
     @Override
     public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices,
                        VertexConsumerProvider consumers, int light, int overlay) {
@@ -141,8 +161,9 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
                 WarriorModels.draw(off.id(), matrices, consumers, light, overlay);
                 matrices.pop();
             }
-            showDiagonally(matrices, mode, main, false);
-            WarriorModels.draw(main.id(), matrices, consumers, light, overlay);
+            Look shown = iconLook != null ? iconLook : main;
+            showDiagonally(matrices, mode, shown, false);
+            WarriorModels.draw(shown.id(), matrices, consumers, light, overlay);
             matrices.pop();
             return;
         }
@@ -194,7 +215,9 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
             float progress = move.elapsed(holder, tickDelta) / 16.0f;
             coreBubble(matrices, film, look, 0.1f + 0.35f * progress, 2.0f, 1.2f * (1.0f - progress), time);
         }
-        if (!away) {
+        if (lash != null) {
+            WhipLashes.held(holder, lash, mode.isFirstPerson(), light, matrices, consumers);
+        } else if (!away) {
             // A blade out on its chain leaves its own trail (ChainBladeRenderer); the handle left in hand none.
             slash(stack, holder, look, docked, offHalf, mode.isFirstPerson(), matrices, consumers);
         }

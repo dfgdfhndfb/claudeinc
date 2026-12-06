@@ -14,6 +14,7 @@ import com.example.bubblegun.summoner.SummonerEntities;
 import com.example.bubblegun.summoner.SummonerItems;
 import com.example.bubblegun.summoner.SummonerMaterials;
 import com.example.bubblegun.summoner.SummonerSounds;
+import com.example.bubblegun.summoner.whip.SummonerWhips;
 import com.example.bubblegun.summoner.wild.WildCreatures;
 import com.example.bubblegun.visual.BubbleParticles;
 import com.example.bubblegun.visual.CombatFx;
@@ -69,6 +70,7 @@ public final class BubbleGunMod implements ModInitializer {
         WarriorMastery.initialize();
         WarriorEffects.initialize();
         WarriorWeapons.initialize();
+        SummonerWhips.initialize();
         ModItemGroup.initialize();
         ShotScheduler.initialize();
         SoakedSync.initialize();

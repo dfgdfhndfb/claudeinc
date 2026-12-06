@@ -29,10 +29,10 @@ import java.util.Set;
  * the moves it already shows (no packets), timed to each blow of a move so the sound's loudest moment meets the
  * blade at the target, for every player in earshot. Each weapon has its own voice (a quick blade's short whistle,
  * a long blade's singing sweep, a heavy weapon's deep roar, a scythe's reaping hiss, a whipped chain, a fist's
- * puff), spins whirr, and heavy charged blows and specials add a low surge. Loudness and pitch follow the weapon's
- * weight, the kind of move, its charge and how fast the blade really travels (read from its animation): a quick
- * blow is short and sharp, a slow heavy one deep and long. Every sound has several takes and its pitch and
- * loudness vary a little, so no two swings sound alike. A held charge hums, swelling as it fills.
+ * puff, a whip's crack), spins whirr, and heavy charged blows and specials add a low surge. Loudness and pitch
+ * follow the weapon's weight, the kind of move, its charge and how fast the blade really travels (read from its
+ * animation): a quick blow is short and sharp, a slow heavy one deep and long. Every sound has several takes and
+ * its pitch and loudness vary a little, so no two swings sound alike. A held charge hums, swelling as it fills.
  */
 @Environment(EnvType.CLIENT)
 public final class WeaponWhooshes {
@@ -47,7 +47,9 @@ public final class WeaponWhooshes {
         SCYTHE(ModSounds.WHOOSH_SCYTHE, 3.0f),
         CHAIN(ModSounds.WHOOSH_CHAIN, 2.0f),
         LOW(ModSounds.WHOOSH_LOW, 6.0f),
-        PUNCH(ModSounds.WHOOSH_PUNCH, 0.5f);
+        PUNCH(ModSounds.WHOOSH_PUNCH, 0.5f),
+        /** Its crack comes 0.3 s in, half a tick before the lash's tip snaps straight. */
+        WHIP(ModSounds.WHOOSH_WHIP, 5.5f);
 
         private final SoundEvent sound;
         /** Ticks from the sound's start to its loudest moment, so it is started that long before the blow. */
@@ -80,7 +82,8 @@ public final class WeaponWhooshes {
             Map.entry("quadruple_reaper", new Profile(Voice.SCYTHE, Voice.CUT, 0.94f)),
             Map.entry("titanbreaker_axe", new Profile(Voice.HEAVY, Voice.CUT, 0.92f)),
             Map.entry("bubblebreaker_gauntlets", new Profile(Voice.PUNCH, Voice.PUNCH, 1.05f)),
-            Map.entry("worldsplitter_greatblade", new Profile(Voice.HEAVY, Voice.LONG, 0.86f)));
+            Map.entry("worldsplitter_greatblade", new Profile(Voice.HEAVY, Voice.LONG, 0.86f)),
+            Map.entry("bubble_tamer", new Profile(Voice.WHIP, Voice.WHIP, 1.1f)));
 
     /** The moves whose blows are its fastest. */
     private static final Set<WarriorMove> QUICK_MOVES = Set.of(WarriorMove.COUNTER);
