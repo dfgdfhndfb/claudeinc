@@ -14,12 +14,11 @@ import java.util.function.UnaryOperator;
  *
  * <ul>
  *   <li>Drawing it: raised and presented.</li>
- *   <li>Attack: a thrust out at the creature, with the artefact's own accent (a flick of the strings, a swing of
- *       the bell, a stroke of the baton; the crown is simply held out).</li>
- *   <li>Double attack: a stroke across and one back.</li>
- *   <li>Third attack: a circle overhead (its blow strikes all round).</li>
- *   <li>From the air: a stroke down.</li>
- *   <li>Charge: raised and held, trembling with power; released, a great thrust.</li>
+ *   <li>The marionette's strings: every move a pull on the strings ({@link #stringsMoves}).</li>
+ *   <li>The conductor's staff: every move a beat of a conductor's pattern ({@link #batonMoves}).</li>
+ *   <li>The bell and the crown: thrusts, strokes across, a circle overhead, a stroke down and a great thrust
+ *       ({@link #heldMoves}), the bell swinging and ringing on each.</li>
+ *   <li>Charge: raised and held, trembling with power.</li>
  *   <li>The ability, by the kind.</li>
  * </ul>
  */
@@ -71,6 +70,38 @@ public final class ArtifactMotion extends WeaponMotion {
                         .channel("item", Channel.Y, keys(0, -12, 6, 6, 10, 8, 20, 0))
                         .channel("item", Channel.PITCH, keys(0, -0.4f, 10, 0.6f, 20, REST_FIRST_PERSON_PITCH))
                         .build());
+        clips(WarriorMove.CHARGE,
+                Clip.builder(THIRD_PERSON, 6)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 6, -2.3f))
+                        .channel("support_arm", Channel.PITCH, keys(0, 0, 6, -1.4f))
+                        .channel("item", Channel.PITCH, keys(0, grip, 6, grip + 0.3f))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 6)
+                        .channel("item", Channel.Y, keys(0, 0, 6, 8))
+                        .build());
+        switch (kind) {
+            case STRINGS -> stringsMoves(grip);
+            case BATON -> batonMoves(grip);
+            case BELL, CROWN -> heldMoves(kind, grip);
+        }
+        clips(WarriorMove.SPECIAL, switch (kind) {
+            case STRINGS -> puppetMaster(grip);
+            case BELL -> grandResonance(grip);
+            case BATON -> orchestra(grip);
+            case CROWN -> court(grip);
+        }, switch (kind) {
+            case STRINGS -> firstPersonSpecial(30, new float[] {10, 16, 22});
+            case BELL -> firstPersonSpecial(34, new float[] {12, 18, 24});
+            case BATON -> firstPersonSpecial(44, new float[] {10, 14, 18, 22, 26, 30, 34, 38});
+            case CROWN -> firstPersonSpecial(40, new float[] {10, 20, 30});
+        });
+    }
+
+    /**
+     * The bell's and the crown's moves: thrusts at the creature, a stroke across and back, a circle overhead (its
+     * blow strikes all round), a stroke down, a great thrust.
+     */
+    private void heldMoves(Kind kind, float grip) {
         clips(WarriorMove.COMBO_1, thrust(kind, 16, 4, 1.0f), firstPersonThrust(16, 4, 1.0f));
         clips(WarriorMove.COMBO_2,
                 Clip.builder(THIRD_PERSON, 22)
@@ -107,27 +138,155 @@ public final class ArtifactMotion extends WeaponMotion {
                 Clip.builder(FIRST_PERSON, 18)
                         .channel("item", Channel.Y, keys(0, 0, 2, 11, 5, -7, 18, 0))
                         .build());
-        clips(WarriorMove.CHARGE,
-                Clip.builder(THIRD_PERSON, 6)
-                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 6, -2.3f))
-                        .channel("support_arm", Channel.PITCH, keys(0, 0, 6, -1.4f))
-                        .channel("item", Channel.PITCH, keys(0, grip, 6, grip + 0.3f))
-                        .build(),
-                Clip.builder(FIRST_PERSON, 6)
-                        .channel("item", Channel.Y, keys(0, 0, 6, 8))
-                        .build());
         clips(WarriorMove.CHARGED, thrust(kind, 22, 7, 1.4f), firstPersonThrust(22, 7, 1.4f));
-        clips(WarriorMove.SPECIAL, switch (kind) {
-            case STRINGS -> puppetMaster(grip);
-            case BELL -> grandResonance(grip);
-            case BATON -> orchestra(grip);
-            case CROWN -> court(grip);
-        }, switch (kind) {
-            case STRINGS -> firstPersonSpecial(30, new float[] {10, 16, 22});
-            case BELL -> firstPersonSpecial(34, new float[] {12, 18, 24});
-            case BATON -> firstPersonSpecial(44, new float[] {10, 14, 18, 22, 26, 30, 34, 38});
-            case CROWN -> firstPersonSpecial(40, new float[] {10, 20, 30});
-        });
+    }
+
+    /**
+     * The marionette's moves, all pulls on strings with the cross held high, never a swing: a snap upwards that
+     * sends a thread out, a tug to one side and to the other, a hook, a hoist with both hands and a slam down, a
+     * yank down from the air, and from the charge a long reel in towards the chest, hand over hand.
+     */
+    private void stringsMoves(float grip) {
+        clips(WarriorMove.COMBO_1,
+                Clip.builder(THIRD_PERSON, 16)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -1.8f, 4, -2.45f, 7, -2.2f,
+                                16, REST_MAIN))
+                        .channel("item", Channel.PITCH, keys(0, grip, 2, grip - 0.3f, 4, grip + 0.7f, 7, grip + 0.4f,
+                                16, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 16)
+                        .channel("item", Channel.Y, keys(0, 0, 2, 2, 4, 9, 7, 6, 16, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 2, 0.0f, 4, 0.7f, 7, 0.5f,
+                                16, REST_FIRST_PERSON_PITCH))
+                        .build());
+        clips(WarriorMove.COMBO_2,
+                Clip.builder(THIRD_PERSON, 22)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -1.9f, 5, -1.2f, 9, -1.9f, 12, -1.2f,
+                                22, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 2, 0.3f, 5, -0.15f, 9, -0.3f, 12, 0.15f, 22, 0))
+                        .channel("body", Channel.YAW, keys(0, 0, 5, -0.2f, 12, 0.2f, 22, 0))
+                        .channel("item", Channel.ROLL, keys(0, 0, 2, -0.2f, 5, 0.6f, 9, 0.2f, 12, -0.6f, 22, 0))
+                        .channel("item", Channel.PITCH, keys(0, grip, 5, grip + 0.4f, 9, grip, 12, grip + 0.4f,
+                                22, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 22)
+                        .channel("item", Channel.ROLL, keys(0, 0, 2, -0.15f, 5, 0.5f, 9, 0.1f, 12, -0.5f, 22, 0))
+                        .channel("item", Channel.Z, keys(0, 0, 2, -2, 5, 4, 9, -2, 12, 4, 22, 0))
+                        .channel("item", Channel.Y, keys(0, 0, 5, 4, 9, 2, 12, 4, 22, 0))
+                        .build());
+        clips(WarriorMove.COMBO_3,
+                Clip.builder(THIRD_PERSON, 24)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 4, -1.6f, 7, -1.75f, 11, -2.85f,
+                                13, -2.6f, 15, -0.9f, 18, -1.1f, 24, REST_MAIN))
+                        .channel("support_arm", Channel.PITCH, keys(0, 0, 7, -0.6f, 11, -2.5f, 13, -2.3f, 15, -0.8f,
+                                24, 0))
+                        .channel("item", Channel.PITCH, keys(0, grip, 7, grip - 0.4f, 11, grip + 0.6f, 15,
+                                grip - 0.6f, 24, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 24)
+                        .channel("item", Channel.Y, keys(0, 0, 4, 1, 7, -2, 11, 12, 13, 11, 15, -8, 18, -6, 24, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 7, -0.2f, 11, 0.8f,
+                                15, -0.5f, 24, REST_FIRST_PERSON_PITCH))
+                        .build());
+        clips(WarriorMove.AIR,
+                Clip.builder(THIRD_PERSON, 18)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -2.8f, 5, -0.6f, 8, -0.8f,
+                                18, REST_MAIN))
+                        .channel("item", Channel.PITCH, keys(0, grip, 2, grip + 0.6f, 5, grip - 0.7f, 18, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 18)
+                        .channel("item", Channel.Y, keys(0, 0, 2, 10, 5, -9, 8, -7, 18, 0))
+                        .build());
+        clips(WarriorMove.CHARGED,
+                Clip.builder(THIRD_PERSON, 22)
+                        .channel("main_arm", Channel.PITCH, keys(0, -2.3f, 2, -2.5f, 5, -1.5f, 7, -0.9f, 10, -1.0f,
+                                22, REST_MAIN))
+                        .channel("support_arm", Channel.PITCH, keys(0, -1.4f, 3, -1.9f, 5, -0.8f, 7, -1.6f,
+                                10, -0.6f, 22, 0))
+                        .channel("body", Channel.YAW, keys(0, 0, 5, 0.2f, 10, -0.15f, 22, 0))
+                        .channel("item", Channel.PITCH, keys(0, grip + 0.3f, 7, grip + 0.8f, 22, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 22)
+                        .channel("item", Channel.Z, keys(0, -2, 2, -4, 7, 7, 10, 6, 22, 0))
+                        .channel("item", Channel.Y, keys(0, 8, 2, 10, 7, 3, 22, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 7, 0.8f,
+                                22, REST_FIRST_PERSON_PITCH))
+                        .build());
+    }
+
+    /**
+     * The conductor's moves, all beats of a conductor's pattern with the baton's tip flicking on each beat: a
+     * downbeat, two beats (down to the left, out to the right), a three-beat crescendo (down, out, and up with the
+     * free hand rising), a great downbeat from the air, and from the charge the cut-off, a circle closed with a
+     * snap.
+     */
+    private void batonMoves(float grip) {
+        clips(WarriorMove.COMBO_1,
+                Clip.builder(THIRD_PERSON, 16)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -2.4f, 4, -1.3f, 6, -1.55f,
+                                16, REST_MAIN))
+                        .channel("item", Channel.PITCH, keys(0, grip, 2, grip + 0.6f, 4, grip - 0.5f, 6, grip - 0.2f,
+                                16, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 16)
+                        .channel("item", Channel.Y, keys(0, 0, 2, 9, 4, -6, 6, -3, 16, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 2, 0.8f, 4, -0.5f, 6, -0.2f,
+                                16, REST_FIRST_PERSON_PITCH))
+                        .build());
+        clips(WarriorMove.COMBO_2,
+                Clip.builder(THIRD_PERSON, 22)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -2.2f, 5, -1.4f, 7, -1.7f, 9, -1.85f,
+                                12, -1.5f, 15, -1.6f, 22, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 2, 0.3f, 5, -0.45f, 7, -0.35f, 9, -0.5f,
+                                12, 0.6f, 15, 0.45f, 22, 0))
+                        .channel("item", Channel.PITCH, keys(0, grip, 2, grip + 0.5f, 5, grip - 0.4f, 9, grip + 0.3f,
+                                12, grip - 0.3f, 22, grip))
+                        .channel("item", Channel.YAW, keys(0, 0, 5, -0.3f, 12, 0.4f, 22, 0))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 22)
+                        .channel("item", Channel.X, keys(0, 0, 2, 2, 5, -7, 7, -5, 9, -6, 12, 8, 15, 6, 22, 0))
+                        .channel("item", Channel.Y, keys(0, 0, 2, 6, 5, -3, 9, 2, 12, -2, 22, 0))
+                        .channel("item", Channel.YAW, keys(0, 0, 5, 0.4f, 12, -0.5f, 22, 0))
+                        .build());
+        clips(WarriorMove.COMBO_3,
+                Clip.builder(THIRD_PERSON, 24)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 4, -2.0f, 7, -1.3f, 9, -1.6f,
+                                11, -1.6f, 13, -2.0f, 15, -2.7f, 18, -2.5f, 24, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 7, -0.1f, 11, 0.6f, 15, 0.0f, 24, 0))
+                        .channel("support_arm", Channel.PITCH, keys(0, 0, 7, -0.5f, 11, -1.2f, 15, -2.4f, 18, -2.3f,
+                                24, 0))
+                        .channel("item", Channel.PITCH, keys(0, grip, 7, grip - 0.4f, 11, grip - 0.2f, 15,
+                                grip + 0.7f, 24, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 24)
+                        .channel("item", Channel.Y, keys(0, 0, 3, 3, 7, -5, 11, 0, 15, 11, 18, 9, 24, 0))
+                        .channel("item", Channel.X, keys(0, 0, 7, 0, 11, 8, 15, 0, 24, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 7, -0.4f, 15, 0.8f,
+                                24, REST_FIRST_PERSON_PITCH))
+                        .build());
+        clips(WarriorMove.AIR,
+                Clip.builder(THIRD_PERSON, 18)
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -2.8f, 5, -0.9f, 7, -1.1f,
+                                18, REST_MAIN))
+                        .channel("item", Channel.PITCH, keys(0, grip, 2, grip + 0.7f, 5, grip - 0.6f, 18, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 18)
+                        .channel("item", Channel.Y, keys(0, 0, 2, 11, 5, -8, 7, -6, 18, 0))
+                        .build());
+        clips(WarriorMove.CHARGED,
+                Clip.builder(THIRD_PERSON, 22)
+                        .channel("main_arm", Channel.PITCH, keys(0, -2.3f, 2, -2.6f, 4.5f, -2.0f, 7, -1.3f,
+                                10, -1.5f, 22, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 2, -0.3f, 4.5f, 0.6f, 7, -0.4f, 10, -0.3f,
+                                22, 0))
+                        .channel("support_arm", Channel.PITCH, keys(0, -1.4f, 2, -2.4f, 7, -0.6f, 22, 0))
+                        .channel("item", Channel.PITCH, keys(0, grip + 0.3f, 4.5f, grip + 0.6f, 7, grip - 0.6f,
+                                22, grip))
+                        .build(),
+                Clip.builder(FIRST_PERSON, 22)
+                        .channel("item", Channel.X, keys(0, 0, 2, -6, 4.5f, 6, 7, -4, 22, 0))
+                        .channel("item", Channel.Y, keys(0, 8, 2, 10, 4.5f, 7, 7, -6, 22, 0))
+                        .build());
     }
 
     /** How the artefact sits in the fist at rest (its pitch): see {@link Kind}. */

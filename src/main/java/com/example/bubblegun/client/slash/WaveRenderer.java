@@ -84,6 +84,8 @@ public final class WaveRenderer {
             case SEAL -> WhipWaves.SEAL_LIFE;
             case CLOCK -> WhipWaves.CLOCK_LIFE;
             case CROWN -> WhipWaves.CROWN_LIFE;
+            case THREAD -> WhipWaves.THREAD_LIFE;
+            case STAFF -> WhipWaves.STAFF_LIFE;
         };
         if (WAVES.size() >= MAX_WAVES) {
             WAVES.remove(0);
@@ -137,6 +139,10 @@ public final class WaveRenderer {
                         wave.strength(), t);
                 case CROWN -> WhipWaves.crown(consumers, entry, at, wave.radius(), wave.color(), wave.secondary(),
                         wave.strength(), t, now, camera);
+                case THREAD -> WhipWaves.thread(consumers, entry, at, axis(wave), wave.radius(), wave.color(),
+                        wave.secondary(), wave.strength(), t, camera);
+                case STAFF -> WhipWaves.staff(consumers, entry, at, axis(wave), wave.radius(), wave.color(),
+                        wave.secondary(), wave.strength(), t, camera);
             }
         }
     }

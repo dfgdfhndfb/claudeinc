@@ -36,6 +36,10 @@ final class WhipWaves {
     static final float CLOCK_LIFE = 160.0f;
     /** The Sovereign's crown comes down and bursts ten ticks after it appears. */
     static final float CROWN_LIFE = 14.0f;
+    /** A marionette's thread: shot out in a few ticks, quivering taut, gone in about half a second. */
+    static final float THREAD_LIFE = 12.0f;
+    /** A conductor's stave: unrolling, its notes running along it, bursting at the end. */
+    static final float STAFF_LIFE = 16.0f;
 
     private static final Vector3f UP = new Vector3f(0.0f, 1.0f, 0.0f);
     private static final int[] RAINBOW = {0xFF4A5A, 0xFF9A3A, 0xFFE45A, 0x5AE878, 0x5AA8FF, 0xB070FF};
@@ -61,6 +65,10 @@ final class WhipWaves {
     private static final int SEAL_RUNES = 12;
     private static final int CLOCK_HOURS = 12;
     private static final int CROWN_SPIKES = 8;
+    private static final int THREAD_POINTS = 16;
+    private static final int STAFF_LINES = 5;
+    private static final int STAFF_POINTS = 12;
+    private static final int STAFF_NOTES = 4;
 
     private WhipWaves() {
     }
@@ -525,6 +533,110 @@ final class WhipWaves {
         }
         billboard(bubbles, entry, new Vector3f(base).add(0.0f, r * 0.4f, 0.0f), camera, r * (0.3f + 0.5f * blaze),
                 0xFFFFFF, fade * (0.4f + 0.6f * blaze));
+    }
+
+    /**
+     * A thread of light: it shoots out from the hand to its end in the first few ticks, quivers taut (a standing
+     * wave dying away), jerks once as it pulls, then fades; a pale core inside a glow of the main colour, a glint
+     * where it hooks on.
+     */
+    static void thread(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, Vector3f axis,
+                       float width, int color, int secondary, float strength, float t, Camera camera) {
+        float length = axis.length();
+        if (length < 1.0e-3f) {
+            return;
+        }
+        float shoot = easeOut(Math.min(1.0f, t / 0.2f));
+        float fade = strength * (t > 0.6f ? Math.max(0.0f, 1.0f - (t - 0.6f) / 0.4f) : 1.0f);
+        // The pull: a jerk a third of the way through, the far end drawn back towards the hand.
+        float jerk = pulse(t * THREAD_LIFE, 4.5f);
+        Vector3f end = new Vector3f(axis).mul(shoot * (1.0f - 0.08f * jerk)).add(at);
+        Vector3f side = perpendicular(axis);
+        float amplitude = Math.min(0.25f, 0.05f * length) * (1.0f - t) * MathHelper.sin(t * 45.0f);
+        Vector3f[] points = new Vector3f[THREAD_POINTS];
+        for (int index = 0; index < THREAD_POINTS; index++) {
+            float u = index / (float) (THREAD_POINTS - 1);
+            float bow = amplitude * MathHelper.sin(u * MathHelper.PI);
+            points[index] = new Vector3f(at).lerp(end, u).add(new Vector3f(side).mul(bow));
+        }
+        Vector3f eye = new Vector3f();
+        float glow = fade * (0.7f + 0.3f * jerk);
+        tapered(SlashLayers.glow(consumers, SlashTextures.GLOW), entry, points, constant(THREAD_POINTS, glow * 0.8f),
+                constant(THREAD_POINTS, width * 4.0f), eye, color);
+        tapered(SlashLayers.glow(consumers, SlashTextures.CORE), entry, points, constant(THREAD_POINTS, glow),
+                constant(THREAD_POINTS, width), eye, secondary);
+        VertexConsumer glints = SlashLayers.glow(consumers, SlashTextures.STAR);
+        billboard(glints, entry, end, camera, 0.12f + 0.12f * jerk, secondary, fade);
+        billboard(glints, entry, at, camera, 0.06f, color, fade * 0.6f);
+    }
+
+    /**
+     * A stave of music: five lines unrolling from the baton to the creature in a couple of ticks, rippling, and
+     * notes (a bright head on a stem) running along them one after another to burst where the stave ends, the
+     * first as the blow lands.
+     */
+    static void staff(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, Vector3f axis,
+                      float height, int color, int secondary, float strength, float t, Camera camera) {
+        if (axis.lengthSquared() < 1.0e-6f) {
+            return;
+        }
+        float unroll = easeOut(Math.min(1.0f, t / 0.15f));
+        float fade = strength * (t > 0.7f ? Math.max(0.0f, 1.0f - (t - 0.7f) / 0.3f) : 1.0f);
+        Vector3f side = perpendicular(axis);
+        Vector3f across = new Vector3f(side).cross(axis).normalize();
+        float spacing = height / (STAFF_LINES - 1);
+        Vector3f[][] lines = new Vector3f[STAFF_LINES][STAFF_POINTS];
+        for (int line = 0; line < STAFF_LINES; line++) {
+            float offset = (line - (STAFF_LINES - 1) * 0.5f) * spacing;
+            for (int index = 0; index < STAFF_POINTS; index++) {
+                float u = index / (float) (STAFF_POINTS - 1) * unroll;
+                float ripple = MathHelper.sin(u * 6.0f - t * 12.0f) * height * 0.08f;
+                lines[line][index] = new Vector3f(axis).mul(u).add(at)
+                        .add(new Vector3f(across).mul(offset + ripple));
+            }
+        }
+        Vector3f[] heads = new Vector3f[STAFF_NOTES];
+        float[] arrived = new float[STAFF_NOTES];
+        for (int note = 0; note < STAFF_NOTES; note++) {
+            float u = MathHelper.clamp((t - 0.02f - note * 0.05f) / 0.2f, 0.0f, 1.0f);
+            int line = (note * 2 + 1) % STAFF_LINES;
+            float offset = (line - (STAFF_LINES - 1) * 0.5f) * spacing;
+            heads[note] = new Vector3f(axis).mul(easeOut(u)).add(at).add(new Vector3f(across).mul(offset));
+            arrived[note] = u >= 1.0f ? 1.0f : 0.0f;
+        }
+        Vector3f eye = new Vector3f();
+        VertexConsumer glow = SlashLayers.glow(consumers, SlashTextures.GLOW);
+        for (Vector3f[] line : lines) {
+            tapered(glow, entry, line, ramp(STAFF_POINTS, fade * 0.3f, fade * 0.6f), constant(STAFF_POINTS,
+                    height * 0.12f), eye, color);
+        }
+        VertexConsumer core = SlashLayers.glow(consumers, SlashTextures.CORE);
+        for (Vector3f[] line : lines) {
+            tapered(core, entry, line, ramp(STAFF_POINTS, fade * 0.5f, fade * 0.9f), constant(STAFF_POINTS,
+                    height * 0.025f), eye, secondary);
+        }
+        for (int note = 0; note < STAFF_NOTES; note++) {
+            if (arrived[note] > 0.0f) {
+                continue;
+            }
+            Vector3f stemTop = new Vector3f(across).mul(height * 0.55f).add(heads[note]);
+            tapered(core, entry, new Vector3f[] {heads[note], stemTop}, new float[] {fade, fade * 0.8f},
+                    new float[] {height * 0.05f, height * 0.04f}, eye, secondary);
+        }
+        VertexConsumer stars = SlashLayers.glow(consumers, SlashTextures.STAR);
+        for (int note = 0; note < STAFF_NOTES; note++) {
+            float size = height * (arrived[note] > 0.0f ? 0.45f * (1.0f - t) : 0.16f);
+            billboard(stars, entry, heads[note], camera, size, note % 2 == 0 ? secondary : color, fade);
+        }
+    }
+
+    /** A unit vector square to {@code axis}, lying level where it can. */
+    private static Vector3f perpendicular(Vector3f axis) {
+        Vector3f side = new Vector3f(axis).cross(UP);
+        if (side.lengthSquared() < 1.0e-8f) {
+            side.set(1.0f, 0.0f, 0.0f);
+        }
+        return side.normalize();
     }
 
     /** A point on a circle of radius {@code r} round {@code center} in the plane of two axes. */

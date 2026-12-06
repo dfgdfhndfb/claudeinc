@@ -47,7 +47,13 @@ public final class CombatWaves {
          * as long as time is slowed there. */
         CLOCK,
         /** A giant crown of bubbles and gold coming down onto {@code at}, {@code radius} across. */
-        CROWN
+        CROWN,
+        /** A thread of light shot from {@code at} to {@code at + axis}, {@code radius} thick, quivering taut and
+         * jerking as it pulls. */
+        THREAD,
+        /** A stave of music unrolling from {@code at} to {@code at + axis}, {@code radius} tall, its notes running
+         * along it and bursting at the end. */
+        STAFF
     }
 
     /** Players this close to a wave are sent it. */
@@ -139,6 +145,18 @@ public final class CombatWaves {
     /** A giant crown {@code radius} blocks across coming down onto {@code at}. */
     public static void crown(ServerWorld world, Vec3d at, double radius, int color, int secondary, float strength) {
         send(world, Kind.CROWN, at, new Vec3d(0.0, 1.0, 0.0), radius, color, secondary, strength);
+    }
+
+    /** A taut thread of light {@code width} blocks thick shot from {@code from} to {@code to}, pulling. */
+    public static void thread(ServerWorld world, Vec3d from, Vec3d to, double width, int color, int secondary,
+                              float strength) {
+        send(world, Kind.THREAD, from, to.subtract(from), width, color, secondary, strength);
+    }
+
+    /** A stave of music {@code height} blocks tall unrolling from {@code from} to {@code to}, its notes landing. */
+    public static void staff(ServerWorld world, Vec3d from, Vec3d to, double height, int color, int secondary,
+                             float strength) {
+        send(world, Kind.STAFF, from, to.subtract(from), height, color, secondary, strength);
     }
 
     /** A ring of force at {@code at} facing {@code facing}, {@code radius} blocks across. */
