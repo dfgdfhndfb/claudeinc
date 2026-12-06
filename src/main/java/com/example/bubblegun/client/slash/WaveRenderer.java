@@ -80,6 +80,10 @@ public final class WaveRenderer {
             case ARC -> WhipWaves.ARC_LIFE;
             case CHAIN -> WhipWaves.CHAIN_LIFE;
             case DRAGON -> WhipWaves.DRAGON_LIFE;
+            case TENTACLE -> WhipWaves.TENTACLE_LIFE;
+            case SEAL -> WhipWaves.SEAL_LIFE;
+            case CLOCK -> WhipWaves.CLOCK_LIFE;
+            case CROWN -> WhipWaves.CROWN_LIFE;
         };
         if (WAVES.size() >= MAX_WAVES) {
             WAVES.remove(0);
@@ -125,6 +129,14 @@ public final class WaveRenderer {
                         wave.secondary(), wave.strength(), t, camera);
                 case DRAGON -> WhipWaves.dragon(consumers, entry, at, axis(wave), wave.radius(), wave.color(),
                         wave.secondary(), wave.strength(), t, now, camera);
+                case TENTACLE -> WhipWaves.tentacle(consumers, entry, at, axis(wave), wave.radius(), wave.color(),
+                        wave.secondary(), wave.strength(), t, now, camera);
+                case SEAL -> WhipWaves.seal(consumers, entry, at, axis(wave), wave.radius(), wave.color(),
+                        wave.secondary(), wave.strength(), t);
+                case CLOCK -> WhipWaves.clock(consumers, entry, at, wave.radius(), wave.color(), wave.secondary(),
+                        wave.strength(), t);
+                case CROWN -> WhipWaves.crown(consumers, entry, at, wave.radius(), wave.color(), wave.secondary(),
+                        wave.strength(), t, now, camera);
             }
         }
     }

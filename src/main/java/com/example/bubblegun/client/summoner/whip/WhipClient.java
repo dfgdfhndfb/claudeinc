@@ -41,6 +41,26 @@ public final class WhipClient {
         lashed(SummonerWhips.DRAGONHEART_WHIP, look("dragonheart_whip", 13.0f, -2.0f),
                 icon("dragonheart_whip", 0.78f, 4.75f),
                 new WhipLashes.Style("dragonheart_whip", 4.4f, 13.0f, 1.6f, 0.7f, 0xFF6A2A, 0xFFD45A));
+        lashed(SummonerWhips.CELESTIAL_RIBBON, look("celestial_ribbon", 13.0f, -2.5f),
+                icon("celestial_ribbon", 0.78f, 4.75f),
+                new WhipLashes.Style("celestial_ribbon", 4.4f, 13.0f, 1.7f, 0.8f, 0xA8E4FF, 0xFFE7A0));
+        // The hydra's lash ends in three heads, fanned out.
+        lashed(SummonerWhips.BUBBLE_HYDRA, look("bubble_hydra", 13.0f, -2.0f),
+                icon("bubble_hydra", 0.78f, 4.75f),
+                new WhipLashes.Style("bubble_hydra", 3.9f, 13.0f, 1.6f, 0.9f, 0x46EBA0, 0x7AE8FF, 3, 0));
+        lashed(SummonerWhips.WORLD_EATER_TENDRIL, look("world_eater_tendril", 14.0f, -3.0f),
+                icon("world_eater_tendril", 0.72f, 5.0f),
+                new WhipLashes.Style("world_eater_tendril", 4.9f, 14.0f, 2.6f, 1.0f, 0x2EC4C4, 0x8AF0E8));
+        lashed(SummonerWhips.DIVINE_SOAPWHIP, look("divine_soapwhip", 13.0f, -2.5f),
+                icon("divine_soapwhip", 0.78f, 4.75f),
+                new WhipLashes.Style("divine_soapwhip", 4.4f, 13.0f, 1.5f, 0.7f, 0xFFE7A0, 0xFFFFFF));
+        lashed(SummonerWhips.CHRONO_LASH, look("chrono_lash", 13.0f, -2.5f),
+                icon("chrono_lash", 0.78f, 4.75f),
+                new WhipLashes.Style("chrono_lash", 4.4f, 13.0f, 1.5f, 0.7f, 0xF0C060, 0x6A8CFF));
+        // The Sovereign's handle is longer, and three bubble crystals float round it.
+        lashed(SummonerWhips.BUBBLE_SOVEREIGN, look("bubble_sovereign", 15.0f, -3.5f),
+                icon("bubble_sovereign", 0.68f, 5.5f),
+                new WhipLashes.Style("bubble_sovereign", 4.9f, 15.0f, 1.8f, 0.8f, 0xFFD45A, 0xFF7AD9, 1, 3));
         WhipLashes.register();
         MarkRenderer.register();
         OrdersRenderer.register();

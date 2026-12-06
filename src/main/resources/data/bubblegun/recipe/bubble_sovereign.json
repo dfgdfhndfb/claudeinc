@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "TKT",
+    "GTR",
+    "G  "
+  ],
+  "key": {
+    "T": {
+      "item": "bubblegun:celestial_thread"
+    },
+    "K": {
+      "item": "bubblegun:sovereign_core"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "R": {
+      "item": "bubblegun:rainbow_dust"
+    }
+  },
+  "result": {
+    "id": "bubblegun:bubble_sovereign",
+    "count": 1
+  }
+}

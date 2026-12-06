@@ -41,9 +41,35 @@ public final class SummonerWhips {
     public static final WhipItem DRAGONHEART_WHIP = whip(WhipSpecs.DRAGONHEART_WHIP, new DragonheartWhip(),
             AccessoryRarity.LEGENDARY, MarkType.DRAGON);
 
+    /** Legendary, stage 4: quickens the minions, a parade of spirits. */
+    public static final WhipItem CELESTIAL_RIBBON = whip(WhipSpecs.CELESTIAL_RIBBON, new CelestialRibbon(),
+            AccessoryRarity.LEGENDARY, MarkType.CELESTIAL);
+
+    /** Mythic, stage 5: three heads, three bites. */
+    public static final WhipItem BUBBLE_HYDRA = whip(WhipSpecs.BUBBLE_HYDRA, new BubbleHydra(), AccessoryRarity.MYTHIC,
+            MarkType.HYDRA);
+
+    /** Mythic, stage 5: crushes one creature, tentacles out of the ground. */
+    public static final WhipItem WORLD_EATER_TENDRIL = whip(WhipSpecs.WORLD_EATER_TENDRIL, new WorldEaterTendril(),
+            AccessoryRarity.MYTHIC, MarkType.WORLD_EATER);
+
+    /** Mythic, stage 5: cleanses foes, blesses minions, judgment from the sky. */
+    public static final WhipItem DIVINE_SOAPWHIP = whip(WhipSpecs.DIVINE_SOAPWHIP, new DivineSoapwhip(),
+            AccessoryRarity.MYTHIC, MarkType.DIVINE);
+
+    /** Mythic, stage 5: slows time. */
+    public static final WhipItem CHRONO_LASH = whip(WhipSpecs.CHRONO_LASH, new ChronoLash(), AccessoryRarity.MYTHIC,
+            MarkType.CHRONO);
+
+    /** Supreme, stage 5: the summoner's last whip. */
+    public static final WhipItem BUBBLE_SOVEREIGN = register(WhipSpecs.BUBBLE_SOVEREIGN.id(), new WhipItem(
+            WhipSpecs.BUBBLE_SOVEREIGN, new BubbleSovereign(), WeaponSounds.register(WhipSpecs.BUBBLE_SOVEREIGN.id()),
+            AccessoryRarity.MYTHIC, MarkType.SOVEREIGN, true));
+
     /** Every whip, in progression order. */
     public static final List<WhipItem> ALL = List.of(BUBBLE_TAMER, SERPENT_LASH, JELLYFISH_TENDRIL,
-            RAINBOW_CATASTROPHE, ABYSSAL_CHAINWHIP, DRAGONHEART_WHIP);
+            RAINBOW_CATASTROPHE, ABYSSAL_CHAINWHIP, DRAGONHEART_WHIP, CELESTIAL_RIBBON, BUBBLE_HYDRA,
+            WORLD_EATER_TENDRIL, DIVINE_SOAPWHIP, CHRONO_LASH, BUBBLE_SOVEREIGN);
 
     private SummonerWhips() {
     }
@@ -63,8 +89,10 @@ public final class SummonerWhips {
         WhipDrops.initialize();
         MinionMarks.initialize();
         MinionOrders.initialize();
+        TimeZones.initialize();
         SerpentLash.registerMarkEffects();
         DragonheartWhip.registerMarkEffects();
+        WorldEaterTendril.registerMarkEffects();
         BubbleGunMod.LOGGER.debug("Registered {} summoner whips", ALL.size());
     }
 }

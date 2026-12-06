@@ -37,7 +37,17 @@ public final class CombatWaves {
         CHAIN,
         /** A spectral dragon diving from {@code at} onto {@code at + axis} and climbing away, {@code radius} its
          * size. */
-        DRAGON
+        DRAGON,
+        /** A huge tentacle bursting out of the ground at {@code at}, reaching up along {@code axis}, {@code radius}
+         * thick, curling and slamming down. */
+        TENTACLE,
+        /** A great magic seal of rings and runes at {@code at} facing {@code axis}, {@code radius} across. */
+        SEAL,
+        /** A clock face of light on the ground at {@code at}, {@code radius} across, its hands turning back, for
+         * as long as time is slowed there. */
+        CLOCK,
+        /** A giant crown of bubbles and gold coming down onto {@code at}, {@code radius} across. */
+        CROWN
     }
 
     /** Players this close to a wave are sent it. */
@@ -102,6 +112,33 @@ public final class CombatWaves {
     public static void dragon(ServerWorld world, Vec3d from, Vec3d target, double size, int color, int secondary,
                               float strength) {
         send(world, Kind.DRAGON, from, target.subtract(from), size, color, secondary, strength);
+    }
+
+    /** A starburst of light at {@code at}, {@code radius} blocks across. */
+    public static void flash(ServerWorld world, Vec3d at, double radius, int color, int secondary, float strength) {
+        send(world, Kind.FLASH, at, new Vec3d(0.0, 1.0, 0.0), radius, color, secondary, strength);
+    }
+
+    /** A tentacle {@code thickness} blocks thick bursting out of the ground at {@code foot} up along {@code reach}. */
+    public static void tentacle(ServerWorld world, Vec3d foot, Vec3d reach, double thickness, int color,
+                                int secondary, float strength) {
+        send(world, Kind.TENTACLE, foot, reach, thickness, color, secondary, strength);
+    }
+
+    /** A magic seal {@code radius} blocks across at {@code at}, facing {@code facing} (up for one on the ground). */
+    public static void seal(ServerWorld world, Vec3d at, Vec3d facing, double radius, int color, int secondary,
+                            float strength) {
+        send(world, Kind.SEAL, at, facing, radius, color, secondary, strength);
+    }
+
+    /** A clock face of light {@code radius} blocks across on the ground at {@code at}, while time is slowed there. */
+    public static void clock(ServerWorld world, Vec3d at, double radius, int color, int secondary, float strength) {
+        send(world, Kind.CLOCK, at, new Vec3d(0.0, 1.0, 0.0), radius, color, secondary, strength);
+    }
+
+    /** A giant crown {@code radius} blocks across coming down onto {@code at}. */
+    public static void crown(ServerWorld world, Vec3d at, double radius, int color, int secondary, float strength) {
+        send(world, Kind.CROWN, at, new Vec3d(0.0, 1.0, 0.0), radius, color, secondary, strength);
     }
 
     /** A ring of force at {@code at} facing {@code facing}, {@code radius} blocks across. */

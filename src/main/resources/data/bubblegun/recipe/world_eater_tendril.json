@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ESH",
+    "GSE",
+    "G  "
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:echo_shard"
+    },
+    "S": {
+      "item": "minecraft:sculk_catalyst"
+    },
+    "H": {
+      "item": "bubblegun:hydra_essence"
+    },
+    "G": {
+      "item": "bubblegun:abyssal_chain"
+    }
+  },
+  "result": {
+    "id": "bubblegun:world_eater_tendril",
+    "count": 1
+  }
+}

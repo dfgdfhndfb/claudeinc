@@ -34,10 +34,19 @@ public final class SummonerMaterials {
     public static final Item ABYSSAL_CHAIN = register("abyssal_chain", Rarity.RARE);
     /** A scale of the Ender Dragon, still warm; a handful fall each time the dragon dies. */
     public static final Item DRAGON_SCALE = register("dragon_scale", Rarity.EPIC);
+    /** Thread spun from starlight and gold; made at a crafting table from a celestial droplet. */
+    public static final Item CELESTIAL_THREAD = register("celestial_thread", Rarity.EPIC);
+    /** The living essence of the sea's oldest guardians; Elder Guardians leave some when they die. */
+    public static final Item HYDRA_ESSENCE = register("hydra_essence", Rarity.EPIC);
+    /** A shard of stopped time; made at a crafting table from a clock and echo shards. */
+    public static final Item CHRONO_FRAGMENT = register("chrono_fragment", Rarity.EPIC);
+    /** The heart of the last whip: every rare material bound round a nether star; made at a crafting table. */
+    public static final Item SOVEREIGN_CORE = register("sovereign_core", Rarity.EPIC);
 
     /** All materials, in progression order. */
     public static final List<Item> ALL = List.of(BUBBLE_CRYSTAL, DENSE_FOAM, AMBER_ESSENCE, PEARL_FRAGMENT,
-            RAINBOW_DUST, ABYSSAL_GEL, ABYSSAL_CHAIN, DRAGON_SCALE, CELESTIAL_DROPLET);
+            RAINBOW_DUST, ABYSSAL_GEL, ABYSSAL_CHAIN, DRAGON_SCALE, CELESTIAL_DROPLET, CELESTIAL_THREAD,
+            HYDRA_ESSENCE, CHRONO_FRAGMENT, SOVEREIGN_CORE);
 
     private SummonerMaterials() {
     }

@@ -53,7 +53,13 @@ public final class WeaponMotions {
             Map.entry(WhipSpecs.JELLYFISH_TENDRIL.id(), WhipMotion.BLOOM),
             Map.entry(WhipSpecs.RAINBOW_CATASTROPHE.id(), WhipMotion.STORM),
             Map.entry(WhipSpecs.ABYSSAL_CHAINWHIP.id(), WhipMotion.EXECUTION),
-            Map.entry(WhipSpecs.DRAGONHEART_WHIP.id(), WhipMotion.WRATH));
+            Map.entry(WhipSpecs.DRAGONHEART_WHIP.id(), WhipMotion.WRATH),
+            Map.entry(WhipSpecs.CELESTIAL_RIBBON.id(), WhipMotion.PARADE),
+            Map.entry(WhipSpecs.BUBBLE_HYDRA.id(), WhipMotion.DEVOUR),
+            Map.entry(WhipSpecs.WORLD_EATER_TENDRIL.id(), WhipMotion.RISE),
+            Map.entry(WhipSpecs.DIVINE_SOAPWHIP.id(), WhipMotion.JUDGMENT),
+            Map.entry(WhipSpecs.CHRONO_LASH.id(), WhipMotion.TIME),
+            Map.entry(WhipSpecs.BUBBLE_SOVEREIGN.id(), WhipMotion.DOMINION));
 
     private WeaponMotions() {
     }

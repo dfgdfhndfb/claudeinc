@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SHC",
+    "TNA",
+    "RBR"
+  ],
+  "key": {
+    "S": {
+      "item": "bubblegun:dragon_scale"
+    },
+    "H": {
+      "item": "bubblegun:hydra_essence"
+    },
+    "C": {
+      "item": "bubblegun:chrono_fragment"
+    },
+    "T": {
+      "item": "bubblegun:celestial_thread"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "A": {
+      "item": "bubblegun:abyssal_chain"
+    },
+    "R": {
+      "item": "bubblegun:rainbow_dust"
+    },
+    "B": {
+      "item": "bubblegun:bubble_crystal"
+    }
+  },
+  "result": {
+    "id": "bubblegun:sovereign_core",
+    "count": 1
+  }
+}

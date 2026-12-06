@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFC",
+    "GF ",
+    "G  "
+  ],
+  "key": {
+    "F": {
+      "item": "bubblegun:chrono_fragment"
+    },
+    "C": {
+      "item": "minecraft:clock"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:chrono_lash",
+    "count": 1
+  }
+}

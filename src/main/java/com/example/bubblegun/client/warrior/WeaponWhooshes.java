@@ -88,7 +88,13 @@ public final class WeaponWhooshes {
             Map.entry("jellyfish_tendril", new Profile(Voice.WHIP, Voice.WHIP, 1.16f)),
             Map.entry("rainbow_catastrophe", new Profile(Voice.WHIP, Voice.WHIP, 1.0f)),
             Map.entry("abyssal_chainwhip", new Profile(Voice.CHAIN, Voice.WHIP, 0.82f)),
-            Map.entry("dragonheart_whip", new Profile(Voice.WHIP, Voice.WHIP, 0.9f)));
+            Map.entry("dragonheart_whip", new Profile(Voice.WHIP, Voice.WHIP, 0.9f)),
+            Map.entry("celestial_ribbon", new Profile(Voice.WHIP, Voice.WHIP, 1.2f)),
+            Map.entry("bubble_hydra", new Profile(Voice.WHIP, Voice.WHIP, 0.95f)),
+            Map.entry("world_eater_tendril", new Profile(Voice.HEAVY, Voice.WHIP, 0.75f)),
+            Map.entry("divine_soapwhip", new Profile(Voice.WHIP, Voice.WHIP, 1.08f)),
+            Map.entry("chrono_lash", new Profile(Voice.WHIP, Voice.WHIP, 1.0f)),
+            Map.entry("bubble_sovereign", new Profile(Voice.WHIP, Voice.WHIP, 0.88f)));
 
     /** The moves whose blows are its fastest. */
     private static final Set<WarriorMove> QUICK_MOVES = Set.of(WarriorMove.COUNTER);

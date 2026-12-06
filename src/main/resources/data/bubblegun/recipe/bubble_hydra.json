@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "EHE",
+    "DS ",
+    "D  "
+  ],
+  "key": {
+    "E": {
+      "item": "bubblegun:hydra_essence"
+    },
+    "H": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "S": {
+      "item": "minecraft:prismarine_crystals"
+    },
+    "D": {
+      "item": "bubblegun:dense_foam"
+    }
+  },
+  "result": {
+    "id": "bubblegun:bubble_hydra",
+    "count": 1
+  }
+}

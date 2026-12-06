@@ -173,6 +173,30 @@ WHIP_RECIPES: tuple[Recipe, ...] = (
     Recipe("dragonheart_whip", ("SSB", "GSS", "AG "),
            {"S": mod("dragon_scale"), "B": "minecraft:blaze_rod", "G": "minecraft:gold_ingot",
             "A": mod("amber_essence")}, mod("dragon_scale")),
+    # Stage 4: a ribbon of celestial thread, a droplet of starlight at its tip, a pearl grip in gold.
+    Recipe("celestial_ribbon", ("GTD", "PTG", "P  "),
+           {"T": mod("celestial_thread"), "D": mod("celestial_droplet"), "G": "minecraft:gold_ingot",
+            "P": mod("pearl_fragment")}, mod("celestial_thread")),
+    # Stage 5: three hydra essences for the heads round a heart of the sea, a scaled lash, a foam grip.
+    Recipe("bubble_hydra", ("EHE", "DS ", "D  "),
+           {"E": mod("hydra_essence"), "H": "minecraft:heart_of_the_sea", "S": "minecraft:prismarine_crystals",
+            "D": mod("dense_foam")}, mod("hydra_essence")),
+    # Stage 5: something ancient from the deep dark, bound in abyssal chain and woken with hydra essence.
+    Recipe("world_eater_tendril", ("ESH", "GSE", "G  "),
+           {"E": "minecraft:echo_shard", "S": "minecraft:sculk_catalyst", "H": mod("hydra_essence"),
+            "G": mod("abyssal_chain")}, mod("hydra_essence")),
+    # Stage 5: celestial thread and droplets round a totem's undying light, a gold grip.
+    Recipe("divine_soapwhip", ("TDU", "GTD", "G  "),
+           {"T": mod("celestial_thread"), "D": mod("celestial_droplet"), "U": "minecraft:totem_of_undying",
+            "G": "minecraft:gold_block"}, mod("celestial_thread")),
+    # Stage 5: chrono fragments for the lash, a clock at its tip, a gold grip.
+    Recipe("chrono_lash", ("FFC", "GF ", "G  "),
+           {"F": mod("chrono_fragment"), "C": "minecraft:clock", "G": "minecraft:gold_ingot"},
+           mod("chrono_fragment")),
+    # Stage 5, the end: the Sovereign Core at the tip of a lash of celestial thread, gold and rainbow dust.
+    Recipe("bubble_sovereign", ("TKT", "GTR", "G  "),
+           {"T": mod("celestial_thread"), "K": mod("sovereign_core"), "G": "minecraft:gold_block",
+            "R": mod("rainbow_dust")}, mod("sovereign_core")),
 )
 
 #: Materials made at a crafting table rather than dropped.
@@ -181,6 +205,19 @@ MATERIAL_RECIPES: tuple[Recipe, ...] = (
     Recipe("abyssal_chain", ("ICI", "CGC", "ICI"),
            {"I": "minecraft:iron_ingot", "C": "minecraft:chain", "G": mod("abyssal_gel")}, mod("abyssal_gel"),
            category="misc", count=4),
+    # Two threads spun from a celestial droplet, string and gold.
+    Recipe("celestial_thread", ("SGS", "GDG", "SGS"),
+           {"S": "minecraft:string", "G": "minecraft:gold_nugget", "D": mod("celestial_droplet")},
+           mod("celestial_droplet"), category="misc", count=2),
+    # Two shards of stopped time from a clock, echo shards and amethyst.
+    Recipe("chrono_fragment", ("AEA", "ECE", "AEA"),
+           {"A": "minecraft:amethyst_shard", "E": "minecraft:echo_shard", "C": "minecraft:clock"},
+           "minecraft:echo_shard", category="misc", count=2),
+    # Every rare material of the whips bound round a nether star.
+    Recipe("sovereign_core", ("SHC", "TNA", "RBR"),
+           {"S": mod("dragon_scale"), "H": mod("hydra_essence"), "C": mod("chrono_fragment"),
+            "T": mod("celestial_thread"), "N": "minecraft:nether_star", "A": mod("abyssal_chain"),
+            "R": mod("rainbow_dust"), "B": mod("bubble_crystal")}, "minecraft:nether_star", category="misc"),
 )
 
 #: Accessory kind tags (``bubblegun:accessory/<kind>``) the summoner accessories join; each kind decides which

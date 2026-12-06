@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -64,17 +65,33 @@ public final class WhipLashes {
      * @param tipWidth  how thick it is at the tip, pixels
      * @param color     its light (0xRRGGBB): ribbon, flash, sparks
      * @param secondary its second colour: the core of its ribbon, bubbles
+     * @param heads     how many tips the lash ends in (fanned out round its end, each swaying on its own)
+     * @param orbiters  how many crystals ({@code <id>_crystal}) float round the handle
      */
     public record Style(String id, float length, float rootZ, float rootWidth, float tipWidth, int color,
-                        int secondary) {
+                        int secondary, int heads, int orbiters) {
 
         /**
-         * @throws IllegalArgumentException if a size is not positive
+         * @throws IllegalArgumentException if a size is not positive, or there is no tip or a negative number of
+         *                                  crystals
          */
         public Style {
             if (length <= 0.0f || rootWidth <= 0.0f || tipWidth <= 0.0f) {
                 throw new IllegalArgumentException("bad lash size for " + id);
             }
+            if (heads < 1 || orbiters < 0) {
+                throw new IllegalArgumentException("bad heads " + heads + " or crystals " + orbiters + " for " + id);
+            }
+        }
+
+        /** A lash with one tip and nothing round its handle. */
+        public Style(String id, float length, float rootZ, float rootWidth, float tipWidth, int color,
+                     int secondary) {
+            this(id, length, rootZ, rootWidth, tipWidth, color, secondary, 1, 0);
+        }
+
+        String crystalModel() {
+            return id + "_crystal";
         }
 
         Identifier lashTexture() {
@@ -91,6 +108,14 @@ public final class WhipLashes {
     }
 
     private static final float PIXEL = 1.0f / 16.0f;
+    /** Several heads: how far apart they fan (radians) and how much wider as they bite. */
+    private static final float HEAD_SPREAD = 0.45f;
+    private static final float HEAD_LUNGE = 0.35f;
+    /** Crystals round the handle: how fast they circle (radians per tick), how far out, where along it, bobbing. */
+    private static final float ORBIT_RATE = 0.05f;
+    private static final float ORBIT_RADIUS = 7.0f * PIXEL;
+    private static final float ORBIT_Z = -5.5f * PIXEL;
+    private static final float ORBIT_BOB = 0.6f * PIXEL;
     private static final int SEGMENTS = 20;
     /** How far back the handle's poses are kept (the lash's tip lags at most this much), ticks. */
     private static final double HISTORY_TICKS = 8.0;
@@ -237,7 +262,8 @@ public final class WhipLashes {
         if (config.glow()) {
             tube(SlashLayers.glow(consumers, style.glowTexture()), entry, local, style, light, true, glow);
         }
-        drawTip(style, local, light, holder.age + tickDelta, matrices, consumers);
+        drawTip(style, local, light, holder.age + tickDelta, strike, matrices, consumers);
+        drawOrbiters(style, light, holder.age + tickDelta, matrices, consumers);
         if (config.weaponTrails()) {
             ribbon(lash, worldToLocal, eye, localPerWorld, now, entry, consumers);
         }
@@ -528,20 +554,51 @@ public final class WhipLashes {
     }
 
     /** The lash's tip model at its end, pointing on along the lash and turning slowly. */
-    private static void drawTip(Style style, Vector3f[] local, int light, float time, MatrixStack matrices,
-                                VertexConsumerProvider consumers) {
+    private static void drawTip(Style style, Vector3f[] local, int light, float time, float strike,
+                                MatrixStack matrices, VertexConsumerProvider consumers) {
         Vector3f end = local[local.length - 1];
         Vector3f along = new Vector3f(end).sub(local[local.length - 2]);
         if (along.lengthSquared() < 1.0e-10f) {
             along.set(0.0f, -1.0f, 0.0f);
         }
         along.normalize();
-        matrices.push();
-        matrices.translate(end.x, end.y, end.z);
-        matrices.multiply(new Quaternionf().rotationTo(0.0f, 0.0f, -1.0f, along.x, along.y, along.z)
-                .rotateZ(time * 0.1f));
-        WarriorModels.draw(style.tipModel(), matrices, consumers, light, OverlayTexture.DEFAULT_UV);
-        matrices.pop();
+        Quaternionf pointing = new Quaternionf().rotationTo(0.0f, 0.0f, -1.0f, along.x, along.y, along.z);
+        if (style.heads() == 1) {
+            matrices.push();
+            matrices.translate(end.x, end.y, end.z);
+            matrices.multiply(new Quaternionf(pointing).rotateZ(time * 0.1f));
+            WarriorModels.draw(style.tipModel(), matrices, consumers, light, OverlayTexture.DEFAULT_UV);
+            matrices.pop();
+            return;
+        }
+        // Several heads fan out round the end, each swaying on its own, and spread wide as they bite.
+        float spread = HEAD_SPREAD + HEAD_LUNGE * strike;
+        for (int head = 0; head < style.heads(); head++) {
+            float offset = head - (style.heads() - 1) * 0.5f;
+            float sway = 0.15f * MathHelper.sin(time * 0.2f + head * 2.1f);
+            float nod = 0.12f * MathHelper.sin(time * 0.17f + head * 1.3f);
+            matrices.push();
+            matrices.translate(end.x, end.y, end.z);
+            matrices.multiply(new Quaternionf(pointing).rotateY(offset * spread + sway).rotateX(nod));
+            WarriorModels.draw(style.tipModel(), matrices, consumers, light, OverlayTexture.DEFAULT_UV);
+            matrices.pop();
+        }
+    }
+
+    /** The crystals floating round the handle, circling it and bobbing. */
+    private static void drawOrbiters(Style style, int light, float time, MatrixStack matrices,
+                                     VertexConsumerProvider consumers) {
+        for (int index = 0; index < style.orbiters(); index++) {
+            float angle = time * ORBIT_RATE + index * MathHelper.TAU / style.orbiters();
+            float bob = MathHelper.sin(time * 0.1f + index * 1.7f) * ORBIT_BOB;
+            matrices.push();
+            matrices.translate(MathHelper.cos(angle) * ORBIT_RADIUS, MathHelper.sin(angle) * ORBIT_RADIUS + bob,
+                    ORBIT_Z);
+            matrices.multiply(new Quaternionf().rotationZ(angle).rotateX(time * 0.07f));
+            WarriorModels.draw(style.crystalModel(), matrices, consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                    OverlayTexture.DEFAULT_UV);
+            matrices.pop();
+        }
     }
 
     /** The ribbon of light the fast tip leaves behind it. */

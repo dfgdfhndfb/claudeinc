@@ -25,6 +25,7 @@ public class WhipItem extends WarriorWeaponItem {
 
     private final AccessoryRarity tier;
     private final MarkType mark;
+    private final boolean supreme;
 
     /**
      * @param tier how rare it is (its name's colour and its glow when dropped)
@@ -32,6 +33,16 @@ public class WhipItem extends WarriorWeaponItem {
      */
     public WhipItem(WarriorWeaponSpec spec, WeaponBehavior behavior, WeaponSounds sounds, AccessoryRarity tier,
                     MarkType mark) {
+        this(spec, behavior, sounds, tier, mark, false);
+    }
+
+    /**
+     * @param tier    how rare it is (its name's colour and its glow when dropped)
+     * @param mark    the mark its strikes leave
+     * @param supreme whether it stands above its rarity: the summoner's last weapon, called Supreme in its tooltip
+     */
+    public WhipItem(WarriorWeaponSpec spec, WeaponBehavior behavior, WeaponSounds sounds, AccessoryRarity tier,
+                    MarkType mark, boolean supreme) {
         super(spec, behavior, sounds, settings(spec, vanillaRarity(tier))
                 .component(ModAccessories.ACCESSORY_RARITY, tier), 15);
         if (!spec.summoner()) {
@@ -39,6 +50,7 @@ public class WhipItem extends WarriorWeaponItem {
         }
         this.tier = tier;
         this.mark = mark;
+        this.supreme = supreme;
     }
 
     private static Rarity vanillaRarity(AccessoryRarity tier) {
@@ -68,8 +80,9 @@ public class WhipItem extends WarriorWeaponItem {
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         String key = getTranslationKey();
-        tooltip.add(Text.translatable("tooltip.bubblegun.whip_tier",
-                Text.translatable("accessory_rarity.bubblegun." + tier.asString()), spec().stage())
+        Text rarity = supreme ? Text.translatable("tooltip.bubblegun.whip_supreme").formatted(Formatting.GOLD)
+                : Text.translatable("accessory_rarity.bubblegun." + tier.asString());
+        tooltip.add(Text.translatable("tooltip.bubblegun.whip_tier", rarity, spec().stage())
                 .formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.bubblegun.whip_damage", formatted(spec().damage()))
                 .formatted(Formatting.DARK_GREEN));

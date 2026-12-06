@@ -67,6 +67,74 @@ public final class WhipSpecs {
             .specialCooldown(400)
             .build();
 
+    /**
+     * Celestial Ribbon: speeds the minions with every crack and seals what it hits; Celestial Parade sends
+     * spirits of light diving at every sealed creature.
+     */
+    public static final WarriorWeaponSpec CELESTIAL_RIBBON = whip("celestial_ribbon", 20.0f, 1.5f, 4)
+            .crit(0.07f, 1.7f).durability(2000)
+            .move(WarriorMove.SPECIAL, 40, 8, 22, 25, 28)
+            .specialCooldown(360)
+            .build();
+
+    /**
+     * Bubble Hydra: three heads, three bites, up to three creatures at once; Triple Devour throws the heads at
+     * three creatures in turn, each bite bursting.
+     */
+    public static final WarriorWeaponSpec BUBBLE_HYDRA = whip("bubble_hydra", 24.0f, 1.3f, 5)
+            .crit(0.08f, 1.8f).durability(2600)
+            .move(WarriorMove.SPECIAL, 34, 10, 14, 18, 22, 26)
+            .specialCooldown(380)
+            .build();
+
+    /**
+     * World Eater Tendril: a huge living tendril, slow and crushing on one creature, small tentacles lashing at
+     * those near it; World Devour raises giant tentacles out of the ground.
+     */
+    public static final WarriorWeaponSpec WORLD_EATER_TENDRIL = whip("world_eater_tendril", 30.0f, 0.95f, 5)
+            .weight(WarriorWeaponSpec.Weight.MEDIUM).knockback(0.5f).crit(0.08f, 1.8f).durability(3000)
+            .move(WarriorMove.EQUIP, 24, 12)
+            .move(WarriorMove.COMBO_1, 22, 10)
+            .move(WarriorMove.COMBO_2, 28, 10, 19)
+            .move(WarriorMove.COMBO_3, 30, 12, 16, 20)
+            .move(WarriorMove.AIR, 24, 11)
+            .move(WarriorMove.CHARGED, 28, 14)
+            .move(WarriorMove.SPECIAL, 44, 14, 19, 24, 29, 34)
+            .specialCooldown(420)
+            .build();
+
+    /**
+     * Divine Soapwhip: cleanses what it hits of its blessings and blesses the minions instead; Divine Judgment
+     * opens a great seal over the creatures and strikes them from the heavens again and again.
+     */
+    public static final WarriorWeaponSpec DIVINE_SOAPWHIP = whip("divine_soapwhip", 26.0f, 1.4f, 5)
+            .crit(0.1f, 1.8f).durability(2800)
+            .move(WarriorMove.SPECIAL, 44, 12, 20, 23, 26, 29, 32)
+            .specialCooldown(400)
+            .build();
+
+    /**
+     * Chrono Lash: slows what it hits more with every crack until its time stands still; Time Collapse slows a
+     * whole area for eight seconds while the minions there strike faster.
+     */
+    public static final WarriorWeaponSpec CHRONO_LASH = whip("chrono_lash", 25.0f, 1.45f, 5)
+            .crit(0.08f, 1.8f).durability(2800)
+            .move(WarriorMove.SPECIAL, 30, 12, 16, 20)
+            .specialCooldown(480)
+            .build();
+
+    /**
+     * Bubble Sovereign: the summoner's last whip. Every crack crowns its creature for the minions, strengthens
+     * them all and builds Sovereign Charge; SOVEREIGN DOMINION is a seal, summoning rings, chains, every minion
+     * striking at once, a giant crown and a rainbow blast.
+     */
+    public static final WarriorWeaponSpec BUBBLE_SOVEREIGN = whip("bubble_sovereign", 34.0f, 1.35f, 5)
+            .crit(0.1f, 2.0f).durability(4000)
+            .move(WarriorMove.EQUIP, 26, 13)
+            .move(WarriorMove.SPECIAL, 60, 8, 16, 22, 28, 34, 40, 50)
+            .specialCooldown(600)
+            .build();
+
     private WhipSpecs() {
     }
 

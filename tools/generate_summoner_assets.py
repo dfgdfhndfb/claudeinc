@@ -220,6 +220,88 @@ def build_dragon_scale() -> Pixels:
     return canvas.pixels
 
 
+def build_celestial_thread() -> Pixels:
+    """Celestial Thread: a small spool wound with glowing sky-blue thread, a gold strand among it, a loose end
+    curling off with a star on it."""
+    canvas = Canvas()
+    for y in range(4, 13):
+        for x in range(4, 11):
+            if y in (4, 12):
+                canvas.set(x, y, (210, 170, 80, 255))
+            else:
+                band = (x + y) % 3
+                canvas.set(x, y, (255, 228, 150, 255) if band == 0 else
+                           ((170, 228, 255, 255) if band == 1 else (120, 190, 250, 255)))
+    for index, (x, y) in enumerate(((11, 8), (12, 7), (13, 6), (13, 5), (12, 4), (11, 3))):
+        canvas.set(x, y, (200, 236, 255, 255) if index % 2 else (150, 210, 255, 255))
+    for x, y in ((10, 2), (11, 1), (12, 2), (11, 3)):
+        canvas.set(x, y, (255, 255, 230, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(5, 6, WHITE)
+    return canvas.pixels
+
+
+def build_hydra_essence() -> Pixels:
+    """Hydra Essence: a round flask of green-teal essence with three bubbles rising in it, a stopper of scale."""
+    canvas = Canvas()
+    for y in range(5, 15):
+        for x in range(2, 14):
+            dx, dy = x + 0.5 - 8.0, y + 0.5 - 10.0
+            distance = math.hypot(dx, dy)
+            if distance <= 4.8:
+                inside = distance <= 3.9
+                canvas.set(x, y, art_style.mix((40, 170, 120, 255), (120, 250, 200, 255),
+                                               max(0.0, 1.0 - distance / 4.0)) if inside else (190, 230, 220, 220))
+    for y in range(2, 5):
+        for x in range(6, 10):
+            canvas.set(x, y, (40, 120, 96, 255) if y > 2 else (60, 190, 140, 255))
+    for x, y in ((7, 8), (9, 10), (6, 12)):
+        canvas.set(x, y, (230, 255, 245, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(5, 8, WHITE)
+    return canvas.pixels
+
+
+def build_chrono_fragment() -> Pixels:
+    """Chrono Fragment: a broken shard of a clock face, gold-rimmed on its round side, two hands and a glowing
+    tick mark on it."""
+    canvas = Canvas()
+    for y in range(2, 15):
+        for x in range(2, 15):
+            dx, dy = x + 0.5 - 4.0, y + 0.5 - 4.0
+            distance = math.hypot(dx, dy)
+            if distance <= 10.5 and x + y <= 21 and y >= x - 6:
+                rim = distance > 9.3
+                canvas.set(x, y, (240, 192, 96, 255) if rim else (40, 56, 130, 255))
+    for step in range(5):
+        canvas.set(4 + step, 4 + step, (250, 236, 200, 255))
+    for step in range(4):
+        canvas.set(4 + step, 4, (250, 236, 200, 255))
+    for x, y in ((12, 6), (6, 12), (10, 10)):
+        canvas.set(x, y, (255, 230, 150, 255))
+    canvas.add_outline(OUTLINE)
+    return canvas.pixels
+
+
+def build_sovereign_core() -> Pixels:
+    """Sovereign Core: a rainbow gem heart held in a small gold crown, light pouring out of it."""
+    canvas = Canvas()
+    for y in range(5, 15):
+        for x in range(3, 13):
+            dx, dy = x + 0.5 - 8.0, y + 0.5 - 10.0
+            if abs(dx) + abs(dy) <= 4.6:
+                hue = ((x + y) / 16.0) % 1.0
+                canvas.set(x, y, art_style.rainbow(hue, 0.55, 1.0) if abs(dx) + abs(dy) > 1.5 else WHITE)
+    for x in range(3, 13):
+        canvas.set(x, 6, (255, 212, 90, 255))
+    for x in (3, 6, 9, 12):
+        for y in range(3, 6):
+            canvas.set(x, y, (255, 212, 90, 255) if y > 3 else (255, 246, 190, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(7, 8, WHITE)
+    return canvas.pixels
+
+
 MATERIALS: dict[str, Callable[[], Pixels]] = {
     "bubble_crystal": build_bubble_crystal,
     "dense_foam": build_dense_foam,
@@ -230,6 +312,10 @@ MATERIALS: dict[str, Callable[[], Pixels]] = {
     "abyssal_chain": build_abyssal_chain,
     "dragon_scale": build_dragon_scale,
     "celestial_droplet": build_celestial_droplet,
+    "celestial_thread": build_celestial_thread,
+    "hydra_essence": build_hydra_essence,
+    "chrono_fragment": build_chrono_fragment,
+    "sovereign_core": build_sovereign_core,
 }
 
 

@@ -755,6 +755,627 @@ def dragon_lash_glow() -> Pixels:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Celestial Ribbon
+# ---------------------------------------------------------------------------------------------------------------
+
+SKY_PEARL: Palette = ((255, 255, 255, 255), (230, 240, 255, 255), (186, 206, 240, 255), (120, 140, 190, 255))
+SKY_GOLD: Palette = ((255, 246, 200, 255), (255, 228, 150, 255), (210, 170, 80, 255), (120, 90, 30, 255))
+SKY_STAR: Palette = ((255, 255, 255, 255), (220, 246, 255, 255), (168, 228, 255, 255), (110, 180, 255, 255))
+SKY_VEIL: Palette = ((240, 250, 255, 150), (200, 230, 255, 110), (160, 210, 255, 130), (120, 170, 240, 170))
+
+
+def celestial_materials() -> dict[str, warrior.Material]:
+    return {
+        "pearl": warrior.Material(SKY_PEARL, "pearl", warrior.nacre),
+        "gold": warrior.Material(SKY_GOLD, "metal"),
+        "star": warrior.Material(SKY_STAR, "gem"),
+        "veil": warrior.Material(SKY_VEIL, "glass"),
+    }
+
+
+def celestial_handle_boxes() -> list[warrior.Box]:
+    """A white pearl grip in gold rings, a gold crescent at the collar, a star of light in a glass veil for its
+    pommel."""
+    return [
+        warrior.Box("body", "pearl", (-1.0, -1.0, -10.0), (2, 2, 11), inflate=0.05),
+        warrior.ring("body", "gold", -2.5),
+        warrior.ring("body", "gold", -7.5),
+        warrior.Box("body", "gold", (-1.5, -1.5, 1.0), (3, 3, 1)),
+        warrior.Box("glow", "star", (-0.5, -0.5, 2.0), (1, 1, 1), inflate=0.35),
+        warrior.Box("glass", "veil", (-1.5, -1.5, 1.5), (3, 3, 3), pivot=(0.0, 0.0, 3.0), rotation=(0.0, 0.0, 45.0)),
+        *warrior.segment_chain("body", "gold", (1.0, 0.0, -11.0), [2, 2, 1], [60.0, 20.0, -30.0], [1, 1, 1]),
+        *warrior.segment_chain("body", "gold", (-1.0, 0.0, -11.0), [2, 2, 1], [60.0, 20.0, -30.0], [1, 1, 1]),
+        warrior.Box("body", "gold", (-1.5, -1.5, -12.0), (3, 3, 1)),
+        warrior.Box("glass", "veil", (-0.5, -0.5, -13.0), (1, 1, 1), inflate=0.2),
+    ]
+
+
+def celestial_star(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """A star of light: a turned glowing cube with four rays and a veil round it."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("glow", "star", (x - 1.0, y - 1.0, z - 2.0), (2, 2, 2), pivot=(x, y, z - 1.0),
+                            rotation=(0.0, 0.0, 45.0))]
+    return [
+        warrior.Box("glow", "star", (x - 1.0, y - 1.0, z - 3.0), (2, 2, 2), pivot=(x, y, z - 2.0),
+                    rotation=(45.0, 0.0, 45.0)),
+        warrior.Box("glow", "star", (x - 0.5, y - 3.0, z - 2.5), (1, 6, 1), inflate=-0.2),
+        warrior.Box("glow", "star", (x - 3.0, y - 0.5, z - 2.5), (6, 1, 1), inflate=-0.2),
+        warrior.Box("glass", "veil", (x - 1.5, y - 1.5, z - 3.5), (3, 3, 3), inflate=0.2),
+        warrior.Box("body", "gold", (x - 0.5, y - 0.5, z - 1.0), (1, 1, 1)),
+    ]
+
+
+def celestial_ribbon_whip() -> warrior.Weapon:
+    """Celestial Ribbon: a white pearl grip in gold, a crescent collar, a star in a glass veil at its pommel."""
+    return warrior.Weapon("celestial_ribbon", celestial_handle_boxes(), celestial_materials(), atlas=(64, 64))
+
+
+def celestial_ribbon_tip() -> warrior.Weapon:
+    return warrior.Weapon("celestial_ribbon_tip", celestial_star((0.0, 0.0, 0.0)), celestial_materials(),
+                          atlas=(32, 32), is_item=False)
+
+
+def celestial_ribbon_icon() -> warrior.Weapon:
+    return icon_with_coil("celestial_ribbon_icon", celestial_handle_boxes(), 13.0, "veil",
+                          lambda end: celestial_star(end, small=True), celestial_materials())
+
+
+def celestial_lash() -> Pixels:
+    """A see-through white and sky-blue ribbon with gold edges and little stars."""
+    rng = random.Random(11)
+    stars = {(rng.randrange(16), rng.randrange(64)) for _ in range(18)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if (x, y) in stars:
+            return (255, 255, 255, 240)
+        if x % 4 in (0, 3):
+            return (255, 228, 150, 220)
+        return (205, 232, 255, 150) if (y // 4) % 2 else (235, 246, 255, 140)
+
+    return strip(fill)
+
+
+def celestial_lash_glow() -> Pixels:
+    """What glows: a sky-blue thread down every face, the stars and a gold glint every 8 pixels on the edges."""
+    rng = random.Random(11)
+    stars = {(rng.randrange(16), rng.randrange(64)) for _ in range(18)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if (x, y) in stars:
+            return (255, 255, 255, 255)
+        if x % 4 in (1, 2):
+            return (120, 200, 255, 255) if y % 3 else (200, 236, 255, 255)
+        if y % 8 == 0:
+            return (255, 220, 120, 255)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Bubble Hydra
+# ---------------------------------------------------------------------------------------------------------------
+
+HYDRA_SCALE: Palette = ((120, 240, 190, 255), (60, 190, 140, 255), (30, 120, 96, 255), (12, 60, 50, 255))
+HYDRA_BELLY: Palette = ((230, 255, 230, 255), (190, 240, 200, 255), (140, 200, 160, 255), (80, 130, 100, 255))
+HYDRA_EYE: Palette = ((255, 255, 220, 255), (255, 240, 120, 255), (255, 190, 60, 255), (200, 120, 30, 255))
+HYDRA_BUBBLE: Palette = ((240, 255, 255, 160), (190, 240, 255, 110), (130, 220, 240, 130), (80, 180, 220, 180))
+HYDRA_CORE: Palette = ((240, 255, 250, 255), (150, 255, 210, 255), (70, 235, 160, 255), (30, 180, 120, 255))
+
+
+def hydra_materials() -> dict[str, warrior.Material]:
+    return {
+        "scale": warrior.Material(HYDRA_SCALE, "metal", scales),
+        "belly": warrior.Material(HYDRA_BELLY, "pearl"),
+        "eye": warrior.Material(HYDRA_EYE, "gem"),
+        "bubble": warrior.Material(HYDRA_BUBBLE, "soap"),
+        "core": warrior.Material(HYDRA_CORE, "gem"),
+        "fang": warrior.Material(SERPENT_FANG, "pearl"),
+    }
+
+
+def hydra_handle_boxes() -> list[warrior.Box]:
+    """A green-scaled grip with a pale belly band, three fangs round the collar, a bubble with a glowing heart for
+    its pommel."""
+    return [
+        warrior.Box("body", "scale", (-1.0, -1.0, -10.0), (2, 2, 10), inflate=0.1),
+        warrior.ring("body", "belly", -3.0),
+        warrior.ring("body", "belly", -6.5),
+        warrior.Box("body", "scale", (-1.5, -1.5, 0.0), (3, 3, 1)),
+        warrior.Box("glow", "core", (-0.5, -0.5, 1.5), (1, 1, 1), inflate=0.3),
+        warrior.Box("glass", "bubble", (-1.5, -1.5, 1.0), (3, 3, 3), inflate=0.3),
+        warrior.Box("body", "scale", (-1.5, -1.5, -12.0), (3, 3, 2)),
+        *warrior.segment_chain("body", "fang", (0.0, -1.5, -11.0), [2, 1], [-40.0, -80.0], [1, 1]),
+        *warrior.segment_chain("body", "fang", (1.3, 0.8, -11.0), [2, 1], [-40.0, -80.0], [1, 1]),
+        *warrior.segment_chain("body", "fang", (-1.3, 0.8, -11.0), [2, 1], [-40.0, -80.0], [1, 1]),
+        warrior.Box("glass", "bubble", (-0.5, -0.5, -13.0), (1, 1, 1), inflate=0.2),
+    ]
+
+
+def hydra_head(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """One hydra head on a short neck, pointing along -z: scales, a pale jaw hanging open, glowing eyes, fangs."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("body", "scale", (x - 1.0, y - 1.0, z - 2.5), (2, 2, 2)),
+                warrior.Box("glow", "eye", (x - 0.5, y - 1.1, z - 2.0), (1, 1, 1), inflate=-0.15)]
+    return [
+        warrior.Box("body", "scale", (x - 0.5, y - 0.5, z - 2.0), (1, 1, 2), inflate=0.1),
+        warrior.Box("body", "scale", (x - 1.0, y - 1.5, z - 5.0), (2, 2, 3)),
+        warrior.Box("body", "belly", (x - 1.0, y + 0.5, z - 4.5), (2, 1, 2), pivot=(x, y + 0.5, z - 2.5),
+                    rotation=(-20.0, 0.0, 0.0)),
+        warrior.Box("glow", "eye", (x - 1.3, y - 1.2, z - 3.5), (1, 1, 1), inflate=-0.25),
+        warrior.Box("glow", "eye", (x + 0.3, y - 1.2, z - 3.5), (1, 1, 1), inflate=-0.25),
+        warrior.Box("glow", "eye", (x - 0.5, y - 1.7, z - 3.0), (1, 1, 1), inflate=-0.3),
+        warrior.Box("body", "fang", (x - 1.0, y + 0.3, z - 5.0), (1, 1, 1), inflate=-0.3),
+        warrior.Box("body", "fang", (x, y + 0.3, z - 5.0), (1, 1, 1), inflate=-0.3),
+        warrior.Box("body", "scale", (x - 0.5, y - 2.3, z - 3.5), (1, 1, 2), inflate=-0.1),
+    ]
+
+
+def bubble_hydra_whip() -> warrior.Weapon:
+    """Bubble Hydra: a green-scaled grip, three fangs round its collar, a bubble with a glowing heart at its
+    pommel."""
+    return warrior.Weapon("bubble_hydra", hydra_handle_boxes(), hydra_materials(), atlas=(64, 64))
+
+
+def bubble_hydra_tip() -> warrior.Weapon:
+    """One head: the client draws it three times, fanned out."""
+    return warrior.Weapon("bubble_hydra_tip", hydra_head((0.0, 0.0, 0.0)), hydra_materials(), atlas=(32, 32),
+                          is_item=False)
+
+
+def bubble_hydra_icon() -> warrior.Weapon:
+    def heads(end: warrior.Point) -> list[warrior.Box]:
+        x, y, z = end
+        return (hydra_head((x - 1.5, y, z), small=True) + hydra_head((x + 1.5, y, z), small=True)
+                + hydra_head((x, y, z - 1.5), small=True))
+
+    return icon_with_coil("bubble_hydra_icon", hydra_handle_boxes(), 13.0, "scale", heads, hydra_materials())
+
+
+def hydra_lash() -> Pixels:
+    """Green scales with a pale belly face and little soap bubbles caught between them."""
+    rng = random.Random(31)
+    bubbles = {(rng.randrange(16), rng.randrange(64)) for _ in range(16)}
+
+    def fill(x: int, y: int) -> RGBA:
+        face, across = x // 4, x % 4
+        if (x, y) in bubbles:
+            return (210, 250, 255, 220)
+        if face == 2:
+            return (200, 240, 205, 255) if y % 3 else (160, 210, 170, 255)
+        row = y // 3
+        local = (across + (row % 2) * 2) % 4
+        if y % 3 == 2:
+            return (16, 70, 56, 255)
+        return (80, 200, 150, 255) if local in (1, 2) else (40, 140, 105, 255)
+
+    return strip(fill)
+
+
+def hydra_lash_glow() -> Pixels:
+    """What glows: the bubbles and a green pulse down the belly."""
+    rng = random.Random(31)
+    bubbles = {(rng.randrange(16), rng.randrange(64)) for _ in range(16)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if (x, y) in bubbles:
+            return (120, 255, 220, 255)
+        if x // 4 == 2 and x % 4 in (1, 2) and y % 10 < 4:
+            return (70, 235, 160, 255)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# World Eater Tendril
+# ---------------------------------------------------------------------------------------------------------------
+
+EATER_FLESH: Palette = ((110, 70, 120, 255), (70, 40, 84, 255), (44, 24, 56, 255), (20, 10, 28, 255))
+EATER_BONE: Palette = ((236, 228, 210, 255), (200, 188, 164, 255), (150, 136, 112, 255), (90, 78, 60, 255))
+EATER_GLOW: Palette = ((220, 255, 250, 255), (120, 240, 230, 255), (46, 196, 196, 255), (20, 130, 140, 255))
+
+
+def eater_materials() -> dict[str, warrior.Material]:
+    return {
+        "flesh": warrior.Material(EATER_FLESH, "rubber", veins),
+        "bone": warrior.Material(EATER_BONE, "pearl"),
+        "glow": warrior.Material(EATER_GLOW, "gem"),
+    }
+
+
+def eater_handle_boxes() -> list[warrior.Box]:
+    """A thick grip of dark living flesh with turquoise light in its veins, bone ridges along it, an eye glowing in
+    its pommel."""
+    return [
+        warrior.Box("body", "flesh", (-1.5, -1.5, -11.0), (3, 3, 12), inflate=0.1),
+        warrior.Box("body", "bone", (-0.5, -2.2, -9.0), (1, 1, 2), inflate=-0.1),
+        warrior.Box("body", "bone", (-0.5, -2.2, -5.0), (1, 1, 2), inflate=-0.1),
+        warrior.Box("body", "bone", (-0.5, -2.2, -1.0), (1, 1, 2), inflate=-0.1),
+        warrior.Box("body", "flesh", (-2.0, -2.0, 1.0), (4, 4, 2)),
+        warrior.Box("glow", "glow", (-1.0, -1.0, 2.5), (2, 2, 1), inflate=0.1),
+        warrior.Box("glow", "glow", (-1.7, -0.5, -7.0), (1, 1, 1), inflate=-0.2),
+        warrior.Box("glow", "glow", (0.7, 0.5, -3.5), (1, 1, 1), inflate=-0.2),
+        warrior.Box("body", "flesh", (-2.0, -2.0, -13.0), (4, 4, 2)),
+        warrior.Box("body", "flesh", (-1.0, -1.0, -14.0), (2, 2, 1)),
+    ]
+
+
+def eater_maw(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """The tendril's end: thinning flesh opening into a glowing maw ringed with bone teeth and small eyes."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("body", "flesh", (x - 1.0, y - 1.0, z - 2.0), (2, 2, 2)),
+                warrior.Box("glow", "glow", (x - 0.5, y - 0.5, z - 2.2), (1, 1, 1))]
+    return [
+        warrior.Box("body", "flesh", (x - 1.0, y - 1.0, z - 2.0), (2, 2, 2)),
+        warrior.Box("body", "flesh", (x - 1.5, y - 1.5, z - 4.0), (3, 3, 2)),
+        warrior.Box("glow", "glow", (x - 1.0, y - 1.0, z - 4.2), (2, 2, 1)),
+        warrior.Box("body", "bone", (x - 1.5, y - 1.5, z - 5.0), (1, 1, 1), inflate=-0.2),
+        warrior.Box("body", "bone", (x + 0.5, y - 1.5, z - 5.0), (1, 1, 1), inflate=-0.2),
+        warrior.Box("body", "bone", (x - 1.5, y + 0.5, z - 5.0), (1, 1, 1), inflate=-0.2),
+        warrior.Box("body", "bone", (x + 0.5, y + 0.5, z - 5.0), (1, 1, 1), inflate=-0.2),
+        warrior.Box("glow", "glow", (x - 1.8, y - 0.5, z - 3.0), (1, 1, 1), inflate=-0.3),
+        warrior.Box("glow", "glow", (x + 0.8, y - 0.5, z - 3.0), (1, 1, 1), inflate=-0.3),
+    ]
+
+
+def world_eater_tendril_whip() -> warrior.Weapon:
+    """World Eater Tendril: a thick grip of dark living flesh, light in its veins, bone ridges, an eye for a
+    pommel."""
+    return warrior.Weapon("world_eater_tendril", eater_handle_boxes(), eater_materials(), atlas=(64, 64))
+
+
+def world_eater_tendril_tip() -> warrior.Weapon:
+    return warrior.Weapon("world_eater_tendril_tip", eater_maw((0.0, 0.0, 0.0)), eater_materials(), atlas=(32, 32),
+                          is_item=False)
+
+
+def world_eater_tendril_icon() -> warrior.Weapon:
+    return icon_with_coil("world_eater_tendril_icon", eater_handle_boxes(), 14.0, "flesh",
+                          lambda end: eater_maw(end, small=True), eater_materials(), loops=1.4, radius=5.5)
+
+
+def eater_lash() -> Pixels:
+    """Dark purple living flesh, ridged across every 6 pixels, with a few pale eyes."""
+    rng = random.Random(47)
+    eyes = {(rng.randrange(16), rng.randrange(64)) for _ in range(6)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if (x, y) in eyes:
+            return (236, 228, 210, 255)
+        if y % 6 == 0:
+            return (30, 14, 38, 255)
+        shade = 0.5 + 0.5 * math.sin(x * 0.9 + y * 0.4)
+        return (int(60 + 30 * shade), int(30 + 16 * shade), int(72 + 30 * shade), 255)
+
+    return strip(fill)
+
+
+def eater_lash_glow() -> Pixels:
+    """Turquoise light moving in the veins and in the eyes."""
+    rng = random.Random(47)
+    eyes = {(rng.randrange(16), rng.randrange(64)) for _ in range(6)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if (x, y) in eyes:
+            return (120, 255, 240, 255)
+        vein = int(1.5 + 1.4 * math.sin(y * 0.28 + (x // 4) * 2.1))
+        if x % 4 == vein and y % 6:
+            return (46, 196, 196, 255)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Divine Soapwhip
+# ---------------------------------------------------------------------------------------------------------------
+
+DIVINE_WHITE: Palette = ((255, 255, 255, 255), (246, 242, 232, 255), (214, 206, 186, 255), (150, 140, 120, 255))
+DIVINE_GOLD: Palette = ((255, 248, 200, 255), (255, 222, 120, 255), (214, 168, 60, 255), (130, 94, 24, 255))
+DIVINE_HEART: Palette = ((255, 255, 255, 255), (255, 252, 230, 255), (255, 236, 170, 255), (255, 210, 110, 255))
+DIVINE_SOAP: Palette = ((255, 255, 255, 140), (240, 236, 255, 100), (220, 230, 255, 120), (190, 200, 240, 160))
+
+
+def divine_materials() -> dict[str, warrior.Material]:
+    return {
+        "white": warrior.Material(DIVINE_WHITE, "pearl", warrior.nacre),
+        "gold": warrior.Material(DIVINE_GOLD, "metal"),
+        "heart": warrior.Material(DIVINE_HEART, "gem"),
+        "soap": warrior.Material(DIVINE_SOAP, "soap"),
+    }
+
+
+def divine_handle_boxes() -> list[warrior.Box]:
+    """A white grip in three gold rings with rainbow rims, a gold halo standing over a glowing heart at its
+    pommel."""
+    return [
+        warrior.Box("body", "white", (-1.0, -1.0, -10.0), (2, 2, 11), inflate=0.05),
+        warrior.ring("body", "gold", -2.0),
+        warrior.ring("body", "gold", -5.0),
+        warrior.ring("body", "gold", -8.0),
+        warrior.Box("body", "gold", (-1.5, -1.5, 1.0), (3, 3, 1)),
+        warrior.Box("glow", "heart", (-0.5, -0.5, 2.0), (1, 1, 1), inflate=0.35),
+        warrior.Box("body", "gold", (-2.5, -0.5, 3.0), (5, 1, 1)),
+        warrior.Box("body", "gold", (-2.5, -0.5, 1.0), (1, 1, 2)),
+        warrior.Box("body", "gold", (1.5, -0.5, 1.0), (1, 1, 2)),
+        warrior.Box("glass", "soap", (-1.5, -1.5, 1.5), (3, 3, 3), inflate=0.2),
+        warrior.Box("body", "gold", (-1.5, -1.5, -12.0), (3, 3, 2)),
+        warrior.Box("glass", "soap", (-0.5, -0.5, -13.0), (1, 1, 1), inflate=0.2),
+    ]
+
+
+def divine_orb(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """A soap orb of light with a gold halo round it."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("glow", "heart", (x - 1.0, y - 1.0, z - 2.0), (2, 2, 2))]
+    return [
+        warrior.Box("glow", "heart", (x - 1.0, y - 1.0, z - 3.0), (2, 2, 2)),
+        warrior.Box("glass", "soap", (x - 1.5, y - 1.5, z - 3.5), (3, 3, 3), inflate=0.4),
+        warrior.Box("body", "gold", (x - 2.5, y - 2.5, z - 2.5), (5, 1, 1), inflate=-0.1),
+        warrior.Box("body", "gold", (x - 2.5, y + 1.5, z - 2.5), (5, 1, 1), inflate=-0.1),
+        warrior.Box("body", "gold", (x - 2.5, y - 1.5, z - 2.5), (1, 3, 1), inflate=-0.1),
+        warrior.Box("body", "gold", (x + 1.5, y - 1.5, z - 2.5), (1, 3, 1), inflate=-0.1),
+        warrior.Box("body", "gold", (x - 0.5, y - 0.5, z - 1.0), (1, 1, 1)),
+    ]
+
+
+def divine_soapwhip_whip() -> warrior.Weapon:
+    """Divine Soapwhip: a white grip in gold rings, a halo over its glowing pommel."""
+    return warrior.Weapon("divine_soapwhip", divine_handle_boxes(), divine_materials(), atlas=(64, 64))
+
+
+def divine_soapwhip_tip() -> warrior.Weapon:
+    return warrior.Weapon("divine_soapwhip_tip", divine_orb((0.0, 0.0, 0.0)), divine_materials(), atlas=(32, 32),
+                          is_item=False)
+
+
+def divine_soapwhip_icon() -> warrior.Weapon:
+    return icon_with_coil("divine_soapwhip_icon", divine_handle_boxes(), 13.0, "white",
+                          lambda end: divine_orb(end, small=True), divine_materials())
+
+
+def divine_lash() -> Pixels:
+    """White soap light in gold segments, each with a rainbow sheen across it."""
+    def fill(x: int, y: int) -> RGBA:
+        if y % 8 in (0, 1):
+            return (255, 222, 120, 255) if y % 8 == 0 else (214, 168, 60, 255)
+        hue = ((y % 8) / 8.0 + (x // 4) * 0.25) % 1.0
+        sheen = warrior.art_style.rainbow(hue, 0.25, 1.0)
+        return (*sheen[:3], 220)
+
+    return strip(fill)
+
+
+def divine_lash_glow() -> Pixels:
+    """What glows: the gold segment lines and a white heart down every face."""
+    def fill(x: int, y: int) -> RGBA:
+        if y % 8 == 0:
+            return (255, 222, 120, 255)
+        if x % 4 in (1, 2) and y % 8 in (3, 4, 5):
+            return (255, 250, 230, 255)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Chrono Lash
+# ---------------------------------------------------------------------------------------------------------------
+
+CHRONO_NAVY: Palette = ((80, 100, 190, 255), (40, 56, 130, 255), (24, 32, 84, 255), (10, 14, 40, 255))
+CHRONO_GOLD: Palette = ((255, 240, 180, 255), (240, 192, 96, 255), (180, 130, 40, 255), (96, 64, 16, 255))
+CHRONO_DIAL: Palette = ((255, 252, 236, 255), (250, 236, 200, 255), (220, 200, 150, 255), (160, 140, 96, 255))
+CHRONO_SAND: Palette = ((255, 250, 220, 255), (255, 230, 150, 255), (250, 200, 90, 255), (220, 160, 50, 255))
+CHRONO_GLASS: Palette = ((240, 248, 255, 150), (210, 226, 255, 100), (180, 200, 240, 120), (140, 160, 220, 170))
+
+
+def chrono_materials() -> dict[str, warrior.Material]:
+    return {
+        "navy": warrior.Material(CHRONO_NAVY, "metal", warrior.scratches),
+        "gold": warrior.Material(CHRONO_GOLD, "metal"),
+        "dial": warrior.Material(CHRONO_DIAL, "pearl"),
+        "sand": warrior.Material(CHRONO_SAND, "gem"),
+        "glass": warrior.Material(CHRONO_GLASS, "glass"),
+    }
+
+
+def chrono_handle_boxes() -> list[warrior.Box]:
+    """A dark blue grip in gold rings, a gear for a guard, a clock face for a pommel with its hands glowing."""
+    return [
+        warrior.Box("body", "navy", (-1.0, -1.0, -10.0), (2, 2, 11), inflate=0.05),
+        warrior.ring("body", "gold", -3.0),
+        warrior.ring("body", "gold", -7.0),
+        warrior.Box("body", "gold", (-2.5, -2.5, 1.0), (5, 5, 1)),
+        warrior.Box("body", "dial", (-2.0, -2.0, 1.6), (4, 4, 1)),
+        warrior.Box("glow", "sand", (-0.5, -1.8, 2.1), (1, 2, 1), inflate=-0.1),
+        warrior.Box("glow", "sand", (-0.5, -0.5, 2.1), (2, 1, 1), inflate=-0.15),
+        warrior.Box("body", "gold", (-2.0, -2.0, -12.0), (4, 4, 1)),
+        warrior.Box("body", "gold", (-0.5, -2.8, -12.0), (1, 1, 1)),
+        warrior.Box("body", "gold", (-0.5, 1.8, -12.0), (1, 1, 1)),
+        warrior.Box("body", "gold", (-2.8, -0.5, -12.0), (1, 1, 1)),
+        warrior.Box("body", "gold", (1.8, -0.5, -12.0), (1, 1, 1)),
+        warrior.Box("body", "navy", (-0.5, -0.5, -13.0), (1, 1, 1), inflate=0.2),
+    ]
+
+
+def chrono_hourglass(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """An hourglass of gold and glass with glowing sand running through it."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("body", "gold", (x - 1.0, y - 1.0, z - 1.0), (2, 2, 1)),
+                warrior.Box("glow", "sand", (x - 0.5, y - 0.5, z - 2.5), (1, 1, 1))]
+    return [
+        warrior.Box("body", "gold", (x - 1.5, y - 1.5, z - 1.0), (3, 3, 1)),
+        warrior.Box("glass", "glass", (x - 1.0, y - 1.0, z - 3.0), (2, 2, 2), inflate=0.1),
+        warrior.Box("glow", "sand", (x - 0.5, y - 0.5, z - 2.5), (1, 1, 1)),
+        warrior.Box("glow", "sand", (x - 0.5, y - 0.5, z - 4.0), (1, 1, 1), inflate=-0.3),
+        warrior.Box("glass", "glass", (x - 1.0, y - 1.0, z - 5.0), (2, 2, 2), inflate=0.1),
+        warrior.Box("glow", "sand", (x - 0.5, y - 0.5, z - 5.0), (1, 1, 1)),
+        warrior.Box("body", "gold", (x - 1.5, y - 1.5, z - 6.0), (3, 3, 1)),
+    ]
+
+
+def chrono_lash_whip() -> warrior.Weapon:
+    """Chrono Lash: a dark blue grip in gold, a gear guard, a clock face with glowing hands for a pommel."""
+    return warrior.Weapon("chrono_lash", chrono_handle_boxes(), chrono_materials(), atlas=(64, 64))
+
+
+def chrono_lash_tip() -> warrior.Weapon:
+    return warrior.Weapon("chrono_lash_tip", chrono_hourglass((0.0, 0.0, 0.0)), chrono_materials(), atlas=(32, 32),
+                          is_item=False)
+
+
+def chrono_lash_icon() -> warrior.Weapon:
+    return icon_with_coil("chrono_lash_icon", chrono_handle_boxes(), 13.0, "navy",
+                          lambda end: chrono_hourglass(end, small=True), chrono_materials())
+
+
+def chrono_lash() -> Pixels:
+    """Dark blue, ringed in gold every 8 pixels, with dial ticks between the rings."""
+    def fill(x: int, y: int) -> RGBA:
+        if y % 8 == 0:
+            return (240, 192, 96, 255)
+        if y % 8 == 4 and x % 4 in (1, 2):
+            return (250, 236, 200, 255)
+        return (40, 56, 130, 255) if x % 4 in (1, 2) else (24, 32, 84, 255)
+
+    return strip(fill)
+
+
+def chrono_lash_glow() -> Pixels:
+    """What glows: the gold rings and the dial ticks."""
+    def fill(x: int, y: int) -> RGBA:
+        if y % 8 == 0:
+            return (240, 192, 96, 255)
+        if y % 8 == 4 and x % 4 in (1, 2):
+            return (120, 160, 255, 255)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Bubble Sovereign
+# ---------------------------------------------------------------------------------------------------------------
+
+ROYAL_NAVY: Palette = ((70, 90, 190, 255), (34, 48, 122, 255), (20, 28, 80, 255), (8, 12, 40, 255))
+ROYAL_GOLD: Palette = ((255, 246, 190, 255), (255, 212, 90, 255), (200, 150, 40, 255), (110, 76, 14, 255))
+ROYAL_GEM: Palette = ((255, 255, 255, 230), (240, 220, 255, 170), (210, 190, 255, 190), (170, 140, 240, 220))
+ROYAL_HEART: Palette = ((255, 255, 255, 255), (255, 236, 250, 255), (255, 180, 230, 255), (220, 120, 220, 255))
+ROYAL_VELVET: Palette = ((90, 60, 160, 255), (60, 36, 120, 255), (38, 20, 80, 255), (18, 8, 40, 255))
+
+
+def sovereign_materials() -> dict[str, warrior.Material]:
+    return {
+        "navy": warrior.Material(ROYAL_NAVY, "metal", warrior.scratches),
+        "gold": warrior.Material(ROYAL_GOLD, "metal"),
+        "gem": warrior.Material(ROYAL_GEM, "glass", warrior.rainbow_edge),
+        "heart": warrior.Material(ROYAL_HEART, "gem"),
+        "velvet": warrior.Material(ROYAL_VELVET, "rubber"),
+    }
+
+
+def sovereign_handle_boxes() -> list[warrior.Box]:
+    """A great royal handle: a velvet grip in gold bands, a gold crossguard with crown prongs, a deep blue collar,
+    a big rainbow gem with a glowing heart for a pommel, crowned with gold spikes."""
+    boxes = [
+        warrior.Box("body", "velvet", (-1.5, -1.5, -10.0), (3, 3, 11), inflate=0.05),
+        warrior.ring("body", "gold", -2.0, size=3, inflate=0.25),
+        warrior.ring("body", "gold", -5.0, size=3, inflate=0.25),
+        warrior.ring("body", "gold", -8.0, size=3, inflate=0.25),
+        warrior.Box("body", "navy", (-2.0, -2.0, 1.0), (4, 4, 1)),
+        warrior.Box("glow", "heart", (-1.0, -1.0, 2.5), (2, 2, 2), inflate=0.1),
+        warrior.Box("glass", "gem", (-2.0, -2.0, 2.0), (4, 4, 4), pivot=(0.0, 0.0, 4.0), rotation=(0.0, 0.0, 45.0)),
+        warrior.Box("body", "gold", (-5.0, -1.0, -12.0), (10, 2, 1)),
+        warrior.Box("body", "navy", (-2.0, -2.0, -14.0), (4, 4, 2)),
+        warrior.Box("body", "gold", (-2.5, -2.5, -15.0), (5, 5, 1)),
+    ]
+    for side in (-1.0, 1.0):
+        boxes.append(warrior.Box("body", "gold", (side * 4.5 - 0.5, -0.5, -14.0), (1, 1, 2)))
+        boxes.append(warrior.Box("glow", "heart", (side * 4.5 - 0.5, -0.5, -14.6), (1, 1, 1), inflate=-0.15))
+    for index in range(4):
+        angle = index * 90.0 + 45.0
+        boxes.append(warrior.Box("body", "gold", (-0.5, -0.5, 5.5), (1, 1, 2), pivot=(0.0, 0.0, 5.0),
+                                 rotation=(25.0, 0.0, angle)))
+    return boxes
+
+
+def sovereign_crown(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """A crown of energy at the end of the lash: a gold ring of five spikes round a glowing heart."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("body", "gold", (x - 1.5, y - 1.5, z - 1.0), (3, 3, 1)),
+                warrior.Box("glow", "heart", (x - 0.5, y - 0.5, z - 2.0), (1, 1, 1), inflate=0.2)]
+    boxes = [
+        warrior.Box("body", "gold", (x - 2.0, y - 2.0, z - 1.5), (4, 4, 1)),
+        warrior.Box("glow", "heart", (x - 1.0, y - 1.0, z - 3.0), (2, 2, 2), inflate=0.1),
+        warrior.Box("glass", "gem", (x - 1.5, y - 1.5, z - 3.5), (3, 3, 3), inflate=0.15),
+    ]
+    for index in range(5):
+        angle = math.radians(index * 72.0)
+        px, py = x + math.cos(angle) * 1.8, y + math.sin(angle) * 1.8
+        boxes.append(warrior.Box("body", "gold", (px - 0.5, py - 0.5, z - 4.5), (1, 1, 3), inflate=-0.1))
+        boxes.append(warrior.Box("glow", "heart", (px - 0.5, py - 0.5, z - 5.0), (1, 1, 1), inflate=-0.2))
+    return boxes
+
+
+def bubble_sovereign_whip() -> warrior.Weapon:
+    """Bubble Sovereign: a great royal handle of velvet, gold and deep blue, a crossguard with glowing prongs and a
+    crowned rainbow gem for a pommel."""
+    return warrior.Weapon("bubble_sovereign", sovereign_handle_boxes(), sovereign_materials(), atlas=(64, 64))
+
+
+def bubble_sovereign_tip() -> warrior.Weapon:
+    return warrior.Weapon("bubble_sovereign_tip", sovereign_crown((0.0, 0.0, 0.0)), sovereign_materials(),
+                          atlas=(32, 32), is_item=False)
+
+
+def bubble_sovereign_crystal() -> warrior.Weapon:
+    """One of the bubble crystals floating round the Sovereign's handle: a turned gem round a glowing heart."""
+    boxes = [
+        warrior.Box("glow", "heart", (-0.5, -0.5, -0.5), (1, 1, 1), inflate=0.1),
+        warrior.Box("glass", "gem", (-1.0, -1.0, -1.5), (2, 2, 3), pivot=(0.0, 0.0, 0.0), rotation=(0.0, 0.0, 45.0)),
+    ]
+    return warrior.Weapon("bubble_sovereign_crystal", boxes, sovereign_materials(), atlas=(32, 32), is_item=False)
+
+
+def bubble_sovereign_icon() -> warrior.Weapon:
+    return icon_with_coil("bubble_sovereign_icon", sovereign_handle_boxes(), 15.0, "gold",
+                          lambda end: sovereign_crown(end, small=True), sovereign_materials(), loops=1.4,
+                          radius=5.5)
+
+
+def sovereign_lash() -> Pixels:
+    """A braid of gold and deep blue strands with a rainbow sheen on the gold."""
+    def fill(x: int, y: int) -> RGBA:
+        strand = (x % 4 + y // 2) % 4
+        if strand in (0, 1):
+            hue = (y / 64.0 + (x // 4) * 0.25) % 1.0
+            tint = warrior.art_style.rainbow(hue, 0.25, 1.0)
+            return (min(255, (255 + tint[0]) // 2), min(255, (212 + tint[1]) // 2), min(255, (90 + tint[2]) // 2),
+                    255)
+        return (34, 48, 122, 255) if strand == 2 else (20, 28, 80, 255)
+
+    return strip(fill)
+
+
+def sovereign_lash_glow() -> Pixels:
+    """What glows: a rainbow thread along the gold strands."""
+    def fill(x: int, y: int) -> RGBA:
+        strand = (x % 4 + y // 2) % 4
+        if strand == 0:
+            return warrior.art_style.rainbow((y / 64.0 + (x // 4) * 0.25) % 1.0, 0.6, 0.8)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Mark icons (MarkType order)
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -860,7 +1481,20 @@ WHIPS: list[Whip] = [
          abyss_lash_glow),
     Whip("dragonheart_whip", dragonheart_whip_whip, dragonheart_whip_tip, dragonheart_whip_icon, dragon_lash,
          dragon_lash_glow),
+    Whip("celestial_ribbon", celestial_ribbon_whip, celestial_ribbon_tip, celestial_ribbon_icon, celestial_lash,
+         celestial_lash_glow),
+    Whip("bubble_hydra", bubble_hydra_whip, bubble_hydra_tip, bubble_hydra_icon, hydra_lash, hydra_lash_glow),
+    Whip("world_eater_tendril", world_eater_tendril_whip, world_eater_tendril_tip, world_eater_tendril_icon,
+         eater_lash, eater_lash_glow),
+    Whip("divine_soapwhip", divine_soapwhip_whip, divine_soapwhip_tip, divine_soapwhip_icon, divine_lash,
+         divine_lash_glow),
+    Whip("chrono_lash", chrono_lash_whip, chrono_lash_tip, chrono_lash_icon, chrono_lash, chrono_lash_glow),
+    Whip("bubble_sovereign", bubble_sovereign_whip, bubble_sovereign_tip, bubble_sovereign_icon, sovereign_lash,
+         sovereign_lash_glow),
 ]
+
+#: Further models drawn by the client beside a whip (the Sovereign's floating crystals).
+EXTRA_MODELS: list[Callable[[], warrior.Weapon]] = [bubble_sovereign_crystal]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -893,6 +1527,8 @@ def main(argv: list[str] | None = None) -> int:
             write_png(assets / "textures" / "item" / "whip" / f"{whip.id}_lash.png", whip.lash())
             write_png(assets / "textures" / "item" / "whip" / f"{whip.id}_lash_glow.png", whip.lash_glow())
             written += 2
+        for extra in EXTRA_MODELS:
+            written += write_model(assets, extra())
         if len(MARK_ICONS) != 13:
             raise ValueError(f"MarkType has 13 marks, got {len(MARK_ICONS)} icons")
         write_png(assets / "textures" / "effect" / "marks.png", marks_atlas())

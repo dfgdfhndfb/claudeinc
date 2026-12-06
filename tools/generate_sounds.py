@@ -1562,6 +1562,107 @@ def dragon_special(rng: np.random.Generator) -> Signal:
     return finish(out, 0.9)
 
 
+def chord(rng: np.random.Generator, notes: tuple[float, ...], seconds: float, decay: float) -> Signal:
+    """Bells of several notes struck together."""
+    t = timeline(seconds)
+    return sum(bell(t, hz, (1.0, 2.0, 3.0), decay, rng) for hz in notes) / max(1, len(notes))
+
+
+def celestial_special(rng: np.random.Generator) -> Signal:
+    """Celestial Parade: a rising choir of chimes as the spirits are sent (0.4 s), a shimmer while they gather,
+    then three bright strikes as they dive (1.1, 1.25 and 1.4 s)."""
+    t = timeline(2.2)
+    out = at(crack(rng, 4200.0, 0.8), 0.38, len(t))
+    out += at(chord(rng, (660.0, 830.0, 990.0, 1320.0), 1.2, 0.6) * 0.6, 0.4, len(t))
+    out += sweep(t, 400.0, 1400.0, 0.6) * envelope(t, 1.0, 0.2) * 0.12
+    for index, moment in enumerate((1.1, 1.25, 1.4)):
+        out += at(chord(rng, (1320.0 + 220.0 * index, 1980.0), 0.6, 0.3) * 0.7, moment, len(t))
+        out += at(crack(rng, 5000.0, 0.6), moment - 0.01, len(t))
+    return finish(out + sparkle(rng, 2.2, 1.0), 0.85)
+
+
+def hydra_special(rng: np.random.Generator) -> Signal:
+    """Triple Devour: three snapping bites and gulping bursts one after another (0.5, 0.7, 0.9 s), all three
+    together (1.1 s), then the heads' bites exploding (1.3 s)."""
+    t = timeline(2.0)
+    out = np.zeros(len(t))
+    for index, moment in enumerate((0.5, 0.7, 0.9, 1.1)):
+        out += at(crack(rng, 2600.0, 0.7), moment - 0.02, len(t))
+        out += at(pop(timeline(0.25), 300.0 + 60.0 * index, rng, 0.6), moment, len(t))
+        out += at(thud(timeline(0.25), 0.3), moment, len(t))
+    out += at(hiss(rng, 0.4, 0.4), 0.0, len(t))
+    for offset in (0.0, 0.05, 0.1):
+        out += at(thud(timeline(0.6), 0.8) + rumble(rng, 0.6, 220.0) * 0.4, 1.3 + offset, len(t))
+        out += at(pop(timeline(0.3), 250.0, rng, 0.8), 1.3 + offset, len(t))
+    return finish(out + sparkle(rng, 2.0, 0.5), 0.9)
+
+
+def eater_special(rng: np.random.Generator) -> Signal:
+    """World Devour: a heavy slam (0.7 s), four wet tentacles tearing up out of the ground (0.7, 0.95, 1.2,
+    1.45 s) over a groan from deep below, and the great one crashing down (1.7 s)."""
+    t = timeline(2.6)
+    groan_t = timeline(2.2)
+    groan = sweep(groan_t, 60.0, 40.0) * (1.0 + 0.3 * np.sin(2 * np.pi * 5.0 * groan_t))
+    out = at(groan * envelope(groan_t, 0.6, 1.0) * 0.5, 0.3, len(t))
+    out += at(thud(timeline(0.5), 0.9), 0.68, len(t))
+    for moment in (0.7, 0.95, 1.2, 1.45):
+        out += at(lash_body(rng, "flesh", 0.4) * 1.4 + rumble(rng, 0.4, 200.0) * 0.6, moment, len(t))
+        out += at(pop(timeline(0.2), 180.0, rng, 0.7), moment + 0.05, len(t))
+    out += at(thud(timeline(1.0), 1.2) + rumble(rng, 1.0, 140.0), 1.7, len(t))
+    return finish(out, 0.9)
+
+
+def divine_special(rng: np.random.Generator) -> Signal:
+    """Divine Judgment: the seal opening with a great chord (0.6 s), a held choir, then five strikes of light
+    from the sky (1.0 to 1.6 s), the last one ringing out."""
+    t = timeline(2.6)
+    out = at(chord(rng, (523.0, 659.0, 784.0, 1046.0), 1.6, 0.9) * 0.7, 0.6, len(t))
+    choir_t = timeline(1.2)
+    choir = sum(np.sin(2 * np.pi * hz * choir_t) for hz in (523.0, 784.0)) * envelope(choir_t, 0.4, 0.5) * 0.08
+    out += at(choir, 0.6, len(t))
+    for index, moment in enumerate((1.0, 1.15, 1.3, 1.45, 1.6)):
+        strength = 1.4 if index == 4 else 0.8
+        out += at(crack(rng, 6000.0, strength), moment, len(t))
+        out += at(thud(timeline(0.3), 0.4) * strength, moment, len(t))
+        out += at(chord(rng, (1046.0, 1568.0), 0.5, 0.25) * 0.4 * strength, moment, len(t))
+    return finish(out + sparkle(rng, 2.6, 0.7), 0.88)
+
+
+def chrono_special(rng: np.random.Generator) -> Signal:
+    """Time Collapse: a whirling rise, the crack into the ground (0.6 s) with a deep bell, then a clock ticking
+    slow and backwards, two pulses of the collapse (0.8 and 1.0 s) and the time slowly settling."""
+    t = timeline(3.2)
+    out = at(whoosh(rng, (300.0, 2500.0), 0.5, 0.3), 0.05, len(t))
+    out += at(crack(rng, 3000.0, 1.0), 0.58, len(t))
+    out += at(bell(timeline(2.0), 110.0, (1.0, 2.76, 5.4), 1.2, rng) * 0.7, 0.6, len(t))
+    for index in range(9):
+        moment = 0.7 + index * 0.27
+        tick = bell(timeline(0.08), 2400.0 if index % 2 else 1800.0, (1.0, 1.5), 0.02, rng)
+        out += at(tick[::-1] * 0.35, moment, len(t))
+    for moment in (0.8, 1.0):
+        out += at(sweep(timeline(0.4), 600.0, 200.0) * envelope(timeline(0.4), 0.01, 0.15) * 0.4, moment, len(t))
+    return finish(out, 0.85)
+
+
+def sovereign_special(rng: np.random.Generator) -> Signal:
+    """SOVEREIGN DOMINION, beat by beat: the seal opening with a royal chord (0.4 s), the rings humming open
+    (0.8 s), chains rattling out (1.1 s), the minions roused by a swelling fanfare (1.4 s), every one striking at
+    once (1.7 s), the crown coming down with bells (2.0 s), and the rainbow blast (2.5 s) rolling away."""
+    t = timeline(3.8)
+    out = at(chord(rng, (392.0, 494.0, 587.0, 784.0), 1.2, 0.7) * 0.6, 0.4, len(t))
+    out += at(crack(rng, 3500.0, 1.0), 0.38, len(t))
+    out += at(sweep(timeline(0.8), 220.0, 660.0) * envelope(timeline(0.8), 0.2, 0.3) * 0.25, 0.8, len(t))
+    out += at(lash_body(rng, "chain", 0.4) * 1.6, 1.1, len(t))
+    fanfare = sum(at(bell(timeline(0.6), hz, (1.0, 2.0, 3.0), 0.3, rng) * 0.5, 1.4 + 0.07 * index, len(t))
+                  for index, hz in enumerate((523.0, 659.0, 784.0, 1046.0)))
+    out += fanfare
+    out += at(crack(rng, 3000.0, 1.3) + thud(timeline(0.18), 0.6), 1.7, len(t))
+    out += at(chord(rng, (1046.0, 1318.0, 1568.0), 0.8, 0.5) * 0.6, 2.0, len(t))
+    out += at(thud(timeline(1.3), 1.4) + rumble(rng, 1.3, 160.0) * 1.2, 2.5, len(t))
+    out += at(chord(rng, (523.0, 659.0, 784.0, 1046.0, 1318.0), 1.3, 0.8) * 0.5, 2.5, len(t))
+    return finish(out + sparkle(rng, 3.8, 1.0), 0.92)
+
+
 WHIP_PROFILES: dict[str, WhipProfile] = {
     "bubble_tamer": WhipProfile(3500.0, "soap", 0.7, tamer_special),
     "serpent_lash": WhipProfile(3200.0, "scale", 0.15, serpent_special),
@@ -1569,6 +1670,12 @@ WHIP_PROFILES: dict[str, WhipProfile] = {
     "rainbow_catastrophe": WhipProfile(3800.0, "light", 0.9, rainbow_special),
     "abyssal_chainwhip": WhipProfile(2400.0, "chain", 0.05, abyss_special),
     "dragonheart_whip": WhipProfile(2800.0, "scale", 0.2, dragon_special),
+    "celestial_ribbon": WhipProfile(4800.0, "light", 0.9, celestial_special),
+    "bubble_hydra": WhipProfile(3000.0, "scale", 0.5, hydra_special),
+    "world_eater_tendril": WhipProfile(2000.0, "flesh", 0.05, eater_special),
+    "divine_soapwhip": WhipProfile(4500.0, "light", 0.8, divine_special),
+    "chrono_lash": WhipProfile(3600.0, "chain", 0.3, chrono_special),
+    "bubble_sovereign": WhipProfile(3300.0, "soap", 1.0, sovereign_special),
 }
 
 for _whip, _whip_profile in WHIP_PROFILES.items():

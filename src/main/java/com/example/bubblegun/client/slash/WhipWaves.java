@@ -30,6 +30,12 @@ final class WhipWaves {
     static final float ARC_LIFE = 18.0f;
     static final float CHAIN_LIFE = 22.0f;
     static final float DRAGON_LIFE = 34.0f;
+    static final float TENTACLE_LIFE = 24.0f;
+    static final float SEAL_LIFE = 40.0f;
+    /** As long as the Chrono Lash's Time Collapse (ChronoLash.ZONE_TICKS). */
+    static final float CLOCK_LIFE = 160.0f;
+    /** The Sovereign's crown comes down and bursts ten ticks after it appears. */
+    static final float CROWN_LIFE = 14.0f;
 
     private static final Vector3f UP = new Vector3f(0.0f, 1.0f, 0.0f);
     private static final int[] RAINBOW = {0xFF4A5A, 0xFF9A3A, 0xFFE45A, 0x5AE878, 0x5AA8FF, 0xB070FF};
@@ -49,6 +55,12 @@ final class WhipWaves {
     /** How much of its path the dragon's body covers. */
     private static final float DRAGON_BODY = 0.3f;
     private static final int WING_BONES = 4;
+    private static final int TENTACLE_POINTS = 18;
+    private static final int SEAL_SEGMENTS = 48;
+    private static final int SEAL_STAR_POINTS = 6;
+    private static final int SEAL_RUNES = 12;
+    private static final int CLOCK_HOURS = 12;
+    private static final int CROWN_SPIKES = 8;
 
     private WhipWaves() {
     }
@@ -335,11 +347,220 @@ final class WhipWaves {
     }
 
     /**
+     * A huge tentacle bursting out of the ground: a dark, see-through body thinning to its tip with turquoise light
+     * running up its middle and glowing eyes along it. It rises curling, slams its top over and sinks back.
+     */
+    static void tentacle(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, Vector3f reach,
+                         float thickness, int color, int secondary, float strength, float t, double now,
+                         Camera camera) {
+        float height = reach.length();
+        if (height < 1.0e-3f) {
+            return;
+        }
+        Vector3f up = new Vector3f(reach).div(height);
+        Vector3f over = new Vector3f(reach.x, 0.0f, reach.z);
+        if (over.lengthSquared() < 1.0e-6f) {
+            over.set(1.0f, 0.0f, 0.0f);
+        }
+        over.normalize();
+        Vector3f side = new Vector3f(up).cross(over);
+        if (side.lengthSquared() < 1.0e-6f) {
+            side.set(0.0f, 0.0f, 1.0f);
+        }
+        side.normalize();
+        float rise = easeOut(Math.min(1.0f, t / 0.3f));
+        float slam = t < 0.35f ? 0.0f : easeOut(Math.min(1.0f, (t - 0.35f) / 0.2f));
+        float sink = t > 0.7f ? (t - 0.7f) / 0.3f : 0.0f;
+        float length = height * rise * (1.0f - 0.8f * sink);
+        float fade = strength * (1.0f - sink);
+        Vector3f[] points = new Vector3f[TENTACLE_POINTS];
+        float[] widths = new float[TENTACLE_POINTS];
+        float[] strengths = new float[TENTACLE_POINTS];
+        for (int index = 0; index < TENTACLE_POINTS; index++) {
+            float share = index / (float) (TENTACLE_POINTS - 1);
+            float curl = MathHelper.sin(share * 3.8f + (float) now * 0.25f) * 0.22f * height * share;
+            float bend = slam * share * share * height * 0.7f;
+            points[index] = new Vector3f(up).mul(length * share - bend * 0.6f)
+                    .add(new Vector3f(side).mul(curl)).add(new Vector3f(over).mul(bend)).add(at);
+            widths[index] = thickness * MathHelper.lerp(share, 1.0f, 0.15f);
+            strengths[index] = fade * MathHelper.lerp(share, 0.9f, 0.6f);
+        }
+        Vector3f eye = new Vector3f();
+        tapered(SlashLayers.soft(consumers, SlashTextures.GLOW), entry, points, scaled(strengths, 0.9f), widths, eye,
+                secondary, false);
+        tapered(SlashLayers.glow(consumers, SlashTextures.CORE), entry, points, scaled(strengths, 0.8f),
+                scaled(widths, 0.35f), eye, color, true);
+        VertexConsumer star = SlashLayers.glow(consumers, SlashTextures.STAR);
+        for (int eyeIndex = 0; eyeIndex < 3; eyeIndex++) {
+            int index = (int) ((0.3f + 0.22f * eyeIndex) * (TENTACLE_POINTS - 1));
+            Vector3f where = new Vector3f(side).mul(widths[index] * 0.35f).add(points[index]);
+            billboard(star, entry, where, camera, thickness * 0.18f, color, fade);
+        }
+        EffectMesh.square(SlashLayers.glow(consumers, SlashTextures.CRACKS), entry,
+                new Vector3f(at).add(0.0f, 0.03f, 0.0f), new Vector3f(1.0f, 0.0f, 0.0f), new Vector3f(0.0f, 0.0f, 1.0f),
+                thickness * 1.6f * rise, color, fade * 0.8f, true);
+    }
+
+    /**
+     * A great magic seal: rings within rings, a six-pointed star turning against them, runes circling and a bright
+     * heart, opening out from its middle and fading at the end.
+     */
+    static void seal(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, Vector3f facing,
+                     float radius, int color, int secondary, float strength, float t) {
+        Vector3f normal = new Vector3f(facing);
+        if (normal.lengthSquared() < 1.0e-8f) {
+            normal.set(0.0f, 1.0f, 0.0f);
+        }
+        normal.normalize();
+        Vector3f axisA = new Vector3f(normal).cross(Math.abs(normal.y) > 0.9f ? new Vector3f(1.0f, 0.0f, 0.0f) : UP)
+                .normalize();
+        Vector3f axisB = new Vector3f(normal).cross(axisA).normalize();
+        float open = easeOut(Math.min(1.0f, t / 0.15f));
+        float fade = strength * (t > 0.8f ? 1.0f - (t - 0.8f) / 0.2f : 1.0f);
+        float r = radius * open;
+        float spin = t * 1.6f;
+        VertexConsumer rings = SlashLayers.glow(consumers, SlashTextures.RING);
+        EffectMesh.ring(rings, entry, at, axisA, axisB, r * 0.92f, r, SEAL_SEGMENTS, spin * 0.1f, color, fade, true);
+        EffectMesh.ring(rings, entry, at, axisA, axisB, r * 0.6f, r * 0.66f, SEAL_SEGMENTS, -spin * 0.1f, secondary,
+                fade * 0.9f, true);
+        EffectMesh.ring(rings, entry, at, axisA, axisB, r * 0.24f, r * 0.3f, SEAL_SEGMENTS, spin * 0.2f, color,
+                fade, true);
+        VertexConsumer lines = SlashLayers.glow(consumers, SlashTextures.CORE);
+        float width = Math.max(0.06f, radius * 0.025f);
+        for (int point = 0; point < SEAL_STAR_POINTS; point++) {
+            Vector3f from = onCircle(at, axisA, axisB, r * 0.9f, -spin + point * MathHelper.TAU / SEAL_STAR_POINTS);
+            Vector3f to = onCircle(at, axisA, axisB, r * 0.9f,
+                    -spin + (point + 2) * MathHelper.TAU / SEAL_STAR_POINTS);
+            flat(lines, entry, from, to, normal, width, color, fade);
+        }
+        for (int point = 0; point < SEAL_STAR_POINTS; point++) {
+            Vector3f from = onCircle(at, axisA, axisB, r * 0.6f, spin + point * MathHelper.TAU / SEAL_STAR_POINTS);
+            Vector3f to = onCircle(at, axisA, axisB, r * 0.6f, spin + (point + 1) * MathHelper.TAU / SEAL_STAR_POINTS);
+            flat(lines, entry, from, to, normal, width * 0.8f, secondary, fade * 0.8f);
+        }
+        VertexConsumer runes = SlashLayers.glow(consumers, SlashTextures.STAR);
+        for (int rune = 0; rune < SEAL_RUNES; rune++) {
+            Vector3f where = onCircle(at, axisA, axisB, r * 0.78f, spin * 0.5f + rune * MathHelper.TAU / SEAL_RUNES);
+            EffectMesh.square(runes, entry, where, axisA, axisB, r * 0.05f, rune % 2 == 0 ? color : secondary,
+                    fade * (0.6f + 0.4f * MathHelper.sin((float) (t * 20.0f + rune))), true);
+        }
+        EffectMesh.square(runes, entry, at, axisA, axisB, r * 0.22f * (1.0f + 0.15f * MathHelper.sin(t * 30.0f)),
+                0xFFFFFF, fade, true);
+    }
+
+    /**
+     * A clock face of light on the ground: an outer ring, twelve hour marks, two hands turning backwards and a
+     * bright pin, beating once a second, for as long as time is slowed there.
+     */
+    static void clock(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, float radius,
+                      int color, int secondary, float strength, float t) {
+        Vector3f axisA = new Vector3f(1.0f, 0.0f, 0.0f);
+        Vector3f axisB = new Vector3f(0.0f, 0.0f, 1.0f);
+        float ticks = t * CLOCK_LIFE;
+        float open = easeOut(Math.min(1.0f, ticks / 8.0f));
+        float fade = strength * Math.min(1.0f, (CLOCK_LIFE - ticks) / 16.0f);
+        float beat = 0.85f + 0.15f * (float) Math.exp(-(ticks % 20.0f) * 0.3f);
+        float r = radius * open;
+        VertexConsumer rings = SlashLayers.glow(consumers, SlashTextures.RING);
+        EffectMesh.ring(rings, entry, at, axisA, axisB, r * 0.93f, r, SEAL_SEGMENTS, 0.0f, color, fade * beat, true);
+        EffectMesh.ring(rings, entry, at, axisA, axisB, r * 0.5f, r * 0.53f, SEAL_SEGMENTS, 0.0f, color,
+                fade * 0.6f, true);
+        Vector3f normal = new Vector3f(0.0f, 1.0f, 0.0f);
+        VertexConsumer lines = SlashLayers.glow(consumers, SlashTextures.CORE);
+        for (int hour = 0; hour < CLOCK_HOURS; hour++) {
+            float angle = hour * MathHelper.TAU / CLOCK_HOURS;
+            float inner = hour % 3 == 0 ? 0.74f : 0.8f;
+            flat(lines, entry, onCircle(at, axisA, axisB, r * inner, angle),
+                    onCircle(at, axisA, axisB, r * 0.9f, angle),
+                    normal, Math.max(0.08f, radius * 0.02f), 0xFFFFFF, fade * beat);
+        }
+        // The hands turn back: the minute hand a turn every ten seconds, the hour hand twelve times slower.
+        float minute = -ticks * MathHelper.TAU / 200.0f;
+        float hour = minute / 12.0f;
+        flat(lines, entry, at, onCircle(at, axisA, axisB, r * 0.82f, minute), normal, Math.max(0.1f, radius * 0.03f),
+                color, fade);
+        flat(lines, entry, at, onCircle(at, axisA, axisB, r * 0.5f, hour), normal, Math.max(0.14f, radius * 0.04f),
+                color, fade);
+        EffectMesh.square(SlashLayers.glow(consumers, SlashTextures.STAR), entry, new Vector3f(at).add(0.0f, 0.02f,
+                0.0f), axisA, axisB, r * 0.12f, 0xFFFFFF, fade * beat, true);
+        EffectMesh.ring(SlashLayers.glow(consumers, SlashTextures.AIR), entry, new Vector3f(at).add(0.0f, 0.01f,
+                0.0f), axisA, axisB, 0.0f, r * 0.9f, SEAL_SEGMENTS, 0.0f, secondary, fade * 0.35f, true);
+    }
+
+    /**
+     * A giant crown coming down over a creature: a gold band, spikes rising from it with bubbles of every colour
+     * on their points, the whole of it turning; it settles and blazes before it bursts.
+     */
+    static void crown(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, float radius,
+                      int color, int secondary, float strength, float t, double now, Camera camera) {
+        float fall = easeOut(Math.min(1.0f, t / 0.5f));
+        float blaze = t < 0.6f ? 0.0f : Math.min(1.0f, (t - 0.6f) / 0.15f);
+        float fade = strength * (t > 0.75f ? Math.max(0.0f, 1.0f - (t - 0.75f) / 0.25f) * 1.5f : 1.0f);
+        Vector3f base = new Vector3f(at).add(0.0f, 3.0f * (1.0f - fall) + 0.2f, 0.0f);
+        float spin = (float) now * 0.06f;
+        Vector3f axisA = new Vector3f(1.0f, 0.0f, 0.0f);
+        Vector3f axisB = new Vector3f(0.0f, 0.0f, 1.0f);
+        float r = radius * (1.0f + 0.25f * blaze);
+        VertexConsumer band = SlashLayers.glow(consumers, SlashTextures.RING);
+        EffectMesh.ring(band, entry, base, axisA, axisB, r * 0.82f, r, SEAL_SEGMENTS, spin * 0.2f, color, fade, true);
+        EffectMesh.ring(band, entry, new Vector3f(base).add(0.0f, r * 0.12f, 0.0f), axisA, axisB, r * 0.84f, r * 0.94f,
+                SEAL_SEGMENTS, -spin * 0.2f, secondary, fade * 0.7f, true);
+        Vector3f eye = new Vector3f();
+        VertexConsumer spikes = SlashLayers.glow(consumers, SlashTextures.CORE);
+        Vector3f[] tips = new Vector3f[CROWN_SPIKES];
+        for (int spike = 0; spike < CROWN_SPIKES; spike++) {
+            float angle = spin + spike * MathHelper.TAU / CROWN_SPIKES;
+            Vector3f foot = onCircle(base, axisA, axisB, r * 0.92f, angle);
+            float tall = r * (spike % 2 == 0 ? 0.95f : 0.65f);
+            Vector3f tip = new Vector3f(foot).add(0.0f, tall, 0.0f);
+            tips[spike] = tip;
+            tapered(spikes, entry, new Vector3f[] {foot, new Vector3f(foot).lerp(tip, 0.5f), tip},
+                    new float[] {fade, fade, fade * 0.8f}, new float[] {r * 0.22f, r * 0.14f, r * 0.04f}, eye, color,
+                    true);
+        }
+        VertexConsumer bubbles = SlashLayers.glow(consumers, SlashTextures.STAR);
+        for (int spike = 0; spike < CROWN_SPIKES; spike++) {
+            billboard(bubbles, entry, tips[spike], camera, r * (0.12f + 0.1f * blaze),
+                    RAINBOW[spike % RAINBOW.length], fade);
+        }
+        billboard(bubbles, entry, new Vector3f(base).add(0.0f, r * 0.4f, 0.0f), camera, r * (0.3f + 0.5f * blaze),
+                0xFFFFFF, fade * (0.4f + 0.6f * blaze));
+    }
+
+    /** A point on a circle of radius {@code r} round {@code center} in the plane of two axes. */
+    private static Vector3f onCircle(Vector3f center, Vector3f axisA, Vector3f axisB, float r, float angle) {
+        return new Vector3f(axisA).mul(MathHelper.cos(angle) * r)
+                .add(new Vector3f(axisB).mul(MathHelper.sin(angle) * r))
+                .add(center);
+    }
+
+    /** A straight strip of light from {@code from} to {@code to} lying in the plane facing {@code normal}. */
+    private static void flat(VertexConsumer buffer, MatrixStack.Entry entry, Vector3f from, Vector3f to,
+                             Vector3f normal, float width, int color, float strength) {
+        Vector3f along = new Vector3f(to).sub(from);
+        if (along.lengthSquared() < 1.0e-10f) {
+            return;
+        }
+        Vector3f side = along.cross(normal).normalize().mul(width * 0.5f);
+        EffectMesh.vertex(buffer, entry, new Vector3f(from).add(side), 0.0f, 0.0f, color, strength, true);
+        EffectMesh.vertex(buffer, entry, new Vector3f(from).sub(side), 0.0f, 1.0f, color, strength, true);
+        EffectMesh.vertex(buffer, entry, new Vector3f(to).sub(side), 1.0f, 1.0f, color, strength, true);
+        EffectMesh.vertex(buffer, entry, new Vector3f(to).add(side), 1.0f, 0.0f, color, strength, true);
+    }
+
+    /**
      * A ribbon through {@code points} facing the eye, {@code widths} wide at each point, its texture's u running
      * along it and v across.
      */
     private static void tapered(VertexConsumer buffer, MatrixStack.Entry entry, Vector3f[] points, float[] strengths,
                                 float[] widths, Vector3f eye, int color) {
+        tapered(buffer, entry, points, strengths, widths, eye, color, true);
+    }
+
+    /** As {@link #tapered(VertexConsumer, MatrixStack.Entry, Vector3f[], float[], float[], Vector3f, int)}, added
+     * to what is behind it ({@code additive}) or laid over it. */
+    private static void tapered(VertexConsumer buffer, MatrixStack.Entry entry, Vector3f[] points, float[] strengths,
+                                float[] widths, Vector3f eye, int color, boolean additive) {
         int count = points.length;
         if (count < 2 || strengths.length != count || widths.length != count) {
             return;
@@ -360,10 +581,10 @@ final class WhipWaves {
         for (int index = 0; index + 1 < count; index++) {
             float u0 = index / (float) (count - 1);
             float u1 = (index + 1) / (float) (count - 1);
-            EffectMesh.vertex(buffer, entry, left[index], u0, 0.0f, color, strengths[index], true);
-            EffectMesh.vertex(buffer, entry, right[index], u0, 1.0f, color, strengths[index], true);
-            EffectMesh.vertex(buffer, entry, right[index + 1], u1, 1.0f, color, strengths[index + 1], true);
-            EffectMesh.vertex(buffer, entry, left[index + 1], u1, 0.0f, color, strengths[index + 1], true);
+            EffectMesh.vertex(buffer, entry, left[index], u0, 0.0f, color, strengths[index], additive);
+            EffectMesh.vertex(buffer, entry, right[index], u0, 1.0f, color, strengths[index], additive);
+            EffectMesh.vertex(buffer, entry, right[index + 1], u1, 1.0f, color, strengths[index + 1], additive);
+            EffectMesh.vertex(buffer, entry, left[index + 1], u1, 0.0f, color, strengths[index + 1], additive);
         }
     }
 
