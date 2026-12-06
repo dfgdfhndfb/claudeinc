@@ -48,11 +48,11 @@ public final class WhipSpecs {
     public static final WarriorWeaponSpec ABYSSAL_CHAINWHIP = whip("abyssal_chainwhip", 19.0f, 1.0f, 4)
             .weight(WarriorWeaponSpec.Weight.MEDIUM).knockback(0.4f).crit(0.06f, 1.6f).durability(1400)
             .move(WarriorMove.EQUIP, 22, 11)
-            .move(WarriorMove.COMBO_1, 20, 9)
-            .move(WarriorMove.COMBO_2, 26, 9, 17)
-            .move(WarriorMove.COMBO_3, 28, 11, 15, 19)
-            .move(WarriorMove.AIR, 22, 10)
-            .move(WarriorMove.CHARGED, 26, 13)
+            .move(WarriorMove.COMBO_1, 20, 5)
+            .move(WarriorMove.COMBO_2, 26, 6, 14)
+            .move(WarriorMove.COMBO_3, 28, 8, 13, 17)
+            .move(WarriorMove.AIR, 22, 6)
+            .move(WarriorMove.CHARGED, 26, 8)
             .move(WarriorMove.SPECIAL, 36, 14, 18, 22, 26)
             .specialCooldown(320)
             .build();
@@ -94,11 +94,11 @@ public final class WhipSpecs {
     public static final WarriorWeaponSpec WORLD_EATER_TENDRIL = whip("world_eater_tendril", 30.0f, 0.95f, 5)
             .weight(WarriorWeaponSpec.Weight.MEDIUM).knockback(0.5f).crit(0.08f, 1.8f).durability(3000)
             .move(WarriorMove.EQUIP, 24, 12)
-            .move(WarriorMove.COMBO_1, 22, 10)
-            .move(WarriorMove.COMBO_2, 28, 10, 19)
-            .move(WarriorMove.COMBO_3, 30, 12, 16, 20)
-            .move(WarriorMove.AIR, 24, 11)
-            .move(WarriorMove.CHARGED, 28, 14)
+            .move(WarriorMove.COMBO_1, 22, 6)
+            .move(WarriorMove.COMBO_2, 28, 6, 15)
+            .move(WarriorMove.COMBO_3, 30, 9, 14, 19)
+            .move(WarriorMove.AIR, 24, 7)
+            .move(WarriorMove.CHARGED, 28, 9)
             .move(WarriorMove.SPECIAL, 44, 14, 19, 24, 29, 34)
             .specialCooldown(420)
             .build();
@@ -179,7 +179,8 @@ public final class WhipSpecs {
     }
 
     /**
-     * The moves every whip shares, with the usual timing: a crack lands as the lash straightens, the double
+     * The moves every whip shares, with the usual timing: a crack lands as the lash straightens, a fifth of a
+     * second after the click (a longer wind-up felt like the blow came late), the double
      * crack's second as the backhand comes through, the spin three times round, the charged crack at its long
      * reach, the ability's first blow after its wind-up.
      */
@@ -189,11 +190,11 @@ public final class WhipSpecs {
                 .weight(WarriorWeaponSpec.Weight.LIGHT).combo(3, 24).charge(30).specialCooldown(240)
                 .durability(800)
                 .move(WarriorMove.EQUIP, 20, 10)
-                .move(WarriorMove.COMBO_1, 16, 7)
-                .move(WarriorMove.COMBO_2, 22, 7, 14)
-                .move(WarriorMove.COMBO_3, 24, 9, 13, 17)
-                .move(WarriorMove.AIR, 18, 8)
-                .move(WarriorMove.CHARGED, 22, 11)
+                .move(WarriorMove.COMBO_1, 16, 4)
+                .move(WarriorMove.COMBO_2, 22, 5, 12)
+                .move(WarriorMove.COMBO_3, 24, 7, 11, 15)
+                .move(WarriorMove.AIR, 18, 5)
+                .move(WarriorMove.CHARGED, 22, 7)
                 .move(WarriorMove.SPECIAL, 30, 12);
     }
 }

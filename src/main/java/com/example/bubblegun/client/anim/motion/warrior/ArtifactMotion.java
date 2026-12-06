@@ -71,41 +71,41 @@ public final class ArtifactMotion extends WeaponMotion {
                         .channel("item", Channel.Y, keys(0, -12, 6, 6, 10, 8, 20, 0))
                         .channel("item", Channel.PITCH, keys(0, -0.4f, 10, 0.6f, 20, REST_FIRST_PERSON_PITCH))
                         .build());
-        clips(WarriorMove.COMBO_1, thrust(kind, 16, 7, 1.0f), firstPersonThrust(16, 7, 1.0f));
+        clips(WarriorMove.COMBO_1, thrust(kind, 16, 4, 1.0f), firstPersonThrust(16, 4, 1.0f));
         clips(WarriorMove.COMBO_2,
                 Clip.builder(THIRD_PERSON, 22)
-                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 3, -1.4f, 7, -1.5f, 10, -1.4f,
-                                14, -1.5f, 22, REST_MAIN))
-                        .channel("main_arm", Channel.YAW, keys(0, 0, 3, 0.7f, 7, -0.6f, 10, -0.7f, 14, 0.6f, 22, 0))
-                        .channel("body", Channel.YAW, keys(0, 0, 7, 0.25f, 14, -0.25f, 22, 0))
-                        .channel("item", Channel.PITCH, accentPitch(kind, grip, 22, 7, 14))
-                        .channel("item", Channel.ROLL, accent(kind, 22, 7, 1.0f))
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -1.4f, 5, -1.5f, 8, -1.4f,
+                                12, -1.5f, 22, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 2, 0.7f, 5, -0.6f, 8, -0.7f, 12, 0.6f, 22, 0))
+                        .channel("body", Channel.YAW, keys(0, 0, 5, 0.25f, 12, -0.25f, 22, 0))
+                        .channel("item", Channel.PITCH, accentPitch(kind, grip, 22, 5, 12))
+                        .channel("item", Channel.ROLL, accent(kind, 22, 5, 1.0f))
                         .build(),
                 Clip.builder(FIRST_PERSON, 22)
-                        .channel("item", Channel.X, keys(0, 0, 3, 7, 7, -7, 10, -8, 14, 7, 22, 0))
-                        .channel("item", Channel.YAW, keys(0, 0, 3, -0.6f, 7, 0.6f, 10, 0.7f, 14, -0.6f, 22, 0))
+                        .channel("item", Channel.X, keys(0, 0, 2, 7, 5, -7, 8, -8, 12, 7, 22, 0))
+                        .channel("item", Channel.YAW, keys(0, 0, 2, -0.6f, 5, 0.6f, 8, 0.7f, 12, -0.6f, 22, 0))
                         .build());
         clips(WarriorMove.COMBO_3,
                 Clip.builder(THIRD_PERSON, 24)
-                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 5, -2.6f, 19, -2.6f, 24, REST_MAIN))
-                        .channel("main_arm", Channel.YAW, keys(0, 0, 5, 0.6f, 9, -0.6f, 13, 0.6f, 17, -0.6f, 19, 0,
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 4, -2.6f, 17, -2.6f, 24, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 4, 0.6f, 7, -0.6f, 11, 0.6f, 15, -0.6f, 17, 0,
                                 24, 0))
-                        .channel("support_arm", Channel.PITCH, keys(0, 0, 9, -1.2f, 17, -1.2f, 24, 0))
-                        .channel("item", Channel.PITCH, keys(0, grip, 5, grip + 0.4f, 19, grip + 0.4f, 24, grip))
-                        .channel("item", Channel.ROLL, accent(kind, 24, 13, 1.2f))
+                        .channel("support_arm", Channel.PITCH, keys(0, 0, 7, -1.2f, 15, -1.2f, 24, 0))
+                        .channel("item", Channel.PITCH, keys(0, grip, 4, grip + 0.4f, 17, grip + 0.4f, 24, grip))
+                        .channel("item", Channel.ROLL, accent(kind, 24, 11, 1.2f))
                         .build(),
                 Clip.builder(FIRST_PERSON, 24)
-                        .channel("item", Channel.Y, keys(0, 0, 5, 10, 19, 10, 24, 0))
-                        .channel("item", Channel.X, keys(0, 0, 5, 6, 9, -6, 13, 6, 17, -6, 19, 0, 24, 0))
+                        .channel("item", Channel.Y, keys(0, 0, 4, 10, 17, 10, 24, 0))
+                        .channel("item", Channel.X, keys(0, 0, 4, 6, 7, -6, 11, 6, 15, -6, 17, 0, 24, 0))
                         .build());
         clips(WarriorMove.AIR,
                 Clip.builder(THIRD_PERSON, 18)
-                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 3, -2.8f, 8, -0.9f, 11, -0.8f,
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -2.8f, 5, -0.9f, 8, -0.8f,
                                 18, REST_MAIN))
-                        .channel("item", Channel.PITCH, accentPitch(kind, grip, 18, 8))
+                        .channel("item", Channel.PITCH, accentPitch(kind, grip, 18, 5))
                         .build(),
                 Clip.builder(FIRST_PERSON, 18)
-                        .channel("item", Channel.Y, keys(0, 0, 3, 11, 8, -7, 18, 0))
+                        .channel("item", Channel.Y, keys(0, 0, 2, 11, 5, -7, 18, 0))
                         .build());
         clips(WarriorMove.CHARGE,
                 Clip.builder(THIRD_PERSON, 6)
@@ -116,7 +116,7 @@ public final class ArtifactMotion extends WeaponMotion {
                 Clip.builder(FIRST_PERSON, 6)
                         .channel("item", Channel.Y, keys(0, 0, 6, 8))
                         .build());
-        clips(WarriorMove.CHARGED, thrust(kind, 22, 11, 1.4f), firstPersonThrust(22, 11, 1.4f));
+        clips(WarriorMove.CHARGED, thrust(kind, 22, 7, 1.4f), firstPersonThrust(22, 7, 1.4f));
         clips(WarriorMove.SPECIAL, switch (kind) {
             case STRINGS -> puppetMaster(grip);
             case BELL -> grandResonance(grip);

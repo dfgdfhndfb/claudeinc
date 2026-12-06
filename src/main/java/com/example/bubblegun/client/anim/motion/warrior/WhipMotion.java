@@ -151,50 +151,50 @@ public final class WhipMotion extends WeaponMotion {
                         .channel("item", Channel.PITCH, keys(0, -0.4f, 6, 1.0f, 10, -0.2f, 20,
                                 REST_FIRST_PERSON_PITCH))
                         .build());
-        clips(WarriorMove.COMBO_1, overheadCrack(16, 7, 1.0f), firstPersonOverhead(16, 7, 1.0f));
+        clips(WarriorMove.COMBO_1, overheadCrack(16, 4, 1.0f), firstPersonOverhead(16, 4, 1.0f));
         clips(WarriorMove.COMBO_2,
                 Clip.builder(THIRD_PERSON, 22)
-                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 3, -1.55f, 7, -1.45f, 10, -1.6f,
-                                14, -1.45f, 17, -1.2f, 22, REST_MAIN))
-                        .channel("main_arm", Channel.YAW, keys(0, 0, 3, 1.0f, 5.5f, 0.2f, 7, -0.7f, 10, -1.1f,
-                                12.5f, -0.2f, 14, 0.6f, 17, 0.8f, 22, 0))
-                        .channel("body", Channel.YAW, keys(0, 0, 3, -0.35f, 7, 0.3f, 10, 0.4f, 14, -0.3f, 22, 0))
-                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 3, 0.1f, 14, 0.1f, 22, REST_GRIP))
-                        .channel("item", Channel.YAW, keys(0, 0, 3, 0.6f, 7, -0.5f, 10, -0.7f, 14, 0.5f, 17, 0.5f,
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -1.55f, 5, -1.45f, 8, -1.6f,
+                                12, -1.45f, 15, -1.2f, 22, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 2, 1.0f, 3.8f, 0.2f, 5, -0.7f, 8, -1.1f,
+                                10.5f, -0.2f, 12, 0.6f, 15, 0.8f, 22, 0))
+                        .channel("body", Channel.YAW, keys(0, 0, 2, -0.35f, 5, 0.3f, 8, 0.4f, 12, -0.3f, 22, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 2, 0.1f, 12, 0.1f, 22, REST_GRIP))
+                        .channel("item", Channel.YAW, keys(0, 0, 2, 0.6f, 5, -0.5f, 8, -0.7f, 12, 0.5f, 15, 0.5f,
                                 22, 0))
                         .build(),
                 Clip.builder(FIRST_PERSON, 22)
-                        .channel("item", Channel.X, keys(0, 0, 3, 8, 7, -8, 10, -10, 14, 7, 17, 8, 22, 0))
-                        .channel("item", Channel.YAW, keys(0, 0, 3, -0.9f, 7, 0.9f, 10, 1.1f, 14, -0.9f, 17, -0.8f,
+                        .channel("item", Channel.X, keys(0, 0, 2, 8, 5, -8, 8, -10, 12, 7, 15, 8, 22, 0))
+                        .channel("item", Channel.YAW, keys(0, 0, 2, -0.9f, 5, 0.9f, 8, 1.1f, 12, -0.9f, 15, -0.8f,
                                 22, 0))
-                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 3, 0.1f, 14, 0.1f,
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 2, 0.1f, 12, 0.1f,
                                 22, REST_FIRST_PERSON_PITCH))
                         .build());
         clips(WarriorMove.COMBO_3,
                 Clip.builder(THIRD_PERSON, 24)
-                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 4, -1.5f, 20, -1.5f, 24, REST_MAIN))
-                        .channel("main_arm", Channel.YAW, keys(0, 0, 4, 0.7f, 20, 0.7f, 24, 0))
-                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 4, 0.05f, 20, 0.05f, 24, REST_GRIP))
-                        .channel("item", Channel.YAW, keys(0, 0, 4, 0.5f, 20, 0.5f, 24, 0))
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 3, -1.5f, 18, -1.5f, 24, REST_MAIN))
+                        .channel("main_arm", Channel.YAW, keys(0, 0, 3, 0.7f, 18, 0.7f, 24, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 3, 0.05f, 18, 0.05f, 24, REST_GRIP))
+                        .channel("item", Channel.YAW, keys(0, 0, 3, 0.5f, 18, 0.5f, 24, 0))
                         .build(),
                 Clip.builder(FIRST_PERSON, 24)
-                        .channel("item", Channel.X, keys(0, 0, 4, 10, 9, -10, 11, 9, 13, -10, 15, 9, 17, -10,
-                                20, 0, 24, 0))
-                        .channel("item", Channel.YAW, keys(0, 0, 4, -1.0f, 9, 1.0f, 11, -0.9f, 13, 1.0f, 15, -0.9f,
-                                17, 1.0f, 20, 0, 24, 0))
-                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 4, 0.0f, 20, 0.0f,
+                        .channel("item", Channel.X, keys(0, 0, 3, 10, 7, -10, 9, 9, 11, -10, 13, 9, 15, -10,
+                                18, 0, 24, 0))
+                        .channel("item", Channel.YAW, keys(0, 0, 3, -1.0f, 7, 1.0f, 9, -0.9f, 11, 1.0f, 13, -0.9f,
+                                15, 1.0f, 18, 0, 24, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 3, 0.0f, 18, 0.0f,
                                 24, REST_FIRST_PERSON_PITCH))
                         .build());
         clips(WarriorMove.AIR,
                 Clip.builder(THIRD_PERSON, 18)
-                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 3, -2.9f, 6, -2.0f, 8, -0.9f,
-                                11, -0.6f, 18, REST_MAIN))
-                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 3, COCKED_GRIP, 6, 1.0f, 8, -0.7f,
-                                11, -0.9f, 18, REST_GRIP))
+                        .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 2, -2.9f, 4, -2.0f, 5, -0.9f,
+                                8, -0.6f, 18, REST_MAIN))
+                        .channel("item", Channel.PITCH, keys(0, REST_GRIP, 2, COCKED_GRIP, 4, 1.0f, 5, -0.7f,
+                                8, -0.9f, 18, REST_GRIP))
                         .build(),
                 Clip.builder(FIRST_PERSON, 18)
-                        .channel("item", Channel.Y, keys(0, 0, 3, 12, 8, -7, 11, -6, 18, 0))
-                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 3, 1.2f, 8, -0.9f,
+                        .channel("item", Channel.Y, keys(0, 0, 2, 12, 5, -7, 8, -6, 18, 0))
+                        .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 2, 1.2f, 5, -0.9f,
                                 18, REST_FIRST_PERSON_PITCH))
                         .build());
         // The charge's whirl itself is added on top of the rest pose (see restThirdPerson), so it lasts as long
@@ -207,7 +207,7 @@ public final class WhipMotion extends WeaponMotion {
                 Clip.builder(FIRST_PERSON, 5)
                         .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 5, 0.9f))
                         .build());
-        clips(WarriorMove.CHARGED, chargedCrack(), firstPersonOverhead(22, 11, 1.3f));
+        clips(WarriorMove.CHARGED, chargedCrack(), firstPersonOverhead(22, 7, 1.3f));
         clips(WarriorMove.SPECIAL, switch (special) {
             case COMMAND -> commandThirdPerson();
             case COIL -> coilThirdPerson();
@@ -271,12 +271,12 @@ public final class WhipMotion extends WeaponMotion {
     /** The charged crack: out of the whirl overhead, cocked back further than ever and brought down hard. */
     private static Clip chargedCrack() {
         return Clip.builder(THIRD_PERSON, 22)
-                .channel("main_arm", Channel.PITCH, keys(0, -2.7f, 3, -2.95f, 7, -2.2f, 9.5f, -1.4f, 11, -1.1f,
-                        14, -0.9f, 22, REST_MAIN))
-                .channel("main_arm", Channel.YAW, keys(0, 0, 3, 0.3f, 11, -0.15f, 22, 0))
-                .channel("body", Channel.YAW, keys(0, 0, 3, 0.35f, 11, -0.3f, 22, 0))
-                .channel("item", Channel.PITCH, keys(0, WHIRL_UP_GRIP, 3, 2.5f, 7, 1.6f, 9.5f, 0.6f, 11, 0.0f,
-                        14, -0.35f, 22, REST_GRIP))
+                .channel("main_arm", Channel.PITCH, keys(0, -2.7f, 2, -2.95f, 4.5f, -2.2f, 6, -1.4f, 7, -1.1f,
+                        10, -0.9f, 22, REST_MAIN))
+                .channel("main_arm", Channel.YAW, keys(0, 0, 2, 0.3f, 7, -0.15f, 22, 0))
+                .channel("body", Channel.YAW, keys(0, 0, 2, 0.35f, 7, -0.3f, 22, 0))
+                .channel("item", Channel.PITCH, keys(0, WHIRL_UP_GRIP, 2, 2.5f, 4.5f, 1.6f, 6, 0.6f, 7, 0.0f,
+                        10, -0.35f, 22, REST_GRIP))
                 .build();
     }
 
@@ -682,7 +682,7 @@ public final class WhipMotion extends WeaponMotion {
 
     @Override
     public float bodySpin(Input input) {
-        return input.move() == WarriorMove.COMBO_3 ? fullTurn(input, 6, 20, 24) : 0.0f;
+        return input.move() == WarriorMove.COMBO_3 ? fullTurn(input, 4, 18, 24) : 0.0f;
     }
 
     @Override
