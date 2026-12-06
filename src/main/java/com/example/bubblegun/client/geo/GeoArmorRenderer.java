@@ -5,8 +5,8 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.texture.MissingSprite;
 import net.minecraft.client.util.math.MatrixStack;
@@ -78,8 +78,9 @@ public final class GeoArmorRenderer implements ArmorRenderer {
         float tickDelta = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true);
         GeoPose pose = state.pose(tickDelta);
         animator.adjust(pose, model, entity, stack);
+        // Like the game's armour, it does not flash red when the wearer is hurt.
         GeoRenderer.render(model, pose, skin, new BodyAttachment(contextModel, slot), matrices, consumers, light,
-                LivingEntityRenderer.getOverlay(entity, 0.0f), 0xFFFFFFFF);
+                OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
     }
 
     /** Hangs root bones on the wearer's body parts and shows only those of the piece's slot. */
