@@ -41,6 +41,12 @@ public final class WarriorInput {
     private static WarriorWeaponItem lastWeapon;
     private static WarriorStatePayload state = new WarriorStatePayload(0.0f, 0, 1, 0, 0);
     private static int stateAge;
+    /**
+     * The player entity the ages above count by. Respawning (or leaving the End) makes a new one whose age starts
+     * over, so the cooldowns are cleared then, or they would wait for the new age to catch up with the old.
+     */
+    @Nullable
+    private static ClientPlayerEntity clockOwner;
 
     private WarriorInput() {
     }
@@ -78,7 +84,12 @@ public final class WarriorInput {
             holding = null;
             abilityDown = false;
             lastWeapon = null;
+            clockOwner = null;
             return;
+        }
+        if (player != clockOwner) {
+            reset();
+            clockOwner = player;
         }
         WarriorWeaponItem weapon = WarriorAnimations.held(player);
         if (weapon != lastWeapon) {

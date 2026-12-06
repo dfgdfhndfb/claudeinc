@@ -16,6 +16,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.hit.HitResult;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -42,6 +43,12 @@ public final class MopInput {
     private static int strikeReadyAge;
     private static int strikeTotal = 1;
     private static int slamReadyAge;
+    /**
+     * The player entity the ages above count by. Respawning (or leaving the End) makes a new one whose age starts
+     * over, so the cooldowns are cleared then, or they would wait for the new age to catch up with the old.
+     */
+    @Nullable
+    private static ClientPlayerEntity clockOwner;
 
     private MopInput() {
     }
@@ -63,7 +70,12 @@ public final class MopInput {
         if (player == null) {
             charging = null;
             abilityDown = false;
+            clockOwner = null;
             return;
+        }
+        if (player != clockOwner) {
+            reset();
+            clockOwner = player;
         }
         boolean holding = player.getMainHandStack().isOf(ModItems.BUBBLE_MOP);
         if (!holding || client.currentScreen != null || player.isSpectator()) {

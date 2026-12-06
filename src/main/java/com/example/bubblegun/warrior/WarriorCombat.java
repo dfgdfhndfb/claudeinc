@@ -121,7 +121,7 @@ public final class WarriorCombat {
         int blockStart = -1;
         int counterUntil = -1;
         float momentum;
-        int lastHitAge = -1000;
+        int lastHitTick = -1000;
         /** Hits landed in a row without a miss (see {@link #STREAK_MAX}). */
         int streak;
         /** The creature a move is set on (a flurry following one target), if any. */
@@ -149,7 +149,7 @@ public final class WarriorCombat {
             return;
         }
         WarriorWeaponSpec spec = weapon.spec();
-        int now = player.age;
+        int now = clock(player);
         switch (action) {
             case ATTACK -> attack(player, state, weapon, move, now);
             case CHARGE_START -> {
@@ -282,6 +282,15 @@ public final class WarriorCombat {
     }
 
     /** Drops a charge or block. */
+    /**
+     * The combat clock: the server's tick count. Not the player's age, which starts over when a new player entity
+     * is made (on respawn and on leaving the End) while their combat state, kept by UUID, lives on, so every
+     * cooldown would wait until the new age caught up with the old one.
+     */
+    private static int clock(ServerPlayerEntity player) {
+        return player.getServer().getTicks();
+    }
+
     private static void release(ServerPlayerEntity player, State state) {
         if (state.chargeStart >= 0 || state.blockStart >= 0) {
             state.chargeStart = -1;
@@ -299,7 +308,7 @@ public final class WarriorCombat {
             if (state == null) {
                 continue;
             }
-            int now = player.age;
+            int now = clock(player);
             if (weapon != state.lastWeapon) {
                 state.lastWeapon = weapon;
                 state.comboStep = 0;
@@ -328,10 +337,10 @@ public final class WarriorCombat {
                 Context context = new Context(player, world, state, weapon, WarriorMove.CHARGE, 0, false);
                 weapon.behavior().chargeTick(context, chargeOf(weapon.spec(), state, now));
             }
-            if (now - state.lastHitAge > STREAK_GRACE_TICKS) {
+            if (now - state.lastHitTick > STREAK_GRACE_TICKS) {
                 state.streak = 0;
             }
-            if (now - state.lastHitAge > MOMENTUM_GRACE_TICKS && state.momentum > 0.0f) {
+            if (now - state.lastHitTick > MOMENTUM_GRACE_TICKS && state.momentum > 0.0f) {
                 state.momentum = Math.max(0.0f, state.momentum - MOMENTUM_DECAY);
             }
             if (now % STATE_SYNC_TICKS == 0 && (weapon != null || state.momentum > 0.0f)) {
@@ -365,7 +374,7 @@ public final class WarriorCombat {
             return amount;
         }
         WarriorWeaponSpec.Block block = weapon.spec().block();
-        int now = player.age;
+        int now = clock(serverPlayer);
         if (now - state.blockStart <= block.parryTicks()) {
             parry(serverPlayer, state, weapon, source);
             return 0.0f;
@@ -377,11 +386,11 @@ public final class WarriorCombat {
     }
 
     private static void parry(ServerPlayerEntity player, State state, WarriorWeaponItem weapon, DamageSource source) {
-        state.counterUntil = player.age + weapon.spec().block().counterTicks();
+        state.counterUntil = clock(player) + weapon.spec().block().counterTicks();
         state.blockStart = -1;
         slow(player, 1.0);
         state.momentum = Math.min(MOMENTUM_MAX, state.momentum + MOMENTUM_PER_PARRY);
-        state.lastHitAge = player.age;
+        state.lastHitTick = clock(player);
         if (source.getAttacker() instanceof LivingEntity attacker && attacker != player) {
             attacker.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, PARRY_STAGGER_TICKS, 2), player);
             attacker.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, PARRY_STAGGER_TICKS, 0), player);
@@ -418,7 +427,7 @@ public final class WarriorCombat {
 
     private static void sendState(ServerPlayerEntity player, State state) {
         WarriorWeaponItem weapon = WarriorWeaponItem.held(player);
-        int now = player.age;
+        int now = clock(player);
         int specialLeft = 0;
         int specialTotal = 1;
         int experience = 0;
@@ -758,7 +767,7 @@ public final class WarriorCombat {
                 state.momentum = Math.min(MOMENTUM_MAX, state.momentum + (perfect || critical
                         ? MOMENTUM_PER_PERFECT : MOMENTUM_PER_HIT));
             }
-            state.lastHitAge = player.age;
+            state.lastHitTick = clock(player);
             if (!target.isAlive()) {
                 killed = true;
             }
