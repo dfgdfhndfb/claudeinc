@@ -3,12 +3,13 @@
 
 Five sets (``TIERS``, the same ids as SummonerArmorTier.java), each in the cartoon style of the mod:
 every face gets a gradient, a bevel and a dark outline. The helmet is a bubble hat drawn by
-BubbleHatFeatureRenderer, so its worn texture only paints the band.
+BubbleHatGeo (the model geo/bubble_hat.geo.json, see tools/generate_geo_models.py), so its worn texture only
+paints the band.
 
 Files written below the resources root:
 
 * ``assets/bubblegun/textures/models/armor/<tier>_layer_1.png`` / ``_layer_2.png``: armour on the body (64x32);
-* ``assets/bubblegun/textures/models/armor/<tier>_bubble_hat.png``: the bubble hat (128x64, see BubbleHatModel);
+* ``assets/bubblegun/textures/models/armor/<tier>_bubble_hat.png``: the bubble hat (128x64, laid out for geo/bubble_hat.geo.json);
 * ``assets/bubblegun/textures/models/armor/<tier>_inlay.png``: shading of the 3D inlays (see ArmorInlayModel);
 * ``assets/bubblegun/textures/item/<tier>_<piece>.png`` and ``models/item/<tier>_<piece>.json``: item icons;
 * ``data/bubblegun/recipe/<tier>_<piece>.json``: crafting recipes in the usual armour shapes.
@@ -306,7 +307,7 @@ def paint_bubble_face(canvas: TextureCanvas, left: int, top: int, width: int, he
 
 
 def build_bubble_hat(tier: Tier) -> Pixels:
-    """The bubble hat texture; box positions match BubbleHatModel."""
+    """The bubble hat texture; box positions match geo/bubble_hat.geo.json (and HatMotion.SPEC)."""
     canvas = TextureCanvas(HAT_TEXTURE_WIDTH, HAT_TEXTURE_HEIGHT)
     paint_box(canvas, 0, 0, (9, 2, 9), tier.trim, "metal")
     bubble_boxes = ((0, 11, (10, 10, 10)), (0, 31, (12, 8, 8)), (40, 11, (8, 8, 12)), (40, 0, (8, 1, 8)))

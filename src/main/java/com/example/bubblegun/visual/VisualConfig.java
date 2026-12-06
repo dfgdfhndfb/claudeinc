@@ -31,6 +31,8 @@ import java.util.Locale;
  *       blows landing.</li>
  *   <li>{@code effectsVolume}: loudness of every sound of the mod, 0 (silent) to 2, on top of the game's own
  *       volume sliders.</li>
+ *   <li>{@code debugGeoBones}: draws the bones of Blockbench models (their axes and pivots), for model
+ *       authors.</li>
  * </ul>
  */
 public final class VisualConfig {
@@ -76,6 +78,7 @@ public final class VisualConfig {
     private boolean weaponTrails = true;
     private boolean combatEffects = true;
     private float effectsVolume = 1.0f;
+    private boolean debugGeoBones = false;
 
     /** The values in force. */
     public static VisualConfig get() {
@@ -153,6 +156,14 @@ public final class VisualConfig {
     /** Whether warrior weapons' blows show their waves, rings and cracks. */
     public boolean combatEffects() {
         return combatEffects;
+    }
+
+    /**
+     * Whether models of the Bedrock model system are drawn with their bones' axes and pivots (red x, green y, blue
+     * z), for checking a model from Blockbench in the game.
+     */
+    public boolean debugGeoBones() {
+        return debugGeoBones;
     }
 
     /** Loudness multiplier of the mod's sounds, 0..2. */

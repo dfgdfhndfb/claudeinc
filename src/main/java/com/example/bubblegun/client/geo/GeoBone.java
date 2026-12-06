@@ -1,0 +1,34 @@
+package com.example.bubblegun.client.geo;
+
+import java.util.List;
+
+/**
+ * One bone of a baked model, in Minecraft's model conventions (model pixels, y down, rotations in radians applied
+ * Z, then Y, then X, like a {@code ModelPart}): where it pivots, how it is turned at rest, its faces (relative to
+ * the pivot) and the layer they are drawn in.
+ *
+ * @param name     the bone's name in the file
+ * @param index    its place in {@link GeoModel#bones()} (parents come before their children)
+ * @param parent   the parent's index, or -1 for a bone of the root
+ * @param pivotX   pivot, model pixels
+ * @param pivotY   pivot, model pixels
+ * @param pivotZ   pivot, model pixels
+ * @param rotX     rest rotation about x, radians
+ * @param rotY     rest rotation about y, radians
+ * @param rotZ     rest rotation about z, radians
+ * @param quads    the faces of its cubes
+ * @param layer    how its faces are drawn
+ */
+public record GeoBone(String name, int index, int parent, float pivotX, float pivotY, float pivotZ, float rotX,
+                      float rotY, float rotZ, List<GeoQuad> quads, GeoLayer layer) {
+
+    /** Copies the faces, so the bone cannot be changed through the list it was made with. */
+    public GeoBone {
+        quads = List.copyOf(quads);
+    }
+
+    /** Whether this bone hangs directly off the model's root. */
+    public boolean isRoot() {
+        return parent < 0;
+    }
+}
