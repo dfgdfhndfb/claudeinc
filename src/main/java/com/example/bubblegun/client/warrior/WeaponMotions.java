@@ -48,7 +48,12 @@ public final class WeaponMotions {
             Map.entry(EclipseScythe.SPEC.id(), ScytheMotion.INSTANCE),
             Map.entry(QuadrupleReaper.SPEC.id(), QuadrupleReaperMotion.INSTANCE),
             Map.entry(WorldsplitterGreatblade.SPEC.id(), WorldsplitterMotion.INSTANCE),
-            Map.entry(WhipSpecs.BUBBLE_TAMER.id(), WhipMotion.COMMAND));
+            Map.entry(WhipSpecs.BUBBLE_TAMER.id(), WhipMotion.COMMAND),
+            Map.entry(WhipSpecs.SERPENT_LASH.id(), WhipMotion.COIL),
+            Map.entry(WhipSpecs.JELLYFISH_TENDRIL.id(), WhipMotion.BLOOM),
+            Map.entry(WhipSpecs.RAINBOW_CATASTROPHE.id(), WhipMotion.STORM),
+            Map.entry(WhipSpecs.ABYSSAL_CHAINWHIP.id(), WhipMotion.EXECUTION),
+            Map.entry(WhipSpecs.DRAGONHEART_WHIP.id(), WhipMotion.WRATH));
 
     private WeaponMotions() {
     }

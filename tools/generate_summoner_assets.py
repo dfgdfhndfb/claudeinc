@@ -174,6 +174,52 @@ def build_celestial_droplet() -> Pixels:
     return canvas.pixels
 
 
+def build_abyssal_chain() -> Pixels:
+    """Abyssal Chain: three dark silver links hanging diagonally, violet light glowing in their holes."""
+    canvas = Canvas()
+    silver = (150, 154, 172, 255)
+    dark = (70, 72, 90, 255)
+    glow = (190, 120, 255, 255)
+    for index, (cx, cy) in enumerate(((4, 4), (8, 8), (12, 12))):
+        if index % 2 == 0:
+            for x in range(cx - 2, cx + 3):
+                for y in range(cy - 3, cy + 4):
+                    edge = x in (cx - 2, cx + 2) or y in (cy - 3, cy + 3)
+                    if edge and 0 <= x < 16 and 0 <= y < 16 and not (x in (cx - 2, cx + 2) and y in (cy - 3, cy + 3)):
+                        canvas.set(x, y, silver if x < cx or y < cy else dark)
+            for y in range(cy - 2, cy + 3):
+                if 0 <= y < 16:
+                    canvas.set(cx, y, glow)
+        else:
+            for y in range(cy - 1, cy + 2):
+                for x in range(cx - 2, cx + 3):
+                    if 0 <= x < 16 and 0 <= y < 16:
+                        canvas.set(x, y, silver if y == cy - 1 else dark)
+    canvas.add_outline(OUTLINE)
+    canvas.set(3, 2, WHITE)
+    return canvas.pixels
+
+
+def build_dragon_scale() -> Pixels:
+    """Dragon Scale: a broad red scale, darker at its rim, a gold ridge down its middle and an ember glow at its
+    root."""
+    canvas = Canvas()
+    for y in range(2, 15):
+        half = 6.0 - abs(y - 7.0) * 0.55 if y <= 7 else 6.0 - (y - 7.0) * 0.8
+        for x in range(16):
+            dx = x + 0.5 - 8.0
+            if abs(dx) <= half:
+                rim = abs(dx) > half - 1.2 or y == 2
+                canvas.set(x, y, (120, 24, 22, 255) if rim else shade((210, 60, 40, 255), 0.25 * dx / 6.0))
+    for y in range(3, 13):
+        canvas.set(8, y, (240, 196, 80, 255) if y % 2 else (176, 122, 30, 255))
+    for x, y in ((7, 3), (9, 3), (8, 2)):
+        canvas.set(x, y, (255, 170, 60, 255))
+    canvas.add_outline(OUTLINE)
+    canvas.set(5, 5, (255, 200, 170, 255))
+    return canvas.pixels
+
+
 MATERIALS: dict[str, Callable[[], Pixels]] = {
     "bubble_crystal": build_bubble_crystal,
     "dense_foam": build_dense_foam,
@@ -181,6 +227,8 @@ MATERIALS: dict[str, Callable[[], Pixels]] = {
     "rainbow_dust": build_rainbow_dust,
     "pearl_fragment": build_pearl_fragment,
     "abyssal_gel": build_abyssal_gel,
+    "abyssal_chain": build_abyssal_chain,
+    "dragon_scale": build_dragon_scale,
     "celestial_droplet": build_celestial_droplet,
 }
 
@@ -470,6 +518,24 @@ def build_shocked_icon() -> Pixels:
         canvas.set(x, y, (255, 236, 90, 255))
     for x, y in ((10, 3), (9, 5), (8, 7), (10, 10), (9, 12)):
         canvas.set(x, y, (255, 255, 220, 255))
+    return canvas.pixels
+
+
+def build_soap_venom_icon() -> Pixels:
+    """Status icon of Soap Venom (18x18): a green venom drop with a fang's notch, fizzing, in a bubble ring."""
+    canvas = Canvas(18)
+    canvas.draw_soap_bubble(9.0, 9.0, 8.0, 1.5, 255, 40)
+    for y in range(3, 15):
+        for x in range(18):
+            dx, dy = x + 0.5 - 9.0, y + 0.5 - 10.5
+            top = y < 10 and abs(dx) <= (y - 3) * 0.6
+            if math.hypot(dx, dy) <= 3.6 or top:
+                core = max(0.0, 1.0 - math.hypot(dx, dy) / 3.6)
+                canvas.set(x, y, art_style.mix((40, 150, 90, 255), (150, 255, 160, 255), core))
+    for x, y in ((8, 9), (7, 11), (10, 12)):
+        canvas.set(x, y, (230, 255, 230, 255))
+    for x, y in ((13, 5), (14, 7), (4, 6)):
+        canvas.set(x, y, (120, 240, 150, 255))
     return canvas.pixels
 
 
@@ -1476,7 +1542,8 @@ def main(argv: list[str] | None = None) -> int:
             write_png(assets / "textures" / "entity" / f"{name}.png", build())
             written += 1
         write_png(assets / "textures" / "mob_effect" / "shocked.png", build_shocked_icon())
-        written += 1
+        write_png(assets / "textures" / "mob_effect" / "soap_venom.png", build_soap_venom_icon())
+        written += 2
         for creature in SPAWN_EGGS:
             write_json(assets / "models" / "item" / f"{creature}_spawn_egg.json",
                        {"parent": "minecraft:item/template_spawn_egg"})

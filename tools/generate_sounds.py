@@ -1486,8 +1486,89 @@ def tamer_special(rng: np.random.Generator) -> Signal:
                   + sparkle(rng, 1.4, 0.8), 0.85)
 
 
+def hiss(rng: np.random.Generator, seconds: float, strength: float = 1.0) -> Signal:
+    """A snake's hiss: bright noise swelling and fading."""
+    t = timeline(seconds)
+    return highpass(noise(t, rng), 4000.0) * envelope(t, seconds * 0.25, seconds * 0.35) * strength
+
+
+def serpent_special(rng: np.random.Generator) -> Signal:
+    """Serpent Coil: a long hiss, the lash snapping round the creature (0.6 s), then two squeezes, each a scaly
+    rasp and a dull crush (0.9 s and 1.2 s)."""
+    t = timeline(1.7)
+    out = at(hiss(rng, 0.8, 0.5), 0.0, len(t)) + at(crack(rng, 3000.0, 1.2), 0.58, len(t))
+    for moment, strength in ((0.9, 0.7), (1.2, 1.0)):
+        out += at(lash_body(rng, "scale", 0.25) * 1.5 * strength, moment - 0.05, len(t))
+        out += at(thud(timeline(0.3), 0.35) * strength, moment, len(t))
+    out += at(hiss(rng, 0.5, 0.35), 1.15, len(t))
+    return finish(out, 0.85)
+
+
+def jelly_special(rng: np.random.Generator) -> Signal:
+    """Electric Bloom: a rising charge, the crack down (0.6 s), then three discharges crackling out (0.6, 0.75,
+    0.9 s) under a wobbling jelly hum."""
+    t = timeline(1.4)
+    charge = sweep(t, 200.0, 900.0, 0.7) * envelope(t, 0.5, 0.15) * 0.2
+    out = charge + at(crack(rng, 4000.0, 1.0), 0.58, len(t))
+    for index, moment in enumerate((0.6, 0.75, 0.9)):
+        out += at(jelly_zap(rng) * (0.8 + 0.2 * index), moment, len(t))
+    hum = sweep(t, 120.0, 90.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 7.0 * t)) * envelope(t, 0.6, 0.4) * 0.25
+    return finish(out + hum + sparkle(rng, 1.4, 0.4), 0.85)
+
+
+def rainbow_special(rng: np.random.Generator) -> Signal:
+    """Rainbow Storm: the lash whirling, then five arcs crashing down every 0.15 s from 0.6 s, each a bright
+    chime a step higher over a soft thump, ending in a shimmering chord."""
+    t = timeline(1.9)
+    out = whoosh(rng, (500.0, 3000.0), 0.5, 0.2)
+    out = np.concatenate([out, np.zeros(len(t) - len(out))])
+    steps = (660.0, 740.0, 830.0, 990.0, 1110.0)
+    for index, hz in enumerate(steps):
+        moment = 0.6 + 0.15 * index
+        out += at(bell(timeline(0.6), hz, (1.0, 2.0, 3.0), 0.25, rng) * 0.5, moment, len(t))
+        out += at(thud(timeline(0.25), 0.25), moment, len(t))
+        out += at(crack(rng, 3200.0, 0.5), moment - 0.02, len(t))
+    chord = sum(at(bell(timeline(0.9), hz, (1.0, 2.0), 0.5, rng), 1.22, len(t)) for hz in (880.0, 1108.0, 1320.0))
+    return finish(out + chord * 0.3 + sparkle(rng, 1.9, 0.9), 0.85)
+
+
+def abyss_special(rng: np.random.Generator) -> Signal:
+    """Abyssal Execution: a heavy slam (0.7 s), then four chains tearing out of the ground (0.7, 0.9, 1.1, 1.3 s),
+    each a rattle over a deep crunch, a low hum of the deep under it all."""
+    t = timeline(2.0)
+    out = at(thud(timeline(0.5), 0.9), 0.68, len(t)) + at(rumble(rng, 0.8, 140.0) * 0.5, 0.7, len(t))
+    for index, moment in enumerate((0.7, 0.9, 1.1, 1.3)):
+        strength = 1.3 if index == 3 else 0.8
+        out += at(lash_body(rng, "chain", 0.3) * 1.6 * strength, moment, len(t))
+        out += at(thud(timeline(0.3), 0.5) * strength, moment, len(t))
+    drone = sweep(t, 70.0, 55.0) * envelope(t, 0.4, 0.9) * 0.3
+    return finish(out + drone, 0.9)
+
+
+def dragon_special(rng: np.random.Generator) -> Signal:
+    """Dragon's Wrath: the lash cracked at the sky (0.5 s), a distant roar answering and swelling as the dragon
+    dives, its fiery strike (1.2 s) and the flames crackling after it (1.4 s)."""
+    t = timeline(2.6)
+    out = at(crack(rng, 3000.0, 1.3), 0.48, len(t))
+    roar_t = timeline(1.0)
+    roar = lowpass(noise(roar_t, rng), 600.0) * (1.0 + 0.6 * np.sin(2 * np.pi * 23.0 * roar_t))
+    roar += sweep(roar_t, 110.0, 70.0) * 0.6
+    roar *= np.clip(roar_t / 0.7, 0.0, 1.0) * np.exp(-np.maximum(roar_t - 0.75, 0.0) / 0.12)
+    out += at(roar * 1.4, 0.3, len(t))
+    out += at(thud(timeline(0.6), 1.0), 1.2, len(t)) + at(rumble(rng, 1.0, 160.0), 1.2, len(t))
+    crackle_t = timeline(1.1)
+    crackle = highpass(noise(crackle_t, rng), 1500.0) * (rng.uniform(0, 1, len(crackle_t)) > 0.92)
+    out += at(crackle * envelope(crackle_t, 0.05, 0.5) * 0.6, 1.4, len(t))
+    return finish(out, 0.9)
+
+
 WHIP_PROFILES: dict[str, WhipProfile] = {
     "bubble_tamer": WhipProfile(3500.0, "soap", 0.7, tamer_special),
+    "serpent_lash": WhipProfile(3200.0, "scale", 0.15, serpent_special),
+    "jellyfish_tendril": WhipProfile(4200.0, "flesh", 0.45, jelly_special),
+    "rainbow_catastrophe": WhipProfile(3800.0, "light", 0.9, rainbow_special),
+    "abyssal_chainwhip": WhipProfile(2400.0, "chain", 0.05, abyss_special),
+    "dragonheart_whip": WhipProfile(2800.0, "scale", 0.2, dragon_special),
 }
 
 for _whip, _whip_profile in WHIP_PROFILES.items():

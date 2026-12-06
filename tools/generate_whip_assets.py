@@ -208,6 +208,553 @@ def tamer_lash_glow() -> Pixels:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Shared pieces of the later whips
+# ---------------------------------------------------------------------------------------------------------------
+
+def scales(canvas: warrior.TextureCanvas, left: int, top: int, width: int, height: int) -> None:
+    """Overlapping scales: a light rim along the lower edge of every scale in a staggered grid."""
+    scale = canvas.scale
+    size = 2 * scale
+    for ty in range(top * scale, (top + height) * scale):
+        for tx in range(left * scale, (left + width) * scale):
+            row = (ty - top * scale) // size
+            shift = (row % 2) * (size // 2)
+            local_x = (tx - left * scale + shift) % size
+            local_y = (ty - top * scale) % size
+            base = canvas.pixels[ty][tx]
+            if not base[3]:
+                continue
+            if local_y == size - 1 or (local_x == 0 and local_y > size // 2):
+                canvas.set_texel(tx, ty, warrior.art_style.shaded(base, 0.35))
+            elif local_y == 0:
+                canvas.set_texel(tx, ty, warrior.art_style.lit(base, 0.3))
+
+
+def veins(canvas: warrior.TextureCanvas, left: int, top: int, width: int, height: int) -> None:
+    """Thin bright veins wandering over a face."""
+    scale = canvas.scale
+    for ty in range(top * scale, (top + height) * scale):
+        for tx in range(left * scale, (left + width) * scale):
+            wave = math.sin(tx * 0.45 + math.sin(ty * 0.3) * 2.0)
+            base = canvas.pixels[ty][tx]
+            if base[3] and abs(wave) < 0.12:
+                canvas.set_texel(tx, ty, warrior.art_style.lit(base, 0.5))
+
+
+def icon_with_coil(weapon_id: str, handle: list[warrior.Box], root_z: float, lash_material: str,
+                   tip: Callable[[warrior.Point], list[warrior.Box]], materials: dict[str, warrior.Material],
+                   loops: float = 1.6, radius: float = 5.0) -> warrior.Weapon:
+    """A whip for the inventory: its handle, the lash coiled beside it from the handle's tip, and a small copy
+    of its tip at the coil's end (``tip`` builds it at a point)."""
+    lash, end = coil((0.0, 0.0, -root_z), lash_material, loops=loops, radius=radius)
+    return warrior.Weapon(weapon_id, handle + lash + tip(end), materials, atlas=(64, 64), is_item=False)
+
+
+def lash_pixels(fill: Callable[[int, int, int], RGBA]) -> Pixels:
+    """A lash texture from ``fill(face, across, along)``: which of the four faces, the pixel across it (0..3) and
+    along the lash (0..63)."""
+    return strip(lambda x, y: fill(x // 4, x % 4, y))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Serpent Lash
+# ---------------------------------------------------------------------------------------------------------------
+
+SERPENT_SCALE: Palette = ((90, 210, 190, 255), (40, 150, 140, 255), (22, 98, 96, 255), (10, 50, 52, 255))
+SERPENT_GOLD: Palette = ((255, 238, 160, 255), (232, 192, 80, 255), (160, 118, 34, 255), (80, 52, 14, 255))
+SERPENT_EYE: Palette = ((240, 255, 200, 255), (190, 255, 120, 255), (120, 230, 70, 255), (60, 160, 40, 255))
+SERPENT_FANG: Palette = ((255, 255, 245, 255), (235, 230, 215, 255), (190, 182, 165, 255), (120, 110, 96, 255))
+
+
+def serpent_materials() -> dict[str, warrior.Material]:
+    return {
+        "scale": warrior.Material(SERPENT_SCALE, "metal", scales),
+        "gold": warrior.Material(SERPENT_GOLD, "metal"),
+        "eye": warrior.Material(SERPENT_EYE, "gem"),
+        "fang": warrior.Material(SERPENT_FANG, "pearl"),
+    }
+
+
+def serpent_handle_boxes() -> list[warrior.Box]:
+    """A scaled grip in gold bands, a gold pommel holding a venom-green eye, a collar with two curled fangs."""
+    return [
+        warrior.Box("body", "scale", (-1.0, -1.0, -10.0), (2, 2, 11), inflate=0.1),
+        warrior.ring("body", "gold", -2.0),
+        warrior.ring("body", "gold", -6.0),
+        warrior.Box("body", "gold", (-1.5, -1.5, 1.0), (3, 3, 2)),
+        warrior.Box("glow", "eye", (-0.5, -0.5, 3.0), (1, 1, 1), inflate=0.2),
+        warrior.Box("body", "gold", (-1.5, -1.5, -12.0), (3, 3, 2)),
+        *warrior.segment_chain("body", "fang", (1.5, 0.0, -11.0), [2, 2], [-30.0, -75.0], [1, 1]),
+        *warrior.segment_chain("body", "fang", (-1.5, 0.0, -11.0), [2, 2], [-30.0, -75.0], [1, 1]),
+        warrior.Box("body", "scale", (-0.5, -0.5, -13.0), (1, 1, 1), inflate=0.15),
+    ]
+
+
+def serpent_lash_whip() -> warrior.Weapon:
+    """Serpent Lash: a grip in dark turquoise scales and gold bands, gold fangs curling over its collar."""
+    return warrior.Weapon("serpent_lash", serpent_handle_boxes(), serpent_materials(), atlas=(64, 64))
+
+
+def serpent_head(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """A snake's head pointing along -z from ``at``: scaled, a gold crest, glowing eyes and two fangs."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("body", "scale", (x - 1.0, y - 1.0, z - 2.0), (2, 2, 2)),
+                warrior.Box("glow", "eye", (x - 0.5, y - 1.2, z - 1.5), (1, 1, 1), inflate=0.05)]
+    return [
+        warrior.Box("body", "scale", (x - 1.5, y - 1.0, z - 4.0), (3, 2, 4)),
+        warrior.Box("body", "scale", (x - 1.0, y - 1.0, z - 5.0), (2, 2, 1)),
+        warrior.Box("body", "gold", (x - 0.5, y - 1.8, z - 3.0), (1, 1, 3), inflate=0.05),
+        warrior.Box("glow", "eye", (x - 1.9, y - 0.9, z - 3.5), (1, 1, 1), inflate=-0.1),
+        warrior.Box("glow", "eye", (x + 0.9, y - 0.9, z - 3.5), (1, 1, 1), inflate=-0.1),
+        warrior.Box("body", "fang", (x - 1.0, y + 1.0, z - 4.5), (1, 1, 1), inflate=-0.15),
+        warrior.Box("body", "fang", (x, y + 1.0, z - 4.5), (1, 1, 1), inflate=-0.15),
+    ]
+
+
+def serpent_lash_tip() -> warrior.Weapon:
+    """The Serpent Lash's tip: a snake's head with glowing eyes."""
+    return warrior.Weapon("serpent_lash_tip", serpent_head((0.0, 0.0, 0.0)), serpent_materials(), atlas=(32, 32),
+                          is_item=False)
+
+
+def serpent_lash_icon() -> warrior.Weapon:
+    return icon_with_coil("serpent_lash_icon", serpent_handle_boxes(), 13.0, "scale",
+                          lambda end: serpent_head(end, small=True), serpent_materials())
+
+
+def serpent_lash() -> Pixels:
+    """Dark turquoise scales in staggered rows, a gold band every 16 pixels, a paler belly face."""
+    def fill(face: int, across: int, along: int) -> RGBA:
+        if along % 16 in (0, 1):
+            return (232, 192, 80, 255) if along % 16 == 0 else (160, 118, 34, 255)
+        if face == 2:
+            return (150, 220, 190, 255) if along % 4 else (110, 190, 165, 255)
+        row = along // 3
+        local = (across + (row % 2) * 2) % 4
+        if along % 3 == 2:
+            return (14, 70, 70, 255)
+        return (60, 175, 160, 255) if local in (1, 2) else (30, 125, 118, 255)
+
+    return lash_pixels(fill)
+
+
+def serpent_lash_glow() -> Pixels:
+    """What glows: a venom-green seam down the belly and a spark in every gold band."""
+    def fill(face: int, across: int, along: int) -> RGBA:
+        if face == 2 and across in (1, 2) and along % 8 < 5:
+            return (60, 200, 70, 255)
+        if along % 16 == 0 and across == 1:
+            return (180, 140, 40, 255)
+        return CLEAR
+
+    return lash_pixels(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Jellyfish Tendril
+# ---------------------------------------------------------------------------------------------------------------
+
+JELLY_BELL: Palette = ((235, 220, 255, 170), (200, 170, 255, 120), (150, 120, 235, 150), (100, 70, 200, 210))
+JELLY_CORE: Palette = ((240, 250, 255, 255), (170, 235, 255, 255), (110, 180, 255, 255), (130, 100, 250, 255))
+JELLY_PEARL: Palette = ((250, 245, 255, 255), (220, 210, 240, 255), (175, 160, 210, 255), (110, 95, 150, 255))
+JELLY_BAND: Palette = ((180, 160, 255, 255), (120, 100, 220, 255), (76, 60, 160, 255), (36, 26, 90, 255))
+
+
+def jelly_materials() -> dict[str, warrior.Material]:
+    return {
+        "bell": warrior.Material(JELLY_BELL, "glass"),
+        "core": warrior.Material(JELLY_CORE, "gem"),
+        "pearl": warrior.Material(JELLY_PEARL, "pearl", warrior.nacre),
+        "band": warrior.Material(JELLY_BAND, "metal"),
+        "tendril": warrior.Material(JELLY_BELL, "glass", veins),
+    }
+
+
+def jelly_handle_boxes() -> list[warrior.Box]:
+    """A pearly grip in violet bands under a see-through jelly bell pommel with a glowing heart."""
+    return [
+        warrior.Box("body", "pearl", (-1.0, -1.0, -10.0), (2, 2, 10), inflate=0.05),
+        warrior.ring("body", "band", -3.0),
+        warrior.ring("body", "band", -7.0),
+        warrior.Box("body", "band", (-1.5, -1.5, 0.0), (3, 3, 1)),
+        warrior.Box("glow", "core", (-1.0, -1.0, 1.0), (2, 2, 2)),
+        warrior.Box("glass", "bell", (-2.0, -2.0, 0.5), (4, 4, 3), inflate=0.2),
+        warrior.Box("body", "band", (-1.5, -1.5, -12.0), (3, 3, 2)),
+        warrior.Box("glass", "tendril", (-0.5, -0.5, -13.0), (1, 1, 1), inflate=0.15),
+    ]
+
+
+def jellyfish_tendril_whip() -> warrior.Weapon:
+    """Jellyfish Tendril: a pearl grip in violet bands crowned with a little glowing jelly bell."""
+    return warrior.Weapon("jellyfish_tendril", jelly_handle_boxes(), jelly_materials(), atlas=(64, 64))
+
+
+def jelly_bell(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """A small jellyfish swimming along -z from ``at``: a see-through bell, a glowing heart, trailing threads."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("glow", "core", (x - 0.5, y - 0.5, z - 1.5), (1, 1, 1)),
+                warrior.Box("glass", "bell", (x - 1.0, y - 1.0, z - 2.0), (2, 2, 2), inflate=0.2)]
+    return [
+        warrior.Box("glow", "core", (x - 0.5, y - 0.5, z - 2.5), (1, 1, 1), inflate=0.2),
+        warrior.Box("glass", "bell", (x - 1.5, y - 1.5, z - 3.5), (3, 3, 3), inflate=0.3),
+        warrior.Box("glass", "tendril", (x - 1.5, y - 0.5, z - 0.5), (1, 1, 2), inflate=-0.2),
+        warrior.Box("glass", "tendril", (x + 0.5, y - 0.5, z - 0.5), (1, 1, 2), inflate=-0.2),
+        warrior.Box("glass", "tendril", (x - 0.5, y + 0.5, z - 0.5), (1, 1, 2), inflate=-0.2),
+    ]
+
+
+def jellyfish_tendril_tip() -> warrior.Weapon:
+    return warrior.Weapon("jellyfish_tendril_tip", jelly_bell((0.0, 0.0, 0.0)), jelly_materials(), atlas=(32, 32),
+                          is_item=False)
+
+
+def jellyfish_tendril_icon() -> warrior.Weapon:
+    return icon_with_coil("jellyfish_tendril_icon", jelly_handle_boxes(), 13.0, "tendril",
+                          lambda end: jelly_bell(end, small=True), jelly_materials())
+
+
+def jelly_lash() -> Pixels:
+    """See-through violet flesh, paler towards the faces' edges, with darker pulse rings every 12 pixels."""
+    def fill(face: int, across: int, along: int) -> RGBA:
+        if along % 12 in (0, 1):
+            return (150, 110, 240, 205)
+        if across in (0, 3):
+            return (220, 200, 255, 170)
+        return (175, 145, 250, 130)
+
+    return lash_pixels(fill)
+
+
+def jelly_lash_glow() -> Pixels:
+    """Blue and violet veins wandering down the lash, glowing spots in the pulse rings, sparks here and there."""
+    rng = random.Random(77)
+    sparks = {(rng.randrange(16), rng.randrange(64)) for _ in range(10)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if (x, y) in sparks:
+            return (230, 250, 255, 255)
+        vein = int(1.5 + 1.4 * math.sin(y * 0.35 + (x // 4) * 1.7))
+        if x % 4 == vein:
+            return (80, 150, 255, 255) if (x // 4) % 2 == 0 else (150, 90, 255, 255)
+        if y % 12 == 0 and x % 4 in (1, 2):
+            return (120, 110, 255, 255)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Rainbow Catastrophe
+# ---------------------------------------------------------------------------------------------------------------
+
+RAINBOW_PEARL: Palette = ((255, 252, 255, 255), (232, 226, 246, 255), (190, 180, 215, 255), (120, 110, 150, 255))
+RAINBOW_PRISM: Palette = ((255, 255, 255, 230), (220, 240, 255, 170), (200, 190, 255, 190), (150, 130, 230, 220))
+RAINBOW_HEART: Palette = ((255, 255, 255, 255), (255, 220, 250, 255), (255, 160, 230, 255), (200, 110, 220, 255))
+RAINBOW_BAND: Palette = ((255, 200, 240, 255), (240, 140, 210, 255), (180, 90, 170, 255), (100, 40, 100, 255))
+
+
+def rainbow_materials() -> dict[str, warrior.Material]:
+    return {
+        "pearl": warrior.Material(RAINBOW_PEARL, "pearl", warrior.nacre),
+        "prism": warrior.Material(RAINBOW_PRISM, "glass", warrior.rainbow_edge),
+        "heart": warrior.Material(RAINBOW_HEART, "gem"),
+        "band": warrior.Material(RAINBOW_BAND, "metal", warrior.rainbow_edge),
+        "streak": warrior.Material(RAINBOW_PRISM, "soap"),
+    }
+
+
+def rainbow_handle_boxes() -> list[warrior.Box]:
+    """A white pearl grip in rainbow bands, a prism pommel with a glowing heart, a prism collar."""
+    return [
+        warrior.Box("body", "pearl", (-1.0, -1.0, -10.0), (2, 2, 11), inflate=0.05),
+        warrior.ring("body", "band", -2.5),
+        warrior.ring("body", "band", -5.5),
+        warrior.ring("body", "band", -8.5),
+        warrior.Box("glow", "heart", (-0.5, -0.5, 1.5), (1, 1, 1), inflate=0.3),
+        warrior.Box("glass", "prism", (-1.5, -1.5, 0.5), (3, 3, 3), pivot=(0.0, 0.0, 2.0), rotation=(0.0, 0.0, 45.0),
+                    inflate=0.1),
+        warrior.Box("glass", "prism", (-1.5, -1.5, -12.0), (3, 3, 2), pivot=(0.0, 0.0, -11.0),
+                    rotation=(0.0, 0.0, 45.0)),
+        warrior.Box("body", "pearl", (-0.5, -0.5, -13.0), (1, 1, 1), inflate=0.15),
+    ]
+
+
+def rainbow_catastrophe_whip() -> warrior.Weapon:
+    """Rainbow Catastrophe: a white pearl grip in rainbow bands between two turned prisms."""
+    return warrior.Weapon("rainbow_catastrophe", rainbow_handle_boxes(), rainbow_materials(), atlas=(64, 64))
+
+
+def rainbow_star(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """A prism star at the end of the lash: a turned glass cube round a glowing heart, rays out of it."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("glow", "heart", (x - 1.0, y - 1.0, z - 2.0), (2, 2, 2), pivot=(x, y, z - 1.0),
+                            rotation=(0.0, 0.0, 45.0))]
+    return [
+        warrior.Box("glow", "heart", (x - 0.5, y - 0.5, z - 2.5), (1, 1, 1), inflate=0.3),
+        warrior.Box("glass", "prism", (x - 1.5, y - 1.5, z - 3.5), (3, 3, 3), pivot=(x, y, z - 2.0),
+                    rotation=(45.0, 0.0, 45.0), inflate=0.1),
+        warrior.Box("glass", "streak", (x - 0.5, y - 2.5, z - 2.5), (1, 5, 1), inflate=-0.1),
+        warrior.Box("glass", "streak", (x - 2.5, y - 0.5, z - 2.5), (5, 1, 1), inflate=-0.1),
+    ]
+
+
+def rainbow_catastrophe_tip() -> warrior.Weapon:
+    return warrior.Weapon("rainbow_catastrophe_tip", rainbow_star((0.0, 0.0, 0.0)), rainbow_materials(),
+                          atlas=(32, 32), is_item=False)
+
+
+def rainbow_catastrophe_icon() -> warrior.Weapon:
+    return icon_with_coil("rainbow_catastrophe_icon", rainbow_handle_boxes(), 13.0, "streak",
+                          lambda end: rainbow_star(end, small=True), rainbow_materials())
+
+
+def rainbow_lash() -> Pixels:
+    """Layers of colour: the rainbow's hues running along the lash, each face a little ahead of the last, with
+    pale glittering fragments."""
+    rng = random.Random(5)
+    glitter = {(rng.randrange(16), rng.randrange(64)) for _ in range(20)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if (x, y) in glitter:
+            return (255, 255, 255, 235)
+        hue = ((y / 64.0) + (x // 4) * 0.08) % 1.0
+        color = warrior.art_style.rainbow(hue, 0.55, 1.0)
+        edge = x % 4 in (0, 3)
+        return (*(warrior.art_style.lit(color, 0.2) if edge else color)[:3], 215)
+
+    return strip(fill)
+
+
+def rainbow_lash_glow() -> Pixels:
+    """What glows: a bright thread of every colour down each face and the glittering fragments."""
+    rng = random.Random(5)
+    glitter = {(rng.randrange(16), rng.randrange(64)) for _ in range(20)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if (x, y) in glitter:
+            return (255, 255, 255, 255)
+        if x % 4 in (1, 2):
+            hue = ((y / 64.0) + (x // 4) * 0.08) % 1.0
+            return warrior.art_style.rainbow(hue, 0.7, 0.75)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Abyssal Chainwhip
+# ---------------------------------------------------------------------------------------------------------------
+
+ABYSS_SILVER: Palette = ((176, 180, 196, 255), (112, 116, 134, 255), (66, 68, 84, 255), (28, 28, 38, 255))
+ABYSS_DARK: Palette = ((92, 88, 110, 255), (54, 50, 70, 255), (32, 28, 46, 255), (14, 12, 22, 255))
+ABYSS_VEIN: Palette = ((240, 200, 255, 255), (200, 130, 255, 255), (160, 90, 235, 255), (100, 40, 180, 255))
+ABYSS_WRAP: Palette = ((110, 80, 140, 255), (72, 48, 98, 255), (44, 28, 64, 255), (20, 12, 30, 255))
+
+
+def abyss_materials() -> dict[str, warrior.Material]:
+    return {
+        "silver": warrior.Material(ABYSS_SILVER, "metal", warrior.scratches),
+        "dark": warrior.Material(ABYSS_DARK, "metal", warrior.scratches),
+        "vein": warrior.Material(ABYSS_VEIN, "gem"),
+        "wrap": warrior.Material(ABYSS_WRAP, "rubber"),
+    }
+
+
+def abyss_handle_boxes() -> list[warrior.Box]:
+    """A heavy grip wrapped in violet cloth between dark silver collars, a spiked pommel with a violet core,
+    the ring the chain hangs from."""
+    return [
+        warrior.Box("body", "wrap", (-1.5, -1.5, -9.0), (3, 3, 9), inflate=0.05),
+        warrior.ring("body", "silver", -3.0, size=3, inflate=0.2),
+        warrior.ring("body", "silver", -6.0, size=3, inflate=0.2),
+        warrior.Box("body", "dark", (-2.0, -2.0, 0.0), (4, 4, 2)),
+        warrior.Box("glow", "vein", (-1.0, -1.0, 2.0), (2, 2, 1), inflate=0.1),
+        warrior.Box("body", "silver", (-0.5, -0.5, 2.5), (1, 1, 2), inflate=0.1),
+        warrior.Box("body", "silver", (-2.5, -0.5, 0.5), (1, 1, 1), inflate=0.05),
+        warrior.Box("body", "silver", (1.5, -0.5, 0.5), (1, 1, 1), inflate=0.05),
+        warrior.Box("body", "dark", (-2.0, -2.0, -11.0), (4, 4, 2)),
+        warrior.Box("glow", "vein", (-2.1, -0.5, -10.5), (1, 1, 1), inflate=-0.2),
+        warrior.Box("glow", "vein", (1.1, -0.5, -10.5), (1, 1, 1), inflate=-0.2),
+        warrior.Box("body", "silver", (-0.5, -1.5, -14.0), (1, 3, 3)),
+    ]
+
+
+def abyssal_chainwhip_whip() -> warrior.Weapon:
+    """Abyssal Chainwhip: a heavy violet-wrapped grip in dark silver, a spiked pommel with a glowing core."""
+    return warrior.Weapon("abyssal_chainwhip", abyss_handle_boxes(), abyss_materials(), atlas=(64, 64))
+
+
+def abyss_blade(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """The big sharp head of the chain: a dark silver spearhead with violet veins and two barbs."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("body", "silver", (x - 1.0, y - 0.5, z - 3.0), (2, 1, 3)),
+                warrior.Box("glow", "vein", (x - 0.5, y - 0.6, z - 2.0), (1, 1, 1), inflate=-0.1)]
+    return [
+        warrior.Box("body", "dark", (x - 1.0, y - 1.0, z - 1.5), (2, 2, 2)),
+        warrior.Box("body", "silver", (x - 2.0, y - 0.5, z - 5.0), (4, 1, 4)),
+        warrior.Box("body", "silver", (x - 1.0, y - 0.5, z - 7.0), (2, 1, 2)),
+        warrior.Box("body", "silver", (x - 0.5, y - 0.5, z - 8.0), (1, 1, 1), inflate=-0.1),
+        warrior.Box("glow", "vein", (x - 0.5, y - 0.6, z - 6.5), (1, 1, 5), inflate=0.05),
+        warrior.Box("body", "dark", (x - 3.0, y - 0.5, z - 3.0), (1, 1, 2), pivot=(x - 2.0, y, z - 2.0),
+                    rotation=(0.0, -35.0, 0.0)),
+        warrior.Box("body", "dark", (x + 2.0, y - 0.5, z - 3.0), (1, 1, 2), pivot=(x + 2.0, y, z - 2.0),
+                    rotation=(0.0, 35.0, 0.0)),
+    ]
+
+
+def abyssal_chainwhip_tip() -> warrior.Weapon:
+    return warrior.Weapon("abyssal_chainwhip_tip", abyss_blade((0.0, 0.0, 0.0)), abyss_materials(), atlas=(32, 32),
+                          is_item=False)
+
+
+def abyssal_chainwhip_icon() -> warrior.Weapon:
+    return icon_with_coil("abyssal_chainwhip_icon", abyss_handle_boxes(), 14.0, "silver",
+                          lambda end: abyss_blade(end, small=True), abyss_materials(), loops=1.4, radius=5.5)
+
+
+def abyss_lash() -> Pixels:
+    """Chain links: dark silver links 8 pixels long, every other one seen edge on, a dark joint between."""
+    def fill(face: int, across: int, along: int) -> RGBA:
+        link = along // 8
+        local = along % 8
+        if local == 7:
+            return (20, 18, 28, 255)
+        edge_on = (link + face) % 2 == 1
+        if edge_on:
+            return (130, 134, 152, 255) if across in (1, 2) else (40, 40, 52, 255)
+        hole = across in (1, 2) and 2 <= local <= 4
+        if hole:
+            return (24, 20, 34, 255)
+        return (170, 174, 190, 255) if local in (0, 1) else (100, 104, 122, 255)
+
+    return lash_pixels(fill)
+
+
+def abyss_lash_glow() -> Pixels:
+    """Violet energy in the links' holes and a vein glowing at every joint."""
+    def fill(face: int, across: int, along: int) -> RGBA:
+        link = along // 8
+        local = along % 8
+        if (link + face) % 2 == 0 and across in (1, 2) and 2 <= local <= 4:
+            return (170, 90, 255, 255)
+        if local == 7 and across in (1, 2):
+            return (110, 50, 200, 255)
+        return CLEAR
+
+    return lash_pixels(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Dragonheart Whip
+# ---------------------------------------------------------------------------------------------------------------
+
+DRAGON_SCALE: Palette = ((240, 110, 80, 255), (190, 50, 36, 255), (120, 24, 22, 255), (56, 10, 12, 255))
+DRAGON_GOLD: Palette = ((255, 240, 170, 255), (240, 196, 80, 255), (176, 122, 30, 255), (90, 56, 12, 255))
+DRAGON_EMBER: Palette = ((255, 250, 220, 255), (255, 220, 120, 255), (255, 150, 50, 255), (230, 80, 20, 255))
+DRAGON_HORN: Palette = ((250, 240, 220, 255), (220, 200, 170, 255), (170, 146, 112, 255), (100, 80, 56, 255))
+
+
+def dragon_materials() -> dict[str, warrior.Material]:
+    return {
+        "scale": warrior.Material(DRAGON_SCALE, "metal", scales),
+        "gold": warrior.Material(DRAGON_GOLD, "metal"),
+        "ember": warrior.Material(DRAGON_EMBER, "gem"),
+        "horn": warrior.Material(DRAGON_HORN, "pearl"),
+    }
+
+
+def dragon_handle_boxes() -> list[warrior.Box]:
+    """A red-scaled grip in gold, a gold claw gripping a glowing ember heart at the pommel, a collar of gold
+    claws."""
+    return [
+        warrior.Box("body", "scale", (-1.0, -1.0, -10.0), (2, 2, 10), inflate=0.1),
+        warrior.ring("body", "gold", -2.0),
+        warrior.ring("body", "gold", -5.0),
+        warrior.ring("body", "gold", -8.0),
+        warrior.Box("body", "gold", (-1.5, -1.5, 0.0), (3, 3, 1)),
+        warrior.Box("glow", "ember", (-1.0, -1.0, 1.0), (2, 2, 2), inflate=0.1),
+        *warrior.segment_chain("body", "gold", (1.2, 1.2, 1.0), [2, 2], [-40.0, -110.0], [1, 1]),
+        *warrior.segment_chain("body", "gold", (-1.2, 1.2, 1.0), [2, 2], [-40.0, -110.0], [1, 1]),
+        warrior.Box("body", "gold", (-1.5, -1.5, -12.0), (3, 3, 2)),
+        *warrior.segment_chain("body", "horn", (1.5, -1.0, -11.0), [2, 2], [-35.0, -80.0], [1, 1]),
+        *warrior.segment_chain("body", "horn", (-1.5, -1.0, -11.0), [2, 2], [-35.0, -80.0], [1, 1]),
+        warrior.Box("body", "scale", (-0.5, -0.5, -13.0), (1, 1, 1), inflate=0.15),
+    ]
+
+
+def dragonheart_whip_whip() -> warrior.Weapon:
+    """Dragonheart Whip: a red-scaled grip in gold bands, a gold claw holding a glowing ember heart at its pommel,
+    horns curving over its collar."""
+    return warrior.Weapon("dragonheart_whip", dragon_handle_boxes(), dragon_materials(), atlas=(64, 64))
+
+
+def dragon_head(at: warrior.Point, small: bool = False) -> list[warrior.Box]:
+    """A dragon's head pointing along -z from ``at``: red scales, gold horns sweeping back, glowing eyes and a
+    glowing maw."""
+    x, y, z = at
+    if small:
+        return [warrior.Box("body", "scale", (x - 1.0, y - 1.0, z - 3.0), (2, 2, 3)),
+                warrior.Box("glow", "ember", (x - 0.5, y - 0.2, z - 3.0), (1, 1, 1), inflate=-0.1)]
+    return [
+        warrior.Box("body", "scale", (x - 1.5, y - 1.5, z - 3.0), (3, 3, 3)),
+        warrior.Box("body", "scale", (x - 1.0, y - 1.5, z - 6.0), (2, 1, 3)),
+        warrior.Box("body", "scale", (x - 1.0, y + 0.5, z - 5.5), (2, 1, 3)),
+        warrior.Box("glow", "ember", (x - 0.5, y - 0.5, z - 5.5), (1, 1, 3), inflate=-0.05),
+        warrior.Box("glow", "ember", (x - 1.7, y - 1.2, z - 2.5), (1, 1, 1), inflate=-0.2),
+        warrior.Box("glow", "ember", (x + 0.7, y - 1.2, z - 2.5), (1, 1, 1), inflate=-0.2),
+        *warrior.segment_chain("body", "gold", (x - 1.0, y - 1.5, z - 1.0), [2, 2], [-150.0, -170.0], [1, 1]),
+        *warrior.segment_chain("body", "gold", (x + 1.0, y - 1.5, z - 1.0), [2, 2], [-150.0, -170.0], [1, 1]),
+        warrior.Box("body", "horn", (x - 0.5, y - 2.0, z - 4.0), (1, 1, 2), inflate=-0.1),
+    ]
+
+
+def dragonheart_whip_tip() -> warrior.Weapon:
+    return warrior.Weapon("dragonheart_whip_tip", dragon_head((0.0, 0.0, 0.0)), dragon_materials(), atlas=(32, 32),
+                          is_item=False)
+
+
+def dragonheart_whip_icon() -> warrior.Weapon:
+    return icon_with_coil("dragonheart_whip_icon", dragon_handle_boxes(), 13.0, "scale",
+                          lambda end: dragon_head(end, small=True), dragon_materials())
+
+
+def dragon_lash() -> Pixels:
+    """Red scales in rows with a gold ridge down the back face and a darker seam on the belly where the heat
+    shows through."""
+    def fill(face: int, across: int, along: int) -> RGBA:
+        if face == 0 and across in (1, 2):
+            return (240, 196, 80, 255) if along % 4 < 2 else (176, 122, 30, 255)
+        if face == 2 and across in (1, 2):
+            return (90, 16, 12, 255)
+        row = along // 3
+        local = (across + (row % 2) * 2) % 4
+        if along % 3 == 2:
+            return (80, 14, 14, 255)
+        return (210, 64, 44, 255) if local in (1, 2) else (150, 34, 28, 255)
+
+    return lash_pixels(fill)
+
+
+def dragon_lash_glow() -> Pixels:
+    """What glows: the molten seam on the belly, flickering embers between the scales."""
+    rng = random.Random(23)
+    embers = {(rng.randrange(16), rng.randrange(64)) for _ in range(14)}
+
+    def fill(x: int, y: int) -> RGBA:
+        if x // 4 == 2 and x % 4 in (1, 2):
+            return (255, 150, 40, 255) if y % 6 < 4 else (255, 210, 110, 255)
+        if (x, y) in embers:
+            return (255, 120, 30, 255)
+        return CLEAR
+
+    return strip(fill)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Mark icons (MarkType order)
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -304,6 +851,15 @@ def marks_atlas() -> Pixels:
 
 WHIPS: list[Whip] = [
     Whip("bubble_tamer", bubble_tamer, bubble_tamer_tip, bubble_tamer_icon, tamer_lash, tamer_lash_glow),
+    Whip("serpent_lash", serpent_lash_whip, serpent_lash_tip, serpent_lash_icon, serpent_lash, serpent_lash_glow),
+    Whip("jellyfish_tendril", jellyfish_tendril_whip, jellyfish_tendril_tip, jellyfish_tendril_icon, jelly_lash,
+         jelly_lash_glow),
+    Whip("rainbow_catastrophe", rainbow_catastrophe_whip, rainbow_catastrophe_tip, rainbow_catastrophe_icon,
+         rainbow_lash, rainbow_lash_glow),
+    Whip("abyssal_chainwhip", abyssal_chainwhip_whip, abyssal_chainwhip_tip, abyssal_chainwhip_icon, abyss_lash,
+         abyss_lash_glow),
+    Whip("dragonheart_whip", dragonheart_whip_whip, dragonheart_whip_tip, dragonheart_whip_icon, dragon_lash,
+         dragon_lash_glow),
 ]
 
 

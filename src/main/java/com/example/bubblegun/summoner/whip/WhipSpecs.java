@@ -16,6 +16,57 @@ public final class WhipSpecs {
      */
     public static final WarriorWeaponSpec BUBBLE_TAMER = whip("bubble_tamer", 6.0f, 1.4f, 1).build();
 
+    /**
+     * Serpent Lash: venom with every crack, worse the more it bites; Serpent Coil binds one creature in coils of
+     * light for three constricting blows.
+     */
+    public static final WarriorWeaponSpec SERPENT_LASH = whip("serpent_lash", 8.5f, 1.4f, 2)
+            .move(WarriorMove.SPECIAL, 32, 12, 18, 24)
+            .build();
+
+    /**
+     * Jellyfish Tendril: shocks and slows what it cracks, the minions attack it faster; Electric Bloom opens a
+     * flower of lightning tendrils round a creature, three discharges.
+     */
+    public static final WarriorWeaponSpec JELLYFISH_TENDRIL = whip("jellyfish_tendril", 8.0f, 1.5f, 2)
+            .move(WarriorMove.SPECIAL, 26, 12, 15, 18)
+            .build();
+
+    /**
+     * Rainbow Catastrophe: every crack gives the minions a random colour's blessing, stronger as the marks pile
+     * up; Rainbow Storm brings five rainbow arcs crashing down round the aimed spot.
+     */
+    public static final WarriorWeaponSpec RAINBOW_CATASTROPHE = whip("rainbow_catastrophe", 11.0f, 1.45f, 3)
+            .move(WarriorMove.SPECIAL, 34, 12, 15, 18, 21, 24)
+            .specialCooldown(300)
+            .build();
+
+    /**
+     * Abyssal Chainwhip: a heavy chain, slower and harder; it drags small creatures in and brands big ones;
+     * Abyssal Execution tears four chains out of the ground into the marked creature.
+     */
+    public static final WarriorWeaponSpec ABYSSAL_CHAINWHIP = whip("abyssal_chainwhip", 15.0f, 1.0f, 3)
+            .weight(WarriorWeaponSpec.Weight.MEDIUM).knockback(0.4f).crit(0.06f, 1.6f).durability(1400)
+            .move(WarriorMove.EQUIP, 22, 11)
+            .move(WarriorMove.COMBO_1, 20, 9)
+            .move(WarriorMove.COMBO_2, 26, 9, 17)
+            .move(WarriorMove.COMBO_3, 28, 11, 15, 19)
+            .move(WarriorMove.AIR, 22, 10)
+            .move(WarriorMove.CHARGED, 26, 13)
+            .move(WarriorMove.SPECIAL, 36, 14, 18, 22, 26)
+            .specialCooldown(320)
+            .build();
+
+    /**
+     * Dragonheart Whip: sets what it cracks alight and brands it; five brands burst in fire; Dragon's Wrath calls
+     * a spectral dragon down on the aimed spot.
+     */
+    public static final WarriorWeaponSpec DRAGONHEART_WHIP = whip("dragonheart_whip", 18.0f, 1.35f, 4)
+            .crit(0.07f, 1.7f).durability(2000)
+            .move(WarriorMove.SPECIAL, 40, 10, 24, 28)
+            .specialCooldown(400)
+            .build();
+
     private WhipSpecs() {
     }
 

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SSB",
+    "GSS",
+    "AG "
+  ],
+  "key": {
+    "S": {
+      "item": "bubblegun:dragon_scale"
+    },
+    "B": {
+      "item": "minecraft:blaze_rod"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "A": {
+      "item": "bubblegun:amber_essence"
+    }
+  },
+  "result": {
+    "id": "bubblegun:dragonheart_whip",
+    "count": 1
+  }
+}

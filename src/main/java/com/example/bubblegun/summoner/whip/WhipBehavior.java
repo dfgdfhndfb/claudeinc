@@ -5,7 +5,11 @@ import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMove;
 import com.example.bubblegun.warrior.WeaponBehavior;
+import net.minecraft.block.BlockState;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,6 +32,8 @@ public abstract class WhipBehavior implements WeaponBehavior {
     private static final double SPIN_SHARE = 0.75;
     private static final float SPIN_DAMAGE = 0.7f;
     private static final double CHARGED_EXTRA_REACH = 2.0;
+    private static final int GROUND_SEARCH_UP = 2;
+    private static final int GROUND_SEARCH_DOWN = 6;
 
     private final double length;
     private final MarkType mark;
@@ -115,6 +121,36 @@ public abstract class WhipBehavior implements WeaponBehavior {
     protected LivingEntity aimed(WarriorCombat.Context hit, double reach) {
         List<LivingEntity> ahead = hit.sweep(reach, CRACK_HALF_ANGLE * 1.5);
         return ahead.isEmpty() ? null : ahead.get(0);
+    }
+
+    /**
+     * Where an ability lands: the creature the player aims at within {@code reach} (at its feet), else the ground
+     * {@code ahead} blocks ahead of the player.
+     */
+    protected static Vec3d landing(WarriorCombat.Context hit, @Nullable LivingEntity aimed, double ahead) {
+        if (aimed != null) {
+            return aimed.getPos();
+        }
+        Vec3d point = hit.player().getPos().add(hit.facing().multiply(ahead));
+        return ground(hit.world(), point);
+    }
+
+    /**
+     * The ground under (or just over) a point: the top of the first solid block found from a little above it down
+     * to a few blocks below, or the point itself if there is none.
+     */
+    protected static Vec3d ground(ServerWorld world, Vec3d point) {
+        BlockPos.Mutable pos = new BlockPos.Mutable();
+        int top = MathHelper.floor(point.y) + GROUND_SEARCH_UP;
+        for (int y = top; y >= top - GROUND_SEARCH_UP - GROUND_SEARCH_DOWN; y--) {
+            pos.set(MathHelper.floor(point.x), y, MathHelper.floor(point.z));
+            BlockState state = world.getBlockState(pos);
+            if (!state.getCollisionShape(world, pos).isEmpty() && world.getBlockState(pos.up())
+                    .getCollisionShape(world, pos.up()).isEmpty()) {
+                return new Vec3d(point.x, y + 1.0, point.z);
+            }
+        }
+        return point;
     }
 
     /** The middle of a creature, for effects on it. */

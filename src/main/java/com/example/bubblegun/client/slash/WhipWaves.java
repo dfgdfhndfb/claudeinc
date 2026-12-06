@@ -1,0 +1,430 @@
+package com.example.bubblegun.client.slash;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.MathHelper;
+import org.joml.Vector3f;
+
+import java.util.Arrays;
+
+/**
+ * The waves of the summoner's whips' abilities, drawn for {@link WaveRenderer}: coils of light round a creature,
+ * a flower of lightning, rainbow arcs crashing down, chains tearing out of the ground and a spectral dragon. Like
+ * the other waves each is a few textured shapes ({@link EffectMesh}) changing over a fixed number of ticks; these
+ * last exactly as long as the abilities they belong to expect (their strikes are timed to them).
+ *
+ * <p>Every method takes the wave's place relative to the camera ({@code at}) and how far through its life it is
+ * ({@code t}, 0..1). Each draws its shapes layer by layer: a buffer fetched again for another layer may already
+ * have been drawn, so no layer is written to after the next one is fetched.
+ */
+@Environment(EnvType.CLIENT)
+final class WhipWaves {
+
+    /** How long each wave lasts, ticks. */
+    static final float COIL_LIFE = 22.0f;
+    static final float BLOOM_LIFE = 16.0f;
+    static final float ARC_LIFE = 18.0f;
+    static final float CHAIN_LIFE = 22.0f;
+    static final float DRAGON_LIFE = 34.0f;
+
+    private static final Vector3f UP = new Vector3f(0.0f, 1.0f, 0.0f);
+    private static final int[] RAINBOW = {0xFF4A5A, 0xFF9A3A, 0xFFE45A, 0x5AE878, 0x5AA8FF, 0xB070FF};
+
+    private static final int COIL_POINTS = 40;
+    private static final float COIL_TURNS = 3.0f;
+    private static final int BLOOM_TENDRILS = 8;
+    private static final int BLOOM_POINTS = 11;
+    private static final int ARC_POINTS = 24;
+    /** How high the arcs fall from, blocks, and the share of their life spent falling. */
+    private static final float ARC_DROP = 7.0f;
+    private static final float ARC_FALL = 0.3f;
+    private static final float CHAIN_RISE = 0.3f;
+    /** The dragon reaches its target this far through its life (the ability's strike comes then). */
+    private static final float DRAGON_STRIKE = 14.0f / DRAGON_LIFE;
+    private static final int DRAGON_POINTS = 26;
+    /** How much of its path the dragon's body covers. */
+    private static final float DRAGON_BODY = 0.3f;
+    private static final int WING_BONES = 4;
+
+    private WhipWaves() {
+    }
+
+    /**
+     * Coils of light winding up round a creature and tightening: two helices of the main colour with a bright
+     * core of the second, a serpent's head of light leading each, squeezing at the ability's later blows.
+     */
+    static void coil(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, float height,
+                     float radius, int color, int secondary, float strength, float t, Camera camera) {
+        float grow = easeOut(Math.min(1.0f, t / 0.25f));
+        // The ability squeezes at 6 and 12 ticks after the coils close.
+        float squeeze = pulse(t * COIL_LIFE, 6.0f) + pulse(t * COIL_LIFE, 12.0f);
+        float tight = radius * (1.25f - 0.35f * easeOut(t)) * (1.0f - 0.15f * squeeze);
+        float fade = strength * (t > 0.75f ? 1.0f - (t - 0.75f) / 0.25f : 1.0f);
+        Vector3f[][] helices = new Vector3f[2][COIL_POINTS];
+        float spin = t * 3.0f;
+        for (int helix = 0; helix < 2; helix++) {
+            for (int index = 0; index < COIL_POINTS; index++) {
+                float share = index / (float) (COIL_POINTS - 1) * grow;
+                float angle = (float) (Math.PI * 2.0 * COIL_TURNS * share + spin + helix * Math.PI);
+                helices[helix][index] = new Vector3f(MathHelper.cos(angle) * tight, share * height * 1.05f,
+                        MathHelper.sin(angle) * tight).add(at);
+            }
+        }
+        float[] glow = ramp(COIL_POINTS, fade * 0.7f, fade);
+        float[] widths = constant(COIL_POINTS, 0.3f);
+        Vector3f eye = new Vector3f();
+        VertexConsumer outer = SlashLayers.glow(consumers, SlashTextures.GLOW);
+        for (Vector3f[] helix : helices) {
+            tapered(outer, entry, helix, glow, widths, eye, color);
+        }
+        float[] core = ramp(COIL_POINTS, fade * 0.8f, fade);
+        float[] thin = constant(COIL_POINTS, 0.09f + 0.04f * squeeze);
+        VertexConsumer inner = SlashLayers.glow(consumers, SlashTextures.CORE);
+        for (Vector3f[] helix : helices) {
+            tapered(inner, entry, helix, core, thin, eye, secondary);
+        }
+        VertexConsumer star = SlashLayers.glow(consumers, SlashTextures.STAR);
+        for (Vector3f[] helix : helices) {
+            billboard(star, entry, helix[COIL_POINTS - 1], camera, 0.3f + 0.1f * squeeze, secondary, fade);
+        }
+    }
+
+    /**
+     * A flower of lightning: tendrils curling out from the middle to {@code radius}, jagged and flickering, with a
+     * flash at the heart and a ring rolling out under it.
+     */
+    static void bloom(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, float radius,
+                      int color, int secondary, float strength, float t, double now, Camera camera) {
+        float reach = radius * easeOut(Math.min(1.0f, t / 0.35f));
+        float fade = strength * (1.0f - t * t);
+        // The lightning jumps to a new shape every half tick.
+        int frame = (int) Math.floor(now * 2.0);
+        Vector3f[][] tendrils = new Vector3f[BLOOM_TENDRILS][BLOOM_POINTS];
+        for (int tendril = 0; tendril < BLOOM_TENDRILS; tendril++) {
+            float base = (float) (tendril * Math.PI * 2.0 / BLOOM_TENDRILS);
+            for (int index = 0; index < BLOOM_POINTS; index++) {
+                float share = index / (float) (BLOOM_POINTS - 1);
+                float angle = base + 0.6f * MathHelper.sin(share * 3.0f) * share;
+                float jitter = index == 0 ? 0.0f : (noise(tendril, index, frame) - 0.5f) * 0.35f;
+                float lift = MathHelper.sin(share * 4.0f + tendril) * 0.35f * share;
+                float distance = reach * share;
+                tendrils[tendril][index] = new Vector3f(MathHelper.cos(angle + jitter * 0.5f) * distance,
+                        lift + jitter, MathHelper.sin(angle + jitter * 0.5f) * distance).add(at);
+            }
+        }
+        float flicker = 0.75f + 0.25f * noise(frame, 7, 3);
+        float[] strengths = ramp(BLOOM_POINTS, fade * flicker, fade * flicker * 0.4f);
+        Vector3f eye = new Vector3f();
+        VertexConsumer glow = SlashLayers.glow(consumers, SlashTextures.GLOW);
+        float[] wide = ramp(BLOOM_POINTS, 0.45f, 0.15f);
+        for (int tendril = 0; tendril < BLOOM_TENDRILS; tendril++) {
+            tapered(glow, entry, tendrils[tendril], strengths, wide, eye, tendril % 2 == 0 ? color : secondary);
+        }
+        VertexConsumer core = SlashLayers.glow(consumers, SlashTextures.CORE);
+        float[] thin = ramp(BLOOM_POINTS, 0.14f, 0.04f);
+        for (Vector3f[] tendril : tendrils) {
+            tapered(core, entry, tendril, strengths, thin, eye, 0xFFFFFF);
+        }
+        EffectMesh.ring(SlashLayers.glow(consumers, SlashTextures.RING), entry, new Vector3f(at).add(0.0f, -0.5f, 0.0f),
+                new Vector3f(1.0f, 0.0f, 0.0f), new Vector3f(0.0f, 0.0f, 1.0f), Math.max(0.0f, reach * 0.8f),
+                reach * 1.05f, 40, 0.0f, secondary, fade * 0.6f, true);
+        billboard(SlashLayers.glow(consumers, SlashTextures.STAR), entry, at, camera,
+                0.6f + radius * 0.2f * (1.0f - t), color, fade * flicker);
+    }
+
+    /**
+     * A rainbow arc crashing down: six bands of the rainbow's colours in a half circle standing over the spot,
+     * falling from high up onto it, then fading where it struck, with a flash at its feet.
+     */
+    static void arc(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, Vector3f across,
+                    float halfSpan, int color, float strength, float t, Camera camera) {
+        Vector3f side = new Vector3f(across);
+        if (side.lengthSquared() < 1.0e-8f) {
+            side.set(1.0f, 0.0f, 0.0f);
+        }
+        side.normalize();
+        float fall = Math.min(1.0f, t / ARC_FALL);
+        float drop = ARC_DROP * (1.0f - fall * fall);
+        float fade = strength * (t <= ARC_FALL ? 0.5f + 0.5f * fall : 1.0f - (t - ARC_FALL) / (1.0f - ARC_FALL));
+        Vector3f center = new Vector3f(at).add(0.0f, drop, 0.0f);
+        Vector3f eye = new Vector3f();
+        VertexConsumer bands = SlashLayers.glow(consumers, SlashTextures.CORE);
+        float[] strengths = constant(ARC_POINTS, fade);
+        float[] widths = constant(ARC_POINTS, 0.2f);
+        for (int band = 0; band < RAINBOW.length; band++) {
+            float radius = halfSpan - band * 0.16f;
+            Vector3f[] points = new Vector3f[ARC_POINTS];
+            for (int index = 0; index < ARC_POINTS; index++) {
+                float angle = (float) (Math.PI * index / (ARC_POINTS - 1));
+                points[index] = new Vector3f(side).mul(MathHelper.cos(angle) * radius)
+                        .add(0.0f, MathHelper.sin(angle) * radius * 0.9f, 0.0f).add(center);
+            }
+            tapered(bands, entry, points, strengths, widths, eye, RAINBOW[band]);
+        }
+        if (t >= ARC_FALL) {
+            float after = (t - ARC_FALL) / (1.0f - ARC_FALL);
+            VertexConsumer star = SlashLayers.glow(consumers, SlashTextures.STAR);
+            float size = (0.5f + 0.6f * after) * (1.0f - after);
+            for (int end = -1; end <= 1; end += 2) {
+                billboard(star, entry, new Vector3f(side).mul(halfSpan * end).add(at), camera, size, color,
+                        strength * (1.0f - after));
+            }
+            billboard(star, entry, new Vector3f(at).add(0.0f, 0.4f, 0.0f), camera, size * 1.6f, 0xFFFFFF,
+                    strength * (1.0f - after));
+        }
+    }
+
+    /**
+     * A chain tearing out of the ground at {@code at} into {@code at + span}: links of light turned a quarter round
+     * one from the next, energy running along them, the ground cracked where it rose.
+     */
+    static void chain(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, Vector3f span,
+                      float link, int color, int secondary, float strength, float t, Camera camera) {
+        float length = span.length();
+        if (length < 1.0e-3f || link <= 0.0f) {
+            return;
+        }
+        Vector3f direction = new Vector3f(span).div(length);
+        Vector3f across = new Vector3f(direction).cross(UP);
+        if (across.lengthSquared() < 1.0e-6f) {
+            across.set(1.0f, 0.0f, 0.0f);
+        }
+        across.normalize();
+        Vector3f other = new Vector3f(direction).cross(across).normalize();
+        float rise = easeOut(Math.min(1.0f, t / CHAIN_RISE));
+        float fade = strength * (t > 0.7f ? 1.0f - (t - 0.7f) / 0.3f : 1.0f);
+        float reached = length * rise;
+        int links = Math.max(1, (int) Math.ceil(reached / link));
+        VertexConsumer ring = SlashLayers.glow(consumers, SlashTextures.RING);
+        for (int index = 0; index < links; index++) {
+            float along = Math.min(reached, (index + 0.5f) * link);
+            Vector3f center = chainPoint(at, direction, across, along, length, rise);
+            Vector3f flat = index % 2 == 0 ? across : other;
+            EffectMesh.ring(ring, entry, center, new Vector3f(direction).mul(1.3f), flat, link * 0.3f, link * 0.5f,
+                    12, 0.0f, color, fade, true);
+        }
+        Vector3f[] line = new Vector3f[Math.max(2, links + 1)];
+        for (int index = 0; index < line.length; index++) {
+            float along = reached * index / (line.length - 1);
+            line[index] = chainPoint(at, direction, across, along, length, rise);
+        }
+        float[] strengths = ramp(line.length, fade * 0.4f, fade * 0.8f);
+        tapered(SlashLayers.glow(consumers, SlashTextures.GLOW), entry, line, strengths,
+                constant(line.length, link * 1.4f), new Vector3f(), secondary);
+        EffectMesh.square(SlashLayers.glow(consumers, SlashTextures.CRACKS), entry,
+                new Vector3f(at).add(0.0f, 0.03f, 0.0f), new Vector3f(1.0f, 0.0f, 0.0f), new Vector3f(0.0f, 0.0f, 1.0f),
+                0.4f + 0.6f * rise, secondary, fade, true);
+        if (rise < 1.0f) {
+            billboard(SlashLayers.glow(consumers, SlashTextures.STAR), entry,
+                    chainPoint(at, direction, across, reached, length, rise), camera, link * 1.6f, color, fade);
+        }
+    }
+
+    /** A point of a rising chain, {@code along} blocks from its foot: it sways a little while it is still rising. */
+    private static Vector3f chainPoint(Vector3f at, Vector3f direction, Vector3f across, float along, float length,
+                                       float rise) {
+        float sway = MathHelper.sin(along / length * MathHelper.PI) * 0.35f * (1.0f - rise);
+        return new Vector3f(direction).mul(along).add(new Vector3f(across).mul(sway)).add(at);
+    }
+
+    /**
+     * A spectral dragon: a long body of light diving from {@code at} onto {@code at + span} and climbing away past
+     * it, rippling as it flies, two wings of glowing bones beating and a blazing head leading it. It reaches its
+     * target {@link #DRAGON_STRIKE} of the way through its life.
+     */
+    static void dragon(VertexConsumerProvider consumers, MatrixStack.Entry entry, Vector3f at, Vector3f span,
+                       float size, int color, int secondary, float strength, float t, double now, Camera camera) {
+        Vector3f target = new Vector3f(at).add(span);
+        Vector3f flat = new Vector3f(span.x, 0.0f, span.z);
+        if (flat.lengthSquared() < 1.0e-6f) {
+            flat.set(0.0f, 0.0f, 1.0f);
+        }
+        flat.normalize();
+        float fade = strength * Math.min(1.0f, t / 0.08f) * (t > 0.8f ? 1.0f - (t - 0.8f) / 0.2f : 1.0f);
+        if (fade <= 0.0f) {
+            return;
+        }
+        float head = Math.min(1.0f, t * 0.5f / DRAGON_STRIKE);
+        Vector3f[] body = new Vector3f[DRAGON_POINTS];
+        float[] widths = new float[DRAGON_POINTS];
+        float[] strengths = new float[DRAGON_POINTS];
+        for (int index = 0; index < DRAGON_POINTS; index++) {
+            float share = index / (float) (DRAGON_POINTS - 1);
+            float s = Math.max(0.0f, head - DRAGON_BODY * share);
+            Vector3f point = dragonPath(at, target, flat, size, s);
+            Vector3f ahead = dragonPath(at, target, flat, size, Math.min(1.0f, s + 0.01f)).sub(point);
+            Vector3f side = ahead.lengthSquared() < 1.0e-8f ? new Vector3f(flat).cross(UP)
+                    : new Vector3f(ahead).cross(UP);
+            if (side.lengthSquared() < 1.0e-8f) {
+                side.set(1.0f, 0.0f, 0.0f);
+            }
+            side.normalize();
+            float ripple = (float) Math.sin(index * 0.5 - now * 0.4) * 0.12f * size * share;
+            body[index] = point.add(side.mul(ripple));
+            widths[index] = size * MathHelper.lerp(share, 0.17f, 0.02f);
+            strengths[index] = fade * MathHelper.lerp(share, 1.0f, 0.3f);
+        }
+        Vector3f eye = new Vector3f();
+        float[] halo = new float[DRAGON_POINTS];
+        for (int index = 0; index < DRAGON_POINTS; index++) {
+            halo[index] = widths[index] * 2.2f;
+        }
+        tapered(SlashLayers.glow(consumers, SlashTextures.GLOW), entry, body, scaled(strengths, 0.6f), halo, eye,
+                color);
+        VertexConsumer core = SlashLayers.glow(consumers, SlashTextures.CORE);
+        tapered(core, entry, body, strengths, widths, eye, secondary);
+        wings(core, entry, body, size, fade, now, color);
+        VertexConsumer star = SlashLayers.glow(consumers, SlashTextures.STAR);
+        billboard(star, entry, body[0], camera, size * 0.22f, secondary, fade);
+        billboard(star, entry, body[0], camera, size * 0.1f, 0xFFFFFF, fade);
+    }
+
+    /**
+     * Where the dragon is {@code s} (0..1) along its flight: a dive curving down from where it starts onto the
+     * target (the first half), then a climb away past it (the second).
+     */
+    private static Vector3f dragonPath(Vector3f start, Vector3f target, Vector3f flat, float size, float s) {
+        Vector3f strike = new Vector3f(target).add(0.0f, 1.0f, 0.0f);
+        if (s <= 0.5f) {
+            float u = s * 2.0f;
+            Vector3f control = new Vector3f(start).add(strike).mul(0.5f).add(0.0f, -size * 0.2f, 0.0f);
+            return bezier(start, control, strike, u);
+        }
+        float u = (s - 0.5f) * 2.0f;
+        Vector3f control = new Vector3f(flat).mul(size * 0.9f).add(strike);
+        Vector3f away = new Vector3f(flat).mul(size * 1.6f).add(strike).add(0.0f, size * 1.2f, 0.0f);
+        return bezier(strike, control, away, u);
+    }
+
+    /** Two wings of glowing bones fanning out from the dragon's shoulders, beating. */
+    private static void wings(VertexConsumer buffer, MatrixStack.Entry entry, Vector3f[] body, float size,
+                              float fade, double now, int color) {
+        int shoulder = 4;
+        Vector3f root = body[shoulder];
+        Vector3f forward = new Vector3f(body[shoulder - 1]).sub(body[shoulder + 1]);
+        if (forward.lengthSquared() < 1.0e-8f) {
+            return;
+        }
+        forward.normalize();
+        Vector3f side = new Vector3f(forward).cross(UP);
+        if (side.lengthSquared() < 1.0e-6f) {
+            side.set(1.0f, 0.0f, 0.0f);
+        }
+        side.normalize();
+        Vector3f lift = new Vector3f(side).cross(forward).normalize();
+        float beat = (float) Math.sin(now * 0.35) * 0.7f;
+        Vector3f eye = new Vector3f();
+        for (int wing = -1; wing <= 1; wing += 2) {
+            for (int bone = 0; bone < WING_BONES; bone++) {
+                float span = size * (0.55f - 0.08f * bone);
+                float back = size * 0.12f * bone;
+                Vector3f out = new Vector3f(side).mul(MathHelper.cos(beat) * span * wing)
+                        .add(new Vector3f(lift).mul(MathHelper.sin(beat) * span));
+                Vector3f tip = new Vector3f(root).add(out).sub(new Vector3f(forward).mul(back));
+                Vector3f middle = new Vector3f(root).lerp(tip, 0.5f).add(new Vector3f(lift).mul(size * 0.05f));
+                Vector3f[] line = {new Vector3f(root), middle, tip};
+                float[] strengths = {fade, fade * 0.8f, fade * 0.4f};
+                float[] widths = {size * 0.06f, size * 0.04f, size * 0.015f};
+                tapered(buffer, entry, line, strengths, widths, eye, color);
+            }
+        }
+    }
+
+    /**
+     * A ribbon through {@code points} facing the eye, {@code widths} wide at each point, its texture's u running
+     * along it and v across.
+     */
+    private static void tapered(VertexConsumer buffer, MatrixStack.Entry entry, Vector3f[] points, float[] strengths,
+                                float[] widths, Vector3f eye, int color) {
+        int count = points.length;
+        if (count < 2 || strengths.length != count || widths.length != count) {
+            return;
+        }
+        Vector3f[] left = new Vector3f[count];
+        Vector3f[] right = new Vector3f[count];
+        for (int index = 0; index < count; index++) {
+            Vector3f along = new Vector3f(points[Math.min(count - 1, index + 1)]).sub(points[Math.max(0, index - 1)]);
+            Vector3f toEye = new Vector3f(eye).sub(points[index]);
+            Vector3f side = along.cross(toEye);
+            if (side.lengthSquared() < 1.0e-10f) {
+                side.set(0.0f, 1.0f, 0.0f);
+            }
+            side.normalize().mul(widths[index] * 0.5f);
+            left[index] = new Vector3f(points[index]).add(side);
+            right[index] = new Vector3f(points[index]).sub(side);
+        }
+        for (int index = 0; index + 1 < count; index++) {
+            float u0 = index / (float) (count - 1);
+            float u1 = (index + 1) / (float) (count - 1);
+            EffectMesh.vertex(buffer, entry, left[index], u0, 0.0f, color, strengths[index], true);
+            EffectMesh.vertex(buffer, entry, right[index], u0, 1.0f, color, strengths[index], true);
+            EffectMesh.vertex(buffer, entry, right[index + 1], u1, 1.0f, color, strengths[index + 1], true);
+            EffectMesh.vertex(buffer, entry, left[index + 1], u1, 0.0f, color, strengths[index + 1], true);
+        }
+    }
+
+    /** A square of light facing the camera. */
+    private static void billboard(VertexConsumer buffer, MatrixStack.Entry entry, Vector3f at, Camera camera,
+                                  float half, int color, float strength) {
+        if (half <= 0.0f || strength <= 0.0f) {
+            return;
+        }
+        Vector3f right = camera.getRotation().transform(new Vector3f(1.0f, 0.0f, 0.0f));
+        Vector3f up = camera.getRotation().transform(new Vector3f(0.0f, 1.0f, 0.0f));
+        EffectMesh.square(buffer, entry, at, right, up, half, color, strength, true);
+    }
+
+    private static Vector3f bezier(Vector3f from, Vector3f control, Vector3f to, float u) {
+        float a = (1.0f - u) * (1.0f - u);
+        float b = 2.0f * u * (1.0f - u);
+        float c = u * u;
+        return new Vector3f(from).mul(a).add(new Vector3f(control).mul(b)).add(new Vector3f(to).mul(c));
+    }
+
+    /** A bump 0..1..0 about two ticks wide round {@code at} ticks. */
+    private static float pulse(float ticks, float at) {
+        float distance = Math.abs(ticks - at);
+        return distance >= 2.0f ? 0.0f : 1.0f - distance / 2.0f;
+    }
+
+    /** A fixed pseudo-random number 0..1 for three integers (the same every frame for the same ones). */
+    private static float noise(int a, int b, int c) {
+        int hash = a * 73856093 ^ b * 19349663 ^ c * 83492791;
+        hash ^= hash >>> 13;
+        hash *= 0x5bd1e995;
+        hash ^= hash >>> 15;
+        return (hash & 0xFFFF) / 65535.0f;
+    }
+
+    private static float[] constant(int count, float value) {
+        float[] values = new float[count];
+        Arrays.fill(values, value);
+        return values;
+    }
+
+    /** Values running evenly from {@code first} to {@code last}. */
+    private static float[] ramp(int count, float first, float last) {
+        float[] values = new float[count];
+        for (int index = 0; index < count; index++) {
+            values[index] = MathHelper.lerp(index / (float) Math.max(1, count - 1), first, last);
+        }
+        return values;
+    }
+
+    private static float[] scaled(float[] values, float factor) {
+        float[] scaled = new float[values.length];
+        for (int index = 0; index < values.length; index++) {
+            scaled[index] = values[index] * factor;
+        }
+        return scaled;
+    }
+
+    private static float easeOut(float t) {
+        float u = 1.0f - MathHelper.clamp(t, 0.0f, 1.0f);
+        return 1.0f - u * u * u;
+    }
+}

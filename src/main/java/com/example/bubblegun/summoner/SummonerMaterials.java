@@ -30,10 +30,14 @@ public final class SummonerMaterials {
     public static final Item ABYSSAL_GEL = register("abyssal_gel", Rarity.RARE);
     /** A very rare drop of starlight for mythic things. */
     public static final Item CELESTIAL_DROPLET = register("celestial_droplet", Rarity.EPIC);
+    /** Dark silver chain forged round abyssal gel, for the heavy whips; made at a crafting table. */
+    public static final Item ABYSSAL_CHAIN = register("abyssal_chain", Rarity.RARE);
+    /** A scale of the Ender Dragon, still warm; a handful fall each time the dragon dies. */
+    public static final Item DRAGON_SCALE = register("dragon_scale", Rarity.EPIC);
 
     /** All materials, in progression order. */
     public static final List<Item> ALL = List.of(BUBBLE_CRYSTAL, DENSE_FOAM, AMBER_ESSENCE, PEARL_FRAGMENT,
-            RAINBOW_DUST, ABYSSAL_GEL, CELESTIAL_DROPLET);
+            RAINBOW_DUST, ABYSSAL_GEL, ABYSSAL_CHAIN, DRAGON_SCALE, CELESTIAL_DROPLET);
 
     private SummonerMaterials() {
     }

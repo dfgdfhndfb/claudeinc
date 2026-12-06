@@ -30,9 +30,31 @@ public final class WhipMotion extends WeaponMotion {
     public enum Special {
         /**
          * Whirling the lash overhead twice, then cracking it at a creature and pointing at it with the free hand:
-         * a command to the minions.
+         * a command to the minions (strike at 12 of 30 ticks).
          */
-        COMMAND
+        COMMAND,
+        /**
+         * The whirl and the crack of a command, then both hands on the lash hauling on it twice, as if tightening
+         * coils round the creature (strikes at 12, 18 and 24 of 32).
+         */
+        COIL,
+        /**
+         * Raising the lash high and bringing it down onto a creature, then spreading both arms as the lightning
+         * flowers out from it (strikes at 12, 15 and 18 of 26).
+         */
+        BLOOM,
+        /** The lash whirled overhead, then five quick chopping cracks down (strikes at 12 to 24 of 34, every 3). */
+        STORM,
+        /**
+         * A heavy overhead slam into the ground, then three hauls upwards with both hands, as if tearing chains out
+         * of the earth (strikes at 14, 18, 22 and 26 of 36).
+         */
+        EXECUTION,
+        /**
+         * Whirling the lash high and cracking it at the sky to call, the free hand pointing at the target; then a
+         * huge crack down as the call is answered and a sweep after it (strikes at 10, 24 and 28 of 40).
+         */
+        WRATH
     }
 
     private static final float WALK_FREQUENCY = 0.6662f;
@@ -58,8 +80,21 @@ public final class WhipMotion extends WeaponMotion {
     private static final float WHIRL_FIRST_PERSON = 5.0f;
     private static final float WHIRL_FIRST_PERSON_RAISE = 9.0f;
 
+    /** The storm's strikes, ticks: five quick chops, every three ticks (before the motions, which use it). */
+    private static final float[] STORM_STRIKES = {12, 15, 18, 21, 24};
+
     /** The motion of the whips whose ability commands the minions. */
     public static final WhipMotion COMMAND = new WhipMotion(Special.COMMAND);
+    /** The motion of the whips whose ability binds a creature in coils. */
+    public static final WhipMotion COIL = new WhipMotion(Special.COIL);
+    /** The motion of the whips whose ability flowers out round a creature. */
+    public static final WhipMotion BLOOM = new WhipMotion(Special.BLOOM);
+    /** The motion of the whips whose ability brings down a storm of blows. */
+    public static final WhipMotion STORM = new WhipMotion(Special.STORM);
+    /** The motion of the whips whose ability tears chains out of the ground. */
+    public static final WhipMotion EXECUTION = new WhipMotion(Special.EXECUTION);
+    /** The motion of the whips whose ability calls a great beast down. */
+    public static final WhipMotion WRATH = new WhipMotion(Special.WRATH);
 
     private WhipMotion(Special special) {
         clips(WarriorMove.EQUIP,
@@ -135,8 +170,18 @@ public final class WhipMotion extends WeaponMotion {
         clips(WarriorMove.CHARGED, chargedCrack(), firstPersonOverhead(22, 11, 1.3f));
         clips(WarriorMove.SPECIAL, switch (special) {
             case COMMAND -> commandThirdPerson();
+            case COIL -> coilThirdPerson();
+            case BLOOM -> bloomThirdPerson();
+            case STORM -> stormThirdPerson();
+            case EXECUTION -> executionThirdPerson();
+            case WRATH -> wrathThirdPerson();
         }, switch (special) {
             case COMMAND -> commandFirstPerson();
+            case COIL -> coilFirstPerson();
+            case BLOOM -> bloomFirstPerson();
+            case STORM -> stormFirstPerson();
+            case EXECUTION -> executionFirstPerson();
+            case WRATH -> wrathFirstPerson();
         });
     }
 
@@ -210,6 +255,168 @@ public final class WhipMotion extends WeaponMotion {
                 .channel("item", Channel.Z, keys(0, 0, 11, -3, 12, -5, 20, -4, 30, 0))
                 .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 3, 0.9f, 9, 0.9f, 11, -0.2f,
                         12, -0.35f, 20, -0.3f, 30, REST_FIRST_PERSON_PITCH))
+                .build();
+    }
+
+    private static Clip coilThirdPerson() {
+        return Clip.builder(THIRD_PERSON, 32)
+                .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 3, -2.6f, 9, -2.7f, 11, -1.5f, 12, -1.4f,
+                        15, -1.3f, 16.5f, -1.0f, 18, -0.6f, 21, -1.3f, 22.5f, -1.0f, 24, -0.4f, 27, -0.6f,
+                        32, REST_MAIN))
+                .channel("main_arm", Channel.YAW, keys(0, 0, 4, WHIRL_YAW, 5.5f, -WHIRL_YAW, 7, WHIRL_YAW,
+                        8.5f, -WHIRL_YAW, 10, 0.2f, 12, 0, 18, 0.25f, 21, 0.1f, 24, 0.35f, 32, 0))
+                .channel("support_arm", Channel.PITCH, keys(0, 0, 12, -0.8f, 14, -1.3f, 18, -0.9f, 21, -1.3f,
+                        24, -0.7f, 28, -0.4f, 32, 0))
+                .channel("support_arm", Channel.YAW, keys(0, 0, 14, 0.4f, 24, 0.5f, 32, 0))
+                .channel("body", Channel.YAW, keys(0, 0, 9, 0.25f, 12, -0.25f, 18, 0.25f, 21, 0.0f, 24, 0.35f,
+                        32, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_GRIP, 3, WHIRL_UP_GRIP, 9, WHIRL_UP_GRIP, 10, 1.6f,
+                        11.5f, 0.3f, 12, 0.05f, 15, 0.0f, 18, 0.5f, 21, 0.0f, 24, 0.7f, 28, 0.2f, 32, REST_GRIP))
+                .channel("item", Channel.ROLL, keys(0, 0, 4, WHIRL_GRIP, 5.5f, -WHIRL_GRIP, 7, WHIRL_GRIP,
+                        8.5f, -WHIRL_GRIP, 10, 0, 32, 0))
+                .build();
+    }
+
+    private static Clip coilFirstPerson() {
+        return Clip.builder(FIRST_PERSON, 32)
+                .channel("item", Channel.Y, keys(0, 0, 3, 9, 9, 9, 11, -2, 12, -4, 15, -1, 18, -2, 21, -1,
+                        24, -2, 32, 0))
+                .channel("item", Channel.X, keys(0, 0, 4, 5, 5.5f, -5, 7, 5, 8.5f, -5, 10, 0, 18, 2, 24, 3, 32, 0))
+                .channel("item", Channel.Z, keys(0, 0, 11, -3, 12, -5, 16, -2, 18, 4, 21, -1, 24, 6, 32, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 3, 0.9f, 9, 0.9f, 11, -0.2f,
+                        12, -0.35f, 15, -0.1f, 18, 0.4f, 21, 0.0f, 24, 0.6f, 32, REST_FIRST_PERSON_PITCH))
+                .build();
+    }
+
+    private static Clip bloomThirdPerson() {
+        return Clip.builder(THIRD_PERSON, 26)
+                .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 4, -2.7f, 9, -2.9f, 11, -1.8f, 12, -1.0f,
+                        13, -0.9f, 15, -1.1f, 18, -0.8f, 26, REST_MAIN))
+                .channel("main_arm", Channel.YAW, keys(0, 0, 9, 0.1f, 12, 0.3f, 15, 0.45f, 18, 0.55f, 26, 0))
+                .channel("support_arm", Channel.PITCH, keys(0, 0, 9, -0.4f, 12, -1.6f, 15, -1.7f, 18, -1.8f,
+                        22, -1.5f, 26, 0))
+                .channel("support_arm", Channel.YAW, keys(0, 0, 12, -0.8f, 15, -0.9f, 18, -1.0f, 26, 0))
+                .channel("body", Channel.YAW, keys(0, 0, 9, 0.2f, 12, -0.1f, 26, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_GRIP, 4, 2.0f, 9, COCKED_GRIP, 11, 0.8f, 12, -0.3f,
+                        15, -0.35f, 18, -0.5f, 26, REST_GRIP))
+                .build();
+    }
+
+    private static Clip bloomFirstPerson() {
+        return Clip.builder(FIRST_PERSON, 26)
+                .channel("item", Channel.Y, keys(0, 0, 4, 10, 9, 12, 12, -6, 15, -4, 18, -7, 26, 0))
+                .channel("item", Channel.X, keys(0, 0, 12, 0, 15, 2, 18, -2, 26, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 4, 1.0f, 9, 1.2f, 12, -0.7f,
+                        15, -0.5f, 18, -0.8f, 26, REST_FIRST_PERSON_PITCH))
+                .build();
+    }
+
+    private static Clip stormThirdPerson() {
+        return Clip.builder(THIRD_PERSON, 34)
+                .channel("main_arm", Channel.PITCH, keys(chops(REST_MAIN, -2.8f, -2.4f, -1.3f, 27, -0.9f, 34)))
+                .channel("main_arm", Channel.YAW, keys(0, 0, 3, WHIRL_YAW, 4.5f, -WHIRL_YAW, 6, WHIRL_YAW,
+                        7.5f, -WHIRL_YAW, 9, 0, 12, -0.2f, 15, 0.2f, 18, -0.2f, 21, 0.2f, 24, -0.1f, 34, 0))
+                .channel("body", Channel.YAW, keys(0, 0, 10, 0.2f, 12, -0.2f, 15, 0.15f, 18, -0.2f, 21, 0.15f,
+                        24, -0.25f, 34, 0))
+                .channel("item", Channel.PITCH, keys(chops(REST_GRIP, WHIRL_UP_GRIP, 1.6f, 0.1f, 27, -0.3f, 34)))
+                .channel("item", Channel.ROLL, keys(0, 0, 3, WHIRL_GRIP, 4.5f, -WHIRL_GRIP, 6, WHIRL_GRIP,
+                        7.5f, -WHIRL_GRIP, 9, 0, 34, 0))
+                .build();
+    }
+
+    private static Clip stormFirstPerson() {
+        return Clip.builder(FIRST_PERSON, 34)
+                .channel("item", Channel.Y, keys(chops(0, 10, 9, -5, 27, -3, 34)))
+                .channel("item", Channel.X, keys(0, 0, 3, 5, 4.5f, -5, 6, 5, 7.5f, -5, 9, 0, 12, -4, 15, 4, 18, -4,
+                        21, 4, 24, 0, 34, 0))
+                .channel("item", Channel.PITCH, keys(chops(REST_FIRST_PERSON_PITCH, 0.9f, 1.1f, -0.6f, 27, -0.3f,
+                        34)))
+                .build();
+    }
+
+    /**
+     * Keys for one channel of the storm: {@code rest} at the start and end, {@code raised} while the lash whirls
+     * overhead, then for every chop {@code cocked} a tick and a half before it and {@code down} on it, settling
+     * to {@code follow} at {@code followAt} and back to rest at {@code length}.
+     */
+    private static float[] chops(float rest, float raised, float cocked, float down, float followAt, float follow,
+                                 float length) {
+        float[] pairs = new float[2 * (3 + 2 * STORM_STRIKES.length + 2)];
+        int index = 0;
+        float[] times = new float[3 + 2 * STORM_STRIKES.length + 2];
+        float[] values = new float[times.length];
+        times[index] = 0;
+        values[index++] = rest;
+        times[index] = 3;
+        values[index++] = raised;
+        times[index] = 9;
+        values[index++] = raised;
+        for (float strike : STORM_STRIKES) {
+            times[index] = strike - 1.5f;
+            values[index++] = cocked;
+            times[index] = strike;
+            values[index++] = down;
+        }
+        times[index] = followAt;
+        values[index++] = follow;
+        times[index] = length;
+        values[index] = rest;
+        for (int key = 0; key < times.length; key++) {
+            pairs[2 * key] = times[key];
+            pairs[2 * key + 1] = values[key];
+        }
+        return pairs;
+    }
+
+    private static Clip executionThirdPerson() {
+        return Clip.builder(THIRD_PERSON, 36)
+                .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 6, -2.6f, 10, -2.95f, 12.5f, -1.6f,
+                        14, -0.7f, 16, -0.6f, 18, -1.9f, 20, -0.6f, 22, -1.9f, 24, -0.6f, 26, -2.3f, 30, -1.2f,
+                        36, REST_MAIN))
+                .channel("support_arm", Channel.PITCH, keys(0, 0, 10, -0.6f, 14, -0.3f, 16, -0.5f, 18, -1.5f,
+                        20, -0.5f, 22, -1.5f, 24, -0.5f, 26, -1.9f, 30, -0.8f, 36, 0))
+                .channel("body", Channel.YAW, keys(0, 0, 10, 0.35f, 14, -0.3f, 18, 0.1f, 22, -0.1f, 26, 0.2f,
+                        36, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_GRIP, 6, 2.0f, 10, 2.5f, 12.5f, 1.0f, 14, -0.9f,
+                        16, -0.8f, 18, 0.6f, 20, -0.8f, 22, 0.6f, 24, -0.8f, 26, 1.0f, 30, 0.1f, 36, REST_GRIP))
+                .build();
+    }
+
+    private static Clip executionFirstPerson() {
+        return Clip.builder(FIRST_PERSON, 36)
+                .channel("item", Channel.Y, keys(0, 0, 10, 12, 14, -9, 16, -8, 18, 4, 20, -6, 22, 5, 24, -6, 26, 8,
+                        30, 0, 36, 0))
+                .channel("item", Channel.Z, keys(0, 0, 10, 3, 14, -4, 18, 2, 22, 2, 26, 4, 36, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 10, 1.3f, 14, -1.0f, 16, -0.9f,
+                        18, 0.5f, 20, -0.8f, 22, 0.6f, 24, -0.8f, 26, 0.9f, 36, REST_FIRST_PERSON_PITCH))
+                .build();
+    }
+
+    private static Clip wrathThirdPerson() {
+        return Clip.builder(THIRD_PERSON, 40)
+                .channel("main_arm", Channel.PITCH, keys(0, REST_MAIN, 3, -2.9f, 8, -2.9f, 10, -2.5f, 20, -2.6f,
+                        22, -2.95f, 23, -2.0f, 24, -1.1f, 26, -1.0f, 28, -1.3f, 31, -0.9f, 40, REST_MAIN))
+                .channel("main_arm", Channel.YAW, keys(0, 0, 3, WHIRL_YAW, 4.5f, -WHIRL_YAW, 6, WHIRL_YAW,
+                        7.5f, -WHIRL_YAW, 9, 0, 24, -0.1f, 26, 0.5f, 28, -0.6f, 31, -0.7f, 40, 0))
+                .channel("support_arm", Channel.PITCH, keys(0, 0, 8, -1.2f, 10, -2.0f, 21, -2.0f, 24, -0.5f,
+                        40, 0))
+                .channel("support_arm", Channel.YAW, keys(0, 0, 10, -0.2f, 21, -0.2f, 24, 0, 40, 0))
+                .channel("body", Channel.YAW, keys(0, 0, 10, 0.15f, 22, 0.3f, 24, -0.35f, 28, -0.45f, 40, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_GRIP, 3, WHIRL_UP_GRIP, 8, WHIRL_UP_GRIP, 10, 1.0f,
+                        20, 1.1f, 22, COCKED_GRIP, 23, 1.0f, 24, -0.2f, 26, -0.3f, 28, 0.1f, 31, -0.3f,
+                        40, REST_GRIP))
+                .channel("item", Channel.ROLL, keys(0, 0, 3, WHIRL_GRIP, 4.5f, -WHIRL_GRIP, 6, WHIRL_GRIP,
+                        7.5f, -WHIRL_GRIP, 9, 0, 40, 0))
+                .build();
+    }
+
+    private static Clip wrathFirstPerson() {
+        return Clip.builder(FIRST_PERSON, 40)
+                .channel("item", Channel.Y, keys(0, 0, 3, 10, 8, 12, 10, 8, 20, 8, 22, 12, 24, -6, 28, -5, 40, 0))
+                .channel("item", Channel.X, keys(0, 0, 3, 5, 4.5f, -5, 6, 5, 7.5f, -5, 9, 0, 24, 0, 26, -4, 28, 6,
+                        31, 5, 40, 0))
+                .channel("item", Channel.PITCH, keys(0, REST_FIRST_PERSON_PITCH, 3, 0.9f, 8, 0.9f, 10, 1.2f,
+                        20, 1.2f, 22, 1.3f, 24, -0.6f, 28, -0.4f, 40, REST_FIRST_PERSON_PITCH))
                 .build();
     }
 

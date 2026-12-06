@@ -98,7 +98,7 @@ public final class WarriorCombat {
     public static final int STREAK_MAX = 20;
     private static final int STREAK_GRACE_TICKS = 60;
     /** How far away a move's focused target may be and still be followed. */
-    private static final double FOCUS_RANGE = 10.0;
+    private static final double FOCUS_RANGE = 24.0;
 
     private static final Map<UUID, State> STATES = new HashMap<>();
 

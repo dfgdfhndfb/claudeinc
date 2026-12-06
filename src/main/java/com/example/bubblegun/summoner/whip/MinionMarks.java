@@ -52,6 +52,13 @@ public final class MinionMarks {
         void apply(ServerWorld world, PlayerEntity owner, LivingEntity target, Mark mark);
     }
 
+    /** A mark's extra damage share for minions under a condition (a poisoned or burning target...). */
+    @FunctionalInterface
+    public interface DamageBonus {
+        /** The extra damage share a minion of the mark's owner deals {@code target} now (0 for none). */
+        float extra(LivingEntity target, Mark mark);
+    }
+
     /** One mark on a creature. */
     public static final class Mark {
         private final MarkType type;
@@ -99,6 +106,7 @@ public final class MinionMarks {
 
     private static final Map<UUID, Marked> MARKED = new HashMap<>();
     private static final Map<MarkType, HitEffect> EFFECTS = new EnumMap<>(MarkType.class);
+    private static final Map<MarkType, DamageBonus> BONUSES = new EnumMap<>(MarkType.class);
 
     private MinionMarks() {
     }
@@ -113,6 +121,11 @@ public final class MinionMarks {
     /** Gives a mark its on-hit effect (one per mark; the last registered wins). */
     public static void onHit(MarkType type, HitEffect effect) {
         EFFECTS.put(type, effect);
+    }
+
+    /** Sets a mark's conditional damage bonus for minions (one per mark type; a later one replaces it). */
+    public static void bonus(MarkType type, DamageBonus bonus) {
+        BONUSES.put(type, bonus);
     }
 
     /**
@@ -201,6 +214,10 @@ public final class MinionMarks {
         for (Mark mark : of(target, owner)) {
             flat += mark.type.flatBonus() * mark.stacks;
             multiplier += mark.type.damageBonus() * mark.stacks;
+            DamageBonus bonus = BONUSES.get(mark.type);
+            if (bonus != null) {
+                multiplier += Math.max(0.0f, bonus.extra(target, mark));
+            }
             critChance += mark.type.critChance();
         }
         if (MinionOrders.isFocus(owner, target)) {

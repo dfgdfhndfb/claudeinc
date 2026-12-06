@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CPJ",
+    "LPC",
+    "L  "
+  ],
+  "key": {
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    },
+    "J": {
+      "item": "minecraft:glow_ink_sac"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "bubblegun:jellyfish_tendril",
+    "count": 1
+  }
+}

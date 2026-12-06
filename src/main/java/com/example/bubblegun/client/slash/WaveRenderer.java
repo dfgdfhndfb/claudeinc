@@ -23,9 +23,10 @@ import java.util.List;
 
 /**
  * Draws waves of force ({@link CombatWaves}): shock rings rolling over the ground with cracks of energy and a ripple
- * of air, bursts of rings, sweeps all round, cuts of light and small rings of force. Each is a few smooth textured
- * shapes ({@link EffectMesh}) that grow and fade over a fixed number of ticks, at any frame rate. Waves come from
- * the server ({@link CombatWavePayload}) or from this client's own impact effects ({@link #add}).
+ * of air, bursts of rings, sweeps all round, cuts of light and small rings of force, and the whips' abilities
+ * ({@link WhipWaves}). Each is a few smooth textured shapes ({@link EffectMesh}) that grow and fade over a fixed
+ * number of ticks, at any frame rate. Waves come from the server ({@link CombatWavePayload}) or from this client's
+ * own impact effects ({@link #add}).
  */
 @Environment(EnvType.CLIENT)
 public final class WaveRenderer {
@@ -66,19 +67,24 @@ public final class WaveRenderer {
             case STANDARD -> 1.0f;
             case MAX -> 1.15f;
         };
+        // The abilities' waves are timed to their strikes: they keep their length at every effects level.
         float life = switch (kind) {
-            case GROUND -> 16.0f;
-            case BURST -> 11.0f;
-            case SWEEP -> 10.0f;
-            case CUT -> 9.0f;
-            case PULSE -> 6.0f;
-            case FLASH -> 5.0f;
+            case GROUND -> 16.0f * scale;
+            case BURST -> 11.0f * scale;
+            case SWEEP -> 10.0f * scale;
+            case CUT -> 9.0f * scale;
+            case PULSE -> 6.0f * scale;
+            case FLASH -> 5.0f * scale;
+            case COIL -> WhipWaves.COIL_LIFE;
+            case BLOOM -> WhipWaves.BLOOM_LIFE;
+            case ARC -> WhipWaves.ARC_LIFE;
+            case CHAIN -> WhipWaves.CHAIN_LIFE;
+            case DRAGON -> WhipWaves.DRAGON_LIFE;
         };
         if (WAVES.size() >= MAX_WAVES) {
             WAVES.remove(0);
         }
-        WAVES.add(new Wave(kind, at, axis, radius, color, secondary, strength * scale, SlashClock.now(),
-                life * scale));
+        WAVES.add(new Wave(kind, at, axis, radius, color, secondary, strength * scale, SlashClock.now(), life));
     }
 
     private static void render(WorldRenderContext context) {
@@ -109,6 +115,16 @@ public final class WaveRenderer {
                 case CUT -> cut(consumers, entry, wave, at, t);
                 case PULSE -> pulse(consumers, entry, wave, at, t);
                 case FLASH -> flash(consumers, entry, wave, at, t, camera);
+                case COIL -> WhipWaves.coil(consumers, entry, at, (float) wave.axis().y, wave.radius(), wave.color(),
+                        wave.secondary(), wave.strength(), t, camera);
+                case BLOOM -> WhipWaves.bloom(consumers, entry, at, wave.radius(), wave.color(), wave.secondary(),
+                        wave.strength(), t, now, camera);
+                case ARC -> WhipWaves.arc(consumers, entry, at, axis(wave), wave.radius(), wave.color(),
+                        wave.strength(), t, camera);
+                case CHAIN -> WhipWaves.chain(consumers, entry, at, axis(wave), wave.radius(), wave.color(),
+                        wave.secondary(), wave.strength(), t, camera);
+                case DRAGON -> WhipWaves.dragon(consumers, entry, at, axis(wave), wave.radius(), wave.color(),
+                        wave.secondary(), wave.strength(), t, now, camera);
             }
         }
     }
@@ -227,6 +243,10 @@ public final class WaveRenderer {
         float outer = radius * 1.08f;
         EffectMesh.ring(SlashLayers.glow(consumers, SlashTextures.RING), entry, center, axisA, axisB,
                 Math.max(0.0f, radius * (1.0f - band)), outer, RING_SEGMENTS, 0.0f, color, strength, true);
+    }
+
+    private static Vector3f axis(Wave wave) {
+        return new Vector3f((float) wave.axis().x, (float) wave.axis().y, (float) wave.axis().z);
     }
 
     private static float easeOut(float t) {

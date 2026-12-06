@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RRD",
+    "PRR",
+    "P  "
+  ],
+  "key": {
+    "R": {
+      "item": "bubblegun:rainbow_dust"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    }
+  },
+  "result": {
+    "id": "bubblegun:rainbow_catastrophe",
+    "count": 1
+  }
+}

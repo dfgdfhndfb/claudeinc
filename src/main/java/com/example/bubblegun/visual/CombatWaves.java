@@ -25,7 +25,19 @@ public final class CombatWaves {
         /** A small ring of force facing {@code axis}: a blow pushing the air. */
         PULSE,
         /** A starburst of light: steel striking steel. */
-        FLASH
+        FLASH,
+        /** Coils of light winding up round a creature and tightening: {@code at} its feet, {@code axis} up its
+         * height, {@code radius} how far round it. */
+        COIL,
+        /** A flower of lightning tendrils opening out from {@code at} to {@code radius}. */
+        BLOOM,
+        /** A rainbow arc crashing down onto {@code at}, spanning {@code radius} each way along {@code axis}. */
+        ARC,
+        /** A chain tearing out of the ground at {@code at} to {@code at + axis}, links {@code radius} long. */
+        CHAIN,
+        /** A spectral dragon diving from {@code at} onto {@code at + axis} and climbing away, {@code radius} its
+         * size. */
+        DRAGON
     }
 
     /** Players this close to a wave are sent it. */
@@ -62,6 +74,34 @@ public final class CombatWaves {
     /** A cut of light from {@code from} to {@code to}. */
     public static void cut(ServerWorld world, Vec3d from, Vec3d to, int color, int secondary, float strength) {
         send(world, Kind.CUT, from, to.subtract(from), 0.25, color, secondary, strength);
+    }
+
+    /** Coils of light winding round a creature standing at {@code feet}, {@code height} tall. */
+    public static void coil(ServerWorld world, Vec3d feet, double height, double radius, int color, int secondary,
+                            float strength) {
+        send(world, Kind.COIL, feet, new Vec3d(0.0, height, 0.0), radius, color, secondary, strength);
+    }
+
+    /** A flower of lightning tendrils opening out from {@code at}, reaching {@code radius} blocks. */
+    public static void bloom(ServerWorld world, Vec3d at, double radius, int color, int secondary, float strength) {
+        send(world, Kind.BLOOM, at, new Vec3d(0.0, 1.0, 0.0), radius, color, secondary, strength);
+    }
+
+    /** A rainbow arc crashing onto {@code at}, spanning {@code halfSpan} blocks each way along {@code across}. */
+    public static void arc(ServerWorld world, Vec3d at, Vec3d across, double halfSpan, int color, float strength) {
+        send(world, Kind.ARC, at, across, halfSpan, color, color, strength);
+    }
+
+    /** A chain tearing out of the ground at {@code from} into {@code to}, links {@code link} blocks long. */
+    public static void chain(ServerWorld world, Vec3d from, Vec3d to, double link, int color, int secondary,
+                             float strength) {
+        send(world, Kind.CHAIN, from, to.subtract(from), link, color, secondary, strength);
+    }
+
+    /** A spectral dragon {@code size} blocks long diving from {@code from} onto {@code target} and away. */
+    public static void dragon(ServerWorld world, Vec3d from, Vec3d target, double size, int color, int secondary,
+                              float strength) {
+        send(world, Kind.DRAGON, from, target.subtract(from), size, color, secondary, strength);
     }
 
     /** A ring of force at {@code at} facing {@code facing}, {@code radius} blocks across. */

@@ -30,6 +30,7 @@ class Recipe:
         key: pattern symbol -> item id (with the namespace).
         unlock: item id (with the namespace) whose pickup unlocks the recipe.
         category: recipe book category.
+        count: how many the recipe makes.
     """
 
     result: str
@@ -37,6 +38,7 @@ class Recipe:
     key: dict[str, str]
     unlock: str
     category: str = "equipment"
+    count: int = 1
 
     def validate(self) -> None:
         """Raise ValueError if the pattern and the key do not match each other."""
@@ -152,6 +154,33 @@ WHIP_RECIPES: tuple[Recipe, ...] = (
     # Stage 1, start: a braided leather grip with a soapy string lash and a bubble crystal at its tip.
     Recipe("bubble_tamer", (" SC", "LS ", "L  "),
            {"S": "minecraft:string", "C": mod("bubble_crystal"), "L": "minecraft:leather"}, mod("bubble_crystal")),
+    # Stage 2: a lash of prismarine scales on gold, a venomous eye at its tip.
+    Recipe("serpent_lash", ("GPE", "LPG", "L  "),
+           {"P": "minecraft:prismarine_shard", "E": "minecraft:fermented_spider_eye", "G": "minecraft:gold_ingot",
+            "L": "minecraft:leather"}, "minecraft:prismarine_shard"),
+    # Stage 2: a pearly tentacle, copper for the lightning, a glowing jelly at its tip.
+    Recipe("jellyfish_tendril", ("CPJ", "LPC", "L  "),
+           {"P": mod("pearl_fragment"), "J": "minecraft:glow_ink_sac", "C": "minecraft:copper_ingot",
+            "L": "minecraft:leather"}, mod("pearl_fragment")),
+    # Stage 3: rainbow dust for the lash, a diamond prism at the tip, pearl in the grip.
+    Recipe("rainbow_catastrophe", ("RRD", "PRR", "P  "),
+           {"R": mod("rainbow_dust"), "D": "minecraft:diamond", "P": mod("pearl_fragment")}, mod("rainbow_dust")),
+    # Stage 3: three lengths of abyssal chain, a barbed head of netherite scrap, a heavy iron grip.
+    Recipe("abyssal_chainwhip", (" AN", "IA ", "IA "),
+           {"A": mod("abyssal_chain"), "N": "minecraft:netherite_scrap", "I": "minecraft:iron_ingot"},
+           mod("abyssal_chain")),
+    # Stage 4: dragon scales for the lash, a blaze heart, gold claws round an amber core.
+    Recipe("dragonheart_whip", ("SSB", "GSS", "AG "),
+           {"S": mod("dragon_scale"), "B": "minecraft:blaze_rod", "G": "minecraft:gold_ingot",
+            "A": mod("amber_essence")}, mod("dragon_scale")),
+)
+
+#: Materials made at a crafting table rather than dropped.
+MATERIAL_RECIPES: tuple[Recipe, ...] = (
+    # Four lengths of chain forged round a lump of abyssal gel.
+    Recipe("abyssal_chain", ("ICI", "CGC", "ICI"),
+           {"I": "minecraft:iron_ingot", "C": "minecraft:chain", "G": mod("abyssal_gel")}, mod("abyssal_gel"),
+           category="misc", count=4),
 )
 
 #: Accessory kind tags (``bubblegun:accessory/<kind>``) the summoner accessories join; each kind decides which
@@ -272,7 +301,7 @@ def recipe_json(recipe: Recipe) -> dict[str, object]:
         "category": recipe.category,
         "pattern": list(recipe.pattern),
         "key": {symbol: {"item": item} for symbol, item in recipe.key.items()},
-        "result": {"id": mod(recipe.result), "count": 1},
+        "result": {"id": mod(recipe.result), "count": recipe.count},
     }
 
 
@@ -309,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     data = args.resources / "data" / MOD_ID
     try:
-        for recipe in RECIPES + WARRIOR_RECIPES + WHIP_RECIPES:
+        for recipe in RECIPES + WARRIOR_RECIPES + WHIP_RECIPES + MATERIAL_RECIPES:
             recipe.validate()
             write_json(data / "recipe" / f"{recipe.result}.json", recipe_json(recipe))
             write_json(data / "advancement" / "recipes" / "combat" / f"{recipe.result}.json",
@@ -324,7 +353,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    recipes = len(RECIPES) + len(WARRIOR_RECIPES) + len(WHIP_RECIPES)
+    recipes = len(RECIPES) + len(WARRIOR_RECIPES) + len(WHIP_RECIPES) + len(MATERIAL_RECIPES)
     print(f"wrote {2 * recipes + len(LOOT) + len(ACCESSORY_KINDS)} files")
     return 0
 
