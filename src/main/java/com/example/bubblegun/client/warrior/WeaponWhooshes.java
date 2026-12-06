@@ -94,7 +94,11 @@ public final class WeaponWhooshes {
             Map.entry("world_eater_tendril", new Profile(Voice.HEAVY, Voice.WHIP, 0.75f)),
             Map.entry("divine_soapwhip", new Profile(Voice.WHIP, Voice.WHIP, 1.08f)),
             Map.entry("chrono_lash", new Profile(Voice.WHIP, Voice.WHIP, 1.0f)),
-            Map.entry("bubble_sovereign", new Profile(Voice.WHIP, Voice.WHIP, 0.88f)));
+            Map.entry("bubble_sovereign", new Profile(Voice.WHIP, Voice.WHIP, 0.88f)),
+            Map.entry("marionette_strings", new Profile(Voice.SHORT, Voice.SHORT, 1.3f)),
+            Map.entry("bubble_bell", new Profile(Voice.SHORT, Voice.LONG, 1.0f)),
+            Map.entry("abyssal_conductor", new Profile(Voice.SHORT, Voice.LONG, 1.1f)),
+            Map.entry("eternal_bubble_crown", new Profile(Voice.SHORT, Voice.SHORT, 1.2f)));
 
     /** The moves whose blows are its fastest. */
     private static final Set<WarriorMove> QUICK_MOVES = Set.of(WarriorMove.COUNTER);

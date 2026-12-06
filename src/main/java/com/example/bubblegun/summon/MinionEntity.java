@@ -14,6 +14,7 @@ import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
@@ -40,6 +41,9 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
 
     private static final String NBT_OWNER = "MinionOwner";
     private static final String NBT_SUMMONED_AT = "SummonedAt";
+    private static final String NBT_LIFE_TICKS = "LifeTicks";
+    /** How often a temporary minion sheds a mote of light (ticks). */
+    private static final int TEMPORARY_SPARKLE_TICKS = 8;
 
     /** Farther than this from the owner, the minion teleports back next to them. */
     private static final double TELEPORT_DISTANCE = 24.0;
@@ -56,6 +60,8 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
 
     /** World time of the summon; the oldest minion makes room when the owner runs out of slots. */
     private long summonedAt;
+    /** Ticks a temporary minion has left (0: a lasting minion). */
+    private int lifeTicks;
     /** Server: the minion was just summoned and its appearance is still to be shown (not saved). */
     private boolean appearancePending;
     /** Client: the appearance animation. */
@@ -83,6 +89,23 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
     /** Whether {@code entity} is this minion's owner; works on the client too. */
     public boolean isOwnedBy(Entity entity) {
         return dataTracker.get(OWNER).map(entity.getUuid()::equals).orElse(false);
+    }
+
+    /**
+     * Makes this freshly summoned minion a temporary one: it takes no minion slot and pops after {@code ticks}.
+     *
+     * @throws IllegalArgumentException if {@code ticks} is not positive
+     */
+    public void makeTemporary(int ticks) {
+        if (ticks <= 0) {
+            throw new IllegalArgumentException("a temporary minion needs a positive lifetime, got " + ticks);
+        }
+        this.lifeTicks = ticks;
+    }
+
+    /** Whether this minion is a temporary one (summoned for a while, taking no slot). */
+    public boolean isTemporary() {
+        return lifeTicks > 0;
     }
 
     /** World time at which the minion was summoned. */
@@ -137,6 +160,17 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
         if (owner == null) {
             pop();
             return;
+        }
+        if (lifeTicks > 0) {
+            lifeTicks--;
+            if (lifeTicks == 0) {
+                pop();
+                return;
+            }
+            if (lifeTicks % TEMPORARY_SPARKLE_TICKS == 0 && getWorld() instanceof ServerWorld world) {
+                world.spawnParticles(ParticleTypes.END_ROD, getX(), getBodyY(0.5), getZ(), 1, getWidth() * 0.4,
+                        getHeight() * 0.3, getWidth() * 0.4, 0.01);
+            }
         }
         if (squaredDistanceTo(owner) > TELEPORT_DISTANCE * TELEPORT_DISTANCE) {
             refreshPositionAndAngles(owner.getX(), owner.getY() + 0.5, owner.getZ(), getYaw(), getPitch());
@@ -249,6 +283,9 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
         super.writeCustomDataToNbt(nbt);
         dataTracker.get(OWNER).ifPresent(owner -> nbt.putUuid(NBT_OWNER, owner));
         nbt.putLong(NBT_SUMMONED_AT, summonedAt);
+        if (lifeTicks > 0) {
+            nbt.putInt(NBT_LIFE_TICKS, lifeTicks);
+        }
     }
 
     @Override
@@ -256,5 +293,6 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
         super.readCustomDataFromNbt(nbt);
         dataTracker.set(OWNER, nbt.containsUuid(NBT_OWNER) ? Optional.of(nbt.getUuid(NBT_OWNER)) : Optional.empty());
         summonedAt = nbt.getLong(NBT_SUMMONED_AT);
+        lifeTicks = Math.max(0, nbt.getInt(NBT_LIFE_TICKS));
     }
 }

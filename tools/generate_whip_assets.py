@@ -1376,6 +1376,156 @@ def sovereign_lash_glow() -> Pixels:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Artefacts: held models only (no lash), drawn in hand and, the same model, in the inventory
+# ---------------------------------------------------------------------------------------------------------------
+
+PUPPET_WOOD: Palette = ((236, 200, 150, 255), (196, 150, 100, 255), (140, 98, 60, 255), (80, 52, 30, 255))
+PUPPET_PAINT: Palette = ((255, 210, 236, 255), (255, 154, 200, 255), (210, 96, 150, 255), (130, 50, 90, 255))
+PUPPET_STRING: Palette = ((255, 245, 252, 255), (255, 210, 236, 255), (255, 170, 214, 255), (240, 130, 190, 255))
+
+
+def frame_square(group: str, material: str, z: float, half: int, thick: int = 1,
+                 inflate: float = 0.0) -> list[warrior.Box]:
+    """A square frame round the weapon's line at depth z (a ring for a blocky model), ``half`` out from it."""
+    side = 2 * half
+    inner = side - 2 * thick
+    return [
+        warrior.Box(group, material, (-half, -half, z - 0.5), (side, thick, 1), inflate=inflate),
+        warrior.Box(group, material, (-half, half - thick, z - 0.5), (side, thick, 1), inflate=inflate),
+        warrior.Box(group, material, (-half, -half + thick, z - 0.5), (thick, inner, 1), inflate=inflate),
+        warrior.Box(group, material, (half - thick, -half + thick, z - 0.5), (thick, inner, 1), inflate=inflate),
+    ]
+
+
+def marionette_strings() -> warrior.Weapon:
+    """Marionette Strings: a painted wooden control cross, a pink heart at its middle, glowing strings hanging from
+    the ends of its bars."""
+    materials = {
+        "wood": warrior.Material(PUPPET_WOOD, "wood"),
+        "paint": warrior.Material(PUPPET_PAINT, "plastic"),
+        "string": warrior.Material(PUPPET_STRING, "gem"),
+    }
+    boxes = [
+        warrior.Box("body", "wood", (-0.5, -0.5, -9.0), (1, 1, 11)),
+        warrior.Box("body", "paint", (-1.0, -1.0, 1.0), (2, 2, 1)),
+        warrior.Box("body", "wood", (-5.0, -0.5, -7.0), (10, 1, 1)),
+        warrior.Box("body", "wood", (-0.5, -3.5, -3.0), (1, 7, 1)),
+        warrior.Box("body", "paint", (-5.5, -1.0, -7.5), (1, 2, 2)),
+        warrior.Box("body", "paint", (4.5, -1.0, -7.5), (1, 2, 2)),
+        warrior.Box("glow", "string", (-1.0, -1.0, -7.5), (2, 2, 2), inflate=-0.1),
+    ]
+    for x, y, z in ((-5.0, 0.5, -7.0), (5.0, 0.5, -7.0), (0.0, 3.5, -3.0), (0.0, -3.5, -3.0), (0.0, 0.5, -9.0)):
+        boxes.append(warrior.Box("glow", "string", (x - 0.5, y, z - 0.5), (1, 6, 1), inflate=-0.35))
+    return warrior.Weapon("marionette_strings", boxes, materials, atlas=(64, 64))
+
+
+BELL_GOLD: Palette = ((255, 244, 190, 255), (255, 210, 90, 255), (200, 150, 40, 255), (110, 76, 14, 255))
+BELL_SOAP: Palette = ((240, 252, 255, 150), (200, 236, 255, 110), (150, 216, 255, 130), (100, 180, 240, 180))
+BELL_CORE: Palette = ((255, 255, 255, 255), (210, 246, 255, 255), (130, 220, 255, 255), (80, 170, 240, 255))
+
+
+def bubble_bell() -> warrior.Weapon:
+    """Bubble Bell: a gold hand bell on a short handle, a film of soap swelling out of its mouth and a glowing
+    clapper inside."""
+    materials = {
+        "gold": warrior.Material(BELL_GOLD, "metal"),
+        "wood": warrior.Material(PUPPET_WOOD, "wood"),
+        "soap": warrior.Material(BELL_SOAP, "soap"),
+        "core": warrior.Material(BELL_CORE, "gem"),
+    }
+    boxes = [
+        warrior.Box("body", "wood", (-0.5, -0.5, -3.0), (1, 1, 5)),
+        warrior.Box("body", "gold", (-1.0, -1.0, 2.0), (2, 2, 1)),
+        warrior.Box("body", "gold", (-1.5, -1.5, -4.0), (3, 3, 1)),
+        warrior.Box("body", "gold", (-2.5, -2.5, -6.0), (5, 5, 2)),
+        warrior.Box("body", "gold", (-3.0, -3.0, -8.0), (6, 6, 2)),
+        warrior.Box("body", "gold", (-3.5, -3.5, -9.0), (7, 7, 1)),
+        warrior.Box("glow", "core", (-0.5, -0.5, -10.0), (1, 1, 1), inflate=0.3),
+        warrior.Box("glass", "soap", (-2.5, -2.5, -11.0), (5, 5, 2), inflate=0.2),
+    ]
+    return warrior.Weapon("bubble_bell", boxes, materials, atlas=(64, 64))
+
+
+CONDUCTOR_SILVER: Palette = ((200, 204, 220, 255), (140, 144, 164, 255), (84, 86, 104, 255), (36, 36, 50, 255))
+CONDUCTOR_ORB: Palette = ((250, 230, 255, 255), (210, 150, 255, 255), (160, 96, 232, 255), (100, 40, 180, 255))
+CONDUCTOR_WRAP: Palette = ((110, 80, 140, 255), (72, 48, 98, 255), (44, 28, 64, 255), (20, 12, 30, 255))
+
+
+def conductor_materials() -> dict[str, warrior.Material]:
+    return {
+        "silver": warrior.Material(CONDUCTOR_SILVER, "metal", warrior.scratches),
+        "orb": warrior.Material(CONDUCTOR_ORB, "gem"),
+        "wrap": warrior.Material(CONDUCTOR_WRAP, "rubber"),
+    }
+
+
+def abyssal_conductor() -> warrior.Weapon:
+    """Abyssal Conductor: a long dark silver staff wrapped in violet at the grip, a glowing abyssal orb held in four
+    prongs at its head (rings float round it, drawn by the client)."""
+    boxes = [
+        warrior.Box("body", "wrap", (-1.0, -1.0, -4.0), (2, 2, 7)),
+        warrior.Box("body", "silver", (-1.0, -1.0, 3.0), (2, 2, 1)),
+        warrior.Box("body", "silver", (-0.5, -0.5, -17.0), (1, 1, 13)),
+        warrior.ring("body", "silver", -8.0, size=1, inflate=0.3),
+        warrior.ring("body", "silver", -13.0, size=1, inflate=0.3),
+        warrior.Box("body", "silver", (-1.5, -1.5, -18.0), (3, 3, 1)),
+        warrior.Box("glow", "orb", (-1.0, -1.0, -21.0), (2, 2, 2), inflate=0.3),
+    ]
+    for x, y in ((-1.5, -1.5), (0.5, -1.5), (-1.5, 0.5), (0.5, 0.5)):
+        boxes.append(warrior.Box("body", "silver", (x, y, -21.5), (1, 1, 3), inflate=-0.15))
+    return warrior.Weapon("abyssal_conductor", boxes, conductor_materials(), atlas=(64, 64))
+
+
+def abyssal_conductor_ring() -> warrior.Weapon:
+    """One of the rings floating round the Conductor's head: a thin glowing square loop."""
+    boxes = frame_square("glow", "orb", 0.0, 3, inflate=-0.2)
+    return warrior.Weapon("abyssal_conductor_ring", boxes, conductor_materials(), atlas=(32, 32), is_item=False)
+
+
+CROWN_GOLD: Palette = ((255, 246, 200, 255), (255, 214, 96, 255), (204, 152, 44, 255), (112, 78, 16, 255))
+CROWN_GEM: Palette = ((255, 255, 255, 230), (255, 220, 246, 170), (255, 160, 226, 190), (220, 100, 200, 220))
+CROWN_HEART: Palette = ((255, 255, 255, 255), (255, 236, 250, 255), (255, 170, 230, 255), (230, 110, 210, 255))
+
+
+def crown_materials() -> dict[str, warrior.Material]:
+    return {
+        "gold": warrior.Material(CROWN_GOLD, "metal"),
+        "gem": warrior.Material(CROWN_GEM, "glass", warrior.rainbow_edge),
+        "heart": warrior.Material(CROWN_HEART, "gem"),
+    }
+
+
+def eternal_bubble_crown() -> warrior.Weapon:
+    """Eternal Bubble Crown: a small crown of gold standing on a glowing gem heart, eight points round it, a pink
+    bubble crystal on every other one (it floats over the hand, its points to the sky)."""
+    boxes = [
+        warrior.Box("glow", "heart", (-1.0, -1.0, -3.0), (2, 2, 2), inflate=0.2),
+        warrior.Box("glass", "gem", (-1.5, -1.5, -3.5), (3, 3, 3), pivot=(0.0, 0.0, -2.0), rotation=(0.0, 0.0, 45.0)),
+        *frame_square("body", "gold", -4.0, 4),
+        *frame_square("body", "gold", -5.0, 4, inflate=-0.1),
+    ]
+    for index in range(8):
+        angle = math.radians(index * 45.0)
+        x, y = math.cos(angle) * 3.0, math.sin(angle) * 3.0
+        tall = 4 if index % 2 == 0 else 2
+        boxes.append(warrior.Box("body", "gold", (x - 0.5, y - 0.5, -5.5 - tall), (1, 1, tall)))
+        if index % 2 == 0:
+            boxes.append(warrior.Box("glass", "gem", (x - 1.0, y - 1.0, -11.0), (2, 2, 2), inflate=-0.2))
+            boxes.append(warrior.Box("glow", "heart", (x - 0.5, y - 0.5, -10.5), (1, 1, 1), inflate=-0.25))
+    return warrior.Weapon("eternal_bubble_crown", boxes, crown_materials(), atlas=(64, 64))
+
+
+def eternal_bubble_crown_crystal() -> warrior.Weapon:
+    """One of the crystals circling the crown's holder: a turned pink gem round a glowing heart."""
+    boxes = [
+        warrior.Box("glow", "heart", (-0.5, -0.5, -0.5), (1, 1, 1), inflate=0.1),
+        warrior.Box("glass", "gem", (-1.0, -1.0, -1.5), (2, 2, 3), pivot=(0.0, 0.0, 0.0), rotation=(0.0, 0.0, 45.0)),
+        warrior.Box("body", "gold", (-0.5, -0.5, 1.5), (1, 1, 1), inflate=-0.1),
+    ]
+    return warrior.Weapon("eternal_bubble_crown_crystal", boxes, crown_materials(), atlas=(32, 32), is_item=False)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Mark icons (MarkType order)
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -1496,6 +1646,11 @@ WHIPS: list[Whip] = [
 #: Further models drawn by the client beside a whip (the Sovereign's floating crystals).
 EXTRA_MODELS: list[Callable[[], warrior.Weapon]] = [bubble_sovereign_crystal]
 
+#: The artefacts' models, and what floats round them.
+ARTIFACT_MODELS: list[Callable[[], warrior.Weapon]] = [marionette_strings, bubble_bell, abyssal_conductor,
+                                                       abyssal_conductor_ring, eternal_bubble_crown,
+                                                       eternal_bubble_crown_crystal]
+
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -1527,7 +1682,7 @@ def main(argv: list[str] | None = None) -> int:
             write_png(assets / "textures" / "item" / "whip" / f"{whip.id}_lash.png", whip.lash())
             write_png(assets / "textures" / "item" / "whip" / f"{whip.id}_lash_glow.png", whip.lash_glow())
             written += 2
-        for extra in EXTRA_MODELS:
+        for extra in EXTRA_MODELS + ARTIFACT_MODELS:
             written += write_model(assets, extra())
         if len(MARK_ICONS) != 13:
             raise ValueError(f"MarkType has 13 marks, got {len(MARK_ICONS)} icons")

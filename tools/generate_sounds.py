@@ -1678,6 +1678,161 @@ WHIP_PROFILES: dict[str, WhipProfile] = {
     "bubble_sovereign": WhipProfile(3300.0, "soap", 1.0, sovereign_special),
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# The summoner's artefacts: held, not lashed, so they ring, pluck and chime where a whip would crack
+# ---------------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class ArtifactProfile:
+    """The character of an artefact's sounds.
+
+    Attributes:
+        note: what it sounds like as it is used (equip, swing and charged blows).
+        shimmer: 0..1, how much bubble sparkle colours it.
+        special: the ability's own sound.
+    """
+
+    note: Callable[[np.random.Generator, float], Signal]
+    shimmer: float
+    special: Callable[[np.random.Generator], Signal]
+
+
+def pluck(rng: np.random.Generator, seconds: float) -> Signal:
+    """A taut string plucked: a bright, quickly fading tone with a soft twang."""
+    t = timeline(seconds)
+    tone = bell(t, rng.uniform(820.0, 900.0), (1.0, 2.0, 3.0, 4.0), 0.18, rng)
+    twang = sweep(t, 1900.0, 1700.0) * envelope(t, 0.001, 0.04) * 0.3
+    return tone * envelope(t, 0.001, 0.25) + twang
+
+
+def toll(rng: np.random.Generator, seconds: float) -> Signal:
+    """A bubble bell struck: a warm stroke with its overtones and a fizz."""
+    t = timeline(seconds)
+    ring = bell(t, 523.0, (1.0, 2.0, 2.76, 5.4), seconds * 0.5, rng)
+    return ring + highpass(noise(t, rng), 4000.0) * envelope(t, 0.005, 0.1) * 0.12
+
+
+def baton(rng: np.random.Generator, seconds: float) -> Signal:
+    """A conductor's baton cutting the air, and the orchestra's deep note answering it."""
+    t = timeline(seconds)
+    swish = whoosh(rng, (1200.0, 6000.0), min(seconds, 0.25), 0.02)
+    answer = chord(rng, (196.0, 294.0, 392.0), seconds, seconds * 0.4) * envelope(t, 0.03, seconds * 0.4)
+    return np.concatenate([swish, np.zeros(len(t) - len(swish))]) * 0.6 + answer * 0.8
+
+
+def chime(rng: np.random.Generator, seconds: float) -> Signal:
+    """Crown crystals touching: a glassy chord, high and clear."""
+    t = timeline(seconds)
+    return chord(rng, (1318.0, 1568.0, 1976.0), seconds, seconds * 0.35) * envelope(t, 0.002, seconds * 0.4)
+
+
+def artifact_kit(profile: ArtifactProfile) -> dict[str, Callable[[np.random.Generator], Signal]]:
+    """The ten sounds of an artefact (the slots of ``WeaponSounds.java``)."""
+
+    def equip(rng: np.random.Generator) -> Signal:
+        return finish(profile.note(rng, 0.9) + sparkle(rng, 0.9, profile.shimmer), 0.6)
+
+    def swing(rng: np.random.Generator) -> Signal:
+        return finish(profile.note(rng, 0.45) + whoosh(rng, (900.0, 4500.0), 0.45, 0.04) * 0.4, 0.7)
+
+    def hit(rng: np.random.Generator) -> Signal:
+        t = timeline(0.3)
+        return finish(pop(t, 900.0, rng, 0.5) * 0.6 + thud(t, 0.15) * 0.5 + profile.note(rng, 0.3) * 0.4, 0.75)
+
+    def miss(rng: np.random.Generator) -> Signal:
+        return finish(whoosh(rng, (900.0, 4000.0), 0.3, 0.1), 0.3)
+
+    def crit(rng: np.random.Generator) -> Signal:
+        t = timeline(0.7)
+        return finish(profile.note(rng, 0.7) + bell(t, 1400.0, (1.0, 2.0, 3.0), 0.25, rng) * 0.4
+                      + sparkle(rng, 0.7, 0.6), 0.85)
+
+    def charge(rng: np.random.Generator) -> Signal:
+        t = timeline(1.4)
+        swell = sweep(t, 300.0, 900.0, 0.8) * np.clip(t / 1.2, 0.0, 1.0) * 0.25
+        return finish(swell + sparkle(rng, 1.4, profile.shimmer), 0.55)
+
+    def charged(rng: np.random.Generator) -> Signal:
+        t = timeline(0.8)
+        return finish(profile.note(rng, 0.8) * 1.2 + thud(t, 0.3) * 0.5 + sparkle(rng, 0.8, profile.shimmer), 0.85)
+
+    def quiet(rng: np.random.Generator) -> Signal:
+        t = timeline(0.2)
+        return finish(lowpass(noise(t, rng), 1500.0) * envelope(t, 0.002, 0.05), 0.3)
+
+    return {"equip": equip, "swing": swing, "hit": hit, "miss": miss, "crit": crit, "charge": charge,
+            "charged": charged, "special": profile.special, "block": quiet, "parry": quiet}
+
+
+def marionette_special(rng: np.random.Generator) -> Signal:
+    """Puppet Master: strings plucked taut as the minions are taken (0.2 s), three pulls as they dash in (0.5, 0.8
+    and 1.1 s), and a burst when the last one lands."""
+    t = timeline(1.8)
+    out = np.zeros(len(t))
+    for index in range(5):
+        out += at(pluck(rng, 0.5) * 0.6, 0.05 + 0.04 * index, len(t))
+    for moment in (0.5, 0.8, 1.1):
+        out += at(pluck(rng, 0.4) + thud(timeline(0.4), 0.3) * 0.6, moment, len(t))
+        out += at(whoosh(rng, (800.0, 5000.0), 0.2, 0.02) * 0.5, moment - 0.1, len(t))
+    out += at(pop(timeline(0.4), 400.0, rng, 0.7) + thud(timeline(0.4), 0.6), 1.15, len(t))
+    return finish(out + sparkle(rng, 1.8, 0.5), 0.88)
+
+
+def bell_special(rng: np.random.Generator) -> Signal:
+    """Grand Resonance: three great tolls (0.6, 0.9 and 1.2 s), the middle one calling up the spirits with a
+    rising shimmer, and the hum of the bell dying away."""
+    t = timeline(3.0)
+    out = np.zeros(len(t))
+    for index, moment in enumerate((0.6, 0.9, 1.2)):
+        stroke = bell(timeline(1.8), 392.0 if index != 1 else 330.0, (1.0, 2.0, 2.76, 5.4), 0.9, rng)
+        out += at(stroke * (1.2 if index == 2 else 0.8), moment, len(t))
+    rise_t = timeline(1.0)
+    out += at(sweep(rise_t, 600.0, 1800.0, 0.7) * envelope(rise_t, 0.3, 0.3) * 0.15, 0.9, len(t))
+    hum_t = timeline(1.6)
+    out += at(np.sin(2 * np.pi * 196.0 * hum_t) * envelope(hum_t, 0.2, 0.6) * 0.2, 1.3, len(t))
+    return finish(out + sparkle(rng, 3.0, 0.8), 0.88)
+
+
+def conductor_special(rng: np.random.Generator) -> Signal:
+    """Orchestra of the Abyss: the baton raised (0.3 s), then each minion's part one after another, a rising
+    scale (0.5 to 1.7 s), and every one of them together on a great deep chord (1.9 s)."""
+    t = timeline(3.2)
+    out = at(whoosh(rng, (1200.0, 6000.0), 0.3, 0.05) * 0.6, 0.2, len(t))
+    scale = (196.0, 220.0, 247.0, 262.0, 294.0, 330.0, 370.0)
+    for index, hz in enumerate(scale):
+        note_t = timeline(0.5)
+        out += at(bell(note_t, hz * 2.0, (1.0, 2.0, 3.0), 0.3, rng) * 0.6 + thud(note_t, 0.2) * 0.4,
+                  0.5 + 0.2 * index, len(t))
+    out += at(chord(rng, (98.0, 147.0, 196.0, 294.0, 392.0), 1.3, 0.8) * 1.2, 1.9, len(t))
+    out += at(thud(timeline(0.6), 0.9) + rumble(rng, 0.6, 160.0) * 0.6, 1.9, len(t))
+    return finish(out, 0.9)
+
+
+def crown_special(rng: np.random.Generator) -> Signal:
+    """Eternal Court: the seal and the crown with a royal chord (0.5 s), the courtiers arriving to a fanfare (1.0
+    s), and the whole court striking at once (1.5 s) under ringing crystal."""
+    t = timeline(3.0)
+    out = at(chord(rng, (392.0, 494.0, 587.0, 784.0), 1.2, 0.7) * 0.7, 0.5, len(t))
+    out += at(chime(rng, 0.8) * 0.6, 0.5, len(t))
+    for index, hz in enumerate((523.0, 659.0, 784.0, 1046.0, 1318.0)):
+        out += at(bell(timeline(0.5), hz, (1.0, 2.0, 3.0), 0.25, rng) * 0.5, 1.0 + 0.06 * index, len(t))
+    out += at(thud(timeline(0.8), 1.0) + rumble(rng, 0.8, 180.0) * 0.8, 1.5, len(t))
+    out += at(chord(rng, (1046.0, 1318.0, 1568.0, 2093.0), 1.3, 0.6) * 0.6, 1.5, len(t))
+    return finish(out + sparkle(rng, 3.0, 1.0), 0.92)
+
+
+ARTIFACT_PROFILES: dict[str, ArtifactProfile] = {
+    "marionette_strings": ArtifactProfile(pluck, 0.3, marionette_special),
+    "bubble_bell": ArtifactProfile(toll, 0.6, bell_special),
+    "abyssal_conductor": ArtifactProfile(baton, 0.1, conductor_special),
+    "eternal_bubble_crown": ArtifactProfile(chime, 1.0, crown_special),
+}
+
+for _artifact, _artifact_profile in ARTIFACT_PROFILES.items():
+    for _kind, _build in artifact_kit(_artifact_profile).items():
+        SOUNDS[f"warrior.{_artifact}.{_kind}"] = (_build, f"{_artifact.replace('_', ' ').title()} "
+                                                         f"{WARRIOR_SUBTITLES[_kind]}")
+
 for _whip, _whip_profile in WHIP_PROFILES.items():
     for _kind, _build in whip_kit(_whip_profile).items():
         SOUNDS[f"warrior.{_whip}.{_kind}"] = (_build, f"{_whip.replace('_', ' ').title()} "

@@ -2,6 +2,7 @@ package com.example.bubblegun.client.slash;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.client.anim.motion.warrior.LashShape;
+import com.example.bubblegun.client.warrior.HeldOrbiters;
 import com.example.bubblegun.client.warrior.WarriorAnimations;
 import com.example.bubblegun.client.warrior.WarriorModels;
 import com.example.bubblegun.summoner.whip.WhipItem;
@@ -16,7 +17,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -111,11 +111,9 @@ public final class WhipLashes {
     /** Several heads: how far apart they fan (radians) and how much wider as they bite. */
     private static final float HEAD_SPREAD = 0.45f;
     private static final float HEAD_LUNGE = 0.35f;
-    /** Crystals round the handle: how fast they circle (radians per tick), how far out, where along it, bobbing. */
-    private static final float ORBIT_RATE = 0.05f;
-    private static final float ORBIT_RADIUS = 7.0f * PIXEL;
-    private static final float ORBIT_Z = -5.5f * PIXEL;
-    private static final float ORBIT_BOB = 0.6f * PIXEL;
+    /** Crystals round the handle: how far out they circle and where along it (pixels). */
+    private static final float ORBIT_RADIUS = 7.0f;
+    private static final float ORBIT_Z = -5.5f;
     private static final int SEGMENTS = 20;
     /** How far back the handle's poses are kept (the lash's tip lags at most this much), ticks. */
     private static final double HISTORY_TICKS = 8.0;
@@ -263,7 +261,10 @@ public final class WhipLashes {
             tube(SlashLayers.glow(consumers, style.glowTexture()), entry, local, style, light, true, glow);
         }
         drawTip(style, local, light, holder.age + tickDelta, strike, matrices, consumers);
-        drawOrbiters(style, light, holder.age + tickDelta, matrices, consumers);
+        if (style.orbiters() > 0) {
+            HeldOrbiters.draw(style.crystalModel(), style.orbiters(), ORBIT_RADIUS, ORBIT_Z, holder.age + tickDelta,
+                    matrices, consumers);
+        }
         if (config.weaponTrails()) {
             ribbon(lash, worldToLocal, eye, localPerWorld, now, entry, consumers);
         }
@@ -581,22 +582,6 @@ public final class WhipLashes {
             matrices.translate(end.x, end.y, end.z);
             matrices.multiply(new Quaternionf(pointing).rotateY(offset * spread + sway).rotateX(nod));
             WarriorModels.draw(style.tipModel(), matrices, consumers, light, OverlayTexture.DEFAULT_UV);
-            matrices.pop();
-        }
-    }
-
-    /** The crystals floating round the handle, circling it and bobbing. */
-    private static void drawOrbiters(Style style, int light, float time, MatrixStack matrices,
-                                     VertexConsumerProvider consumers) {
-        for (int index = 0; index < style.orbiters(); index++) {
-            float angle = time * ORBIT_RATE + index * MathHelper.TAU / style.orbiters();
-            float bob = MathHelper.sin(time * 0.1f + index * 1.7f) * ORBIT_BOB;
-            matrices.push();
-            matrices.translate(MathHelper.cos(angle) * ORBIT_RADIUS, MathHelper.sin(angle) * ORBIT_RADIUS + bob,
-                    ORBIT_Z);
-            matrices.multiply(new Quaternionf().rotationZ(angle).rotateX(time * 0.07f));
-            WarriorModels.draw(style.crystalModel(), matrices, consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE,
-                    OverlayTexture.DEFAULT_UV);
             matrices.pop();
         }
     }

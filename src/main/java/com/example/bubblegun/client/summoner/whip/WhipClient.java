@@ -61,7 +61,20 @@ public final class WhipClient {
         lashed(SummonerWhips.BUBBLE_SOVEREIGN, look("bubble_sovereign", 15.0f, -3.5f),
                 icon("bubble_sovereign", 0.68f, 5.5f),
                 new WhipLashes.Style("bubble_sovereign", 4.9f, 15.0f, 1.8f, 0.8f, 0xFFD45A, 0xFF7AD9, 1, 3));
+        // The artefacts: held models, no lash. The conductor's rings circle its head; the crown floats and turns.
+        BuiltinItemRendererRegistry.INSTANCE.register(SummonerWhips.MARIONETTE_STRINGS,
+                new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("marionette_strings", 9.0f, -1.5f, 0.9f,
+                        3.5f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(SummonerWhips.BUBBLE_BELL,
+                new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("bubble_bell", 11.0f, -10.0f, 0.8f, 4.5f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(SummonerWhips.ABYSSAL_CONDUCTOR,
+                new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("abyssal_conductor", 21.0f, -20.0f, 0.5f,
+                        9.0f)).orbiting("abyssal_conductor_ring", 3, 4.0f, -19.5f));
+        BuiltinItemRendererRegistry.INSTANCE.register(SummonerWhips.ETERNAL_BUBBLE_CROWN,
+                new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("eternal_bubble_crown", 11.0f, -2.0f, 0.8f,
+                        5.0f)).floating(1.2f, 0.04f));
         WhipLashes.register();
+        ArtifactVisuals.register();
         MarkRenderer.register();
         OrdersRenderer.register();
     }

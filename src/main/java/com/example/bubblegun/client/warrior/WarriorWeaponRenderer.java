@@ -19,6 +19,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Arm;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -96,6 +97,13 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
     private Look iconLook;
     @Nullable
     private WhipLashes.Style lash;
+    @Nullable
+    private String orbiterModel;
+    private int orbiters;
+    private float orbitRadius;
+    private float orbitZ;
+    private float floatBob;
+    private float floatSpin;
 
     /** A renderer for a single weapon. */
     public WarriorWeaponRenderer(Look look) {
@@ -146,6 +154,33 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
         return this;
     }
 
+    /**
+     * Makes {@code count} copies of {@code model} float round the weapon in hand ({@link HeldOrbiters}).
+     *
+     * @param radius how far from the weapon's line they circle, pixels
+     * @param along  where along the weapon (its model z), pixels
+     * @return this renderer
+     */
+    public WarriorWeaponRenderer orbiting(String model, int count, float radius, float along) {
+        this.orbiterModel = model;
+        this.orbiters = count;
+        this.orbitRadius = radius;
+        this.orbitZ = along;
+        return this;
+    }
+
+    /**
+     * Makes the weapon float in hand rather than rest in the fist: it bobs along its length by {@code bob} pixels
+     * and turns round it at {@code spin} radians per tick.
+     *
+     * @return this renderer
+     */
+    public WarriorWeaponRenderer floating(float bob, float spin) {
+        this.floatBob = bob;
+        this.floatSpin = spin;
+        return this;
+    }
+
     @Override
     public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices,
                        VertexConsumerProvider consumers, int light, int overlay) {
@@ -191,7 +226,19 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
         if (!mode.isFirstPerson()) {
             holdInFist(matrices, holder, offHalf);
         }
-        WarriorModels.draw(look.id(), matrices, consumers, light, overlay);
+        float age = holder.age + tickDelta;
+        if (floatBob != 0.0f || floatSpin != 0.0f) {
+            matrices.push();
+            matrices.translate(0.0f, 0.0f, MathHelper.sin(age * 0.1f) * floatBob * PIXEL);
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotation(age * floatSpin));
+            WarriorModels.draw(look.id(), matrices, consumers, light, overlay);
+            matrices.pop();
+        } else {
+            WarriorModels.draw(look.id(), matrices, consumers, light, overlay);
+        }
+        if (orbiterModel != null && orbiters > 0) {
+            HeldOrbiters.draw(orbiterModel, orbiters, orbitRadius, orbitZ, age, matrices, consumers);
+        }
         if (docked) {
             matrices.push();
             matrices.translate(0.0f, 0.0f, -dockedZ * PIXEL);

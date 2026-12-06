@@ -66,10 +66,27 @@ public final class SummonerWhips {
             WhipSpecs.BUBBLE_SOVEREIGN, new BubbleSovereign(), WeaponSounds.register(WhipSpecs.BUBBLE_SOVEREIGN.id()),
             AccessoryRarity.MYTHIC, MarkType.SOVEREIGN, true));
 
-    /** Every whip, in progression order. */
+    /** Rare, stage 2 artefact: strings to the minions, Puppet Master. */
+    public static final WhipItem MARIONETTE_STRINGS = artifact(WhipSpecs.MARIONETTE_STRINGS, new MarionetteStrings(),
+            AccessoryRarity.RARE, MarkType.PUPPET);
+
+    /** Epic, stage 3 artefact: rings of soap energy, Grand Resonance. */
+    public static final WhipItem BUBBLE_BELL = artifact(WhipSpecs.BUBBLE_BELL, new BubbleBell(), AccessoryRarity.EPIC,
+            MarkType.BUBBLE);
+
+    /** Legendary, stage 4 artefact: notes of light, formations, Abyssal Orchestra. */
+    public static final WhipItem ABYSSAL_CONDUCTOR = artifact(WhipSpecs.ABYSSAL_CONDUCTOR, new AbyssalConductor(),
+            AccessoryRarity.LEGENDARY, MarkType.ABYSSAL);
+
+    /** Mythic, stage 5 artefact: crystals for every minion, Eternal Court. */
+    public static final WhipItem ETERNAL_BUBBLE_CROWN = artifact(WhipSpecs.ETERNAL_BUBBLE_CROWN,
+            new EternalBubbleCrown(), AccessoryRarity.MYTHIC, MarkType.SOVEREIGN);
+
+    /** Every whip and artefact, the whips in progression order, then the artefacts. */
     public static final List<WhipItem> ALL = List.of(BUBBLE_TAMER, SERPENT_LASH, JELLYFISH_TENDRIL,
             RAINBOW_CATASTROPHE, ABYSSAL_CHAINWHIP, DRAGONHEART_WHIP, CELESTIAL_RIBBON, BUBBLE_HYDRA,
-            WORLD_EATER_TENDRIL, DIVINE_SOAPWHIP, CHRONO_LASH, BUBBLE_SOVEREIGN);
+            WORLD_EATER_TENDRIL, DIVINE_SOAPWHIP, CHRONO_LASH, BUBBLE_SOVEREIGN, MARIONETTE_STRINGS, BUBBLE_BELL,
+            ABYSSAL_CONDUCTOR, ETERNAL_BUBBLE_CROWN);
 
     private SummonerWhips() {
     }
@@ -77,6 +94,11 @@ public final class SummonerWhips {
     private static WhipItem whip(WarriorWeaponSpec spec, WhipBehavior behavior, AccessoryRarity tier,
                                  MarkType mark) {
         return register(spec.id(), new WhipItem(spec, behavior, WeaponSounds.register(spec.id()), tier, mark));
+    }
+
+    private static WhipItem artifact(WarriorWeaponSpec spec, WhipBehavior behavior, AccessoryRarity tier,
+                                     MarkType mark) {
+        return register(spec.id(), new ArtifactItem(spec, behavior, WeaponSounds.register(spec.id()), tier, mark));
     }
 
     private static WhipItem register(String name, WhipItem item) {

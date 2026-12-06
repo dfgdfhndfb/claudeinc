@@ -13,7 +13,8 @@ import java.util.List;
 /**
  * Summoning rules shared by all summoner weapons: every minion takes its slot cost out of the owner's minion
  * slots, and when they are full the oldest minions pop to make room for the new one. A minion costing more slots
- * than the owner has is not summoned at all, so minions can never pile up.
+ * than the owner has is not summoned at all, so minions can never pile up. Temporary minions (called up by a
+ * weapon's ability for a while) take no slot and are never popped to make room.
  */
 public final class MinionSummoning {
 
@@ -33,9 +34,10 @@ public final class MinionSummoning {
         return minions;
     }
 
-    /** Minion slots the player's minions take up. */
+    /** Minion slots the player's minions take up (temporary minions take none). */
     public static int usedSlots(ServerWorld world, PlayerEntity player) {
-        return minionsOf(world, player).stream().mapToInt(MinionEntity::slotCost).sum();
+        return minionsOf(world, player).stream().filter(minion -> !minion.isTemporary())
+                .mapToInt(MinionEntity::slotCost).sum();
     }
 
     /**
@@ -56,6 +58,7 @@ public final class MinionSummoning {
             return false;
         }
         List<MinionEntity> minions = minionsOf(world, player);
+        minions.removeIf(MinionEntity::isTemporary);
         int used = minions.stream().mapToInt(MinionEntity::slotCost).sum();
         for (int i = 0; i < minions.size() && used + cost > slots; i++) {
             MinionEntity oldest = minions.get(i);
@@ -83,6 +86,17 @@ public final class MinionSummoning {
         follower.setOwner(player);
         follower.onSummoned(player);
         world.spawnEntity(follower);
+    }
+
+    /**
+     * Spawns a temporary minion for {@code player}: it takes no slot, fights like any other and pops after
+     * {@code ticks}.
+     */
+    public static void summonTemporary(ServerWorld world, PlayerEntity player, MinionEntity minion, int ticks) {
+        minion.makeTemporary(ticks);
+        minion.setOwner(player);
+        minion.onSummoned(player);
+        world.spawnEntity(minion);
     }
 
     /**

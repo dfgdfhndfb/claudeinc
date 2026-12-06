@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CHC",
+    "GDG",
+    "CTC"
+  ],
+  "key": {
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    },
+    "H": {
+      "item": "bubblegun:hydra_essence"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "D": {
+      "item": "bubblegun:celestial_droplet"
+    },
+    "T": {
+      "item": "bubblegun:celestial_thread"
+    }
+  },
+  "result": {
+    "id": "bubblegun:eternal_bubble_crown",
+    "count": 1
+  }
+}

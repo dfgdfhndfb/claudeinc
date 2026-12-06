@@ -3558,5 +3558,365 @@
         "stream": false
       }
     ]
+  },
+  "warrior.marionette_strings.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.special": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.block": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.marionette_strings.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.marionette_strings.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/marionette_strings/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.special": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.block": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.bubble_bell.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.bubble_bell.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/bubble_bell/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.special": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.block": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.abyssal_conductor.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.abyssal_conductor.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/abyssal_conductor/parry",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/swing",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/hit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/crit",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/charged",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.special": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/special",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.block": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.eternal_bubble_crown.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.eternal_bubble_crown.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/eternal_bubble_crown/parry",
+        "stream": false
+      }
+    ]
   }
 }

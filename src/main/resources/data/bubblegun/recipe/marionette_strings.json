@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SWS",
+    "WPW",
+    "S S"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:stick"
+    },
+    "P": {
+      "item": "bubblegun:pearl_fragment"
+    }
+  },
+  "result": {
+    "id": "bubblegun:marionette_strings",
+    "count": 1
+  }
+}

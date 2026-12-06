@@ -197,6 +197,20 @@ WHIP_RECIPES: tuple[Recipe, ...] = (
     Recipe("bubble_sovereign", ("TKT", "GTR", "G  "),
            {"T": mod("celestial_thread"), "K": mod("sovereign_core"), "G": "minecraft:gold_block",
             "R": mod("rainbow_dust")}, mod("sovereign_core")),
+    # The artefacts, held rather than lashed. Stage 2: a stick cross strung with string, a pearl to steer it.
+    Recipe("marionette_strings", ("SWS", "WPW", "S S"),
+           {"S": "minecraft:string", "W": "minecraft:stick", "P": mod("pearl_fragment")}, mod("pearl_fragment")),
+    # Stage 3: a bell between rainbow dust and two bubble crystals.
+    Recipe("bubble_bell", (" C ", "RBR", " C "),
+           {"C": mod("bubble_crystal"), "R": mod("rainbow_dust"), "B": "minecraft:bell"}, mod("rainbow_dust")),
+    # Stage 4: a blaze rod baton, an ender eye in abyssal gel at its head, bound in abyssal chain.
+    Recipe("abyssal_conductor", ("GEG", " A ", " B "),
+           {"G": mod("abyssal_gel"), "E": "minecraft:ender_eye", "A": mod("abyssal_chain"),
+            "B": "minecraft:blaze_rod"}, mod("abyssal_chain")),
+    # Stage 5: a gold crown set with bubble crystals round a celestial droplet, crowned with hydra essence.
+    Recipe("eternal_bubble_crown", ("CHC", "GDG", "CTC"),
+           {"C": mod("bubble_crystal"), "H": mod("hydra_essence"), "G": "minecraft:gold_block",
+            "D": mod("celestial_droplet"), "T": mod("celestial_thread")}, mod("celestial_thread")),
 )
 
 #: Materials made at a crafting table rather than dropped.

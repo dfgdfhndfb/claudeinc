@@ -135,6 +135,46 @@ public final class WhipSpecs {
             .specialCooldown(600)
             .build();
 
+    // The summoner's artefacts: fought with like whips (same controls, same framework), each its own way.
+
+    /**
+     * Marionette Strings: threads of light that pull the minions onto what they touch; Puppet Master jerks every
+     * minion into one synchronized attack.
+     */
+    public static final WarriorWeaponSpec MARIONETTE_STRINGS = whip("marionette_strings", 7.0f, 1.5f, 2)
+            .move(WarriorMove.SPECIAL, 30, 10, 16, 22)
+            .specialCooldown(300)
+            .build();
+
+    /**
+     * Bubble Bell: every ring sends out rings of soap energy and rouses the minions; Grand Resonance is a huge
+     * wave that calls up temporary spirits.
+     */
+    public static final WarriorWeaponSpec BUBBLE_BELL = whip("bubble_bell", 10.0f, 1.3f, 3)
+            .move(WarriorMove.SPECIAL, 34, 12, 18, 24)
+            .specialCooldown(400)
+            .build();
+
+    /**
+     * Abyssal Conductor: a conductor's staff with rings floating round its head; it shoots notes of abyssal
+     * light, and its charged stroke switches the minions' formation; Abyssal Orchestra has every minion play its
+     * own part of one attack.
+     */
+    public static final WarriorWeaponSpec ABYSSAL_CONDUCTOR = whip("abyssal_conductor", 16.0f, 1.4f, 4)
+            .move(WarriorMove.SPECIAL, 44, 10, 14, 18, 22, 26, 30, 34, 38)
+            .specialCooldown(420)
+            .build();
+
+    /**
+     * Eternal Bubble Crown: a crown floating over the hand, crystals circling the player, one for every minion;
+     * Eternal Court summons a temporary army of magical creatures.
+     */
+    public static final WarriorWeaponSpec ETERNAL_BUBBLE_CROWN = whip("eternal_bubble_crown", 24.0f, 1.4f, 5)
+            .crit(0.1f, 1.8f).durability(3200)
+            .move(WarriorMove.SPECIAL, 40, 10, 20, 30)
+            .specialCooldown(900)
+            .build();
+
     private WhipSpecs() {
     }
 

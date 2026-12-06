@@ -1,5 +1,6 @@
 package com.example.bubblegun.client.warrior;
 
+import com.example.bubblegun.client.anim.motion.warrior.ArtifactMotion;
 import com.example.bubblegun.client.anim.motion.warrior.CataclysmMaulMotion;
 import com.example.bubblegun.client.anim.motion.warrior.ChainbladeMotion;
 import com.example.bubblegun.client.anim.motion.warrior.ChakramsMotion;
@@ -59,7 +60,11 @@ public final class WeaponMotions {
             Map.entry(WhipSpecs.WORLD_EATER_TENDRIL.id(), WhipMotion.RISE),
             Map.entry(WhipSpecs.DIVINE_SOAPWHIP.id(), WhipMotion.JUDGMENT),
             Map.entry(WhipSpecs.CHRONO_LASH.id(), WhipMotion.TIME),
-            Map.entry(WhipSpecs.BUBBLE_SOVEREIGN.id(), WhipMotion.DOMINION));
+            Map.entry(WhipSpecs.BUBBLE_SOVEREIGN.id(), WhipMotion.DOMINION),
+            Map.entry(WhipSpecs.MARIONETTE_STRINGS.id(), ArtifactMotion.STRINGS),
+            Map.entry(WhipSpecs.BUBBLE_BELL.id(), ArtifactMotion.BELL),
+            Map.entry(WhipSpecs.ABYSSAL_CONDUCTOR.id(), ArtifactMotion.BATON),
+            Map.entry(WhipSpecs.ETERNAL_BUBBLE_CROWN.id(), ArtifactMotion.CROWN));
 
     private WeaponMotions() {
     }

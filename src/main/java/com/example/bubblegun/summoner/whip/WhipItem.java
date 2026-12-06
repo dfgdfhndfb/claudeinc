@@ -82,14 +82,24 @@ public class WhipItem extends WarriorWeaponItem {
         String key = getTranslationKey();
         Text rarity = supreme ? Text.translatable("tooltip.bubblegun.whip_supreme").formatted(Formatting.GOLD)
                 : Text.translatable("accessory_rarity.bubblegun." + tier.asString());
-        tooltip.add(Text.translatable("tooltip.bubblegun.whip_tier", rarity, spec().stage())
+        tooltip.add(Text.translatable(tierKey(), rarity, spec().stage())
                 .formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.bubblegun.whip_damage", formatted(spec().damage()))
                 .formatted(Formatting.DARK_GREEN));
         tooltip.add(Text.translatable(key + ".role").formatted(Formatting.GOLD));
         tooltip.add(Text.translatable(key + ".mark").setStyle(Style.EMPTY.withColor(mark.color())));
         tooltip.add(Text.translatable(key + ".special").formatted(Formatting.LIGHT_PURPLE));
-        tooltip.add(Text.translatable("tooltip.bubblegun.whip_controls").formatted(Formatting.DARK_GRAY));
+        tooltip.add(Text.translatable(controlsKey()).formatted(Formatting.DARK_GRAY));
+    }
+
+    /** The tooltip line naming what it is ("%s whip · stage %s"). */
+    protected String tierKey() {
+        return "tooltip.bubblegun.whip_tier";
+    }
+
+    /** The tooltip line explaining its controls. */
+    protected String controlsKey() {
+        return "tooltip.bubblegun.whip_controls";
     }
 
     private static String formatted(float value) {
