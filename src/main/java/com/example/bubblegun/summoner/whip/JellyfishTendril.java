@@ -40,7 +40,7 @@ public final class JellyfishTendril extends WhipBehavior {
         super.onLash(hit, move, target);
         shock(hit, target, 0);
         if (hit.player().getRandom().nextFloat() < SLOW_CHANCE) {
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, SLOW_TICKS, 0), hit.player());
+            WhipTargets.hinder(target, StatusEffects.SLOWNESS, SLOW_TICKS, 0, hit.player());
         }
     }
 
@@ -74,8 +74,7 @@ public final class JellyfishTendril extends WhipBehavior {
             if (hit.hit(target, last ? 1.0f : 0.7f, 0.1, heart)) {
                 MinionMarks.apply(hit.world(), hit.player(), target, MarkType.JELLY, 1);
                 shock(hit, target, last ? 1 : 0);
-                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, SLOW_TICKS * 2, 1),
-                        hit.player());
+                WhipTargets.hinder(target, StatusEffects.SLOWNESS, SLOW_TICKS * 2, 1, hit.player());
             }
         }
         if (last) {

@@ -165,7 +165,8 @@ WHIP_RECIPES: tuple[Recipe, ...] = (
     # Stage 3: rainbow dust for the lash, a diamond prism at the tip, pearl in the grip.
     Recipe("rainbow_catastrophe", ("RRD", "PRR", "P  "),
            {"R": mod("rainbow_dust"), "D": "minecraft:diamond", "P": mod("pearl_fragment")}, mod("rainbow_dust")),
-    # Stage 3: three lengths of abyssal chain, a barbed head of netherite scrap, a heavy iron grip.
+    # Stage 4 (abyssal gel comes from the mimic): three lengths of abyssal chain, a barbed head of netherite
+    # scrap, a heavy iron grip.
     Recipe("abyssal_chainwhip", (" AN", "IA ", "IA "),
            {"A": mod("abyssal_chain"), "N": "minecraft:netherite_scrap", "I": "minecraft:iron_ingot"},
            mod("abyssal_chain")),

@@ -87,10 +87,12 @@ public final class SerpentLash extends WhipBehavior {
                     last ? 0.9f : 0.6f);
             WarriorFx.ring(hit.world(), at, target.getWidth() * 0.5 + 0.4, WarriorFx.dust(GOLD, 0.7f), 14, 0.0);
         }
-        // Held fast while the coils are on it.
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, BIND_TICKS, 4), hit.player());
-        target.setVelocity(0.0, Math.min(0.0, target.getVelocity().y), 0.0);
-        target.velocityModified = true;
+        // Held fast while the coils are on it (a boss only slowed).
+        WhipTargets.hinder(target, StatusEffects.SLOWNESS, BIND_TICKS, 4, hit.player());
+        if (!WhipTargets.isBoss(target)) {
+            target.setVelocity(0.0, Math.min(0.0, target.getVelocity().y), 0.0);
+            target.velocityModified = true;
+        }
         if (last) {
             CombatWaves.burst(hit.world(), at, 1.4, COLOR, GOLD, 0.9f);
             hit.shake(0.3f);

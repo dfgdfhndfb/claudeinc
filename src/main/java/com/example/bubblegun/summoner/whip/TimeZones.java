@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.DustParticleEffect;
@@ -80,8 +79,7 @@ public final class TimeZones {
                 continue;
             }
             for (LivingEntity target : inside(zone.world(), zone.center(), zone.radius(), player)) {
-                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, SLOW_TICKS, SLOW_LEVEL),
-                        player);
+                WhipTargets.hinder(target, StatusEffects.SLOWNESS, SLOW_TICKS, SLOW_LEVEL, player);
             }
             zone.world().spawnParticles(DUST, zone.center().x, zone.center().y + 0.6, zone.center().z, 6,
                     zone.radius() * 0.5, 0.4, zone.radius() * 0.5, 0.0);

@@ -4,7 +4,6 @@ import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorMove;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.Vec3d;
@@ -123,7 +122,7 @@ public final class WorldEaterTendril extends WhipBehavior {
         for (LivingEntity target : hit.around(at.add(0.0, 0.8, 0.0), radius)) {
             if (hit.hit(target, multiplier, 0.4, at)) {
                 MinionMarks.apply(hit.world(), hit.player(), target, MarkType.WORLD_EATER, 1);
-                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 2), hit.player());
+                WhipTargets.hinder(target, StatusEffects.SLOWNESS, 40, 2, hit.player());
             }
         }
     }

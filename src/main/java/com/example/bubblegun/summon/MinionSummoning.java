@@ -18,6 +18,9 @@ import java.util.List;
  */
 public final class MinionSummoning {
 
+    /** The most temporary minions (spirits, a court) a player can have at once. */
+    public static final int MAX_TEMPORARY = 8;
+
     private MinionSummoning() {
     }
 
@@ -90,10 +93,16 @@ public final class MinionSummoning {
 
     /**
      * Spawns a temporary minion for {@code player}: it takes no slot, fights like any other and pops after
-     * {@code ticks}.
+     * {@code ticks}. A player keeps at most {@value #MAX_TEMPORARY} of them; past that the one closest to popping
+     * pops now.
      */
     public static void summonTemporary(ServerWorld world, PlayerEntity player, MinionEntity minion, int ticks) {
         minion.makeTemporary(ticks);
+        List<MinionEntity> temporary = minionsOf(world, player).stream().filter(MinionEntity::isTemporary)
+                .sorted(Comparator.comparingInt(MinionEntity::lifeTicksLeft)).toList();
+        for (int index = 0; index <= temporary.size() - MAX_TEMPORARY; index++) {
+            temporary.get(index).pop();
+        }
         minion.setOwner(player);
         minion.onSummoned(player);
         world.spawnEntity(minion);

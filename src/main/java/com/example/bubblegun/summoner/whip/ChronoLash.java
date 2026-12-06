@@ -4,7 +4,6 @@ import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorMove;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.Vec3d;
@@ -44,14 +43,14 @@ public final class ChronoLash extends WhipBehavior {
         Vec3d at = middle(target);
         if (mark.stacks() >= STOP_STACKS) {
             // Its time stands still, and starts gathering again.
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, STOP_TICKS, 6), hit.player());
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, STOP_TICKS, 1), hit.player());
+            WhipTargets.hinder(target, StatusEffects.SLOWNESS, STOP_TICKS, 6, hit.player());
+            WhipTargets.hinder(target, StatusEffects.WEAKNESS, STOP_TICKS, 1, hit.player());
             MinionMarks.remove(target, MarkType.CHRONO, hit.player());
             CombatWaves.pulse(hit.world(), at, hit.facing(), target.getWidth() + 1.0, COLOR, NAVY, 1.0f);
             CombatWaves.flash(hit.world(), at, 1.4, COLOR, NAVY, 0.9f);
         } else {
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, SLOW_TICKS,
-                    mark.stacks() >= 3 ? 1 : 0), hit.player());
+            WhipTargets.hinder(target, StatusEffects.SLOWNESS, SLOW_TICKS, mark.stacks() >= 3 ? 1 : 0,
+                    hit.player());
         }
         hit.world().spawnParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, hit.particles(10), 0.4, 0.4, 0.4, 0.4);
     }

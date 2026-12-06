@@ -108,6 +108,11 @@ public abstract class MinionEntity extends PathAwareEntity implements SpawningCr
         return lifeTicks > 0;
     }
 
+    /** How many ticks a temporary minion has left (0 for a lasting one). */
+    public int lifeTicksLeft() {
+        return lifeTicks;
+    }
+
     /** World time at which the minion was summoned. */
     public long getSummonedAt() {
         return summonedAt;

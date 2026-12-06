@@ -45,7 +45,7 @@ public final class WhipSpecs {
      * Abyssal Chainwhip: a heavy chain, slower and harder; it drags small creatures in and brands big ones;
      * Abyssal Execution tears four chains out of the ground into the marked creature.
      */
-    public static final WarriorWeaponSpec ABYSSAL_CHAINWHIP = whip("abyssal_chainwhip", 15.0f, 1.0f, 3)
+    public static final WarriorWeaponSpec ABYSSAL_CHAINWHIP = whip("abyssal_chainwhip", 19.0f, 1.0f, 4)
             .weight(WarriorWeaponSpec.Weight.MEDIUM).knockback(0.4f).crit(0.06f, 1.6f).durability(1400)
             .move(WarriorMove.EQUIP, 22, 11)
             .move(WarriorMove.COMBO_1, 20, 9)
@@ -71,7 +71,7 @@ public final class WhipSpecs {
      * Celestial Ribbon: speeds the minions with every crack and seals what it hits; Celestial Parade sends
      * spirits of light diving at every sealed creature.
      */
-    public static final WarriorWeaponSpec CELESTIAL_RIBBON = whip("celestial_ribbon", 20.0f, 1.5f, 4)
+    public static final WarriorWeaponSpec CELESTIAL_RIBBON = whip("celestial_ribbon", 17.0f, 1.5f, 4)
             .crit(0.07f, 1.7f).durability(2000)
             .move(WarriorMove.SPECIAL, 40, 8, 22, 25, 28)
             .specialCooldown(360)

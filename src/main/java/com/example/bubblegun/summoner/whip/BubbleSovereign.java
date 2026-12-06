@@ -6,7 +6,6 @@ import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMove;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
@@ -129,7 +128,7 @@ public final class BubbleSovereign extends WhipBehavior {
                     LivingEntity subject = subjects.get(index);
                     CombatWaves.chain(hit.world(), ringPosition(player, index % RINGS), middle(subject), 0.45, GOLD,
                             NAVY, 1.0f);
-                    subject.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, HOLD_TICKS, 4), player);
+                    WhipTargets.hinder(subject, StatusEffects.SLOWNESS, HOLD_TICKS, 4, player);
                 }
             }
             case 3 -> {

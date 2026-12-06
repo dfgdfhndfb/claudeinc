@@ -5,7 +5,6 @@ import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorFx;
 import com.example.bubblegun.warrior.WarriorMove;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.Vec3d;
@@ -89,7 +88,7 @@ public final class AbyssalChainwhip extends WhipBehavior {
         if (hit.hit(target, multiplier, 0.0, from)) {
             MinionMarks.apply(hit.world(), hit.player(), target, MarkType.ABYSSAL, 1);
         }
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, HOLD_TICKS, 3), hit.player());
+        WhipTargets.hinder(target, StatusEffects.SLOWNESS, HOLD_TICKS, 3, hit.player());
         hit.world().spawnParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, hit.particles(16), 0.4, 0.5, 0.4,
                 0.1);
         if (last) {
