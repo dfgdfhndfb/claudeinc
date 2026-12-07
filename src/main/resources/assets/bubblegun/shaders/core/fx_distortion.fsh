@@ -12,6 +12,7 @@ uniform vec2 ScreenSize;
 in vec4 vertexColor;
 in vec2 texCoord;
 in float vertexSeed;
+in vec3 vertexAim;
 flat in ivec4 params;
 
 out vec4 fragColor;

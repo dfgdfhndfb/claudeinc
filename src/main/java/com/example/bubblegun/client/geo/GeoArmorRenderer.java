@@ -1,5 +1,8 @@
 package com.example.bubblegun.client.geo;
 
+import com.example.bubblegun.client.fx.game.FxAnchors;
+import com.example.bubblegun.client.fx.game.FxEngine;
+import com.example.bubblegun.client.fx.render.FxFrame;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
@@ -14,9 +17,11 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -41,9 +46,40 @@ public final class GeoArmorRenderer implements ArmorRenderer {
         /** Changes the pose after the animations and springs (sizes, hidden bones); does nothing by default. */
         default void adjust(GeoPose pose, GeoModel model, LivingEntity wearer, ItemStack stack) {
         }
+
+        /**
+         * The bones whose drawn positions are recorded for effects to hang on ({@code BubbleFX.attachAura} with a
+         * bone); none by default.
+         */
+        default Set<String> anchors(ItemStack stack) {
+            return Set.of();
+        }
     }
 
-    private final Identifier modelId;
+    /** Records anchored bones of the wearer being drawn as world positions (only while the world is drawn). */
+    private static final class AnchorSink implements GeoRenderer.Anchors {
+        private Set<String> wanted = Set.of();
+        private @Nullable LivingEntity wearer;
+        private double cameraX;
+        private double cameraY;
+        private double cameraZ;
+
+        @Override
+        public boolean wants(String bone) {
+            return wanted.contains(bone);
+        }
+
+        @Override
+        public void anchor(String bone, float x, float y, float z) {
+            if (wearer != null) {
+                FxAnchors.record(wearer, bone, cameraX + x, cameraY + y, cameraZ + z);
+            }
+        }
+    }
+
+    private final AnchorSink sink = new AnchorSink();
+
+    private final Function<ItemStack, Identifier> modelId;
     private final Function<ItemStack, Identifier> texture;
     private final Animator animator;
     private final boolean drawsArmorLayer;
@@ -56,6 +92,19 @@ public final class GeoArmorRenderer implements ArmorRenderer {
      */
     public GeoArmorRenderer(Identifier modelId, Function<ItemStack, Identifier> texture, Animator animator,
                             boolean drawsArmorLayer) {
+        this(stack -> modelId, texture, animator, drawsArmorLayer);
+    }
+
+    /**
+     * Armour whose model depends on the piece (one model per set and slot, say).
+     *
+     * @param modelId         the model to draw a piece with
+     * @param texture         the texture to draw a piece with
+     * @param animator        sets up the animations
+     * @param drawsArmorLayer whether the piece's own armour layer is drawn under the model
+     */
+    public GeoArmorRenderer(Function<ItemStack, Identifier> modelId, Function<ItemStack, Identifier> texture,
+                            Animator animator, boolean drawsArmorLayer) {
         this.modelId = modelId;
         this.texture = texture;
         this.animator = animator;
@@ -71,16 +120,37 @@ public final class GeoArmorRenderer implements ArmorRenderer {
         if (entity.isInvisible()) {
             return;
         }
-        GeoModel model = GeoResources.model(modelId);
-        Identifier skin = GeoResources.loaded(modelId) ? texture.apply(stack) : MissingSprite.getMissingSpriteId();
+        Identifier id = modelId.apply(stack);
+        GeoModel model = GeoResources.model(id);
+        Identifier skin = GeoResources.loaded(id) ? texture.apply(stack) : MissingSprite.getMissingSpriteId();
         GeoStates.State state = GeoStates.of(entity, model);
         animator.animate(state, entity, stack);
         float tickDelta = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true);
         GeoPose pose = state.pose(tickDelta);
         animator.adjust(pose, model, entity, stack);
+        MinecraftClient client = MinecraftClient.getInstance();
+        boolean world = FxFrame.inWorld();
+        float distance = 0.0f;
+        GeoRenderer.Anchors anchors = null;
+        if (world) {
+            Vec3d camera = client.gameRenderer.getCamera().getPos();
+            distance = (float) Math.sqrt(entity.squaredDistanceTo(camera));
+            Set<String> wanted = animator.anchors(stack);
+            if (!wanted.isEmpty()) {
+                sink.wanted = wanted;
+                sink.wearer = entity;
+                sink.cameraX = camera.x;
+                sink.cameraY = camera.y;
+                sink.cameraZ = camera.z;
+                anchors = sink;
+            }
+        }
+        GeoRenderer.Detail detail = new GeoRenderer.Detail(distance, stack.hasGlint(),
+                world && FxEngine.get().settings().bloom(), anchors);
         // Like the game's armour, it does not flash red when the wearer is hurt.
         GeoRenderer.render(model, pose, skin, new BodyAttachment(contextModel, slot), matrices, consumers, light,
-                OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+                OverlayTexture.DEFAULT_UV, 0xFFFFFFFF, detail);
+        sink.wearer = null;
     }
 
     /** Hangs root bones on the wearer's body parts and shows only those of the piece's slot. */

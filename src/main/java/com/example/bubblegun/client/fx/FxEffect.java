@@ -59,7 +59,13 @@ public record FxEffect(String id, List<Emitter> emitters, List<Distortion> disto
         /** A 3D soap bubble: a shimmering film with a glint, that pops into its {@code onDeath} effect. */
         BUBBLE,
         /** A ribbon trailing behind it: where it (or what it follows) has been. */
-        RIBBON
+        RIBBON,
+        /**
+         * A shield: a large film sphere round its origin, bright at the rim, with rings rippling out from the point
+         * the effect was aimed at ({@link FxParams#withDirection}) and fading fast. Its size is the sphere's
+         * diameter.
+         */
+        SHELL
     }
 
     /** How a particle is drawn. */

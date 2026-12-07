@@ -14,5 +14,7 @@ public enum GeoParameter {
     /** The wearer's age, seconds (for anything that should drift slowly). */
     TIME,
     /** How hurt the wearer is: damage taken just now, fading. */
-    DAMAGE
+    DAMAGE,
+    /** 1 while the wearer has a whole armour set on, else 0. */
+    FULL_SET
 }

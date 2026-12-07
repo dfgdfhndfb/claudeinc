@@ -57,6 +57,7 @@ public final class FxRenderer {
     private static final int MATERIAL_EMISSIVE = 1;
     private static final int MATERIAL_IRIDESCENT = 2;
     private static final int MATERIAL_TRANSLUCENT = 3;
+    private static final int MATERIAL_SHELL = 4;
     private static final int SHAPE_SPHERE = 0;
     private static final int SHAPE_CYLINDER = 1;
     private static final int SHAPE_RING = 2;
@@ -86,6 +87,8 @@ public final class FxRenderer {
     private final Vector3f flatRight = new Vector3f();
     private final float[] trailA = new float[3];
     private final float[] trailB = new float[3];
+    private final float[] aim = new float[3];
+    private final Vector3f back = new Vector3f();
     private final BlockPos.Mutable lightCursor = new BlockPos.Mutable();
     private final Supplier<ShaderProgram> particleShader = FxShaders::particle;
     private final Supplier<ShaderProgram> distortionShader = FxShaders::distortion;
@@ -99,6 +102,39 @@ public final class FxRenderer {
     private boolean ripples;
     private boolean shaderPack;
     private @Nullable ClientWorld world;
+
+    /** Hands the post-processing to model surfaces' glow layer. */
+    public FxRenderer() {
+        FxFrame.bind(post);
+    }
+
+    /**
+     * Opens the frame before the world is drawn (the {@code START} world render event), so glowing model surfaces
+     * can draw into the bloom buffer while the world is drawn.
+     *
+     * @param settings the player's settings
+     * @param time     running seconds, for the surfaces' shimmer and waves
+     */
+    public void startFrame(FxSettings settings, float time) {
+        FxFrame.worldStarted();
+        FxShaders.setSurfaceTime(time);
+        MinecraftClient client = MinecraftClient.getInstance();
+        boolean pack = FxCompat.shaderPackActive();
+        if (pack != shaderPack) {
+            shaderPack = pack;
+            post.release();
+        }
+        if (client.world == null || pack || !settings.bloom()) {
+            return;
+        }
+        post.prepareFrame(client.getFramebuffer(), true, settings.quality().bloomPasses(),
+                settings.distortionActive());
+    }
+
+    /** Marks the end of the world's drawing (the {@code END} world render event). */
+    public void endFrame() {
+        FxFrame.worldEnded();
+    }
 
     /**
      * Draws a frame's effects. Call after the world is drawn, with the camera's view already applied to the
@@ -127,7 +163,8 @@ public final class FxRenderer {
         }
         boolean pulse = aberration > 0.0f || vignette > 0.0f;
         boolean particles = settings.particles() && pool.size() > 0;
-        if (!particles && instances.isEmpty() && !pulse) {
+        if (!particles && instances.isEmpty() && !pulse && !post.glowWaiting()) {
+            post.cancelFrame();
             return;
         }
         Framebuffer scene = client.getFramebuffer();
@@ -140,6 +177,7 @@ public final class FxRenderer {
         Quaternionf rotation = camera.getRotation();
         right.set(1.0f, 0.0f, 0.0f).rotate(rotation);
         up.set(0.0f, 1.0f, 0.0f).rotate(rotation);
+        right.cross(up, back);
         flatRight.set(right.x, 0.0f, right.z);
         if (flatRight.lengthSquared() < 1.0e-6f) {
             flatRight.set(1.0f, 0.0f, 0.0f);
@@ -317,7 +355,8 @@ public final class FxRenderer {
             color = darken(color, brightness(pool.worldX(slot), pool.worldY(slot), pool.worldZ(slot)));
         }
         color = withAlpha(color, alpha);
-        float angle = particle.kind() == FxEffect.Kind.BUBBLE || fade < 1.0f ? 0.0f : pool.angle(slot);
+        boolean round = particle.kind() == FxEffect.Kind.BUBBLE || particle.kind() == FxEffect.Kind.SHELL;
+        float angle = round || fade < 1.0f ? 0.0f : pool.angle(slot);
         float cos = (float) Math.cos(angle) * half;
         float sin = (float) Math.sin(angle) * half;
         float rx = right.x * cos + up.x * sin;
@@ -330,15 +369,26 @@ public final class FxRenderer {
         int glow = parameter(look.glow() * 100.0f);
         int thickness = parameter(look.thickness());
         int shimmer = parameter(look.shimmer() * 100.0f);
-        float seed = pool.seed(slot) * 2.0f - 1.0f;
+        float normalX = pool.seed(slot) * 2.0f - 1.0f;
+        float normalY = 0.0f;
+        float normalZ = 0.0f;
+        if (particle.kind() == FxEffect.Kind.SHELL && fade >= 1.0f && custom) {
+            // A shield: the w slot carries its progress, the normal where its ripple starts, in view space.
+            material = MATERIAL_SHELL;
+            shimmer = parameter(t * 1000.0f);
+            pool.direction(slot, aim);
+            normalX = aim[0] * right.x + aim[1] * right.y + aim[2] * right.z;
+            normalY = aim[0] * up.x + aim[1] * up.y + aim[2] * up.z;
+            normalZ = aim[0] * back.x + aim[1] * back.y + aim[2] * back.z;
+        }
         vertex(buffer, x - rx - ux, y - ry - uy, z - rz - uz, 0.0f, 1.0f, color, material, glow, thickness, shimmer,
-                seed);
+                normalX, normalY, normalZ);
         vertex(buffer, x + rx - ux, y + ry - uy, z + rz - uz, 1.0f, 1.0f, color, material, glow, thickness, shimmer,
-                seed);
+                normalX, normalY, normalZ);
         vertex(buffer, x + rx + ux, y + ry + uy, z + rz + uz, 1.0f, 0.0f, color, material, glow, thickness, shimmer,
-                seed);
+                normalX, normalY, normalZ);
         vertex(buffer, x - rx + ux, y - ry + uy, z - rz + uz, 0.0f, 0.0f, color, material, glow, thickness, shimmer,
-                seed);
+                normalX, normalY, normalZ);
     }
 
     /** A strip through the particle's trail, narrowing and fading towards the tail. */
@@ -556,9 +606,14 @@ public final class FxRenderer {
 
     private void vertex(BufferBuilder buffer, float x, float y, float z, float u, float v, int color, int material,
                         int glow, int thickness, int shimmer, float seed) {
+        vertex(buffer, x, y, z, u, v, color, material, glow, thickness, shimmer, seed, 0.0f, 0.0f);
+    }
+
+    private void vertex(BufferBuilder buffer, float x, float y, float z, float u, float v, int color, int material,
+                        int glow, int thickness, int shimmer, float normalX, float normalY, float normalZ) {
         if (custom) {
             buffer.vertex(x, y, z).color(color).texture(u, v).overlay(material, glow).light(thickness, shimmer)
-                    .normal(seed, 0.0f, 0.0f);
+                    .normal(normalX, normalY, normalZ);
         } else {
             buffer.vertex(x, y, z).texture(u, v).color(color);
         }

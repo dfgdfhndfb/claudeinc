@@ -17,10 +17,13 @@ import java.util.List;
  * @param rotY     rest rotation about y, radians
  * @param rotZ     rest rotation about z, radians
  * @param quads    the faces of its cubes
- * @param layer    how its faces are drawn
+ * @param layer         how its faces are drawn
+ * @param radialNormals whether it is lit as a sphere round its pivot rather than by its faces' own normals
+ * @param lodDistance   the furthest distance it is drawn from, blocks ({@link Float#POSITIVE_INFINITY}: always)
  */
 public record GeoBone(String name, int index, int parent, float pivotX, float pivotY, float pivotZ, float rotX,
-                      float rotY, float rotZ, List<GeoQuad> quads, GeoLayer layer) {
+                      float rotY, float rotZ, List<GeoQuad> quads, GeoLayer layer, boolean radialNormals,
+                      float lodDistance) {
 
     /** Copies the faces, so the bone cannot be changed through the list it was made with. */
     public GeoBone {

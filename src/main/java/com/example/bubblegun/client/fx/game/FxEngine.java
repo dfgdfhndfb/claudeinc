@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.fx.game;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.client.fx.FxAnchor;
 import com.example.bubblegun.client.fx.FxCameraShake;
 import com.example.bubblegun.client.fx.FxCollider;
 import com.example.bubblegun.client.fx.FxEffect;
@@ -45,10 +46,12 @@ public final class FxEngine {
     public static final int MAX_INSTANCES = 512;
     /** The shader clock wraps after this many seconds, so it never loses precision. */
     private static final float CLOCK_WRAP = 3600.0f;
+    /** How far round a bone shapes like {@code entity} reach, blocks. */
+    private static final float ANCHOR_RADIUS = 0.15f;
 
     private static final FxEngine INSTANCE = new FxEngine();
 
-    private record AuraKey(Entity entity, Identifier effect) {
+    private record AuraKey(Entity entity, Identifier effect, @Nullable String bone) {
     }
 
     private final FxRandom random = new FxRandom(System.nanoTime());
@@ -60,6 +63,7 @@ public final class FxEngine {
     private final FxImpulses vignette = new FxImpulses(0.1f);
     private final Set<Identifier> missingWarned = new HashSet<>();
     private final BlockPos.Mutable cursor = new BlockPos.Mutable();
+    private final double[] anchorPoint = new double[3];
     private Map<Identifier, FxEffect> effects = Map.of();
     private FxSettings settings = FxSettings.DEFAULT;
     private ParticlePool pool = new ParticlePool(FxSettings.DEFAULT.quality().maxParticles());
@@ -160,19 +164,32 @@ public final class FxEngine {
      * @return the playing effect, or null if there is no world or no such effect
      */
     public @Nullable FxInstance attach(Entity entity, Identifier id, FxParams params) {
+        return attach(entity, id, params, null);
+    }
+
+    /**
+     * Attaches an effect to a bone of a creature's model (its armour, say): it follows the bone as the model is
+     * animated, and the creature's middle while the bone is not drawn. Attaching the same effect to the same bone
+     * twice keeps the first.
+     *
+     * @param bone the bone's name, or null for the creature itself
+     * @return the playing effect, or null if there is no world or no such effect
+     */
+    public @Nullable FxInstance attach(Entity entity, Identifier id, FxParams params, @Nullable String bone) {
         syncWorld(MinecraftClient.getInstance());
         FxEffect effect = lookup(id);
         if (effect == null || world == null || entity.isRemoved() || entity.getWorld() != world) {
             return null;
         }
-        AuraKey key = new AuraKey(entity, id);
+        AuraKey key = new AuraKey(entity, id, bone);
         FxInstance existing = auras.get(key);
         if (existing != null && !existing.stopped()) {
             return existing;
         }
         Vec3d position = entity.getPos();
         FxInstance instance = new FxInstance(effect, (float) position.x,
-                (float) (position.y + entity.getHeight() * 0.5), (float) position.z, entity, true, params);
+                (float) (position.y + entity.getHeight() * 0.5), (float) position.z,
+                bone == null ? entity : new FxAnchor(entity, bone), true, params);
         auras.put(key, instance);
         add(instance);
         return instance;
@@ -180,7 +197,12 @@ public final class FxEngine {
 
     /** Stops an attached effect; its particles live out their lives. Does nothing if it is not attached. */
     public void detach(Entity entity, Identifier id) {
-        FxInstance instance = auras.remove(new AuraKey(entity, id));
+        detach(entity, id, null);
+    }
+
+    /** Stops an effect attached to a bone (null: to the creature itself). Does nothing if it is not attached. */
+    public void detach(Entity entity, Identifier id, @Nullable String bone) {
+        FxInstance instance = auras.remove(new AuraKey(entity, id, bone));
         if (instance != null) {
             instance.stop();
         }
@@ -188,7 +210,7 @@ public final class FxEngine {
 
     /** Whether this effect is attached to this creature and running. */
     public boolean attached(Entity entity, Identifier id) {
-        FxInstance instance = auras.get(new AuraKey(entity, id));
+        FxInstance instance = auras.get(new AuraKey(entity, id, null));
         return instance != null && !instance.stopped();
     }
 
@@ -333,6 +355,7 @@ public final class FxEngine {
 
     /** Drops every effect, particle, aura and kick (a new world, or leaving one). Settings and files stay. */
     public void clear() {
+        FxAnchors.clear();
         instances.clear();
         auras.clear();
         pool.clear();
@@ -391,6 +414,9 @@ public final class FxEngine {
     // ---------------------------------------------------------------------------------------------------------
 
     private boolean locate(Object source, float[] state) {
+        if (source instanceof FxAnchor anchor) {
+            return locateAnchor(anchor, state);
+        }
         if (!(source instanceof Entity entity) || entity.isRemoved() || entity.getWorld() != world) {
             return false;
         }
@@ -403,6 +429,31 @@ public final class FxEngine {
         state[FxSources.VELOCITY_Z] = (float) velocity.z * 20.0f;
         state[FxSources.HALF_WIDTH] = entity.getWidth() * 0.5f;
         state[FxSources.HEIGHT] = entity.getHeight();
+        return true;
+    }
+
+    /** A bone of a creature's model: where it was drawn, or the creature's middle while it is not drawn. */
+    private boolean locateAnchor(FxAnchor anchor, float[] state) {
+        if (!(anchor.owner() instanceof Entity entity) || entity.isRemoved() || entity.getWorld() != world) {
+            return false;
+        }
+        if (FxAnchors.find(entity, anchor.bone(), anchorPoint)) {
+            state[FxSources.X] = (float) anchorPoint[0];
+            state[FxSources.Y] = (float) anchorPoint[1];
+            state[FxSources.Z] = (float) anchorPoint[2];
+        } else {
+            state[FxSources.X] = (float) MathHelper.lerp(tickDelta, entity.prevX, entity.getX());
+            state[FxSources.Y] = (float) (MathHelper.lerp(tickDelta, entity.prevY, entity.getY())
+                    + entity.getHeight() * 0.5);
+            state[FxSources.Z] = (float) MathHelper.lerp(tickDelta, entity.prevZ, entity.getZ());
+        }
+        Vec3d velocity = entity.getVelocity();
+        state[FxSources.VELOCITY_X] = (float) velocity.x * 20.0f;
+        state[FxSources.VELOCITY_Y] = (float) velocity.y * 20.0f;
+        state[FxSources.VELOCITY_Z] = (float) velocity.z * 20.0f;
+        // A point, not a body: shapes that follow the body's surface stay small round it.
+        state[FxSources.HALF_WIDTH] = ANCHOR_RADIUS;
+        state[FxSources.HEIGHT] = 0.0f;
         return true;
     }
 
@@ -422,7 +473,7 @@ public final class FxEngine {
         }
         Identifier id = Identifier.tryParse(next);
         if (id != null) {
-            spawn(id, new Vec3d(x, y, z), new FxParams(scale, tint, 1.0f));
+            spawn(id, new Vec3d(x, y, z), FxParams.DEFAULT.withScale(scale).withTint(tint));
         }
     }
 }
