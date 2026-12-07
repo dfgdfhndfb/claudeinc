@@ -1,0 +1,35 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.3,
+        "lifetime": 30,
+        "follow": true,
+        "ribbon": {"length": 14, "width": 0.14},
+        "color": "#9FE6FF",
+        "alpha": 0.7
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 14,
+      "shape": {"type": "sphere", "radius": 0.1},
+      "particle": {
+        "type": "bubble",
+        "lifetime": [0.5, 0.9],
+        "size": [[0, 0.05], [0.3, 0.09], [1, 0.06]],
+        "alpha": [[0, 1], [0.8, 1], [1, 0]],
+        "speed": [0.1, 0.4],
+        "direction": "random",
+        "inherit": 0.15,
+        "drag": 3,
+        "gravity": -0.4,
+        "turbulence": 0.8
+      }
+    }
+  ]
+}

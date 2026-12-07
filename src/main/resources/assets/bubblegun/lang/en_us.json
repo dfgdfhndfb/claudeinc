@@ -844,5 +844,13 @@
   "message.bubblegun.formation.free": "free",
   "message.bubblegun.formation.guard": "guard me",
   "message.bubblegun.formation.formation": "ring",
-  "message.bubblegun.formation.return": "return"
+  "message.bubblegun.formation.return": "return",
+  "command.bubblegun.fx.unknown": "No effect %s (see /bubblefx list)",
+  "command.bubblegun.fx.played": "Played %s",
+  "command.bubblegun.fx.aura": "Wearing %s as an aura (/bubblefx aura off to take it off)",
+  "command.bubblegun.fx.aura_off": "Aura taken off",
+  "command.bubblegun.fx.shake_off": "Camera shake is off (/bubblefx toggle shake)",
+  "command.bubblegun.fx.settings": "Effects: %s",
+  "command.bubblegun.fx.list": "%s effect(s): %s",
+  "command.bubblegun.fx.stats": "Particles %s/%s, effects playing %s, effect files %s; %s; post-processing %s"
 }

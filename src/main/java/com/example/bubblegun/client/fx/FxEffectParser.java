@@ -38,8 +38,8 @@ import java.util.Locale;
  *     }
  *   }],
  *   "distortions": [{"shape": "sphere|cylinder|ring|ring_wave", "radius": curve (required), "strength": curve
- *                    (0.02), "width": 0.5, "duration": 1, "noise": 0, "follow": false, "loop": false,
- *                    "offset": [0, 0, 0]}],
+ *                    (0.1, a share of its own radius), "width": 0.5, "duration": 1, "noise": 0,
+ *                    "follow": false, "loop": false, "offset": [0, 0, 0]}],
  *   "flash": {"color": colour curve, "size": curve (required), "glow": 2, "duration": 0.3, "follow": false,
  *             "loop": false},
  *   "shake": {"strength": 0..1, "radius": 16, "duration": 0.4},
@@ -220,7 +220,7 @@ public final class FxEffectParser {
         }
         float[] offset = vector(json, "offset", where, new float[3]);
         return new FxEffect.Distortion(shape, curve(json, "radius", where, FxCurve.ONE),
-                curve(json, "strength", where, FxCurve.constant(0.02f)), positive(json, "width", where, 0.5f),
+                curve(json, "strength", where, FxCurve.constant(0.1f)), positive(json, "width", where, 0.5f),
                 positive(json, "duration", where, 1.0f), fraction(json, "noise", where, 0.0f),
                 bool(json, "follow", where, false), bool(json, "loop", where, false), offset);
     }

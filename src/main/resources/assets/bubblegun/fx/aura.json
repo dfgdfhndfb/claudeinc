@@ -1,0 +1,71 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 2.5,
+      "shape": {"type": "sphere", "radius": 0.6},
+      "particle": {
+        "type": "bubble",
+        "lifetime": [2.5, 3.5],
+        "size": [[0, 0], [0.15, 0.22], [0.85, 0.24], [1, 0.3]],
+        "alpha": [[0, 0], [0.1, 1], [0.9, 1], [1, 0]],
+        "thickness": 380,
+        "shimmer": 1.2,
+        "orbit": {"radius": 1.1, "speed": 70},
+        "follow": true,
+        "speed": [0.05, 0.25],
+        "direction": [0, 1, 0],
+        "spread": 25,
+        "turbulence": 0.3,
+        "on_death": "splash"
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 12,
+      "shape": {"type": "entity", "radius": 0.15},
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.6,
+        "lifetime": [0.6, 1.1],
+        "size": [[0, 0.12], [1, 0]],
+        "color": [[0, "#B8F0FF"], [1, "#8A7CFF"]],
+        "speed": [0.1, 0.4],
+        "direction": [0, 1, 0],
+        "spread": 40,
+        "drag": 1,
+        "follow": true,
+        "spin": [-90, 90]
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 2,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "emissive",
+        "glow": 1.2,
+        "lifetime": 1.2,
+        "size": [[0, 1.8], [0.5, 2.2], [1, 1.8]],
+        "color": "#5AA8E6FF",
+        "alpha": [[0, 0], [0.5, 0.3], [1, 0]],
+        "follow": true
+      }
+    }
+  ],
+  "distortions": [
+    {
+      "shape": "cylinder",
+      "radius": 0.9,
+      "strength": 0.05,
+      "width": 2.2,
+      "duration": 2,
+      "noise": 0.6,
+      "follow": true,
+      "loop": true
+    }
+  ]
+}

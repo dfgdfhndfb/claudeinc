@@ -213,7 +213,7 @@ public record FxEffect(String id, List<Emitter> emitters, List<Distortion> disto
      *
      * @param shape    its shape
      * @param radius   its radius over its life, blocks
-     * @param strength how far it bends the picture over its life (fraction of the screen)
+     * @param strength how far it bends the picture over its life, as a share of its own radius (0.1: a tenth)
      * @param width    the band's width for rings, blocks (a cylinder's height)
      * @param duration how long it lasts, seconds
      * @param noise    how much it shimmers (0..1)

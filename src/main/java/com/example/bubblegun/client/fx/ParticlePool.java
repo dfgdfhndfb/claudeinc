@@ -220,6 +220,40 @@ public final class ParticlePool {
         return anchorZ[slot] + z[slot] + orbitZ[slot];
     }
 
+    /** The turn of the particle in {@code slot}, radians. */
+    public float angle(int slot) {
+        check(slot);
+        return angle[slot];
+    }
+
+    /** A fixed random number in [0, 1) for the particle in {@code slot}, for looks that differ between particles. */
+    public float seed(int slot) {
+        check(slot);
+        return seed[slot];
+    }
+
+    /** The size multiplier of the particle in {@code slot}. */
+    public float scale(int slot) {
+        check(slot);
+        return scale[slot];
+    }
+
+    /** The tint of the particle in {@code slot}, 0xAARRGGBB. */
+    public int tint(int slot) {
+        check(slot);
+        return tint[slot];
+    }
+
+    /**
+     * How much of the particle in {@code slot} is left while it fades out after losing what it followed: 1 while it
+     * is not fading, falling to 0.
+     */
+    public float fadeAlpha(int slot) {
+        check(slot);
+        float left = fade[slot];
+        return left < 0.0f ? 1.0f : Math.max(0.0f, Math.min(1.0f, left / ParticleSimulation.ORPHAN_FADE));
+    }
+
     /** The serial number of the particle in {@code slot}: higher for later ones, never reused. */
     public long serial(int slot) {
         check(slot);

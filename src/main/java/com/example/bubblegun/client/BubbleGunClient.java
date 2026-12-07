@@ -13,6 +13,7 @@ import com.example.bubblegun.client.armor.ArmorInlayModel;
 import com.example.bubblegun.client.armor.BubbleHatGeo;
 import com.example.bubblegun.client.blower.BlownBubbleEntityRenderer;
 import com.example.bubblegun.client.blower.HeldBubbleRenderer;
+import com.example.bubblegun.client.fx.game.FxClient;
 import com.example.bubblegun.client.geo.GeoResources;
 import com.example.bubblegun.client.geo.GeoStates;
 import com.example.bubblegun.client.mop.MopBackFeatureRenderer;
@@ -78,6 +79,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         // The puddle texture is half transparent, so it needs the translucent layer.
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOAP_PUDDLE, RenderLayer.getTranslucent());
         BubbleParticleStyles.register();
+        FxClient.register();
         CritMarkerHud.register();
         EquipFx.register();
         DropFx.register();

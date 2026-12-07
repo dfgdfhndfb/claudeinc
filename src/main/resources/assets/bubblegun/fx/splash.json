@@ -1,0 +1,32 @@
+{
+  "emitters": [
+    {
+      "shape": {"type": "sphere", "radius": 0.08, "surface": true},
+      "count": [5, 8],
+      "particle": {
+        "type": "sprite",
+        "texture": "droplet",
+        "material": "translucent",
+        "lifetime": [0.35, 0.6],
+        "size": [[0, 0.1], [1, 0.03]],
+        "color": "#D8F4FF",
+        "alpha": [[0, 0.95], [0.7, 0.8], [1, 0]],
+        "speed": [1.2, 2.6],
+        "direction": "outward",
+        "gravity": 9,
+        "drag": 1.5,
+        "collide": true,
+        "bounce": 0.3
+      }
+    }
+  ],
+  "distortions": [
+    {
+      "shape": "ring_wave",
+      "radius": [[0, 0.1], [1, 0.7]],
+      "strength": [[0, 0.12], [1, 0]],
+      "width": 0.25,
+      "duration": 0.25
+    }
+  ]
+}

@@ -844,5 +844,13 @@
   "message.bubblegun.formation.free": "свободно",
   "message.bubblegun.formation.guard": "охранять меня",
   "message.bubblegun.formation.formation": "кольцо",
-  "message.bubblegun.formation.return": "вернуться"
+  "message.bubblegun.formation.return": "вернуться",
+  "command.bubblegun.fx.unknown": "Нет эффекта %s (см. /bubblefx list)",
+  "command.bubblegun.fx.played": "Сыграл %s",
+  "command.bubblegun.fx.aura": "Аура %s надета (/bubblefx aura off — снять)",
+  "command.bubblegun.fx.aura_off": "Аура снята",
+  "command.bubblegun.fx.shake_off": "Тряска камеры выключена (/bubblefx toggle shake)",
+  "command.bubblegun.fx.settings": "Эффекты: %s",
+  "command.bubblegun.fx.list": "Эффектов: %s — %s",
+  "command.bubblegun.fx.stats": "Частицы %s/%s, эффектов играет %s, файлов эффектов %s; %s; постобработка %s"
 }
