@@ -1,0 +1,209 @@
+<!doctype html><html><body style="margin:0">
+<!-- Armour preview for tools/summoner_armor: draws baked geo quads (from ArmorDump) with the mod's own BubbleFX
+     shaders (pearl, iridescent, channel, glow, sphere, bloom). Driven by render.js. --><canvas id="c" width="600" height="800"></canvas>
+<script>
+// Armour preview: draws baked geo quads with the mod's real BubbleFX surface shaders, bloom and spheres.
+window.renderArmor = async function(cfg) {
+  const canvas = document.getElementById('c');
+  canvas.width = cfg.width; canvas.height = cfg.height;
+  const W = cfg.width, H = cfg.height;
+  const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false});
+  const log = [];
+  const conv = s => s.replace('#version 150', '#version 300 es\nprecision highp float;\nprecision highp int;');
+  const NAMES = ['Position','Color','UV0','UV1','UV2','Normal'];
+  function program(vs, fs, name) {
+    const p = gl.createProgram();
+    for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(t); gl.shaderSource(sh, conv(src)); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) log.push(name + ': ' + gl.getShaderInfoLog(sh));
+      gl.attachShader(p, sh);
+    }
+    NAMES.forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) log.push(name + ' link: ' + gl.getProgramInfoLog(p));
+    return p;
+  }
+  const S = cfg.shaders;
+  const LIT_VS = `#version 150
+in vec3 Position; in vec4 Color; in vec2 UV0; in ivec2 UV1; in ivec2 UV2; in vec3 Normal;
+uniform mat4 ModelViewMat; uniform mat4 ProjMat; uniform vec3 Light0_Direction; uniform vec3 Light1_Direction;
+out vec4 vertexColor; out vec2 texCoord;
+void main(){ gl_Position = ProjMat*ModelViewMat*vec4(Position,1.0);
+ float d = max(0.0,dot(Light0_Direction,Normal))+max(0.0,dot(Light1_Direction,Normal));
+ vertexColor = vec4(Color.rgb*min(1.0,d*0.6+0.4), Color.a); texCoord = UV0; }`;
+  const LIT_FS = `#version 150
+uniform sampler2D Sampler0; uniform float AlphaCut; uniform float Unlit;
+in vec4 vertexColor; in vec2 texCoord; out vec4 fragColor;
+void main(){ vec4 t = texture(Sampler0, texCoord); if (t.a < AlphaCut) discard;
+ fragColor = Unlit > 0.5 ? t : t*vertexColor; }`;
+  const BG_FS = `#version 150
+in vec2 texCoord; out vec4 fragColor; uniform float Dark;
+void main(){ vec3 top = mix(vec3(0.42,0.52,0.66), vec3(0.08,0.09,0.13), Dark); vec3 bottom = mix(vec3(0.75,0.78,0.82), vec3(0.16,0.17,0.21), Dark);
+ vec3 c = mix(bottom, top, texCoord.y); float v = length(texCoord-vec2(0.5,0.45)); c *= 1.0-0.35*v*v; fragColor = vec4(c,1.0);}`;
+  const P = {
+    lit: program(LIT_VS, LIT_FS, 'lit'),
+    pearl: program(S['fx_surface.vsh'], S['fx_pearl.fsh'], 'pearl'),
+    iridescent: program(S['fx_surface.vsh'], S['fx_iridescent.fsh'], 'iridescent'),
+    channel: program(S['fx_surface.vsh'], S['fx_channel.fsh'], 'channel'),
+    glow: program(S['fx_surface.vsh'], S['fx_glow.fsh'], 'glow'),
+    sphere: program(S['fx_sphere.vsh'], S['fx_sphere.fsh'], 'sphere'),
+    down: program(S['fx_screen.vsh'], S['fx_down.fsh'], 'down'),
+    up: program(S['fx_screen.vsh'], S['fx_up.fsh'], 'up'),
+    composite: program(S['fx_screen.vsh'], S['fx_composite.fsh'], 'composite'),
+    bg: program(S['fx_screen.vsh'], BG_FS, 'bg'),
+  };
+  if (log.length) return {log};
+  // textures
+  async function loadTex(url, nearest) {
+    const img = new Image(); img.src = url; await img.decode();
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    const f = nearest ? gl.NEAREST : gl.LINEAR;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  const textures = {};
+  for (const [k, url] of Object.entries(cfg.textures)) textures[k] = await loadTex(url, true);
+  const white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, white);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 16, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(16*16*4).fill(255));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  // math
+  function persp(fov, a, n, f) { const t = 1/Math.tan(fov/2); return [t/a,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]; }
+  function lookAt(e, c, u) {
+    const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x);
+    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,e),-dot(y,e),-dot(z,e),1];
+  }
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm=a=>{const l=Math.hypot(...a);return [a[0]/l,a[1]/l,a[2]/l];};
+  // geometry buffers per (layer, tex)
+  function buildBuffer(quads) {
+    const f = [], ints = [];
+    for (const q of quads) {
+      for (const c of [0,1,2,0,2,3]) {
+        f.push(q.p[c*3], q.p[c*3+1], q.p[c*3+2], ...(q.color||[1,1,1,1]), q.uv[c*2], q.uv[c*2+1], q.n[c*3], q.n[c*3+1], q.n[c*3+2]);
+        ints.push(q.o ? q.o[0] : 0, q.o ? q.o[1] : 10, q.l ? q.l[c] : 240, q.l ? 0 : 240);
+      }
+    }
+    return {f: new Float32Array(f), i: new Int16Array(ints), count: quads.length*6};
+  }
+  function draw(prog, buf, tex, uniforms) {
+    if (!buf.count) return;
+    gl.useProgram(prog);
+    const fb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fb); gl.bufferData(gl.ARRAY_BUFFER, buf.f, gl.STREAM_DRAW);
+    const st = 12*4;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,st,0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,st,12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,st,28);
+    gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5,3,gl.FLOAT,false,st,36);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, buf.i, gl.STREAM_DRAW);
+    gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3,2,gl.SHORT,8,0);
+    gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4,2,gl.SHORT,8,4);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex || white);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, white);
+    const set = (n, v) => { const l = gl.getUniformLocation(prog, n); if (l === null) return;
+      if (n === 'Sampler0') gl.uniform1i(l, 0); else if (n === 'Sampler2') gl.uniform1i(l, 2);
+      else if (v.length === 16) gl.uniformMatrix4fv(l, false, v); else if (v.length === 4) gl.uniform4fv(l, v);
+      else if (v.length === 3) gl.uniform3fv(l, v); else if (v.length === 2) gl.uniform2fv(l, v); else gl.uniform1f(l, v[0] ?? v); };
+    set('Sampler0'); set('Sampler2');
+    for (const [k, v] of Object.entries(uniforms)) set(k, v);
+    gl.drawArrays(gl.TRIANGLES, 0, buf.count);
+    [0,1,2,3,4,5].forEach(i => gl.disableVertexAttribArray(i));
+    gl.deleteBuffer(fb); gl.deleteBuffer(ib);
+  }
+  function screen(prog, uniforms, texs) {
+    gl.useProgram(prog);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,0,0,0, 1,-1,0,1,0, 1,1,0,1,1, -1,-1,0,0,0, 1,1,0,1,1, -1,1,0,0,1]), gl.STREAM_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,20,12);
+    texs.forEach((t,i)=>{ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,t); const l=gl.getUniformLocation(prog,'Sampler'+i); if(l) gl.uniform1i(l,i); });
+    for (const [k,v] of Object.entries(uniforms)) { const l=gl.getUniformLocation(prog,k); if(l===null) continue; if (Array.isArray(v)) gl.uniform2fv(l,v); else gl.uniform1f(l,v); }
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    gl.disableVertexAttribArray(0); gl.disableVertexAttribArray(2); gl.deleteBuffer(b);
+  }
+  function target(w, h, depth) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    for (const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,p,v);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (depth) { gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth); }
+    return {t, f, w, h};
+  }
+  const depthRb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H);
+  const scene = target(W, H, depthRb), bloom = target(W, H, depthRb);
+  const levels = [bloom]; let lw = W, lh = H;
+  for (let i = 0; i < 5; i++) { lw = Math.max(1, lw>>1); lh = Math.max(1, lh>>1); levels.push(target(lw, lh, null)); }
+  const bind = tg => { gl.bindFramebuffer(gl.FRAMEBUFFER, tg ? tg.f : null); gl.viewport(0,0,tg?tg.w:W,tg?tg.h:H); };
+
+  // scene data
+  const data = cfg.data;
+  const byLayer = {};
+  for (const q of data.quads) {
+    const key = q.layer + '|' + q.tex;
+    (byLayer[key] = byLayer[key] || []).push(q);
+  }
+  for (const q of data.quads) {
+    if (q.layer === 'CHANNEL') { q.o = [1, 0]; q.l = q.ph; }
+  }
+  const mannequin = {f: new Float32Array(cfg.mannequin.f), i: new Int16Array(cfg.mannequin.i), count: cfg.mannequin.count};
+  const L0 = norm([0.2, 1.0, -0.7]), L1 = norm([-0.2, 1.0, 0.7]);
+  const eye = cfg.eye, center = cfg.center;
+  const view = lookAt(eye, center, [0,1,0]);
+  const proj = persp(cfg.fov * Math.PI/180, W/H, 0.05, 50);
+  const common = {ModelViewMat: view, ProjMat: proj, Light0_Direction: L0, Light1_Direction: L1, ColorModulator: [1,1,1,1], FxTime: [cfg.time], FogStart: [100], FogEnd: [200], FogColor: [0,0,0,0]};
+
+  // Icons draw straight onto a clear canvas with no bloom; previews draw a backdrop and bloom.
+  bind(cfg.icon ? null : scene);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  if (cfg.icon) { gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); } else screen(P.bg, {Dark: cfg.dark}, []);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.CULL_FACE);
+  const keys = Object.keys(byLayer);
+  const bufs = {}; for (const k of keys) bufs[k] = buildBuffer(byLayer[k]);
+  const texOf = k => textures[k.split('|')[1]];
+  if (cfg.showMannequin) draw(P.lit, mannequin, textures.__skin, {...common, AlphaCut: [0.1], Unlit: [0]});
+  for (const k of keys) if (k.startsWith('CUTOUT|') || k.startsWith('PEARL|')) draw(P.lit, bufs[k], texOf(k), {...common, AlphaCut: [0.1], Unlit: [0]});
+  // pearl sheen
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthFunc(gl.EQUAL); gl.depthMask(false);
+  for (const k of keys) if (k.startsWith('PEARL|')) draw(P.pearl, bufs[k], texOf(k), common);
+  gl.depthFunc(gl.LEQUAL);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  for (const k of keys) if (k.startsWith('TRANSLUCENT|')) draw(P.lit, bufs[k], texOf(k), {...common, AlphaCut: [0.01], Unlit: [0]});
+  for (const k of keys) if (k.startsWith('IRIDESCENT|')) draw(P.iridescent, bufs[k], texOf(k), common);
+  for (const k of keys) if (k.startsWith('EMISSIVE|')) draw(P.lit, bufs[k], texOf(k), {...common, AlphaCut: [0.01], Unlit: [1]});
+  for (const k of keys) if (k.startsWith('CHANNEL|')) draw(P.channel, bufs[k], texOf(k), common);
+  // spheres
+  const right = [view[0], view[4], view[8]], upv = [view[1], view[5], view[9]], fwd = [view[2], view[6], view[10]];
+  const sq = [];
+  for (const s of data.spheres) {
+    const t = Number(s.tint) >>> 0; const col = [((t>>16)&255)/255, ((t>>8)&255)/255, (t&255)/255, ((t>>>24)&255)/255];
+    const p = [], uv = [], n = [];
+    for (const [a,b,u,v] of [[-1,-1,0,1],[1,-1,1,1],[1,1,1,0],[-1,1,0,0]]) {
+      for (let k=0;k<3;k++) p.push(s.c[k] + (right[k]*a + upv[k]*b)*s.r); uv.push(u,v); n.push(...fwd);
+    }
+    sq.push({p, uv, n, color: col, o: [Math.round(s.film), 0]});
+  }
+  draw(P.sphere, buildBuffer(sq), null, common);
+  if (cfg.icon) return {log, image: canvas.toDataURL('image/png')};
+  // bloom
+  bind(bloom); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  for (const k of keys) if (k.startsWith('CHANNEL|') || k.startsWith('EMISSIVE|')) {
+    if (k.startsWith('EMISSIVE|')) for (const q of byLayer[k]) { q.o = [0,0]; q.l = q.ph; }
+    draw(P.glow, buildBuffer(byLayer[k]), texOf(k), common);
+  }
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  for (let i = 1; i < levels.length; i++) { bind(levels[i]); screen(P.down, {TexelSize: [1/levels[i-1].w, 1/levels[i-1].h]}, [levels[i-1].t]); }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  for (let i = levels.length-1; i > 1; i--) { bind(levels[i-1]); screen(P.up, {TexelSize: [1/levels[i].w, 1/levels[i].h]}, [levels[i].t]); }
+  gl.disable(gl.BLEND);
+  bind(null);
+  screen(P.composite, {BloomStrength: cfg.bloom / 5.0, DistortionScale: 0, Aberration: 0, Vignette: 0}, [scene.t, levels[1].t, scene.t]);
+  const err = gl.getError(); if (err) log.push('GL error ' + err);
+  return {log, image: canvas.toDataURL('image/png')};
+};
+</script></body></html>

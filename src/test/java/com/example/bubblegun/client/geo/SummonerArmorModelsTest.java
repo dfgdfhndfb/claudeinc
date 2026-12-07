@@ -112,4 +112,30 @@ class SummonerArmorModelsTest {
             previous = bones;
         }
     }
+
+    @Test
+    void noAnimationShrinksOrBlowsUpABone() throws IOException {
+        float[] sample = new float[3];
+        for (String set : SETS) {
+            Path file = ASSETS.resolve("animations/summoner/" + set + ".animation.json");
+            Map<String, GeoAnimation> animations;
+            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                animations = GeoAnimationParser.parse(file.toString(), reader, warning -> { });
+            }
+            for (GeoAnimation animation : animations.values()) {
+                for (BoneAnimation track : animation.bones()) {
+                    if (track.scale() == null) {
+                        continue;
+                    }
+                    for (int step = 0; step <= 40; step++) {
+                        track.scale().sample(animation.length() * step / 40.0f, sample);
+                        for (float value : sample) {
+                            assertTrue(value > 0.5f && value < 1.7f, animation.name() + " scales "
+                                    + track.bone() + " to " + value + " (scale keys are absolute: 1 is full size)");
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

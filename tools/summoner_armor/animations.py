@@ -26,9 +26,10 @@ HURT_LENGTH = 0.6
 
 
 def _wave(total: float, period: float, amplitude: tuple[float, float, float], phase: float = 0.0,
-          steps: int = 6) -> dict:
-    """A smooth swing by ``amplitude`` (degrees or pixels) each way, every ``period`` seconds, repeated for the
-    animation's ``total`` length (``period`` must divide it, so the loop is seamless)."""
+          steps: int = 6, rest: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> dict:
+    """A smooth swing by ``amplitude`` (degrees, pixels or scale) each way round ``rest``, every ``period``
+    seconds, repeated for the animation's ``total`` length (``period`` must divide it, so the loop is seamless).
+    Scale keys are absolute (1 is the model's own size), so scale waves swing round a rest of (1, 1, 1)."""
     cycles = round(total / period)
     if abs(cycles * period - total) > 1e-6:
         raise ValueError(f"a period of {period} does not divide {total}")
@@ -36,8 +37,12 @@ def _wave(total: float, period: float, amplitude: tuple[float, float, float], ph
     for step in range(cycles * steps + 1):
         time = period * step / steps
         factor = math.sin(math.tau * step / steps + phase)
-        values.append((time, tuple(a * factor for a in amplitude)))
+        values.append((time, tuple(r + a * factor for r, a in zip(rest, amplitude))))
     return _keys(values)
+
+
+#: Scale keys are absolute: waves of scale swing round the model's own size.
+UNIT = (1.0, 1.0, 1.0)
 
 
 def _spin(total: float, turns: int, axis: int, direction: float) -> dict:
@@ -96,7 +101,7 @@ def for_tier(tier: Tier, models: list[Model]) -> dict:
             summon[name] = {"scale": _keys([(0.0, (1.0, 1.0, 1.0)), (0.15, (1.25, 1.06, 1.6)),
                                             (0.5, (1.15, 1.03, 1.3)), (1.1, (1.0, 1.0, 1.0))])}
         elif name == "bubble":
-            idle[name] = {"scale": _wave(IDLE_LENGTH, 6.0, (0.025, -0.03, 0.025))}
+            idle[name] = {"scale": _wave(IDLE_LENGTH, 6.0, (0.025, -0.03, 0.025), rest=UNIT)}
             move[name] = {"position": _wave(MOVE_LENGTH, 0.75, (0.0, 0.25, 0.0))}
             summon[name] = {"scale": _keys([(0.0, (1.0, 1.0, 1.0)), (0.2, (1.1, 1.08, 1.1)),
                                             (0.45, (0.97, 0.99, 0.97)), (1.1, (1.0, 1.0, 1.0))])}
@@ -105,7 +110,7 @@ def for_tier(tier: Tier, models: list[Model]) -> dict:
         elif name.startswith("frame_crown"):
             idle[name] = {"rotation": _spin(IDLE_LENGTH, 1, 1, -1.0)}
         elif name.startswith("crystal_core"):
-            idle[name] = {"scale": _wave(IDLE_LENGTH, 3.0, (0.06, 0.06, 0.06))}
+            idle[name] = {"scale": _wave(IDLE_LENGTH, 3.0, (0.06, 0.06, 0.06), rest=UNIT)}
     return {
         "format_version": "1.8.0",
         "animations": {
