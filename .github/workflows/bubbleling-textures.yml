@@ -1,0 +1,85 @@
+name: Bubbleling textures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/main/java/com/example/bubblegun/client/anim/motion/BubblelingMotion.java'
+
+permissions:
+  contents: write
+
+jobs:
+  textures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow
+      - name: Draw bubbleling textures
+        run: |
+          python - <<'PY'
+          from PIL import Image, ImageDraw
+          import os
+
+          S, TW, TH = 4, 64, 32
+          OUT = "src/main/resources/assets/bubblegun/textures/entity"
+          CY = (127, 243, 255); MG = (255, 123, 229); GD = (255, 224, 122); WH = (255, 255, 255)
+
+          base = Image.new("RGBA", (TW*S, TH*S), (0, 0, 0, 0))
+          glow = Image.new("RGBA", (TW*S, TH*S), (0, 0, 0, 0))
+          d, g = ImageDraw.Draw(base), ImageDraw.Draw(glow)
+
+          def faces(u, v, w, h, dp):
+              return [(u+dp, v, w, dp), (u+dp+w, v, w, dp), (u, v+dp, dp, h),
+                      (u+dp, v+dp, w, h), (u+dp+w, v+dp, dp, h), (u+2*dp+w, v+dp, w, h)]
+
+          def film(rect, top, bot, alpha, shine=True):
+              x, y, w, h = [c*S for c in rect]
+              for row in range(h):
+                  t = row/max(1, h-1)
+                  c = tuple(int(top[i]+(bot[i]-top[i])*t) for i in range(3))
+                  d.line([(x, y+row), (x+w-1, y+row)], fill=c+(alpha,))
+              if shine and w > 6 and h > 6:
+                  d.ellipse([x+w*0.18, y+h*0.12, x+w*0.45, y+h*0.42], fill=WH+(150,))
+
+          def paint(u, v, w, h, dp, top, bot, alpha, emis=0):
+              for i, r in enumerate(faces(u, v, w, h, dp)):
+                  film(r, top, bot, alpha, shine=(i in (0, 3)))
+                  if emis:
+                      x, y, ww, hh = [c*S for c in r]
+                      g.rectangle([x, y, x+ww-1, y+hh-1], fill=top+(emis,))
+
+          paint(0, 0, 6, 6, 6, CY, MG, 110)
+          paint(0, 12, 8, 4, 4, CY, MG, 100)
+          paint(24, 0, 4, 8, 4, MG, CY, 100)
+          paint(24, 12, 4, 4, 8, CY, GD, 100)
+          paint(40, 0, 4, 4, 4, WH, CY, 255, emis=230)
+          paint(48, 12, 5, 5, 1, MG, CY, 70, emis=90)
+          paint(56, 0, 2, 2, 2, WH, CY, 210, emis=200)
+          paint(56, 4, 1, 1, 1, WH, GD, 230, emis=220)
+          paint(0, 24, 2, 2, 2, WH, CY, 235, emis=120)
+          paint(8, 24, 1, 1, 1, WH, CY, 200, emis=90)
+          paint(8, 26, 1, 1, 1, CY, MG, 170, emis=70)
+          paint(12, 24, 1, 2, 1, WH, CY, 220, emis=110)
+
+          ex, ey = 6*S, 6*S
+          for ox in (1.4, 3.6):
+              d.ellipse([ex+ox*S, ey+2.0*S, ex+(ox+1.1)*S, ey+3.4*S], fill=(20, 40, 70, 255))
+              d.ellipse([ex+(ox+0.15)*S, ey+2.2*S, ex+(ox+0.5)*S, ey+2.6*S], fill=WH+(255,))
+
+          os.makedirs(OUT, exist_ok=True)
+          base.save(f"{OUT}/bubbleling.png")
+          glow.save(f"{OUT}/bubbleling_glow.png")
+          print("saved", base.size, glow.size)
+          PY
+      - name: Commit textures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/main/resources/assets/bubblegun/textures/entity/bubbleling.png src/main/resources/assets/bubblegun/textures/entity/bubbleling_glow.png
+          git diff --cached --quiet || git commit -m "Regenerate Bubbleling textures for the redesigned model"
+          git push
