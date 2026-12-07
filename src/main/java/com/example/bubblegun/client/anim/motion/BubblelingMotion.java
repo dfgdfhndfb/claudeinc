@@ -19,9 +19,9 @@ public final class BubblelingMotion {
             .part("bulge_x", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(0, 12, -4, -2, -2, 8, 4, 4))
             .part("bulge_y", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(24, 0, -2, -4, -2, 4, 8, 4))
             .part("bulge_z", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(24, 12, -2, -2, -4, 4, 4, 8))
-            .part("core", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(40, 0, -2, -2, -2, 4, 4, 4))
-            .part("film_a", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(48, 12, -2.5f, -2.5f, -0.5f, 5, 5, 1))
-            .part("film_b", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(48, 12, -2.5f, -2.5f, -0.5f, 5, 5, 1))
+            .part("core", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(40, 0, -1.5f, -1.5f, -1.5f, 3, 3, 3)
+            .part("film_a", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(48, 12, -1.5f, -1.5f, -0.5f, 3, 3, 1)
+            .part("film_b", "body", 0.0f, 0.0f, 0.0f, RigSpec.box(48, 12, -1.5f, -1.5f, -0.5f, 3, 3, 1)
             .part("ring", "body", 0.0f, 0.0f, 0.0f,
                     RigSpec.box(56, 4, 3.7f, -0.5f, -0.5f, 1, 1, 1),
                     RigSpec.box(56, 4, 1.6f, -0.5f, 3.14f, 1, 1, 1),
