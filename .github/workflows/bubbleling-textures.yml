@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install Pillow
-      - name: Draw bubbleling textures
+      - name: Draw bubbleling textures v2
         run: |
           python - <<'PY'
           from PIL import Image, ImageDraw
@@ -31,45 +31,89 @@ jobs:
 
           base = Image.new("RGBA", (TW*S, TH*S), (0, 0, 0, 0))
           glow = Image.new("RGBA", (TW*S, TH*S), (0, 0, 0, 0))
-          d, g = ImageDraw.Draw(base), ImageDraw.Draw(glow)
+          d = ImageDraw.Draw(base); g = ImageDraw.Draw(glow)
 
           def faces(u, v, w, h, dp):
               return [(u+dp, v, w, dp), (u+dp+w, v, w, dp), (u, v+dp, dp, h),
                       (u+dp, v+dp, w, h), (u+dp+w, v+dp, dp, h), (u+2*dp+w, v+dp, w, h)]
 
-          def film(rect, top, bot, alpha, shine=True):
+          def lerp(top, bot, t):
+              return tuple(int(top[i] + (bot[i]-top[i]) * t) for i in range(3))
+
+          def ellipse_face(rect, top, bot, alpha, soft=True, shine=False):
+              x, y, w, h = [c*S for c in rect]
+              cx = x + w/2.0
+              for row in range(h):
+                  t = row/max(1, h-1)
+                  dy = (row+0.5)/h*2 - 1
+                  half = max(0.0, (1 - dy*dy)**0.5) * w/2.0
+                  if half <= 0:
+                      continue
+                  c = lerp(top, bot, t)
+                  if soft:
+                      d.line([(cx-half-1, y+row), (cx+half+1, y+row)], fill=c+(alpha//2,))
+                  d.line([(cx-half, y+row), (cx+half, y+row)], fill=c+(alpha,))
+              if shine and w > 8 and h > 8:
+                  d.ellipse([x+w*0.22, y+h*0.16, x+w*0.46, y+h*0.40], fill=WH+(120,))
+
+          def rect_face(rect, top, bot, alpha):
               x, y, w, h = [c*S for c in rect]
               for row in range(h):
                   t = row/max(1, h-1)
-                  c = tuple(int(top[i]+(bot[i]-top[i])*t) for i in range(3))
-                  d.line([(x, y+row), (x+w-1, y+row)], fill=c+(alpha,))
-              if shine and w > 6 and h > 6:
-                  d.ellipse([x+w*0.18, y+h*0.12, x+w*0.45, y+h*0.42], fill=WH+(150,))
+                  d.line([(x, y+row), (x+w-1, y+row)], fill=lerp(top, bot, t)+(alpha,))
 
-          def paint(u, v, w, h, dp, top, bot, alpha, emis=0):
-              for i, r in enumerate(faces(u, v, w, h, dp)):
-                  film(r, top, bot, alpha, shine=(i in (0, 3)))
-                  if emis:
-                      x, y, ww, hh = [c*S for c in r]
-                      g.rectangle([x, y, x+ww-1, y+hh-1], fill=top+(emis,))
+          def glow_fill(rect, color, alpha):
+              x, y, w, h = [c*S for c in rect]
+              g.rectangle([x, y, x+w-1, y+h-1], fill=color+(alpha,))
 
-          paint(0, 0, 6, 6, 6, CY, MG, 110)
-          paint(0, 12, 8, 4, 4, CY, MG, 100)
-          paint(24, 0, 4, 8, 4, MG, CY, 100)
-          paint(24, 12, 4, 4, 8, CY, GD, 100)
-          paint(40, 0, 4, 4, 4, WH, CY, 255, emis=230)
-          paint(48, 12, 5, 5, 1, MG, CY, 70, emis=90)
-          paint(56, 0, 2, 2, 2, WH, CY, 210, emis=200)
-          paint(56, 4, 1, 1, 1, WH, GD, 230, emis=220)
-          paint(0, 24, 2, 2, 2, WH, CY, 235, emis=120)
-          paint(8, 24, 1, 1, 1, WH, CY, 200, emis=90)
-          paint(8, 26, 1, 1, 1, CY, MG, 170, emis=70)
-          paint(12, 24, 1, 2, 1, WH, CY, 220, emis=110)
+          # оболочка: круглые грани с прозрачными углами, низкая альфа
+          body_faces = faces(0, 0, 6, 6, 6)
+          for i, r in enumerate(body_faces):
+              ellipse_face(r, CY, MG, 60, shine=(i == 3))
+          for r in faces(0, 12, 8, 4, 4):
+              ellipse_face(r, CY, MG, 50)
+          for r in faces(24, 0, 4, 8, 4):
+              ellipse_face(r, MG, CY, 50)
+          for r in faces(24, 12, 4, 4, 8):
+              ellipse_face(r, CY, GD, 50)
 
+          # ядро: яркая круглая точка
+          for r in faces(40, 0, 3, 3, 3):
+              ellipse_face(r, WH, CY, 235, soft=False)
+              glow_fill(r, CY, 235)
+
+          # плёнки: тонкие, почти незаметные
+          for r in faces(48, 12, 3, 3, 1):
+              rect_face(r, MG, CY, 40)
+              glow_fill(r, MG, 60)
+
+          # спутники и бусины кольца
+          for r in faces(56, 0, 2, 2, 2):
+              ellipse_face(r, WH, CY, 200, soft=False)
+              glow_fill(r, CY, 200)
+          for r in faces(56, 4, 1, 1, 1):
+              rect_face(r, WH, GD, 220)
+              glow_fill(r, GD, 220)
+
+          # хвост и капля
+          for r in faces(0, 24, 2, 2, 2):
+              ellipse_face(r, WH, CY, 220, soft=False)
+              glow_fill(r, CY, 110)
+          for r in faces(8, 24, 1, 1, 1):
+              rect_face(r, WH, CY, 190)
+              glow_fill(r, CY, 80)
+          for r in faces(8, 26, 1, 1, 1):
+              rect_face(r, CY, MG, 160)
+              glow_fill(r, MG, 60)
+          for r in faces(12, 24, 1, 2, 1):
+              rect_face(r, WH, CY, 210)
+              glow_fill(r, CY, 100)
+
+          # глаза на передней грани body
           ex, ey = 6*S, 6*S
-          for ox in (1.4, 3.6):
-              d.ellipse([ex+ox*S, ey+2.0*S, ex+(ox+1.1)*S, ey+3.4*S], fill=(20, 40, 70, 255))
-              d.ellipse([ex+(ox+0.15)*S, ey+2.2*S, ex+(ox+0.5)*S, ey+2.6*S], fill=WH+(255,))
+          for ox in (1.5, 3.5):
+              d.ellipse([ex+ox*S, ey+2.2*S, ex+(ox+1.0)*S, ey+3.3*S], fill=(20, 40, 70, 235))
+              d.ellipse([ex+(ox+0.15)*S, ey+2.35*S, ex+(ox+0.45)*S, ey+2.7*S], fill=WH+(255,))
 
           os.makedirs(OUT, exist_ok=True)
           base.save(f"{OUT}/bubbleling.png")
@@ -81,5 +125,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/main/resources/assets/bubblegun/textures/entity/bubbleling.png src/main/resources/assets/bubblegun/textures/entity/bubbleling_glow.png
-          git diff --cached --quiet || git commit -m "Regenerate Bubbleling textures for the redesigned model"
+          git diff --cached --quiet || git commit -m "Bubbleling textures v2: round shell, softer alpha"
           git push
