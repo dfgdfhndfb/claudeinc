@@ -3,14 +3,12 @@ package com.example.bubblegun.client;
 import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.ModEntities;
 import com.example.bubblegun.ModParticles;
-import com.example.bubblegun.armor.SummonerArmorTier;
 import com.example.bubblegun.armor.WarriorArmorTier;
 import com.example.bubblegun.client.accessory.AccessoryBagClient;
 import com.example.bubblegun.client.armor.ArmorDecorFeatureRenderer;
 import com.example.bubblegun.client.armor.ArmorDecorModel;
-import com.example.bubblegun.client.armor.ArmorInlayFeatureRenderer;
-import com.example.bubblegun.client.armor.ArmorInlayModel;
-import com.example.bubblegun.client.armor.BubbleHatGeo;
+import com.example.bubblegun.client.armor.SummonerArmorFx;
+import com.example.bubblegun.client.armor.SummonerArmorGeo;
 import com.example.bubblegun.client.blower.BlownBubbleEntityRenderer;
 import com.example.bubblegun.client.blower.HeldBubbleRenderer;
 import com.example.bubblegun.client.fx.game.FxClient;
@@ -104,15 +102,8 @@ public final class BubbleGunClient implements ClientModInitializer {
         SoapCoatTracker.initialize();
         GeoResources.register();
         GeoStates.register();
-        BubbleHatGeo.register();
-        for (SummonerArmorTier tier : SummonerArmorTier.values()) {
-            EntityModelLayerRegistry.registerModelLayer(ArmorInlayModel.layer(tier),
-                    () -> ArmorInlayModel.getTexturedModelData(tier));
-        }
-        for (SummonerArmorTier tier : SummonerArmorTier.values()) {
-            EntityModelLayerRegistry.registerModelLayer(ArmorDecorModel.layer(tier.id()),
-                    () -> ArmorDecorModel.getTexturedModelData("summoner", tier.ordinal()));
-        }
+        SummonerArmorGeo.register();
+        SummonerArmorFx.register();
         for (WarriorArmorTier tier : WarriorArmorTier.values()) {
             EntityModelLayerRegistry.registerModelLayer(ArmorDecorModel.layer(tier.id()),
                     () -> ArmorDecorModel.getTexturedModelData("warrior", tier.ordinal()));
@@ -129,7 +120,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {
                     addSoapCoat(entityRenderer, registrationHelper);
-                    addArmorInlays(entityRenderer, registrationHelper, context);
+                    addArmorDecor(entityRenderer, registrationHelper, context);
                     if (entityRenderer instanceof PlayerEntityRenderer playerRenderer) {
                         registrationHelper.register(new MopBackFeatureRenderer(playerRenderer,
                                 context.getItemRenderer()));
@@ -144,13 +135,13 @@ public final class BubbleGunClient implements ClientModInitializer {
         registrationHelper.register(new SoapCoatFeatureRenderer<>(renderer));
     }
 
-    /** Adds the armour's 3D inlays and decor to creature renderers with a biped model. */
-    private static <T extends LivingEntity, M extends EntityModel<T>> void addArmorInlays(
+    /** Adds the warrior armour's big 3D parts to creature renderers with a biped model. */
+    private static <T extends LivingEntity, M extends EntityModel<T>> void addArmorDecor(
             LivingEntityRenderer<T, M> renderer,
             LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper,
             EntityRendererFactory.Context context) {
         if (renderer.getModel() instanceof BipedEntityModel<?>) {
-            addBipedArmorInlays(asBipedRenderer(renderer), registrationHelper, context);
+            addBipedArmorDecor(asBipedRenderer(renderer), registrationHelper, context);
         }
     }
 
@@ -164,12 +155,14 @@ public final class BubbleGunClient implements ClientModInitializer {
         return (LivingEntityRenderer<T, BipedEntityModel<T>>) renderer;
     }
 
-    /** Adds the 3D inlays of the summoner armour and the big 3D parts of all class armour to a biped renderer. */
-    private static <T extends LivingEntity> void addBipedArmorInlays(
+    /**
+     * Adds the warrior armour's big 3D parts to a biped renderer (summoner armour is drawn whole by its own models,
+     * {@link SummonerArmorGeo}).
+     */
+    private static <T extends LivingEntity> void addBipedArmorDecor(
             LivingEntityRenderer<T, BipedEntityModel<T>> renderer,
             LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper,
             EntityRendererFactory.Context context) {
-        registrationHelper.register(new ArmorInlayFeatureRenderer<>(renderer, context.getModelLoader()));
         registrationHelper.register(new ArmorDecorFeatureRenderer<>(renderer, context.getModelLoader()));
     }
 }

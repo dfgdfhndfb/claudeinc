@@ -1,5 +1,7 @@
 package com.example.bubblegun.client.geo;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -20,10 +22,11 @@ import java.util.List;
  * @param layer         how its faces are drawn
  * @param radialNormals whether it is lit as a sphere round its pivot rather than by its faces' own normals
  * @param lodDistance   the furthest distance it is drawn from, blocks ({@link Float#POSITIVE_INFINITY}: always)
+ * @param sphere        if not null, the bone is drawn as this sphere instead of its cubes
  */
 public record GeoBone(String name, int index, int parent, float pivotX, float pivotY, float pivotZ, float rotX,
                       float rotY, float rotZ, List<GeoQuad> quads, GeoLayer layer, boolean radialNormals,
-                      float lodDistance) {
+                      float lodDistance, @Nullable GeoSphere sphere) {
 
     /** Copies the faces, so the bone cannot be changed through the list it was made with. */
     public GeoBone {

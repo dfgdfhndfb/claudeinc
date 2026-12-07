@@ -111,4 +111,31 @@ class GeoLayerConfigTest {
         GeoModelParser.parse("test.geo.json", new StringReader(json), config, warnings::add);
         assertEquals(1, warnings.size(), "patterns that match nothing are fine; a missing name is not");
     }
+
+    @Test
+    void sphereBonesTakeTheirSizeFromTheirCubes() {
+        String json = GeoModelParserTest.model("{\"name\":\"bubble\",\"pivot\":[0,30,0],\"cubes\":["
+                + "{\"origin\":[-6,24,-6],\"size\":[12,12,12],\"uv\":[0,0]}]},{\"name\":\"empty\"}");
+        List<String> warnings = new ArrayList<>();
+        GeoLayerConfig config = config("{\"spheres\": {\"bubble\": {\"tint\": \"#66FFB43C\", \"film\": 420},"
+                + " \"empty\": {}}}", warnings);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        GeoModel model = GeoModelParser.parse("test.geo.json", new StringReader(json), config, warnings::add);
+        GeoSphere sphere = model.bone(model.boneIndex("bubble")).sphere();
+        assertEquals(6.0f, sphere.radius(), EPSILON);
+        assertEquals(0x66FFB43C, sphere.tint());
+        assertEquals(420.0f, sphere.film(), EPSILON);
+        assertEquals(null, model.bone(model.boneIndex("empty")).sphere());
+        assertEquals(1, warnings.size(), "a sphere bone without cubes is reported");
+    }
+
+    @Test
+    void brokenSphereStylesAreReported() {
+        List<String> warnings = new ArrayList<>();
+        GeoLayerConfig config = config("{\"spheres\": {\"a\": 3, \"b\": {\"tint\": \"blue\"},"
+                + " \"c\": {\"film\": -2}, \"d\": {}}}", warnings);
+        assertEquals(3, warnings.size(), warnings.toString());
+        assertEquals(null, config.sphere("a"));
+        assertEquals(400.0f, config.sphere("d").film(), EPSILON);
+    }
 }

@@ -1,0 +1,22 @@
+{
+  "bones": {
+    "channel_*": "channel",
+    "crystal_*": "iridescent",
+    "pearl_*": "pearl",
+    "glow_*": "emissive",
+    "inclusion_*": "iridescent"
+  },
+  "lod": {
+    "inclusion_*": 24,
+    "stud_*": 16,
+    "crystal_spire_*": 40,
+    "channel_ab_*": 32,
+    "pearl_*": 32
+  },
+  "spheres": {
+    "bubble": {
+      "tint": "#3078B8E0",
+      "film": 360.0
+    }
+  }
+}

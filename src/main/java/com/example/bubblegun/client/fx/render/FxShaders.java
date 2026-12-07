@@ -27,6 +27,7 @@ public final class FxShaders {
     private static @Nullable ShaderProgram pearl;
     private static @Nullable ShaderProgram channel;
     private static @Nullable ShaderProgram glow;
+    private static @Nullable ShaderProgram sphere;
 
     private FxShaders() {
     }
@@ -49,6 +50,8 @@ public final class FxShaders {
                     program -> channel = program);
             context.register(id("fx_glow"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL,
                     program -> glow = program);
+            context.register(id("fx_sphere"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL,
+                    program -> sphere = program);
         });
     }
 
@@ -101,9 +104,14 @@ public final class FxShaders {
         return glow;
     }
 
+    /** Sphere bones of models (soap bubbles); or null. */
+    public static @Nullable ShaderProgram sphere() {
+        return sphere;
+    }
+
     /** Whether every model-surface shader has loaded. */
     public static boolean surfacesReady() {
-        return iridescent != null && pearl != null && channel != null && glow != null;
+        return iridescent != null && pearl != null && channel != null && glow != null && sphere != null;
     }
 
     /** Hands the model-surface materials this frame's time, for their shimmer and waves. Call once per frame. */
@@ -112,6 +120,7 @@ public final class FxShaders {
         setTime(pearl, seconds);
         setTime(channel, seconds);
         setTime(glow, seconds);
+        setTime(sphere, seconds);
     }
 
     private static void setTime(@Nullable ShaderProgram program, float seconds) {

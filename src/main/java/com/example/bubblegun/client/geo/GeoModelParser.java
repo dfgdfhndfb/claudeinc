@@ -167,9 +167,27 @@ public final class GeoModelParser {
             }
             int index = bones.size();
             indexOf.put(bone.name, index);
+            GeoSphere sphere = null;
+            GeoLayerConfig.SphereStyle style = config.sphere(bone.name);
+            if (style != null) {
+                float reach = 0.0f;
+                for (GeoQuad quad : quads) {
+                    for (int corner = 0; corner < 4; corner++) {
+                        for (int axis = 0; axis < 3; axis++) {
+                            reach = Math.max(reach, Math.abs(quad.position(corner, axis)));
+                        }
+                    }
+                }
+                if (reach > 0.0f) {
+                    sphere = new GeoSphere(reach, style.tint(), style.film());
+                } else {
+                    warnings.accept(source + ": bone \"" + bone.name + "\" should be a sphere but has no cubes to "
+                            + "size it; it is left out");
+                }
+            }
             bones.add(new GeoBone(bone.name, index, parent, bone.pivot[0], GROUND - bone.pivot[1], bone.pivot[2],
                     bone.rotation[0] * DEGREES, bone.rotation[1] * DEGREES, bone.rotation[2] * DEGREES, quads,
-                    layer, config.radialNormals(bone.name), config.lodDistance(bone.name)));
+                    layer, config.radialNormals(bone.name), config.lodDistance(bone.name), sphere));
         }
         return new GeoModel(identifier, textureWidth, textureHeight, bones);
     }

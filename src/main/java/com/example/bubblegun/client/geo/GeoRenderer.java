@@ -2,9 +2,11 @@ package com.example.bubblegun.client.geo;
 
 import com.example.bubblegun.client.fx.render.FxSurfaces;
 import com.example.bubblegun.visual.VisualConfig;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -104,6 +106,13 @@ public final class GeoRenderer {
     private static final Vector3f POSITION = new Vector3f();
     private static final Vector3f NORMAL = new Vector3f();
     private static final Quaternionf TURN = new Quaternionf();
+    private static final Matrix4f VIEW = new Matrix4f();
+    private static final Vector3f SIDE = new Vector3f();
+    private static final Vector3f UPWARD = new Vector3f();
+    private static final Vector3f FACING = new Vector3f();
+    private static final Vector3f SCALE = new Vector3f();
+    /** Drawn for sphere bones when the bubble material cannot be used (a shader pack is on). */
+    private static final Identifier FALLBACK_BUBBLE = Identifier.of("bubblegun", "textures/fx/bubble.png");
 
     private GeoRenderer() {
     }
@@ -198,6 +207,7 @@ public final class GeoRenderer {
             drawLayer(model, GeoLayer.EMISSIVE, buffer, Lighting.STEADY, full, overlay, color);
             drawLayer(model, GeoLayer.CHANNEL, buffer, Lighting.FLOW, full, overlay, color);
         }
+        drawSpheres(model, consumers, light);
         if (VisualConfig.get().debugGeoBones()) {
             drawBones(model, consumers.getBuffer(RenderLayer.getLines()));
         }
@@ -265,7 +275,8 @@ public final class GeoRenderer {
     /** Whether any shown bone is in the layer (so its buffer is fetched only when needed). */
     private static boolean has(GeoModel model, GeoLayer layer) {
         for (int index = 0; index < model.boneCount(); index++) {
-            if (shown[index] && model.bone(index).layer() == layer && !model.bone(index).quads().isEmpty()) {
+            GeoBone bone = model.bone(index);
+            if (shown[index] && bone.layer() == layer && bone.sphere() == null && !bone.quads().isEmpty()) {
                 return true;
             }
         }
@@ -287,7 +298,7 @@ public final class GeoRenderer {
                                   int light, int overlay, int color) {
         for (int index = 0; index < model.boneCount(); index++) {
             GeoBone bone = model.bone(index);
-            if (!shown[index] || bone.layer() != layer) {
+            if (!shown[index] || bone.layer() != layer || bone.sphere() != null) {
                 continue;
             }
             Matrix4f position = positions[index];
@@ -319,6 +330,53 @@ public final class GeoRenderer {
                 }
             }
         }
+    }
+
+    /**
+     * Draws sphere bones as discs facing the camera, shaded as spheres by the bubble material (or a pre-drawn
+     * bubble when the material cannot be used). The camera's directions come from the model-view matrix, so this
+     * works in the world and in menus alike.
+     */
+    private static void drawSpheres(GeoModel model, VertexConsumerProvider consumers, int light) {
+        VertexConsumer buffer = null;
+        boolean material = false;
+        for (int index = 0; index < model.boneCount(); index++) {
+            GeoSphere sphere = model.bone(index).sphere();
+            if (!shown[index] || sphere == null) {
+                continue;
+            }
+            if (buffer == null) {
+                RenderLayer layer = FxSurfaces.sphere();
+                material = layer != null;
+                buffer = consumers.getBuffer(layer != null ? layer : RenderLayer.getEntityTranslucent(FALLBACK_BUBBLE));
+                VIEW.set(RenderSystem.getModelViewMatrix()).invert();
+                VIEW.transformDirection(SIDE.set(1.0f, 0.0f, 0.0f)).normalize();
+                VIEW.transformDirection(UPWARD.set(0.0f, 1.0f, 0.0f)).normalize();
+                VIEW.transformDirection(FACING.set(0.0f, 0.0f, 1.0f)).normalize();
+            }
+            Matrix4f position = positions[index];
+            position.transformPosition(0.0f, 0.0f, 0.0f, POSITION);
+            position.getScale(SCALE);
+            float radius = sphere.radius() * PIXEL * Math.max(SCALE.x(), Math.max(SCALE.y(), SCALE.z()));
+            if (!(radius > 0.0f) || !Float.isFinite(radius)) {
+                continue;
+            }
+            int film = Math.round(Math.min(32767.0f, sphere.film()));
+            int tint = material ? sphere.tint() : 0xFFFFFFFF;
+            int sphereOverlay = material ? film : OverlayTexture.DEFAULT_UV;
+            corner(buffer, -1.0f, -1.0f, radius, tint, 0.0f, 1.0f, sphereOverlay, light);
+            corner(buffer, 1.0f, -1.0f, radius, tint, 1.0f, 1.0f, sphereOverlay, light);
+            corner(buffer, 1.0f, 1.0f, radius, tint, 1.0f, 0.0f, sphereOverlay, light);
+            corner(buffer, -1.0f, 1.0f, radius, tint, 0.0f, 0.0f, sphereOverlay, light);
+        }
+    }
+
+    private static void corner(VertexConsumer buffer, float across, float upward, float radius, int tint, float u,
+                               float v, int overlay, int light) {
+        buffer.vertex(POSITION.x() + (SIDE.x() * across + UPWARD.x() * upward) * radius,
+                POSITION.y() + (SIDE.y() * across + UPWARD.y() * upward) * radius,
+                POSITION.z() + (SIDE.z() * across + UPWARD.z() * upward) * radius,
+                tint, u, v, overlay, light, FACING.x(), FACING.y(), FACING.z());
     }
 
     /** Each drawn bone's axes (red x, green y, blue z) and a small white cross at its pivot. */

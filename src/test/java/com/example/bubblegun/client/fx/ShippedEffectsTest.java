@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.fx;
 
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,11 +23,12 @@ class ShippedEffectsTest {
     private static Map<String, FxEffect> load() throws IOException {
         Map<String, FxEffect> effects = new HashMap<>();
         List<Path> files;
-        try (Stream<Path> listing = Files.list(FOLDER)) {
+        try (Stream<Path> listing = Files.walk(FOLDER)) {
             files = listing.filter(path -> path.toString().endsWith(".json")).sorted().toList();
         }
         for (Path file : files) {
-            String name = file.getFileName().toString().replace(".json", "");
+            String relative = FOLDER.relativize(file).toString().replace('\\', '/');
+            String name = relative.substring(0, relative.length() - ".json".length());
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                 effects.put("bubblegun:" + name, FxEffectParser.parse(file.toString(), "bubblegun:" + name, reader));
             }
@@ -38,7 +40,11 @@ class ShippedEffectsTest {
     void theDemoEffectsAreThere() throws IOException {
         Map<String, FxEffect> effects = load();
         for (String id : List.of("bubblegun:aura", "bubblegun:big_pop", "bubblegun:bubble_trail",
-                "bubblegun:splash")) {
+                "bubblegun:splash", "bubblegun:summoner/aura_foam", "bubblegun:summoner/aura_jelly",
+                "bubblegun:summoner/aura_pearl", "bubblegun:summoner/aura_rainbow",
+                "bubblegun:summoner/aura_bubble_king", "bubblegun:summoner/shield", "bubblegun:summoner/summon",
+                "bubblegun:summoner/hat_bubbles", "bubblegun:summoner/inclusion_bubbles",
+                "bubblegun:summoner/pop")) {
             assertTrue(effects.containsKey(id), "missing " + id);
         }
     }
@@ -60,5 +66,20 @@ class ShippedEffectsTest {
         assertTrue(effects.get("bubblegun:aura").distortions().get(0).loop());
         assertTrue(effects.get("bubblegun:bubble_trail").emitters().get(0).particle().follow());
         assertFalse(effects.get("bubblegun:big_pop").distortions().isEmpty());
+        assertTrue(effects.get("bubblegun:summoner/aura_bubble_king").distortions().get(0).loop());
+        assertEquals(FxEffect.Kind.SHELL,
+                effects.get("bubblegun:summoner/shield").emitters().get(0).particle().kind());
+    }
+
+    @Test
+    void aurasGrowWithTheSet() throws IOException {
+        Map<String, FxEffect> effects = load();
+        float previous = -1.0f;
+        for (String set : List.of("foam", "jelly", "pearl", "rainbow", "bubble_king")) {
+            FxEffect aura = effects.get("bubblegun:summoner/aura_" + set);
+            float strength = aura.distortions().get(0).strength().at(0.0f);
+            assertTrue(strength > previous, set + " is stronger than the set before");
+            previous = strength;
+        }
     }
 }

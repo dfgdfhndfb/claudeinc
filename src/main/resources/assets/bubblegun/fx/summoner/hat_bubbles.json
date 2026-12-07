@@ -1,0 +1,65 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 5,
+      "shape": {
+        "type": "sphere",
+        "radius": 0.2
+      },
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          1.2,
+          2.2
+        ],
+        "size": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.035
+          ],
+          [
+            1,
+            0.05
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            1
+          ],
+          [
+            0.8,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#FFFFFF",
+        "thickness": 300,
+        "speed": [
+          0.04,
+          0.12
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "spread": 20,
+        "turbulence": 0.15,
+        "follow": true
+      }
+    }
+  ]
+}

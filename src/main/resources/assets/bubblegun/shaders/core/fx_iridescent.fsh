@@ -66,7 +66,7 @@ void main() {
     }
     float cosView = clamp(dot(normal, toEye), 0.0, 1.0);
     float fresnel = 0.04 + 0.96 * pow(1.0 - cosView, 5.0);
-    vec2 drift = texCoord * vec2(41.0, 37.0) + normal.xy * 1.3;
+    vec2 drift = texCoord * vec2(9.0, 8.0) + normal.xy * 1.3;
     float swirl = valueNoise(drift + vec2(FxTime * 0.21, -FxTime * 0.17))
             + 0.5 * valueNoise(drift * 2.3 - vec2(FxTime * 0.33, FxTime * 0.11));
     vec3 film = thinFilm(260.0 + 230.0 * swirl, cosView);
@@ -75,7 +75,10 @@ void main() {
     vec3 body = inside.rgb * vertexColor.rgb * (1.0 - 0.35 * depth);
     vec3 halfway = normalize(toEye + normalize(vec3(0.35, 0.75, 0.55)));
     float glint = pow(max(dot(normal, halfway), 0.0), 60.0) * 1.4;
-    vec3 color = mix(body, film * 1.15, clamp(fresnel * 1.3 + 0.12, 0.0, 0.85)) + vec3(glint);
+    // The film tints towards the crystal's own colour, so crystals keep their hue and only shimmer.
+    vec3 hue = inside.rgb / max(max(inside.r, max(inside.g, inside.b)), 0.05);
+    vec3 sheen = mix(film, film * hue, 0.55) * 1.2;
+    vec3 color = mix(body, sheen, clamp(fresnel * 0.9 + 0.08, 0.0, 0.6)) + vec3(glint);
     float alpha = clamp(depth * 0.8 + fresnel * 0.55 + glint, 0.0, 1.0) * vertexColor.a;
     vec4 lit = vec4(color * lightColor.rgb, alpha) * ColorModulator;
     fragColor = fogged(lit, vertexDistance, FogStart, FogEnd, FogColor);

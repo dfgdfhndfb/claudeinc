@@ -330,7 +330,7 @@ public final class FxEngine {
                 instances.remove(index);
             }
         }
-        auras.values().removeIf(FxInstance::stopped);
+        auras.values().removeIf(instance -> instance.stopped() || instance.finished());
         simulation.step(pool, seconds, sources, collider, deaths);
         shake.step(seconds);
         fovKicks.step(seconds);

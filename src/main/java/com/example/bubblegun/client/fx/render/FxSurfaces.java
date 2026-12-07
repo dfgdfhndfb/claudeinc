@@ -19,6 +19,7 @@ import java.util.function.Function;
  *   <li>{@link #pearl}: a mother-of-pearl sheen added over a cut-out surface already drawn (same vertices);</li>
  *   <li>{@link #channel}: glowing energy channels with running waves (overlay u = 1 turns the waves on; the light
  *       slot's u then carries the wave phase);</li>
+ *   <li>{@link #sphere}: perfect soap bubbles with swirling liquid inside;</li>
  *   <li>{@link #glow}: the same glowing surfaces drawn as light into the bloom buffer (only while the world is
  *       drawn; elsewhere it draws nothing).</li>
  * </ul>
@@ -77,6 +78,16 @@ public final class FxSurfaces extends RenderLayer {
                     .target(BLOOM_TARGET)
                     .build(false)));
 
+    private static final RenderLayer SPHERE = of(
+            "bubblegun_fx_sphere", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL,
+            VertexFormat.DrawMode.QUADS, BUFFER_SIZE, false, true, MultiPhaseParameters.builder()
+                    .program(new ShaderProgram(FxShaders::sphere))
+                    .transparency(TRANSLUCENT_TRANSPARENCY)
+                    .cull(DISABLE_CULLING)
+                    .lightmap(ENABLE_LIGHTMAP)
+                    .writeMaskState(COLOR_MASK)
+                    .build(false));
+
     private FxSurfaces(String name, VertexFormat format, VertexFormat.DrawMode mode, int size, boolean crumbling,
                        boolean translucent, Runnable start, Runnable end) {
         super(name, format, mode, size, crumbling, translucent, start, end);
@@ -85,6 +96,14 @@ public final class FxSurfaces extends RenderLayer {
     /** Whether the materials can be used now: their shaders loaded and no shader pack is drawing the world. */
     public static boolean available() {
         return FxShaders.surfacesReady() && !FxCompat.shaderPackActive();
+    }
+
+    /**
+     * Soap bubbles drawn as spheres (camera-facing discs, UV 0..1 across; colour = the liquid's tint, overlay u =
+     * the film's thickness in nanometres), or null if unavailable (draw a pre-drawn bubble texture instead).
+     */
+    public static @Nullable RenderLayer sphere() {
+        return available() ? SPHERE : null;
     }
 
     /** Crystal and soap film over {@code texture}, or null if unavailable (draw it translucent instead). */

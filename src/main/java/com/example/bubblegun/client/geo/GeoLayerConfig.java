@@ -3,6 +3,7 @@ package com.example.bubblegun.client.geo;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +21,8 @@ import java.util.function.Consumer;
  * {
  *   "bones": {"bubble": "iridescent", "channel_*": "channel", "plate_*": "pearl"},
  *   "radial_normals": ["bubble", "bubble_*"],
- *   "lod": {"filigree_*": 16, "inclusion_*": 24}
+ *   "lod": {"filigree_*": 16, "inclusion_*": 24},
+ *   "spheres": {"bubble": {"tint": "#66FFB43C", "film": 420}}
  * }
  * }</pre>
  *
@@ -32,13 +34,22 @@ import java.util.function.Consumer;
  *   <li>{@code radial_normals}: bones lit as if their cubes were a sphere round the bone's pivot, so a bubble
  *       built of boxes shades and shimmers smoothly (put the pivot at the sphere's centre).</li>
  *   <li>{@code lod}: the furthest distance, blocks, a bone (and everything under it) is drawn from.</li>
+ *   <li>{@code spheres}: bones drawn as perfect bubbles instead of their cubes ({@link GeoSphere}): the liquid's
+ *       {@code tint} ({@code "#AARRGGBB"}, default faintly blue) and the {@code film}'s thickness in nanometres
+ *       (default 400). The cubes give the size.</li>
  * </ul>
  * Every section is optional. A broken entry is reported and skipped; the rest still apply.
  */
 public final class GeoLayerConfig {
 
     /** No rules: layers come from bone names only, no sphere shading, every bone drawn at any distance. */
-    public static final GeoLayerConfig NONE = new GeoLayerConfig(List.of(), List.of(), List.of());
+    public static final GeoLayerConfig NONE = new GeoLayerConfig(List.of(), List.of(), List.of(), List.of());
+
+    /** How a sphere bone looks, before its size is known. */
+    public record SphereStyle(int tint, float film) {
+    }
+
+    private static final SphereStyle DEFAULT_SPHERE = new SphereStyle(0x3388CCFF, 400.0f);
 
     /** One rule: a pattern and what it gives. */
     private record Rule<T>(String pattern, T value) {
@@ -69,11 +80,14 @@ public final class GeoLayerConfig {
     private final List<Rule<GeoLayer>> layers;
     private final List<Rule<Boolean>> radial;
     private final List<Rule<Float>> lod;
+    private final List<Rule<SphereStyle>> spheres;
 
-    private GeoLayerConfig(List<Rule<GeoLayer>> layers, List<Rule<Boolean>> radial, List<Rule<Float>> lod) {
+    private GeoLayerConfig(List<Rule<GeoLayer>> layers, List<Rule<Boolean>> radial, List<Rule<Float>> lod,
+                           List<Rule<SphereStyle>> spheres) {
         this.layers = List.copyOf(layers);
         this.radial = List.copyOf(radial);
         this.lod = List.copyOf(lod);
+        this.spheres = List.copyOf(spheres);
     }
 
     /** A config of layer rules only (keys are names or patterns as in the file). */
@@ -82,7 +96,7 @@ public final class GeoLayerConfig {
         for (Map.Entry<String, GeoLayer> rule : rules.entrySet()) {
             list.add(new Rule<>(rule.getKey(), rule.getValue()));
         }
-        return new GeoLayerConfig(list, List.of(), List.of());
+        return new GeoLayerConfig(list, List.of(), List.of(), List.of());
     }
 
     /**
@@ -153,7 +167,49 @@ public final class GeoLayerConfig {
                 }
             }
         }
-        return new GeoLayerConfig(layers, radial, lod);
+        List<Rule<SphereStyle>> spheres = new ArrayList<>();
+        JsonObject sphereSection = section(json, "spheres", source, warnings);
+        if (sphereSection != null) {
+            for (Map.Entry<String, JsonElement> entry : sphereSection.entrySet()) {
+                String where = source + ": spheres." + entry.getKey();
+                try {
+                    spheres.add(new Rule<>(checked(entry.getKey()), sphereStyle(entry.getValue(), where)));
+                } catch (IllegalArgumentException exception) {
+                    warnings.accept(where + ": " + exception.getMessage());
+                }
+            }
+        }
+        return new GeoLayerConfig(layers, radial, lod, spheres);
+    }
+
+    private static SphereStyle sphereStyle(JsonElement element, String where) {
+        if (!element.isJsonObject()) {
+            throw new IllegalArgumentException("must be an object like {\"tint\": \"#66FFB43C\", \"film\": 420}");
+        }
+        JsonObject json = element.getAsJsonObject();
+        int tint = DEFAULT_SPHERE.tint();
+        if (json.has("tint")) {
+            String text = text(json.get("tint"));
+            if (text == null || !text.startsWith("#") || (text.length() != 7 && text.length() != 9)) {
+                throw new IllegalArgumentException("tint must be a colour like \"#66FFB43C\"");
+            }
+            try {
+                long value = Long.parseLong(text.substring(1), 16);
+                tint = text.length() == 7 ? (int) (0xFF000000L | value) : (int) value;
+            } catch (NumberFormatException exception) {
+                throw new IllegalArgumentException("tint is not a colour: " + text, exception);
+            }
+        }
+        float film = DEFAULT_SPHERE.film();
+        if (json.has("film")) {
+            JsonElement value = json.get("film");
+            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber() || !(value.getAsFloat() > 0.0f)
+                    || !Float.isFinite(value.getAsFloat())) {
+                throw new IllegalArgumentException("film must be a thickness above 0, nanometres");
+            }
+            film = value.getAsFloat();
+        }
+        return new SphereStyle(tint, film);
     }
 
     /** The layer a rule gives this bone, if any rule names it. */
@@ -171,6 +227,12 @@ public final class GeoLayerConfig {
     public float lodDistance(String bone) {
         Rule<Float> rule = best(lod, bone);
         return rule == null ? Float.POSITIVE_INFINITY : rule.value();
+    }
+
+    /** How the bone looks as a sphere, or null if it is drawn as its cubes. */
+    public @Nullable SphereStyle sphere(String bone) {
+        Rule<SphereStyle> rule = best(spheres, bone);
+        return rule == null ? null : rule.value();
     }
 
     /** The exact bone names (not patterns) the config mentions, to warn about names the model lacks. */
@@ -191,10 +253,15 @@ public final class GeoLayerConfig {
                 names.add(rule.pattern());
             }
         }
+        for (Rule<SphereStyle> rule : spheres) {
+            if (rule.exact()) {
+                names.add(rule.pattern());
+            }
+        }
         return names;
     }
 
-    private static <T> Rule<T> best(List<Rule<T>> rules, String bone) {
+    private static <T> @Nullable Rule<T> best(List<Rule<T>> rules, String bone) {
         Rule<T> best = null;
         for (Rule<T> rule : rules) {
             if (rule.matches(bone) && (best == null || rule.specificity() > best.specificity())) {
@@ -216,12 +283,12 @@ public final class GeoLayerConfig {
         return pattern;
     }
 
-    private static String text(JsonElement element) {
+    private static @Nullable String text(JsonElement element) {
         return element != null && element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()
                 ? element.getAsString() : null;
     }
 
-    private static JsonObject section(JsonObject json, String key, String source, Consumer<String> warnings) {
+    private static @Nullable JsonObject section(JsonObject json, String key, String source, Consumer<String> warnings) {
         JsonElement element = json.get(key);
         if (element == null) {
             return null;
