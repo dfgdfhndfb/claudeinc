@@ -15,7 +15,9 @@ import java.util.Map;
  *
  * <p>Time only moves in {@link #tick}, called once per game tick with the tick's length (never while the game is
  * paused, so nothing moves in menus); {@link #pose} adds the fraction of the tick being drawn, so motion is smooth
- * at any frame rate. Bones an animation names that the model lacks are skipped.
+ * at any frame rate. A layer can instead be <i>scrubbed</i>: shown at an explicit moment ({@link Layer#time}) or at
+ * a moment following a parameter ({@link Layer#timeFrom}), so a bow's draw animation shows the frame of the draw
+ * reached rather than playing on its own. Bones an animation names that the model lacks are skipped.
  */
 public final class AnimationController {
 
@@ -50,9 +52,24 @@ public final class AnimationController {
         }
     }
 
+    /** How a layer's moment in its animation is found. */
+    private enum Clock {
+        /** It plays on with the ticks, at the layer's speed. */
+        PLAYING,
+        /** It stands at a moment set in code ({@link Layer#time}). */
+        FIXED,
+        /** It stands at a moment following a parameter ({@link Layer#timeFrom}). */
+        PARAMETER
+    }
+
     /**
      * An additive layer: its animation is added on top of the base, scaled by the layer's weight. A layer with no
      * animation, or weight 0, adds nothing.
+     *
+     * <p>A layer either plays on with the ticks (the default) or is scrubbed: it stands at an explicit moment
+     * ({@link #time}) or at {@code scale * value} seconds of a parameter ({@link #timeFrom}), clamped to the
+     * animation's length (a looping animation wraps round past its end). A scrubbed layer never ends by itself;
+     * {@link #playing()} hands it back to the ticks.
      */
     public static final class Layer {
         @Nullable
@@ -68,6 +85,11 @@ public final class AnimationController {
         private GeoParameter speedParameter;
         private float speedScale;
         private float speedOffset;
+        private Clock clock = Clock.PLAYING;
+        private float fixedTime;
+        @Nullable
+        private GeoParameter timeParameter;
+        private float timeScale;
 
         private Layer() {
         }
@@ -81,16 +103,54 @@ public final class AnimationController {
             return this;
         }
 
-        /** Starts the layer's animation over from its start (a fresh recoil, say). */
-        public Layer restart() {
-            elapsed = 0.0f;
+        /**
+         * Scrubs the layer to an explicit moment of its animation, seconds (not a number is taken as 0, a negative
+         * moment as 0, past the end as the end); it stands there until told otherwise.
+         */
+        public Layer time(float seconds) {
+            clock = Clock.FIXED;
+            fixedTime = Float.isFinite(seconds) ? Math.max(0.0f, seconds) : 0.0f;
+            timeParameter = null;
             return this;
         }
 
-        /** Stops the layer: it adds nothing until it plays again. */
+        /**
+         * Scrubs the layer to {@code scale * value} seconds of a parameter, every frame (a draw animation one second
+         * long follows a draw of 0..1 with a scale of 1).
+         */
+        public Layer timeFrom(GeoParameter parameter, float scale) {
+            clock = Clock.PARAMETER;
+            timeParameter = parameter;
+            timeScale = Float.isFinite(scale) ? scale : 0.0f;
+            return this;
+        }
+
+        /** Hands a scrubbed layer back to the ticks: it plays on from the moment it stood at. */
+        public Layer playing() {
+            clock = Clock.PLAYING;
+            timeParameter = null;
+            return this;
+        }
+
+        /** Whether the layer stands at a moment set in code or by a parameter rather than playing on. */
+        public boolean scrubbed() {
+            return clock != Clock.PLAYING;
+        }
+
+        /** Starts the layer's animation over from its start (a fresh recoil, say), playing on with the ticks. */
+        public Layer restart() {
+            elapsed = 0.0f;
+            clock = Clock.PLAYING;
+            timeParameter = null;
+            return this;
+        }
+
+        /** Stops the layer: it adds nothing until it plays again (and plays on with the ticks then). */
         public Layer stop() {
             animation = null;
             elapsed = 0.0f;
+            clock = Clock.PLAYING;
+            timeParameter = null;
             return this;
         }
 
@@ -141,6 +201,39 @@ public final class AnimationController {
             }
             float value = speedOffset + speedScale * parameters.get(speedParameter);
             return Float.isFinite(value) ? Math.max(0.0f, value) : 0.0f;
+        }
+
+        /**
+         * Where in its animation the layer is, seconds of animation time, for the frame {@code partial} seconds
+         * into the tick.
+         */
+        float moment(AnimationParameters parameters, float partial, GeoAnimation playing) {
+            return switch (clock) {
+                case PLAYING -> playing.localTime(elapsed + partial * speed(parameters));
+                case FIXED -> scrubbedTime(playing, fixedTime);
+                case PARAMETER -> scrubbedTime(playing, timeParameter == null ? 0.0f
+                        : timeScale * parameters.get(timeParameter));
+            };
+        }
+
+        /** A scrubbed moment kept within the animation: clamped to its length, wrapped round past it if it loops. */
+        private static float scrubbedTime(GeoAnimation playing, float seconds) {
+            float time = Float.isFinite(seconds) ? Math.max(0.0f, seconds) : 0.0f;
+            float length = playing.length();
+            if (length <= 0.0f) {
+                return 0.0f;
+            }
+            if (time <= length) {
+                return time;
+            }
+            return playing.loop() == LoopMode.LOOP ? time % length : length;
+        }
+
+        /** Remembers the moment shown when a scrubbed layer is handed back to the ticks. */
+        private void settle(AnimationParameters parameters) {
+            if (clock != Clock.PLAYING && animation != null) {
+                elapsed = moment(parameters, 0.0f, animation);
+            }
         }
     }
 
@@ -222,6 +315,11 @@ public final class AnimationController {
             if (layer.animation == null) {
                 continue;
             }
+            if (layer.scrubbed()) {
+                // Kept in step with what is shown, so handing the layer back to the ticks plays on from there.
+                layer.settle(parameters);
+                continue;
+            }
             layer.elapsed += step * layer.speed(parameters);
             if (layer.animation.finished(layer.elapsed)) {
                 layer.stop();
@@ -261,15 +359,19 @@ public final class AnimationController {
             }
             float weight = layer.weight(parameters) * layer.animation.blendWeight();
             if (weight > 0.0f) {
-                apply(layer.animation, layer.elapsed + partial * layer.speed(parameters), weight, out);
+                applyAt(layer.animation, layer.moment(parameters, partial, layer.animation), weight, out);
             }
         }
     }
 
-    /** Adds an animation at a moment of its playing, scaled by {@code weight}, onto {@code out}. */
+    /** Adds an animation after it has played {@code elapsed} seconds, scaled by {@code weight}, onto {@code out}. */
     private void apply(GeoAnimation animation, float elapsed, float weight, GeoPose out) {
+        applyAt(animation, animation.localTime(elapsed), weight, out);
+    }
+
+    /** Adds an animation at the moment {@code time} of it, scaled by {@code weight}, onto {@code out}. */
+    private void applyAt(GeoAnimation animation, float time, float weight, GeoPose out) {
         int[] indices = binding(animation);
-        float time = animation.localTime(elapsed);
         List<BoneAnimation> bones = animation.bones();
         for (int index = 0; index < indices.length; index++) {
             int bone = indices[index];
