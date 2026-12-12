@@ -1,0 +1,128 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.3,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 14,
+          "width": 0.12
+        },
+        "color": [
+          [
+            0,
+            "#8AE84A"
+          ],
+          [
+            1,
+            "#7A34C8"
+          ]
+        ],
+        "alpha": 0.65
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.6,
+          1.1
+        ],
+        "size": [
+          [
+            0,
+            0.024
+          ],
+          [
+            0.25,
+            0.06
+          ],
+          [
+            1,
+            0.051
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.05,
+          0.2
+        ],
+        "direction": "random",
+        "drag": 3.0,
+        "turbulence": 0.8,
+        "gravity": 1.0,
+        "color": "#8AE84A",
+        "thickness": 520,
+        "on_death": "ranger/pop"
+      },
+      "mode": "stream",
+      "rate": 12
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "droplet",
+        "material": "translucent",
+        "lifetime": [
+          0.4,
+          0.7
+        ],
+        "size": [
+          [
+            0,
+            0.05
+          ],
+          [
+            1,
+            0.025
+          ]
+        ],
+        "color": "#8AE84A",
+        "alpha": [
+          [
+            0,
+            0.95
+          ],
+          [
+            0.8,
+            0.8
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "spread": 0,
+        "gravity": 8.0,
+        "drag": 1.0,
+        "collide": true,
+        "bounce": 0.3
+      },
+      "mode": "stream",
+      "rate": 10
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.4,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 16,
+          "width": 0.12
+        },
+        "color": "#8FDCFF",
+        "alpha": 0.7
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 18,
+      "shape": {
+        "type": "sphere",
+        "radius": 0.08
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.4,
+        "lifetime": [
+          0.5,
+          0.9
+        ],
+        "size": [
+          [
+            0,
+            0.09
+          ],
+          [
+            1,
+            0.02
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#F4FDFF"
+          ],
+          [
+            1,
+            "#8FDCFF"
+          ]
+        ],
+        "speed": [
+          0.2,
+          0.8
+        ],
+        "direction": "random",
+        "gravity": 3.0,
+        "drag": 1.5,
+        "spin": [
+          -90,
+          90
+        ]
+      }
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "translucent",
+        "lifetime": [
+          0.5,
+          0.8
+        ],
+        "size": [
+          [
+            0,
+            0.064
+          ],
+          [
+            0.4,
+            0.16
+          ],
+          [
+            1,
+            0.24
+          ]
+        ],
+        "color": "#F4FDFF",
+        "alpha": [
+          [
+            0,
+            0.25
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.05,
+          0.15
+        ],
+        "direction": "random",
+        "spread": 0,
+        "drag": 2.5,
+        "gravity": 0.6,
+        "turbulence": 0.5,
+        "spin": [
+          -60,
+          60
+        ]
+      },
+      "mode": "stream",
+      "rate": 8
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 7,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "emissive",
+        "glow": 2.0,
+        "lifetime": 0.5,
+        "size": [
+          [
+            0,
+            0.45
+          ],
+          [
+            1,
+            0.59
+          ]
+        ],
+        "color": "#F2FAFF",
+        "alpha": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.33999999999999997
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "follow": true
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 16,
+      "shape": {
+        "type": "sphere",
+        "radius": 0.7,
+        "surface": true
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.6,
+        "lifetime": [
+          0.25,
+          0.4
+        ],
+        "size": [
+          [
+            0,
+            0.03
+          ],
+          [
+            0.6,
+            0.1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#FFFFFF",
+        "speed": [
+          1.7999999999999998,
+          2.6
+        ],
+        "direction": "outward",
+        "speed_over_life": [
+          [
+            0,
+            -1
+          ],
+          [
+            1,
+            -1
+          ]
+        ],
+        "follow": true
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.8,
+          1.2
+        ],
+        "size": [
+          [
+            0,
+            0.032
+          ],
+          [
+            0.25,
+            0.08
+          ],
+          [
+            1,
+            0.068
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.0,
+          0.1
+        ],
+        "direction": "random",
+        "drag": 1.0,
+        "turbulence": 0.2,
+        "on_death": "ranger/pop",
+        "follow": true,
+        "orbit": {
+          "radius": 0.45999999999999996,
+          "speed": 380
+        }
+      },
+      "mode": "stream",
+      "rate": 6
+    }
+  ]
+}

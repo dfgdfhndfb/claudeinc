@@ -251,4 +251,32 @@ class FxInstanceTest {
         instance.update(0.25f, new ParticlePool(1), new FxRandom(1), FxSources.NONE, 1.0f);
         assertTrue(instance.finished());
     }
+
+    @Test
+    void aimedParticlesSetOffAlongTheAimAndOutwardWithoutOne() {
+        FxEffect effect = FxTestEffects.effect("{\"emitters\": [{\"count\": 6, \"shape\": {\"type\": \"sphere\", "
+                + "\"radius\": 1, \"surface\": true}, \"particle\": {\"lifetime\": 1, \"speed\": 2, "
+                + "\"direction\": \"aim\"}}]}");
+        assertEquals(FxEffect.Direction.AIM, effect.emitters().get(0).particle().motion().direction());
+        ParticlePool aimed = new ParticlePool(10);
+        new FxInstance(effect, 0, 0, 0, null, false, FxParams.DEFAULT.withDirection(0.0f, 0.0f, -3.0f))
+                .update(0.01f, aimed, new FxRandom(5), FxSources.NONE, 1.0f);
+        assertEquals(6, aimed.size());
+        for (int slot = 0; slot < aimed.size(); slot++) {
+            assertEquals(0.0f, aimed.velocityX[slot], EPSILON);
+            assertEquals(0.0f, aimed.velocityY[slot], EPSILON);
+            assertEquals(-2.0f, aimed.velocityZ[slot], EPSILON);
+        }
+        ParticlePool unaimed = new ParticlePool(10);
+        new FxInstance(effect, 0, 0, 0, null, false, FxParams.DEFAULT)
+                .update(0.01f, unaimed, new FxRandom(5), FxSources.NONE, 1.0f);
+        for (int slot = 0; slot < unaimed.size(); slot++) {
+            // Outward from the sphere's centre: along the particle's own offset.
+            float x = unaimed.x[slot];
+            float y = unaimed.y[slot];
+            float z = unaimed.z[slot];
+            float length = (float) Math.sqrt(x * x + y * y + z * z);
+            assertEquals(2.0f * z / length, unaimed.velocityZ[slot], 1.0e-3f);
+        }
+    }
 }

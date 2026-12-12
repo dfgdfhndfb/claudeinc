@@ -1,0 +1,56 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.1,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 10,
+          "width": 0.08
+        },
+        "color": "#D8E8F8",
+        "alpha": 0.6
+      }
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.15,
+          0.3
+        ],
+        "size": [
+          [
+            0,
+            0.05
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#FFF4E0",
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      },
+      "mode": "stream",
+      "rate": 16
+    }
+  ]
+}

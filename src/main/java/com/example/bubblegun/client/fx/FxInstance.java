@@ -297,6 +297,15 @@ public final class FxInstance {
             }
             case RANDOM -> FxShapes.randomUnit(random, direction);
             case OUTWARD -> System.arraycopy(outward, 0, direction, 0, 3);
+            case AIM -> {
+                if (params.hasDirection()) {
+                    direction[0] = params.directionX();
+                    direction[1] = params.directionY();
+                    direction[2] = params.directionZ();
+                } else {
+                    System.arraycopy(outward, 0, direction, 0, 3);
+                }
+            }
         }
         if (motion.spread() > 0.0f) {
             System.arraycopy(direction, 0, axis, 0, 3);

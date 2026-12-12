@@ -1,0 +1,248 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 4,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "translucent",
+        "lifetime": 0.6,
+        "size": [
+          [
+            0,
+            1.2
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "color": "#10082A",
+        "alpha": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.9
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "follow": true
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 50,
+      "shape": {
+        "type": "sphere",
+        "radius": 5.0,
+        "surface": true
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 2.0,
+        "lifetime": 0.9,
+        "size": [
+          [
+            0,
+            0.04
+          ],
+          [
+            1,
+            0.14
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FF7A9A"
+          ],
+          [
+            0.2,
+            "#FFC46A"
+          ],
+          [
+            0.4,
+            "#F4F47A"
+          ],
+          [
+            0.6,
+            "#7AF0A0"
+          ],
+          [
+            0.8,
+            "#7AB8FF"
+          ],
+          [
+            1,
+            "#C88CFF"
+          ]
+        ],
+        "speed": [
+          5.3,
+          5.6
+        ],
+        "direction": "outward",
+        "speed_over_life": [
+          [
+            0,
+            -1
+          ],
+          [
+            1,
+            -1
+          ]
+        ],
+        "follow": true
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 12,
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          1.0,
+          1.6
+        ],
+        "size": [
+          [
+            0,
+            0.1
+          ],
+          [
+            1,
+            0.16
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            1
+          ],
+          [
+            0.9,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "thickness": 640,
+        "orbit": {
+          "radius": 1.6,
+          "speed": 300
+        },
+        "follow": true,
+        "on_death": "ranger/pop"
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 1.2,
+      "particle": {
+        "type": "sprite",
+        "texture": "ring",
+        "material": "emissive",
+        "glow": 1.6,
+        "lifetime": 1.0,
+        "size": [
+          [
+            0,
+            4.0
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FF7A9A"
+          ],
+          [
+            0.2,
+            "#FFC46A"
+          ],
+          [
+            0.4,
+            "#F4F47A"
+          ],
+          [
+            0.6,
+            "#7AF0A0"
+          ],
+          [
+            0.8,
+            "#7AB8FF"
+          ],
+          [
+            1,
+            "#C88CFF"
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0.7
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "follow": true
+      }
+    }
+  ],
+  "distortions": [
+    {
+      "shape": "sphere",
+      "radius": 2.2,
+      "strength": 0.45,
+      "duration": 1.0,
+      "noise": 0.6,
+      "follow": true,
+      "loop": true
+    }
+  ],
+  "flash": {
+    "color": [
+      [
+        0,
+        "#60B48CFF"
+      ],
+      [
+        0.5,
+        "#A0FFFFFF"
+      ],
+      [
+        1,
+        "#60B48CFF"
+      ]
+    ],
+    "size": 1.6,
+    "glow": 1.8,
+    "duration": 1.0,
+    "follow": true,
+    "loop": true
+  }
+}

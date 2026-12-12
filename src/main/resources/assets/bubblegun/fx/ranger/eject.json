@@ -1,0 +1,149 @@
+{
+  "emitters": [
+    {
+      "count": 5,
+      "particle": {
+        "type": "sprite",
+        "texture": "droplet",
+        "material": "translucent",
+        "lifetime": [
+          0.3,
+          0.6
+        ],
+        "size": [
+          [
+            0,
+            0.05
+          ],
+          [
+            1,
+            0.025
+          ]
+        ],
+        "color": "#E8F6FF",
+        "alpha": [
+          [
+            0,
+            0.95
+          ],
+          [
+            0.8,
+            0.8
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          1.5,
+          3.0
+        ],
+        "direction": "aim",
+        "spread": 25,
+        "gravity": 10.0,
+        "drag": 1.0,
+        "collide": true,
+        "bounce": 0.3
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.3,
+          0.6
+        ],
+        "size": [
+          [
+            0,
+            0.020000000000000004
+          ],
+          [
+            0.25,
+            0.05
+          ],
+          [
+            1,
+            0.0425
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          1.0,
+          2.0
+        ],
+        "direction": "aim",
+        "drag": 2.0,
+        "turbulence": 0.8,
+        "spread": 30,
+        "gravity": 2.0,
+        "on_death": "ranger/pop"
+      },
+      "count": 3
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "translucent",
+        "lifetime": [
+          0.2,
+          0.35
+        ],
+        "size": [
+          [
+            0,
+            0.06
+          ],
+          [
+            0.4,
+            0.15
+          ],
+          [
+            1,
+            0.22499999999999998
+          ]
+        ],
+        "color": "#F4F8FC",
+        "alpha": [
+          [
+            0,
+            0.25
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.5,
+          1.0
+        ],
+        "direction": "aim",
+        "spread": 10,
+        "drag": 2.5,
+        "gravity": -0.3,
+        "turbulence": 0.5,
+        "spin": [
+          -60,
+          60
+        ]
+      }
+    }
+  ]
+}

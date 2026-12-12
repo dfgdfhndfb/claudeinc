@@ -1,0 +1,143 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "shell",
+        "lifetime": 0.2,
+        "size": [
+          [
+            0,
+            0.27
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "color": "#F2FAFF",
+        "alpha": [
+          [
+            0,
+            0.6
+          ],
+          [
+            0.6,
+            0.36
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "thickness": 380,
+        "pattern": "plain"
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.3,
+          0.7
+        ],
+        "size": [
+          [
+            0,
+            0.036
+          ],
+          [
+            0.25,
+            0.09
+          ],
+          [
+            1,
+            0.0765
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          2.0,
+          5.0
+        ],
+        "direction": "random",
+        "drag": 3.0,
+        "turbulence": 0.8,
+        "gravity": -0.4,
+        "on_death": "ranger/pop"
+      },
+      "count": 16
+    },
+    {
+      "count": 12,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.12,
+          0.25
+        ],
+        "size": [
+          [
+            0,
+            0.07
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#F2FAFF",
+        "speed": [
+          3.0,
+          6.0
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      }
+    }
+  ],
+  "flash": {
+    "color": [
+      [
+        0,
+        "#C8FFFFFF"
+      ],
+      [
+        1,
+        "#00F2FAFF"
+      ]
+    ],
+    "size": [
+      [
+        0,
+        0.3
+      ],
+      [
+        1,
+        0.9
+      ]
+    ],
+    "glow": 2.0,
+    "duration": 0.1
+  }
+}

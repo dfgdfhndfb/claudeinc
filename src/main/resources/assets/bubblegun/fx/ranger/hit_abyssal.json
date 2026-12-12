@@ -1,0 +1,154 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "translucent",
+        "lifetime": 0.6,
+        "size": [
+          [
+            0,
+            0.2
+          ],
+          [
+            0.3,
+            1.4
+          ],
+          [
+            1,
+            0.1
+          ]
+        ],
+        "color": "#2A1060",
+        "alpha": [
+          [
+            0,
+            0.8
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "count": 20,
+      "shape": {
+        "type": "sphere",
+        "radius": 1.6,
+        "surface": true
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 2.0,
+        "lifetime": 0.4,
+        "size": [
+          [
+            0,
+            0.04
+          ],
+          [
+            1,
+            0.12
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#9A4BE0"
+          ],
+          [
+            1,
+            "#E0C8FF"
+          ]
+        ],
+        "speed": [
+          3.5,
+          4.5
+        ],
+        "direction": "outward",
+        "speed_over_life": [
+          [
+            0,
+            -1
+          ],
+          [
+            1,
+            -1
+          ]
+        ]
+      }
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "sprite",
+        "texture": "ring",
+        "material": "emissive",
+        "glow": 1.4,
+        "lifetime": 0.4,
+        "size": [
+          [
+            0,
+            0.36000000000000004
+          ],
+          [
+            1,
+            1.8
+          ]
+        ],
+        "color": "#40E8D8",
+        "alpha": [
+          [
+            0,
+            0.7
+          ],
+          [
+            0.6,
+            0.35
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  ],
+  "distortions": [
+    {
+      "shape": "sphere",
+      "radius": [
+        [
+          0,
+          0.4
+        ],
+        [
+          0.3,
+          1.5
+        ],
+        [
+          1,
+          0.2
+        ]
+      ],
+      "strength": [
+        [
+          0,
+          0.35
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "duration": 0.6,
+      "noise": 0.7
+    }
+  ]
+}

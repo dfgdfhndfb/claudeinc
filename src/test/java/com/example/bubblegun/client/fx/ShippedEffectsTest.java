@@ -90,4 +90,57 @@ class ShippedEffectsTest {
             previous = strength;
         }
     }
+
+    /** The ranger effects the client plays by name ({@code RangerFx}); written by {@code tools/ranger_fx.py}. */
+    private static final List<String> RANGER_EFFECTS = List.of("pop", "muzzle_bow", "muzzle_crossbow",
+            "muzzle_pistol", "muzzle_rifle", "muzzle_sniper", "muzzle_charged", "muzzle_energy", "crit", "eject",
+            "empty", "jam", "mode_switch", "reload_done", "special", "equip", "charge_1", "charge_2", "charge_3",
+            "charge_full", "draw_full", "charge_cancel", "split", "critter_trail", "critter_pop");
+    private static final List<String> RANGER_STYLES = List.of("foam", "bolt", "bubble", "pearl", "frost", "ember",
+            "venom", "electric", "abyssal", "celestial", "rainbow", "draconic", "chain", "phantom", "gravity",
+            "homing", "sticky", "explosive", "rail", "singularity", "time");
+    private static final List<String> RANGER_FIELDS = List.of("frost", "venom", "rift", "singularity", "portal",
+            "foam_bomb", "starfall", "time", "gravity", "slice", "ember");
+
+    @Test
+    void everyRangerEffectIsThere() throws IOException {
+        Map<String, FxEffect> effects = load();
+        for (String name : RANGER_EFFECTS) {
+            assertTrue(effects.containsKey("bubblegun:ranger/" + name), "missing ranger/" + name);
+        }
+        for (String style : RANGER_STYLES) {
+            assertTrue(effects.containsKey("bubblegun:ranger/trail_" + style), "missing trail " + style);
+            assertTrue(effects.containsKey("bubblegun:ranger/hit_" + style), "missing hit " + style);
+        }
+        for (String field : RANGER_FIELDS) {
+            assertTrue(effects.containsKey("bubblegun:ranger/field_" + field), "missing field " + field);
+        }
+    }
+
+    @Test
+    void rangerShotsHaveSeveralLayersAndFanAlongTheAim() throws IOException {
+        Map<String, FxEffect> effects = load();
+        for (String kind : List.of("bow", "crossbow", "pistol", "rifle", "sniper")) {
+            FxEffect muzzle = effects.get("bubblegun:ranger/muzzle_" + kind);
+            assertTrue(muzzle.emitters().size() >= 4, kind + " has at least four layers");
+            assertTrue(muzzle.flash() != null, kind + " flashes");
+            assertTrue(muzzle.emitters().stream().anyMatch(emitter ->
+                    emitter.particle().motion().direction() == FxEffect.Direction.AIM), kind + " fans along the aim");
+        }
+    }
+
+    @Test
+    void rangerTrailsFollowTheirProjectileAndFieldsLast() throws IOException {
+        Map<String, FxEffect> effects = load();
+        for (String style : RANGER_STYLES) {
+            FxEffect trail = effects.get("bubblegun:ranger/trail_" + style);
+            assertTrue(trail.emitters().stream().anyMatch(emitter -> emitter.particle().follow()),
+                    style + " trail follows its projectile");
+        }
+        for (String field : RANGER_FIELDS) {
+            FxEffect zone = effects.get("bubblegun:ranger/field_" + field);
+            assertTrue(zone.emitters().stream().allMatch(emitter -> emitter.mode() == FxEffect.Mode.STREAM),
+                    field + " keeps going while its field lasts");
+        }
+    }
 }

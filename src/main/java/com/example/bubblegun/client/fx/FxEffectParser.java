@@ -30,7 +30,7 @@ import java.util.Locale;
  *       "material": "additive" | "emissive" | "iridescent" | "translucent" (bubbles: iridescent),
  *       "size": curve (0.2),  "color": colour curve (white),  "alpha": curve (1),
  *       "glow": 1,  "shimmer": 1,  "thickness": 380 (nanometres),  "pattern": "plain" | "hex" (shells),
- *       "speed": [min, max] (0),  "direction": "outward" | "random" | [x, y, z],  "spread": 0 (degrees),
+ *       "speed": [min, max] (0),  "direction": "outward" | "random" | "aim" | [x, y, z],  "spread": 0 (degrees),
  *       "inherit": 0,  "gravity": 0,  "drag": 0,  "turbulence": 0,  "bounce": 0,  "collide": false,
  *       "spin": [min, max] (degrees per second),  "speed_over_life": curve (1),
  *       "orbit": {"radius": blocks, "speed": degrees per second},  "follow": false,
@@ -47,6 +47,8 @@ import java.util.Locale;
  *   "pulse": {"aberration": 0..1, "vignette": 0..1, "radius": 16, "duration": 0.4}
  * }
  * }</pre>
+ * {@code "aim"} sends particles along the direction the effect was played with ({@code FxParams#withDirection}: a
+ * muzzle's line of fire, the way a shot struck), outward when it was played without one.
  * A curve is a number, an array of numbers spread evenly over the life, an array of {@code [t, value]} keys, or
  * {@code {"keys": [...], "smooth": true}}. A colour curve is the same with colours ({@code "#RRGGBB"} or
  * {@code "#AARRGGBB"}) in place of numbers.
