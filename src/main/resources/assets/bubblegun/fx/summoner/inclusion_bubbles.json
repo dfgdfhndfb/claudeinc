@@ -1,0 +1,56 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 0.35,
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          1.5,
+          2.5
+        ],
+        "size": [
+          [
+            0,
+            0.02
+          ],
+          [
+            0.3,
+            0.06
+          ],
+          [
+            1,
+            0.07
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.9,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#FFFFFF",
+        "speed": [
+          0.15,
+          0.3
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "spread": 25,
+        "turbulence": 0.3,
+        "on_death": "summoner/pop"
+      }
+    }
+  ]
+}

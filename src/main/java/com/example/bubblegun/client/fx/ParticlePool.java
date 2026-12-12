@@ -52,6 +52,9 @@ public final class ParticlePool {
     final float[] seed;
     final float[] scale;
     final int[] tint;
+    final float[] directionX;
+    final float[] directionY;
+    final float[] directionZ;
     final float[] trail;
     final int[] trailHead;
     final int[] trailLength;
@@ -89,6 +92,9 @@ public final class ParticlePool {
         seed = new float[capacity];
         scale = new float[capacity];
         tint = new int[capacity];
+        directionX = new float[capacity];
+        directionY = new float[capacity];
+        directionZ = new float[capacity];
         trail = new float[capacity * MAX_TRAIL * 3];
         trailHead = new int[capacity];
         trailLength = new int[capacity];
@@ -145,6 +151,9 @@ public final class ParticlePool {
         seed[slot] = 0.0f;
         scale[slot] = 1.0f;
         tint[slot] = 0xFFFFFFFF;
+        directionX[slot] = 0.0f;
+        directionY[slot] = 0.0f;
+        directionZ[slot] = 0.0f;
         trailHead[slot] = 0;
         trailLength[slot] = 0;
         trailTimer[slot] = 0.0f;
@@ -245,6 +254,16 @@ public final class ParticlePool {
     }
 
     /**
+     * The direction the particle in {@code slot} was aimed along (unit length), into {@code out}; all 0 if none.
+     */
+    public void direction(int slot, float[] out) {
+        check(slot);
+        out[0] = directionX[slot];
+        out[1] = directionY[slot];
+        out[2] = directionZ[slot];
+    }
+
+    /**
      * How much of the particle in {@code slot} is left while it fades out after losing what it followed: 1 while it
      * is not fading, falling to 0.
      */
@@ -334,6 +353,9 @@ public final class ParticlePool {
         seed[to] = seed[from];
         scale[to] = scale[from];
         tint[to] = tint[from];
+        directionX[to] = directionX[from];
+        directionY[to] = directionY[from];
+        directionZ[to] = directionZ[from];
         trailHead[to] = trailHead[from];
         trailLength[to] = trailLength[from];
         trailTimer[to] = trailTimer[from];

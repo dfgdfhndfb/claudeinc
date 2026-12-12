@@ -1,0 +1,85 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 0.55,
+      "particle": {
+        "type": "shell",
+        "pattern": "hex",
+        "lifetime": 2.2,
+        "size": [
+          [
+            0,
+            2.3
+          ],
+          [
+            1,
+            2.45
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.3
+          ],
+          [
+            0.7,
+            0.3
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#FF6E8EFF",
+        "thickness": 480.0,
+        "follow": true
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 4,
+      "shape": {
+        "type": "sphere",
+        "radius": 1.2,
+        "surface": true
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.4,
+        "lifetime": [
+          0.5,
+          0.9
+        ],
+        "size": [
+          [
+            0,
+            0.08
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#FFE8EEFF",
+        "speed": [
+          0.05,
+          0.2
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "spread": 20,
+        "follow": true
+      }
+    }
+  ]
+}

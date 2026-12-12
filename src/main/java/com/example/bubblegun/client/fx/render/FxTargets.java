@@ -50,6 +50,11 @@ final class FxTargets {
         return sceneCopy;
     }
 
+    /** Whether the scene copy exists at this size. */
+    boolean sceneCopyMatches(int width, int height) {
+        return sceneCopy != null && sceneCopy.textureWidth == width && sceneCopy.textureHeight == height;
+    }
+
     /** The bloom buffer, or null if bloom is off. */
     @Nullable SimpleFramebuffer bloom() {
         return bloom;

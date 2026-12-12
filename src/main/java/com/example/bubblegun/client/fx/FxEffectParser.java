@@ -25,11 +25,11 @@ import java.util.Locale;
  *                         "angle": 30 (degrees, cone), "axis": [0, 1, 0]},
  *     "mode": "burst" | "stream",  "count": 1 or [min, max],  "rate": per second,  "duration": 0,  "delay": 0,
  *     "particle": {
- *       "type": "sprite" | "bubble" | "ribbon",   "lifetime": seconds or [min, max] (required),
+ *       "type": "sprite" | "bubble" | "ribbon" | "shell",   "lifetime": seconds or [min, max] (required),
  *       "texture": "spark" (textures/fx/spark.png of the file's namespace) or "namespace:path.png",
  *       "material": "additive" | "emissive" | "iridescent" | "translucent" (bubbles: iridescent),
  *       "size": curve (0.2),  "color": colour curve (white),  "alpha": curve (1),
- *       "glow": 1,  "shimmer": 1,  "thickness": 380 (nanometres),
+ *       "glow": 1,  "shimmer": 1,  "thickness": 380 (nanometres),  "pattern": "plain" | "hex" (shells),
  *       "speed": [min, max] (0),  "direction": "outward" | "random" | [x, y, z],  "spread": 0 (degrees),
  *       "inherit": 0,  "gravity": 0,  "drag": 0,  "turbulence": 0,  "bounce": 0,  "collide": false,
  *       "spin": [min, max] (degrees per second),  "speed_over_life": curve (1),
@@ -162,11 +162,13 @@ public final class FxEffectParser {
             throw new FxFormatException(source, where + ".lifetime must be above 0");
         }
         FxEffect.Material material = choice(json, "material", where, FxEffect.Material.class,
-                kind == FxEffect.Kind.BUBBLE ? FxEffect.Material.IRIDESCENT : FxEffect.Material.ADDITIVE);
+                kind == FxEffect.Kind.BUBBLE || kind == FxEffect.Kind.SHELL ? FxEffect.Material.IRIDESCENT
+                        : FxEffect.Material.ADDITIVE);
         FxEffect.Look look = new FxEffect.Look(texture(json, where), material,
                 curve(json, "size", where, FxCurve.constant(0.2f)), colors(json, "color", where),
                 curve(json, "alpha", where, FxCurve.ONE), positive(json, "glow", where, 1.0f),
-                nonNegative(json, "shimmer", where, 1.0f), positive(json, "thickness", where, 380.0f));
+                nonNegative(json, "shimmer", where, 1.0f), positive(json, "thickness", where, 380.0f),
+                choice(json, "pattern", where, FxEffect.Pattern.class, FxEffect.Pattern.PLAIN));
         FxEffect.Direction direction = FxEffect.Direction.OUTWARD;
         float[] vector = {0, 1, 0};
         JsonElement directionElement = json.get("direction");

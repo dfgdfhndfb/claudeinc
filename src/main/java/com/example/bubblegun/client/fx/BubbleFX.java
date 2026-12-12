@@ -66,6 +66,22 @@ public final class BubbleFX {
         return attachAura(entity, id, FxParams.DEFAULT);
     }
 
+    /**
+     * Attaches an effect to a bone of the model a creature is drawn with (its armour, say): it follows the bone as
+     * the model moves and falls back to the creature's middle while the bone is not drawn (first person,
+     * invisible). The model's renderer must record that bone ({@code GeoArmorRenderer.Animator#anchors}).
+     *
+     * @return the playing effect, or null if it did not start
+     */
+    public static @Nullable FxInstance attachAura(Entity entity, Identifier id, FxParams params, String bone) {
+        return FxEngine.get().attach(entity, id, params, bone);
+    }
+
+    /** Takes an effect attached to a bone off a creature; its particles live out their lives. */
+    public static void detachAura(Entity entity, Identifier id, String bone) {
+        FxEngine.get().detach(entity, id, bone);
+    }
+
     /** Takes an attached effect off a creature; its particles live out their lives. */
     public static void detachAura(Entity entity, Identifier id) {
         FxEngine.get().detach(entity, id);

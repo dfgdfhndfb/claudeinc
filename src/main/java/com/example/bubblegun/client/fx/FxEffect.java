@@ -59,7 +59,13 @@ public record FxEffect(String id, List<Emitter> emitters, List<Distortion> disto
         /** A 3D soap bubble: a shimmering film with a glint, that pops into its {@code onDeath} effect. */
         BUBBLE,
         /** A ribbon trailing behind it: where it (or what it follows) has been. */
-        RIBBON
+        RIBBON,
+        /**
+         * A shield: a large film sphere round its origin, bright at the rim, with rings rippling out from the point
+         * the effect was aimed at ({@link FxParams#withDirection}) and fading fast. Its size is the sphere's
+         * diameter.
+         */
+        SHELL
     }
 
     /** How a particle is drawn. */
@@ -183,9 +189,18 @@ public record FxEffect(String id, List<Emitter> emitters, List<Distortion> disto
      * @param glow       how brightly an emissive particle glows (1 plain, more blooms more)
      * @param shimmer    how fast an iridescent film's colours drift (1 = as designed)
      * @param thickness  an iridescent film's thickness, nanometres (decides its colours)
+     * @param pattern    what is drawn over a shield's film
      */
     public record Look(String texture, Material material, FxCurve size, FxColorCurve color, FxCurve alpha,
-                       float glow, float shimmer, float thickness) {
+                       float glow, float shimmer, float thickness, Pattern pattern) {
+    }
+
+    /** What is drawn over a shield's ({@link Kind#SHELL}) soap film; other particles ignore it. */
+    public enum Pattern {
+        /** The film alone. */
+        PLAIN,
+        /** A force field: a grid of hexagonal cells in the particle's colour, flickering, lit up by the ripple. */
+        HEX
     }
 
     /**

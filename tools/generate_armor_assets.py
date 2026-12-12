@@ -1,17 +1,12 @@
 #!/usr/bin/env python3
-"""Generate the assets of the summoner armour: worn textures, bubble hats, item icons, item models and recipes.
+"""Generate the plain assets of the summoner armour: flat armour layers, item models and recipes.
 
-Five sets (``TIERS``, the same ids as SummonerArmorTier.java), each in the cartoon style of the mod:
-every face gets a gradient, a bevel and a dark outline. The helmet is a bubble hat drawn by
-BubbleHatGeo (the model geo/bubble_hat.geo.json, see tools/generate_geo_models.py), so its worn texture only
-paints the band.
+The armour as worn (models, textures, animations, effects) and its item icons are made by ``tools/summoner_armor``
+(``python3 -m tools.summoner_armor.build`` and ``.icons``); this script keeps what the game still needs besides:
 
-Files written below the resources root:
-
-* ``assets/bubblegun/textures/models/armor/<tier>_layer_1.png`` / ``_layer_2.png``: armour on the body (64x32);
-* ``assets/bubblegun/textures/models/armor/<tier>_bubble_hat.png``: the bubble hat (128x64, laid out for geo/bubble_hat.geo.json);
-* ``assets/bubblegun/textures/models/armor/<tier>_inlay.png``: shading of the 3D inlays (see ArmorInlayModel);
-* ``assets/bubblegun/textures/item/<tier>_<piece>.png`` and ``models/item/<tier>_<piece>.json``: item icons;
+* ``assets/bubblegun/textures/models/armor/<tier>_layer_1.png`` / ``_layer_2.png``: the armour material's flat
+  layers (64x32), which the game falls back to if the models are missing;
+* ``assets/bubblegun/models/item/<tier>_<piece>.json``: item models using the icons;
 * ``data/bubblegun/recipe/<tier>_<piece>.json``: crafting recipes in the usual armour shapes.
 
 Usage:
@@ -47,13 +42,6 @@ MOD_ID = "bubblegun"
 PIECES = ("helmet", "chestplate", "leggings", "boots")
 ARMOR_TEXTURE_WIDTH = 64
 ARMOR_TEXTURE_HEIGHT = 32
-HAT_TEXTURE_WIDTH = 128
-HAT_TEXTURE_HEIGHT = 64
-ICON_SIZE = 16
-HAT_FILM_ALPHA = 70
-HAT_RIM_ALPHA = 225
-INLAY_TEXTURE_WIDTH = 32
-INLAY_TEXTURE_HEIGHT = 16
 
 
 @dataclass(frozen=True)
@@ -110,81 +98,6 @@ BODY_BOX = (16, 16, (8, 12, 4))
 ARM_BOX = (40, 16, (4, 12, 4))
 LEG_BOX = (0, 16, (4, 12, 4))
 
-# Item icon silhouettes: '#' main colour, '+' trim, '.' empty. The helmet is the bubble hat.
-ICONS: dict[str, tuple[str, ...]] = {
-    "helmet": (
-        "................",
-        ".....######.....",
-        "...##########...",
-        "..############..",
-        "..############..",
-        ".##############.",
-        ".##############.",
-        ".##############.",
-        "..############..",
-        "..############..",
-        "...##########...",
-        "..++++++++++++..",
-        "..++++++++++++..",
-        "................",
-        "................",
-        "................",
-    ),
-    "chestplate": (
-        "................",
-        "..###......###..",
-        ".#####....#####.",
-        ".##############.",
-        ".##############.",
-        "..####++++####..",
-        "....##+##+##....",
-        "....########....",
-        "....########....",
-        "....########....",
-        "....##++++##....",
-        "....########....",
-        "....########....",
-        "................",
-        "................",
-        "................",
-    ),
-    "leggings": (
-        "................",
-        "...++++++++++...",
-        "...##########...",
-        "...##########...",
-        "...####..####...",
-        "...####..####...",
-        "...####..####...",
-        "...####..####...",
-        "...####..####...",
-        "...####..####...",
-        "...####..####...",
-        "...####..####...",
-        "................",
-        "................",
-        "................",
-        "................",
-    ),
-    "boots": (
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "..+++.....+++...",
-        "..###.....###...",
-        "..###.....###...",
-        "..###.....###...",
-        "..####....####..",
-        ".#####...#####..",
-        ".#####...#####..",
-        "................",
-        "................",
-        "................",
-        "................",
-    ),
-}
 RECIPE_PATTERNS = {
     "helmet": ["XXX", "X X"],
     "chestplate": ["X X", "XXX", "XXX"],
@@ -274,85 +187,6 @@ ICON_GEMS: dict[str, tuple[tuple[int, int], ...]] = {
 }
 
 
-def build_inlay(tier: Tier) -> Pixels:
-    """Shading of the 3D inlays (see ArmorInlayModel): every gem box reads the top-left corner, so the texture is
-    a smooth painted gradient from the bright lit top faces to the deep shaded sides, with sparkles; it works
-    for boxes of any small size."""
-    canvas = TextureCanvas(INLAY_TEXTURE_WIDTH, INLAY_TEXTURE_HEIGHT)
-    light, base, dark, outline = art_style.vivid(tier.gem)
-    total = INLAY_TEXTURE_HEIGHT * canvas.scale
-    for ty in range(total):
-        v = ty / canvas.scale
-        if v < 1.0:
-            colour = art_style.mix(art_style.WHITE, light, v)
-        elif v < 3.0:
-            colour = art_style.mix(light, base, (v - 1.0) / 2.0)
-        elif v < 6.0:
-            colour = art_style.mix(base, dark, (v - 3.0) / 3.0)
-        else:
-            colour = art_style.mix(dark, outline, min(1.0, (v - 6.0) / 4.0))
-        for tx in range(INLAY_TEXTURE_WIDTH * canvas.scale):
-            sparkle = (tx // canvas.scale * 7 + ty // canvas.scale * 3) % 11 == 0 and v < 4.0
-            canvas.set_texel(tx, ty, art_style.mix(colour, art_style.WHITE, 0.8) if sparkle else colour)
-    return canvas.pixels
-
-
-def paint_bubble_face(canvas: TextureCanvas, left: int, top: int, width: int, height: int, tint: tuple[int, int, int],
-                      seed: int) -> None:
-    """A cartoon bubble face (model pixels): see-through tinted film, a band of toy colours inside a teal
-    outline and a soft glint, painted smoothly at the canvas scale."""
-    scale = canvas.scale
-    art_style.paint_bubble_face(canvas, left * scale, top * scale, width * scale, height * scale, tint,
-                                 toy_rim_tint, TOY_BUBBLE_OUTLINE[:3], HAT_FILM_ALPHA, seed)
-
-
-def build_bubble_hat(tier: Tier) -> Pixels:
-    """The bubble hat texture; box positions match geo/bubble_hat.geo.json (and HatMotion.SPEC)."""
-    canvas = TextureCanvas(HAT_TEXTURE_WIDTH, HAT_TEXTURE_HEIGHT)
-    paint_box(canvas, 0, 0, (9, 2, 9), tier.trim, "metal")
-    bubble_boxes = ((0, 11, (10, 10, 10)), (0, 31, (12, 8, 8)), (40, 11, (8, 8, 12)), (40, 0, (8, 1, 8)))
-    for seed, (u, v, size) in enumerate(bubble_boxes):
-        for left, top, width, height in box_faces(u, v, size).values():
-            if width > 0 and height > 0:
-                paint_bubble_face(canvas, left, top, width, height, tier.bubble, seed)
-    paint_box(canvas, 80, 0, (6, 2, 6), GOLD, "metal")
-    paint_box(canvas, 80, 8, (1, 2, 1), GOLD, "metal")
-    return canvas.pixels
-
-
-def build_icon(tier: Tier, piece: str) -> Pixels:
-    """Item icon: the piece's silhouette in the set's colours, shaded from the top left, with an outline."""
-    canvas = Canvas(ICON_SIZE)
-    rows = ICONS[piece]
-    for y, row in enumerate(rows):
-        for x, cell in enumerate(row):
-            if cell == ".":
-                continue
-            palette = tier.trim if cell == "+" else tier.main
-            if piece == "helmet" and cell == "#":
-                # The bubble: see-through film with a rainbow rim (drawn below) instead of solid armour.
-                canvas.set(x, y, (*tier.bubble, 170))
-                continue
-            shade = (x + y) / (2 * ICON_SIZE)
-            canvas.set(x, y, lerp_color(palette[0], palette[2], shade))
-    if piece == "helmet":
-        for y, row in enumerate(rows):
-            for x, cell in enumerate(row):
-                if cell == "#" and any(
-                    not (0 <= x + dx < ICON_SIZE and 0 <= y + dy < ICON_SIZE) or rows[y + dy][x + dx] != "#"
-                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
-                ):
-                    canvas.set(x, y, (*toy_rim_tint(math.atan2(y - 6.0, x - 7.5)), 255))
-        canvas.set(5, 3, WHITE)
-        canvas.set(4, 4, WHITE)
-    for x, y in ICON_GEMS[piece]:
-        canvas.set(x, y, tier.gem[1])
-        if canvas.is_opaque(x - 1, y - 1):
-            canvas.set(x - 1, y - 1, tier.gem[0])
-    canvas.add_outline(tier.main[3])
-    return art_style.hd_icon(canvas.pixels)
-
-
 def item_model(tier: Tier, piece: str) -> dict[str, object]:
     """Flat item model using the icon."""
     return {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD_ID}:item/{tier.id}_{piece}"}}
@@ -400,14 +234,11 @@ def main(argv: list[str] | None = None) -> int:
             armor = assets / "textures" / "models" / "armor"
             write_png(armor / f"{tier.id}_layer_1.png", build_layer_1(tier))
             write_png(armor / f"{tier.id}_layer_2.png", build_layer_2(tier))
-            write_png(armor / f"{tier.id}_bubble_hat.png", build_bubble_hat(tier))
-            write_png(armor / f"{tier.id}_inlay.png", build_inlay(tier))
-            written += 4
+            written += 2
             for piece in PIECES:
-                write_png(assets / "textures" / "item" / f"{tier.id}_{piece}.png", build_icon(tier, piece))
                 write_json(assets / "models" / "item" / f"{tier.id}_{piece}.json", item_model(tier, piece))
                 write_json(data / "recipe" / f"{tier.id}_{piece}.json", recipe(tier, piece))
-                written += 3
+                written += 2
         print(f"wrote {written} files")
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)

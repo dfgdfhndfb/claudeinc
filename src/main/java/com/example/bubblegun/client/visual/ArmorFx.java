@@ -91,7 +91,8 @@ public final class ArmorFx {
                     setComplete(world, player, set);
                 }
             }
-            if (set != null && visible && config.auras()) {
+            // Summoner sets wear their BubbleFX aura instead (SummonerArmorFx).
+            if (set != null && set.warrior() && visible && config.auras()) {
                 aura(world, player, set);
             }
         }

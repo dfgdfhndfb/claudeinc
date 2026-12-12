@@ -1,8 +1,6 @@
 package com.example.bubblegun.client.geo;
 
 import com.example.bubblegun.BubbleGunMod;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import net.fabricmc.api.EnvType;
@@ -28,7 +26,8 @@ import java.util.Optional;
  * and loaded again whenever resources reload (F3+T), with no restart.
  *
  * <p>A model {@code geo/<name>.geo.json} is known as {@code <namespace>:<name>}; an optional
- * {@code geo/<name>.layers.json} ({@code {"bones": {"<bone>": "translucent"}}}) sets bones' layers. Animations are
+ * {@code geo/<name>.layers.json} ({@link GeoLayerConfig}: layers, sphere shading and draw distances) sets how
+ * its bones are drawn. Animations are
  * known by their names in their files ({@code animation.bubble_hat.idle}). A broken file is reported in the log
  * with its path and what is wrong; a model that failed to load is drawn as {@link #fallback()} instead, and a
  * missing animation simply does not play, so the game never stops over a bad file.
@@ -112,7 +111,7 @@ public final class GeoResources {
             String path = file.getPath();
             String name = path.substring(MODEL_FOLDER.length() + 1, path.length() - MODEL_SUFFIX.length());
             Identifier id = Identifier.of(file.getNamespace(), name);
-            Map<String, GeoLayer> layers = layers(manager, Identifier.of(file.getNamespace(),
+            GeoLayerConfig layers = layers(manager, Identifier.of(file.getNamespace(),
                     MODEL_FOLDER + "/" + name + LAYERS_SUFFIX));
             try (Reader reader = entry.getValue().getReader()) {
                 loadedModels.put(id, GeoModelParser.parse(file.toString(), reader, layers,
@@ -154,33 +153,18 @@ public final class GeoResources {
                 loadedAnimations.size(), failures == 0 ? "" : ", " + failures + " files failed (see above)");
     }
 
-    /** A model's layer config, or none; a broken one is reported and ignored. */
-    private static Map<String, GeoLayer> layers(ResourceManager manager, Identifier file) {
+    /** A model's surface config, or none; broken entries are reported and skipped. */
+    private static GeoLayerConfig layers(ResourceManager manager, Identifier file) {
         Optional<Resource> resource = manager.getResource(file);
         if (resource.isEmpty()) {
-            return Map.of();
+            return GeoLayerConfig.NONE;
         }
         try (Reader reader = resource.get().getReader()) {
-            JsonElement root = JsonParser.parseReader(reader);
-            if (!root.isJsonObject() || !root.getAsJsonObject().has("bones")
-                    || !root.getAsJsonObject().get("bones").isJsonObject()) {
-                BubbleGunMod.LOGGER.error("Geo layer config {} must have a \"bones\" object; it is ignored", file);
-                return Map.of();
-            }
-            JsonObject bones = root.getAsJsonObject().getAsJsonObject("bones");
-            Map<String, GeoLayer> layers = new HashMap<>();
-            for (Map.Entry<String, JsonElement> bone : bones.entrySet()) {
-                try {
-                    layers.put(bone.getKey(), GeoLayer.byName(bone.getValue().getAsString()));
-                } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException exception) {
-                    BubbleGunMod.LOGGER.error("Geo layer config {}: bone {}: {}", file, bone.getKey(),
-                            exception.getMessage());
-                }
-            }
-            return layers;
+            return GeoLayerConfig.parse(file.toString(), JsonParser.parseReader(reader),
+                    warning -> BubbleGunMod.LOGGER.error("Geo layer config: {}", warning));
         } catch (IOException | JsonParseException exception) {
             BubbleGunMod.LOGGER.error("Geo layer config {} could not be read; it is ignored", file, exception);
-            return Map.of();
+            return GeoLayerConfig.NONE;
         }
     }
 }

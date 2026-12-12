@@ -20,12 +20,15 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 /**
- * Post-processing for one frame, in three steps.
+ * Post-processing for one frame, in four steps.
  * <ol>
- *   <li>{@link #begin}: the bloom and distortion buffers are cleared and given the scene's depth, so walls hide
- *       glows and ripples behind them.</li>
- *   <li>The particle renderer draws emissive things into the bloom buffer ({@link #beginBloom}) and distortion
- *       shapes into the distortion buffer ({@link #beginDistortion}).</li>
+ *   <li>{@link #prepareFrame}, before the world is drawn: the bloom and distortion buffers are made ready and
+ *       cleared.</li>
+ *   <li>While the world is drawn, glowing model surfaces (armour channels) are drawn into the bloom buffer too, by
+ *       their glow render layer ({@link #beginGeometryBloom}), against the depth drawn so far.</li>
+ *   <li>{@link #begin}, after the world: the buffers get the finished scene's depth, so walls hide glows and
+ *       ripples behind them; the particle renderer draws emissive things into the bloom buffer
+ *       ({@link #beginBloom}) and distortion shapes into the distortion buffer ({@link #beginDistortion}).</li>
  *   <li>{@link #finish}: the bloom buffer is blurred by halving it several times and doubling it back up (a dual
  *       filter), the scene is copied, and one final pass draws the copy back, pushed by the distortion, with the
  *       glow added and the screen pulses (colour split, dark edges) on top.</li>
@@ -48,6 +51,7 @@ public final class FxPostProcessor {
     private final FxTargets targets = new FxTargets();
     private @Nullable Framebuffer main;
     private boolean broken;
+    private boolean frameOpen;
     private boolean bloomActive;
     private boolean distortionActive;
     private boolean bloomDrawn;
@@ -60,18 +64,20 @@ public final class FxPostProcessor {
     }
 
     /**
-     * Starts a frame.
+     * Opens a frame before the world is drawn: the buffers are made ready at the screen's size and cleared, so
+     * model surfaces drawn with the world can glow into the bloom buffer ({@link #beginGeometryBloom}).
      *
-     * @param scene       the main framebuffer
-     * @param bloom       whether bloom is wanted
-     * @param passes      how many blur levels bloom uses
-     * @param distortion  whether distortion is wanted
-     * @return whether post-processing runs this frame (if not, nothing should be drawn into its buffers)
+     * @param scene      the main framebuffer
+     * @param bloom      whether bloom is wanted
+     * @param passes     how many blur levels bloom uses
+     * @param distortion whether distortion is wanted
+     * @return whether post-processing runs this frame
      */
-    public boolean begin(Framebuffer scene, boolean bloom, int passes, boolean distortion) {
+    public boolean prepareFrame(Framebuffer scene, boolean bloom, int passes, boolean distortion) {
         main = scene;
         bloomDrawn = false;
         distortionDrawn = false;
+        frameOpen = false;
         int width = scene.textureWidth;
         int height = scene.textureHeight;
         boolean usable = !broken && FxShaders.postReady() && width > 0 && height > 0;
@@ -82,17 +88,89 @@ public final class FxPostProcessor {
         }
         bloomPasses = passes;
         targets.prepare(width, height, bloomActive, passes, distortionActive);
-        drainErrors();
         SimpleFramebuffer bloomTarget = targets.bloom();
         if (bloomTarget != null) {
             bloomTarget.clear(MinecraftClient.IS_SYSTEM_MAC);
-            bloomTarget.copyDepthFrom(scene);
         }
         SimpleFramebuffer distortionTarget = targets.distortion();
         if (distortionTarget != null) {
             distortionTarget.clear(MinecraftClient.IS_SYSTEM_MAC);
+        }
+        frameOpen = true;
+        scene.beginWrite(false);
+        return true;
+    }
+
+    /**
+     * Starts the effects' own drawing after the world: opens the frame if {@link #prepareFrame} did not, and gives
+     * the bloom and distortion buffers the finished scene's depth (keeping what model surfaces already drew).
+     *
+     * @param scene      the main framebuffer
+     * @param bloom      whether bloom is wanted
+     * @param passes     how many blur levels bloom uses
+     * @param distortion whether distortion is wanted
+     * @return whether post-processing runs this frame (if not, nothing should be drawn into its buffers)
+     */
+    public boolean begin(Framebuffer scene, boolean bloom, int passes, boolean distortion) {
+        boolean sameSize = targets.sceneCopyMatches(scene.textureWidth, scene.textureHeight);
+        // Normally the frame was opened before the world was drawn; if not (or the window changed size since),
+        // nothing has glowed into the buffers yet, so opening it now loses nothing.
+        if ((!frameOpen || main != scene || !sameSize) && !prepareFrame(scene, bloom, passes, distortion)) {
+            return false;
+        }
+        drainErrors();
+        SimpleFramebuffer bloomTarget = targets.bloom();
+        if (bloomTarget != null) {
+            bloomTarget.copyDepthFrom(scene);
+        }
+        SimpleFramebuffer distortionTarget = targets.distortion();
+        if (distortionTarget != null) {
             distortionTarget.copyDepthFrom(scene);
         }
+        checkDriver();
+        scene.beginWrite(false);
+        return !broken;
+    }
+
+    /**
+     * Points drawing at the bloom buffer for model surfaces drawn with the world (the glow render layer's start).
+     * Outside an open frame (a model drawn in a menu, or bloom off) colour writes are switched off instead, so
+     * the glow pass draws nothing.
+     *
+     * @return whether the bloom buffer is bound (if not, {@link #endGeometryBloom} turns colour writes back on)
+     */
+    public boolean beginGeometryBloom() {
+        SimpleFramebuffer bloomTarget = targets.bloom();
+        Framebuffer scene = main;
+        if (!frameOpen || !bloomActive || bloomTarget == null || scene == null || broken) {
+            RenderSystem.colorMask(false, false, false, false);
+            return false;
+        }
+        drainErrors();
+        bloomTarget.copyDepthFrom(scene);
+        checkDriver();
+        if (broken) {
+            RenderSystem.colorMask(false, false, false, false);
+            return false;
+        }
+        bloomTarget.beginWrite(false);
+        bloomDrawn = true;
+        return true;
+    }
+
+    /** Ends {@link #beginGeometryBloom}: points drawing back at the scene, or turns colour writes back on. */
+    public void endGeometryBloom(boolean bound) {
+        if (!bound) {
+            RenderSystem.colorMask(true, true, true, true);
+            return;
+        }
+        if (main != null) {
+            main.beginWrite(false);
+        }
+    }
+
+    /** Logs and gives up for the session if the driver refused a depth copy. */
+    private void checkDriver() {
         int error = GL11.glGetError();
         if (error != GL11.GL_NO_ERROR) {
             BubbleGunMod.LOGGER.error("Bubble Gun effects: the graphics driver refused to copy the scene's depth "
@@ -101,9 +179,19 @@ public final class FxPostProcessor {
             release();
             bloomActive = false;
             distortionActive = false;
+            frameOpen = false;
         }
-        scene.beginWrite(false);
-        return !broken;
+    }
+
+    /** Whether model surfaces glowed into the bloom buffer this frame, so the final pass is needed. */
+    public boolean glowWaiting() {
+        return frameOpen && bloomDrawn;
+    }
+
+    /** Closes a frame that drew nothing (nothing to blur or composite). */
+    public void cancelFrame() {
+        frameOpen = false;
+        bloomDrawn = false;
     }
 
     /** Whether bloom runs this frame. */
@@ -151,6 +239,8 @@ public final class FxPostProcessor {
      * @param vignette   how dark the edges are now (0..1)
      */
     public void finish(float aberration, float vignette) {
+        boolean open = frameOpen;
+        frameOpen = false;
         Framebuffer scene = main;
         if (scene == null) {
             return;
@@ -159,7 +249,7 @@ public final class FxPostProcessor {
         boolean pulse = aberration > 0.0f || vignette > 0.0f;
         boolean glow = bloomActive && bloomDrawn;
         boolean bend = distortionActive && distortionDrawn;
-        if (broken || composite == null || !targets.allocated() || !(glow || bend || pulse)) {
+        if (!open || broken || composite == null || !targets.allocated() || !(glow || bend || pulse)) {
             scene.beginWrite(false);
             return;
         }
@@ -189,6 +279,7 @@ public final class FxPostProcessor {
 
     /** Frees every buffer; they are made again when next needed. */
     public void release() {
+        frameOpen = false;
         targets.close();
     }
 

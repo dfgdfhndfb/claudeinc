@@ -21,7 +21,7 @@ public final class FxInstance {
     private static final float TURN = (float) (Math.PI * 2.0);
 
     private final FxEffect effect;
-    private final FxParams params;
+    private FxParams params;
     private final @Nullable Object source;
     private final boolean attached;
     private final boolean[] burstDone;
@@ -76,6 +76,14 @@ public final class FxInstance {
         return params;
     }
 
+    /**
+     * Changes how this playing differs from the file, from now on (an aura growing stronger with more minions).
+     * Particles already out keep what they were born with.
+     */
+    public void setParams(FxParams updated) {
+        params = updated;
+    }
+
     /** What it moves with, or null. */
     public @Nullable Object source() {
         return source;
@@ -126,7 +134,8 @@ public final class FxInstance {
      * @param pool      where particles go
      * @param random    randomness for the particles
      * @param sources   where its source is
-     * @param emitScale how many of the designed particles to make (quality and distance: 1 all, 0 none)
+     * @param emitScale how many of the designed particles to make (quality and distance: 1 all, 0 none); further
+     *                  multiplied by the parameters' density
      */
     public void update(float seconds, ParticlePool pool, FxRandom random, FxSources sources, float emitScale) {
         if (!(seconds > 0.0f) || !Float.isFinite(seconds)) {
@@ -137,7 +146,7 @@ public final class FxInstance {
         locate(sources);
         float before = age;
         age += dt;
-        float density = Float.isFinite(emitScale) ? Math.max(0.0f, emitScale) : 0.0f;
+        float density = Float.isFinite(emitScale) ? Math.max(0.0f, emitScale) * params.density() : 0.0f;
         List<FxEffect.Emitter> emitters = effect.emitters();
         for (int index = 0; index < emitters.size(); index++) {
             FxEffect.Emitter emitter = emitters.get(index);
@@ -308,6 +317,9 @@ public final class FxInstance {
         }
         pool.scale[slot] = scale;
         pool.tint[slot] = params.tint();
+        pool.directionX[slot] = params.directionX();
+        pool.directionY[slot] = params.directionY();
+        pool.directionZ[slot] = params.directionZ();
         pool.seed[slot] = random.next();
         pool.angle[slot] = random.next() * TURN;
         pool.spin[slot] = motion.spin().at(random.next());

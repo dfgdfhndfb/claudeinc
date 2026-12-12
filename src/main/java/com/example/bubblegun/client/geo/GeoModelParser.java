@@ -74,13 +74,26 @@ public final class GeoModelParser {
      */
     public static GeoModel parse(String source, Reader reader, Map<String, GeoLayer> overrides,
                                  Consumer<String> warnings) {
+        return parse(source, reader, GeoLayerConfig.ofLayers(overrides), warnings);
+    }
+
+    /**
+     * Reads and bakes a model with its surface config.
+     *
+     * @param source   the file's resource path, for messages
+     * @param reader   the file's text
+     * @param config   the model's layer config ({@link GeoLayerConfig#NONE} if it has none)
+     * @param warnings receives problems that do not stop the model from loading
+     * @throws GeoFormatException if the file cannot be read or is not a usable model
+     */
+    public static GeoModel parse(String source, Reader reader, GeoLayerConfig config, Consumer<String> warnings) {
         JsonElement root;
         try {
             root = JsonParser.parseReader(reader);
         } catch (JsonParseException exception) {
             throw new GeoFormatException(source, "not valid JSON: " + exception.getMessage(), exception);
         }
-        return parse(source, root, overrides, warnings);
+        return parse(source, root, config, warnings);
     }
 
     /** Reads a model from a reader, closing it. */
@@ -98,6 +111,15 @@ public final class GeoModelParser {
      */
     public static GeoModel parse(String source, JsonElement root, Map<String, GeoLayer> overrides,
                                  Consumer<String> warnings) {
+        return parse(source, root, GeoLayerConfig.ofLayers(overrides), warnings);
+    }
+
+    /**
+     * Bakes a model from parsed JSON with its surface config.
+     *
+     * @see #parse(String, Reader, GeoLayerConfig, Consumer)
+     */
+    public static GeoModel parse(String source, JsonElement root, GeoLayerConfig config, Consumer<String> warnings) {
         Json json = new Json(source);
         JsonObject file = json.object(root, "the file");
         String version = json.string(file, "format_version", "the file");
@@ -127,7 +149,7 @@ public final class GeoModelParser {
             }
             raw.add(bone);
         }
-        for (String overridden : overrides.keySet()) {
+        for (String overridden : config.exactNames()) {
             if (!byName.containsKey(overridden)) {
                 warnings.accept(source + ": the layer config names a bone \"" + overridden + "\" the model lacks");
             }
@@ -138,16 +160,34 @@ public final class GeoModelParser {
         for (RawBone bone : ordered) {
             int parent = bone.parent == null ? -1 : indexOf.get(bone.parent);
             GeoLayer inherited = parent < 0 ? GeoLayer.CUTOUT : bones.get(parent).layer();
-            GeoLayer layer = overrides.getOrDefault(bone.name, GeoLayer.fromSuffix(bone.name).orElse(inherited));
+            GeoLayer layer = config.layer(bone.name).orElse(GeoLayer.fromSuffix(bone.name).orElse(inherited));
             List<GeoQuad> quads = new ArrayList<>();
             for (RawCube cube : bone.cubes) {
                 bake(cube, bone, textureWidth, textureHeight, quads);
             }
             int index = bones.size();
             indexOf.put(bone.name, index);
+            GeoSphere sphere = null;
+            GeoLayerConfig.SphereStyle style = config.sphere(bone.name);
+            if (style != null) {
+                float reach = 0.0f;
+                for (GeoQuad quad : quads) {
+                    for (int corner = 0; corner < 4; corner++) {
+                        for (int axis = 0; axis < 3; axis++) {
+                            reach = Math.max(reach, Math.abs(quad.position(corner, axis)));
+                        }
+                    }
+                }
+                if (reach > 0.0f) {
+                    sphere = new GeoSphere(reach, style.tint(), style.film());
+                } else {
+                    warnings.accept(source + ": bone \"" + bone.name + "\" should be a sphere but has no cubes to "
+                            + "size it; it is left out");
+                }
+            }
             bones.add(new GeoBone(bone.name, index, parent, bone.pivot[0], GROUND - bone.pivot[1], bone.pivot[2],
                     bone.rotation[0] * DEGREES, bone.rotation[1] * DEGREES, bone.rotation[2] * DEGREES, quads,
-                    layer));
+                    layer, config.radialNormals(bone.name), config.lodDistance(bone.name), sphere));
         }
         return new GeoModel(identifier, textureWidth, textureHeight, bones);
     }

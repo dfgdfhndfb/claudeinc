@@ -1,0 +1,49 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 14,
+      "shape": {
+        "type": "sphere",
+        "radius": 0.02
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.6,
+        "lifetime": [
+          0.25,
+          0.45
+        ],
+        "size": [
+          [
+            0,
+            0.04
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "color": "#FFFFFF",
+        "orbit": {
+          "radius": 0.17,
+          "speed": 540
+        },
+        "follow": true
+      }
+    }
+  ],
+  "distortions": [
+    {
+      "shape": "sphere",
+      "radius": 0.22,
+      "strength": 0.3,
+      "duration": 1.5,
+      "noise": 0.6,
+      "follow": true,
+      "loop": true
+    }
+  ]
+}

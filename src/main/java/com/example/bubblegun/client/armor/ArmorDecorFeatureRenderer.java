@@ -1,7 +1,7 @@
 package com.example.bubblegun.client.armor;
 
 import com.example.bubblegun.armor.DecoratedArmor;
-import com.example.bubblegun.armor.SummonerArmorTier;
+import com.example.bubblegun.armor.SummonerArmorItem;
 import com.example.bubblegun.armor.WarriorArmorTier;
 import com.example.bubblegun.client.anim.Follower;
 import com.example.bubblegun.client.anim.motion.CapeMotion;
@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Draws the big 3D parts of class armour ({@link ArmorDecorModel}) on biped creatures: each group follows its
+ * Draws the big 3D parts of warrior armour ({@link ArmorDecorModel}) on biped creatures: each group follows its
  * body part, so pauldrons move with the arms, knee guards with the legs and the crest with the head. Capes hang
  * a little away from the back and swing out more the faster the wearer moves, and sway gently at rest.
  */
@@ -41,9 +41,6 @@ public class ArmorDecorFeatureRenderer<T extends LivingEntity, M extends BipedEn
 
     public ArmorDecorFeatureRenderer(FeatureRendererContext<T, M> context, EntityModelLoader loader) {
         super(context);
-        for (SummonerArmorTier tier : SummonerArmorTier.values()) {
-            models.put(tier.id(), loader.getModelPart(ArmorDecorModel.layer(tier.id())));
-        }
         for (WarriorArmorTier tier : WarriorArmorTier.values()) {
             models.put(tier.id(), loader.getModelPart(ArmorDecorModel.layer(tier.id())));
         }
@@ -60,7 +57,8 @@ public class ArmorDecorFeatureRenderer<T extends LivingEntity, M extends BipedEn
         for (EquipmentSlot slot : new EquipmentSlot[] {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = entity.getEquippedStack(slot);
-            if (!(stack.getItem() instanceof DecoratedArmor armor)) {
+            // Summoner armour is drawn whole by its own models (SummonerArmorGeo).
+            if (!(stack.getItem() instanceof DecoratedArmor armor) || stack.getItem() instanceof SummonerArmorItem) {
                 continue;
             }
             ModelPart decor = models.get(armor.decorSetId());

@@ -31,7 +31,12 @@ public final class FxClient {
         FxResources.register();
         FxHooks.register();
         FxCommand.register();
+        WorldRenderEvents.START.register(context -> {
+            FxAnchors.nextFrame();
+            RENDERER.startFrame(FxEngine.get().settings(), FxEngine.get().clock());
+        });
         WorldRenderEvents.LAST.register(FxClient::render);
+        WorldRenderEvents.END.register(context -> RENDERER.endFrame());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             FxEngine.get().clear();
             RENDERER.release();
