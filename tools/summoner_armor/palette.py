@@ -1,5 +1,13 @@
-"""The five summoner sets' palettes: dark metal, a trim metal, mother of pearl, and the set's accent colour that
-runs in its channels and crystals. Restrained on purpose: the accent is the only strong colour."""
+"""The five summoner sets' palettes, after the draconic concept: obsidian and deep indigo metal engraved with dragon
+scales, amethyst crystals, violet surfaces that shift with the angle, and energy glowing cyan, violet and magenta.
+Every set shares that family; its accent (what runs in its channels, eyes and membranes) is its own:
+
+* Wyvern (``foam``): sleek midnight indigo, cyan energy, magenta orbs;
+* Ascension (``jelly``): obsidian and dark purple, violet energy, cyan reactors;
+* Overload (``pearl``): black-purple, hot magenta plasma, violet singularities;
+* Sentinel (``rainbow``): indigo-violet dragon scale, electric blue energy, violet barriers;
+* Primordial (``bubble_king``): obsidian and iridescent crystal, orchid-white energy, cyan cores.
+"""
 
 from __future__ import annotations
 
@@ -10,9 +18,14 @@ RGB = tuple[int, int, int]
 
 @dataclass(frozen=True)
 class Tier:
-    """One set's look; ``rank`` 0 (first set) to 4 (best) decides how rich its models are."""
+    """One set's look; ``rank`` 0 (first set) to 4 (best) decides how rich and how big its models are.
+
+    ``orb_tint`` is the liquid colour of the set's energy orbs (``#AARRGGBB`` as an int) and ``film`` the
+    thickness of their soap film, nanometres.
+    """
 
     id: str
+    title: str
     rank: int
     metal: RGB
     metal_light: RGB
@@ -22,7 +35,7 @@ class Tier:
     accent: RGB
     accent_hot: RGB
     accent_deep: RGB
-    bubble_tint: int
+    orb_tint: int
     film: float
 
     @property
@@ -32,19 +45,19 @@ class Tier:
 
 
 TIERS: tuple[Tier, ...] = (
-    Tier("foam", 0, metal=(62, 70, 86), metal_light=(150, 162, 182), trim=(188, 196, 208), pearl=(206, 214, 226),
-         suit=(30, 34, 44), accent=(120, 192, 232), accent_hot=(226, 246, 255), accent_deep=(40, 92, 134),
-         bubble_tint=0x3078B8E0, film=360.0),
-    Tier("jelly", 1, metal=(54, 62, 58), metal_light=(140, 154, 142), trim=(180, 140, 88), pearl=(198, 226, 210),
-         suit=(26, 32, 30), accent=(64, 214, 150), accent_hot=(212, 255, 232), accent_deep=(20, 98, 66),
-         bubble_tint=0x4446D28C, film=400.0),
-    Tier("pearl", 2, metal=(84, 92, 110), metal_light=(198, 206, 222), trim=(222, 226, 236), pearl=(238, 240, 246),
-         suit=(34, 38, 52), accent=(96, 190, 246), accent_hot=(222, 244, 255), accent_deep=(24, 80, 152),
-         bubble_tint=0x3A6EC8F0, film=420.0),
-    Tier("rainbow", 3, metal=(52, 46, 66), metal_light=(152, 140, 178), trim=(216, 186, 208), pearl=(242, 230, 244),
-         suit=(30, 24, 40), accent=(226, 118, 238), accent_hot=(255, 228, 255), accent_deep=(100, 40, 142),
-         bubble_tint=0x40DC78E6, film=460.0),
-    Tier("bubble_king", 4, metal=(30, 28, 38), metal_light=(116, 106, 128), trim=(234, 186, 94),
-         pearl=(248, 238, 222), suit=(20, 18, 28), accent=(255, 182, 72), accent_hot=(255, 246, 214),
-         accent_deep=(146, 72, 20), bubble_tint=0x48FFB43C, film=500.0),
+    Tier("foam", "Wyvern", 0, metal=(34, 28, 62), metal_light=(118, 104, 186), trim=(150, 136, 206),
+         pearl=(118, 96, 196), suit=(14, 12, 26), accent=(70, 214, 255), accent_hot=(222, 250, 255),
+         accent_deep=(18, 72, 140), orb_tint=0x50E048F0, film=380.0),
+    Tier("jelly", "Ascension", 1, metal=(22, 18, 32), metal_light=(112, 84, 168), trim=(126, 88, 190),
+         pearl=(132, 92, 210), suit=(12, 10, 20), accent=(166, 104, 255), accent_hot=(240, 226, 255),
+         accent_deep=(62, 30, 142), orb_tint=0x5040D8FF, film=420.0),
+    Tier("pearl", "Overload", 2, metal=(26, 16, 32), metal_light=(122, 72, 142), trim=(150, 92, 172),
+         pearl=(170, 80, 170), suit=(14, 8, 18), accent=(255, 72, 190), accent_hot=(255, 226, 246),
+         accent_deep=(112, 18, 92), orb_tint=0x589040FF, film=460.0),
+    Tier("rainbow", "Sentinel", 3, metal=(36, 30, 74), metal_light=(132, 122, 212), trim=(172, 162, 232),
+         pearl=(140, 122, 232), suit=(16, 14, 34), accent=(110, 142, 255), accent_hot=(232, 238, 255),
+         accent_deep=(34, 40, 142), orb_tint=0x50A070FF, film=480.0),
+    Tier("bubble_king", "Primordial", 4, metal=(16, 12, 22), metal_light=(140, 112, 182), trim=(212, 192, 242),
+         pearl=(196, 150, 236), suit=(10, 8, 16), accent=(236, 112, 255), accent_hot=(255, 242, 255),
+         accent_deep=(92, 22, 132), orb_tint=0x5840E0FF, film=520.0),
 )

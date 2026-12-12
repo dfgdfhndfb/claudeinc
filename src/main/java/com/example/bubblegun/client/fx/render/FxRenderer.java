@@ -58,6 +58,7 @@ public final class FxRenderer {
     private static final int MATERIAL_IRIDESCENT = 2;
     private static final int MATERIAL_TRANSLUCENT = 3;
     private static final int MATERIAL_SHELL = 4;
+    private static final int MATERIAL_SHELL_HEX = 5;
     private static final int SHAPE_SPHERE = 0;
     private static final int SHAPE_CYLINDER = 1;
     private static final int SHAPE_RING = 2;
@@ -374,7 +375,7 @@ public final class FxRenderer {
         float normalZ = 0.0f;
         if (particle.kind() == FxEffect.Kind.SHELL && fade >= 1.0f && custom) {
             // A shield: the w slot carries its progress, the normal where its ripple starts, in view space.
-            material = MATERIAL_SHELL;
+            material = look.pattern() == FxEffect.Pattern.HEX ? MATERIAL_SHELL_HEX : MATERIAL_SHELL;
             shimmer = parameter(t * 1000.0f);
             pool.direction(slot, aim);
             normalX = aim[0] * right.x + aim[1] * right.y + aim[2] * right.z;

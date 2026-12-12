@@ -1,6 +1,7 @@
 #version 150
 
-// Effect particles. params: x = material (0 additive, 1 emissive, 2 iridescent, 3 translucent, 4 shield),
+// Effect particles. params: x = material (0 additive, 1 emissive, 2 iridescent, 3 translucent, 4 shield,
+// 5 shield with hexagonal cells),
 // y = glow * 100, z = film thickness in nanometres, w = shimmer speed * 100 (for shields: how far through its life
 // it is * 1000). vertexSeed (-1..1) varies each bubble's swirl; vertexAim is where a shield's ripple starts (view
 // space; zero for none).
@@ -22,6 +23,7 @@ out vec4 fragColor;
 const int MATERIAL_EMISSIVE = 1;
 const int MATERIAL_IRIDESCENT = 2;
 const int MATERIAL_SHELL = 4;
+const int MATERIAL_SHELL_HEX = 5;
 const float FILM_INDEX = 1.33;
 const float TAU = 6.2831853;
 
@@ -74,7 +76,18 @@ vec4 bubble() {
     return vec4(color, alpha * edge * vertexColor.a);
 }
 
-vec4 shell() {
+// How far a point is from the nearest edge of a grid of hexagonal cells (0 on an edge, 0.5 in a cell's middle).
+float hexEdge(vec2 point) {
+    vec2 spacing = vec2(1.0, 1.7320508);
+    vec2 halfSpacing = spacing * 0.5;
+    vec2 a = mod(point, spacing) - halfSpacing;
+    vec2 b = mod(point - halfSpacing, spacing) - halfSpacing;
+    vec2 nearest = dot(a, a) < dot(b, b) ? a : b;
+    vec2 folded = abs(nearest);
+    return 0.5 - max(dot(folded, normalize(spacing)), folded.x);
+}
+
+vec4 shell(bool hexCells) {
     vec2 point = texCoord * 2.0 - 1.0;
     float radiusSquared = dot(point, point);
     if (radiusSquared > 1.0) {
@@ -95,8 +108,17 @@ vec4 shell() {
     float cells = valueNoise(point * 6.0 + vec2(vertexSeed * 11.0, FxTime * 0.4));
     vec3 film = thinFilm(float(params.z) * (0.8 + 0.35 * cells), cosView);
     vec3 color = film * (0.45 + 1.4 * fresnel) + vertexColor.rgb * ripple * 1.4;
+    float lines = 0.0;
+    if (hexCells) {
+        // Cells pressed onto the dome: they crowd together towards its rim.
+        vec2 cellPoint = point / (0.35 + cosView) * 3.2;
+        float flicker = 0.6 + 0.4 * valueNoise(floor(cellPoint * 1.5) + vec2(FxTime * 2.0, vertexSeed * 5.0));
+        lines = smoothstep(0.07, 0.0, hexEdge(cellPoint)) * flicker;
+        color += vertexColor.rgb * lines * (0.9 + 1.5 * ripple);
+    }
     float edge = smoothstep(1.0, 0.97, sqrt(radiusSquared));
-    float alpha = clamp(0.05 + 0.7 * fresnel + 0.9 * ripple, 0.0, 1.0) * edge * vertexColor.a;
+    float alpha = clamp(0.05 + 0.7 * fresnel + 0.9 * ripple + lines * (0.35 + ripple), 0.0, 1.0) * edge
+            * vertexColor.a;
     return vec4(color, alpha);
 }
 
@@ -104,8 +126,8 @@ void main() {
     int material = params.x;
     float glow = float(params.y) / 100.0;
     vec4 color;
-    if (material == MATERIAL_SHELL) {
-        color = shell();
+    if (material == MATERIAL_SHELL || material == MATERIAL_SHELL_HEX) {
+        color = shell(material == MATERIAL_SHELL_HEX);
     } else if (material == MATERIAL_IRIDESCENT) {
         color = bubble();
     } else {

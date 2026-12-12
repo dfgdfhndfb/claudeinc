@@ -115,7 +115,8 @@ def _bevel(width: int, height: int, strength: float) -> np.ndarray:
 
 
 def _engraving(width: int, height: int, level: int, rng: random.Random) -> np.ndarray:
-    """Engraved grooves (negative) with their lit lips (positive): a border, scrolls, then dots between."""
+    """Engraved grooves (negative) with their lit lips (positive): a border, then dragon scales inside it, then
+    rune marks among the scales."""
     result = np.zeros((height, width), dtype=np.float32)
     if level <= 0 or min(width, height) < 6:
         return result
@@ -123,31 +124,46 @@ def _engraving(width: int, height: int, level: int, rng: random.Random) -> np.nd
     edge = np.minimum(np.minimum(left, right), np.minimum(top, bottom))
     inset = max(2, min(width, height) // 7)
     result += np.where(edge == inset, -0.32, 0.0)
-    result += np.where((edge == inset + 1) & ((bottom == inset + 1) | (right == inset + 1)), 0.0, 0.0)
     result += np.where((edge == inset - 1) & ((top == inset - 1) | (left == inset - 1)), 0.1, 0.0)
-    if level >= 2 and min(width, height) >= 12:
-        xs, ys = _grid(width, height)
-        along, across = (xs, ys) if width >= height else (ys, xs)
-        long_side = max(width, height)
-        short_side = min(width, height)
-        waves = max(1, round(long_side / (short_side * 1.1)))
-        phase = rng.uniform(0, math.tau)
-        inner = (edge > inset + 1)
-        for shift in ((0.0,) if level == 2 else (0.0, math.pi)):
-            curve = 0.5 + 0.2 * np.sin(along * waves * math.tau + phase + shift)
-            distance = np.abs(across - curve) * short_side
-            result += np.where(inner & (distance < 0.6), -0.26, 0.0)
-            result += np.where(inner & (distance >= 0.6) & (distance < 1.4) & (across > curve), 0.07, 0.0)
-            for knot in range(waves * 2):
-                centre_along = (knot + 0.25) / (waves * 2)
-                centre_across = 0.5 + 0.2 * math.sin(centre_along * waves * math.tau + phase + shift) + (
-                    0.16 if knot % 2 == 0 else -0.16)
-                ring = np.hypot((along - centre_along) * long_side, (across - centre_across) * short_side)
-                curl = short_side * 0.12
-                result += np.where(inner & (np.abs(ring - curl) < 0.55), -0.22, 0.0)
-        if level >= 3:
-            dots = (np.mod(np.floor(along * long_side), 5) == 2) & (np.mod(np.floor(across * short_side), 5) == 2)
-            result += np.where(inner & dots, 0.12, 0.0)
+    inner = edge > inset + 1
+    if level >= 2 and min(width, height) >= 10:
+        result += np.where(inner, _scales(width, height, rng), 0.0)
+    if level >= 3 and min(width, height) >= 14:
+        result += np.where(inner, _runes(width, height, rng), 0.0)
+    return result
+
+
+def _scales(width: int, height: int, rng: random.Random) -> np.ndarray:
+    """Overlapping dragon scales in rows, each row shifted half a scale: a groove along each scale's lower edge,
+    its body lit towards the top and shaded towards the groove."""
+    size = max(4.0, min(7.0, min(width, height) / 3.0))
+    ix, iy = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    row_height = size * 0.62
+    row = np.floor(iy / row_height)
+    shifted = ix + np.mod(row, 2.0) * size / 2.0 + rng.uniform(0.0, size)
+    centre_x = (np.floor(shifted / size) + 0.5) * size
+    centre_y = row * row_height
+    distance = np.hypot(shifted - centre_x, (iy - centre_y) * 1.1)
+    radius = size * 0.62
+    result = np.where(np.abs(distance - radius) < 0.6, -0.22, 0.0)
+    body = distance < radius - 0.6
+    result += np.where(body, 0.08 - 0.12 * (distance / radius), 0.0)
+    return result.astype(np.float32)
+
+
+def _runes(width: int, height: int, rng: random.Random) -> np.ndarray:
+    """A few angular rune marks cut deeper than the scales."""
+    result = np.zeros((height, width), dtype=np.float32)
+    for _ in range(max(1, width * height // 900)):
+        x0, y0 = rng.randrange(3, max(4, width - 6)), rng.randrange(3, max(4, height - 6))
+        strokes = [(0, 0, 0, 4), (0, 0, 3, 1), (0, 2, 3, 3), (3, 1, 3, 4)]
+        for ax, ay, bx, by in rng.sample(strokes, 3):
+            steps = max(abs(bx - ax), abs(by - ay)) * 2
+            for step in range(steps + 1):
+                px = int(round(x0 + ax + (bx - ax) * step / steps))
+                py = int(round(y0 + ay + (by - ay) * step / steps))
+                if 0 <= px < width and 0 <= py < height:
+                    result[py, px] = -0.3
     return result
 
 
@@ -232,6 +248,28 @@ def paint_face(material: str, tier: Tier, face: str, width: int, height: int, en
         hot = _rgb(tier.accent_hot)
         colour = accent[None, None, :] * (0.75 + 0.25 * core[..., None]) + (hot - accent)[None, None, :] * (
             core[..., None] * 0.85)
+    elif material == "film":
+        # A soap-film shield: almost clear, a faint tint of the set's energy, brighter towards its rim.
+        left, top, right, bottom = _edge_distance(width, height)
+        edge = np.minimum(np.minimum(left, right), np.minimum(top, bottom)).astype(np.float32)
+        rim = np.exp(-edge / 1.2)
+        colour = (np.ones((height, width, 3), dtype=np.float32) * 0.86
+                  + _rgb(tier.accent)[None, None, :] * 0.14)
+        alpha = 0.07 + 0.45 * rim
+    elif material == "membrane":
+        # An energy wing membrane: a thin glow, brighter along its edges (the fan's veins) and its far end.
+        along = ys if height >= width else xs
+        across = xs if height >= width else ys
+        ripple = 0.5 + 0.5 * np.sin(along * math.tau * 2.0 + rng.uniform(0, math.tau))
+        edge = np.minimum(across, 1.0 - across) * min(width, height)
+        vein = np.exp(-edge / 0.9)
+        colour = _rgb(tier.accent)[None, None, :] * (0.75 + 0.25 * ripple[..., None])
+        colour = colour * (1.0 - vein[..., None] * 0.5) + _rgb(tier.accent_hot)[None, None, :] * (vein[..., None] * 0.5)
+        alpha = 0.14 + 0.08 * ripple + 0.42 * vein
+    elif material == "eye":
+        distance = np.clip(np.hypot((xs - 0.5) * 2.0, (ys - 0.5) * 2.0), 0.0, 1.0)
+        colour = _rgb(tier.accent_hot)[None, None, :] * (1.0 - distance[..., None]) + _rgb(tier.accent)[
+            None, None, :] * distance[..., None]
     elif material == "bubble":
         distance = np.clip(np.hypot((xs - 0.5) * 2.0, (ys - 0.5) * 2.0), 0.0, 1.0)
         colour = np.ones((height, width, 3), dtype=np.float32) * np.array([0.86, 0.93, 1.0], dtype=np.float32)

@@ -1,22 +1,33 @@
 {
   "bones": {
     "channel_*": "channel",
+    "tendril_*": "channel",
     "crystal_*": "iridescent",
     "pearl_*": "pearl",
+    "film_*": "iridescent",
+    "barrier_*": "iridescent",
     "glow_*": "emissive",
+    "eye_*": "emissive",
+    "membrane_*": "emissive",
     "inclusion_*": "iridescent"
   },
   "lod": {
     "inclusion_*": 24,
-    "stud_*": 16,
-    "crystal_spire_*": 40,
-    "channel_ab_*": 32,
-    "pearl_*": 32
+    "channel_arc_*": 32,
+    "orb_core_*": 32,
+    "orb_wing_*": 48,
+    "pearl_*": 32,
+    "claw_*": 24,
+    "crystal_orbit_*": 48
   },
   "spheres": {
+    "orb_*": {
+      "tint": "#5040D8FF",
+      "film": 420.0
+    },
     "bubble": {
-      "tint": "#4446D28C",
-      "film": 400.0
+      "tint": "#5040D8FF",
+      "film": 420.0
     }
   }
 }

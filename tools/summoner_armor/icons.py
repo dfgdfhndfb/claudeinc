@@ -36,6 +36,9 @@ VIEW_DIRECTIONS = {
     "leggings": (-0.42, 0.1, -0.9),
     "boots": (-0.5, 0.24, -0.83),
 }
+#: What is left out of a piece's icon, by bone name prefix: wings, orbits and barriers spread so far round the
+#: body that the piece itself would shrink to a few pixels.
+HIDDEN = {"chestplate": "wing_,orbit_,tilt_orbit_,barrier_"}
 #: Icons sit on a light grey slot: lift the render's dark metal so the shapes read.
 BRIGHTNESS = 1.35
 CONTRAST = 1.12
@@ -115,8 +118,8 @@ def render_icons(gson: str) -> list[str]:
             for piece, _ in PIECES:
                 model = f"summoner/{tier.id}_{piece}"
                 data_path = work / f"{tier.id}_{piece}.json"
-                _run(["java", "-Dpose=spread", "-cp", f"{classes}{os.pathsep}{gson}", "ArmorDump", str(resources), str(data_path),
-                      "0", "-", model])
+                _run(["java", "-Dpose=spread", f"-Dhide={HIDDEN.get(piece, '')}", "-cp",
+                      f"{classes}{os.pathsep}{gson}", "ArmorDump", str(resources), str(data_path), "0", "-", model])
                 data = json.loads(data_path.read_text())
                 centre, size = _bounds(data)
                 distance = size * 3.4
@@ -135,8 +138,9 @@ def render_icons(gson: str) -> list[str]:
                 config_path = work / "config.json"
                 config_path.write_text(json.dumps(config))
                 out = work / "out"
-                _run(["node", str(PREVIEW / "render.js"), str(REPO / "src/main/resources/assets/bubblegun/shaders/core"),
-                      str(config_path), str(out)], env={**os.environ, "NODE_PATH": node_path})
+                _run(["node", str(PREVIEW / "render.js"),
+                      str(REPO / "src/main/resources/assets/bubblegun/shaders/core"), str(config_path), str(out)],
+                     env={**os.environ, "NODE_PATH": node_path})
                 tiles = [Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).convert("RGBA")
                          for url in json.loads(Path(str(out) + ".json").read_text())]
                 icons = [_icon(tile) for tile in tiles]

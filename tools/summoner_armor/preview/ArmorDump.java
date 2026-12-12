@@ -10,7 +10,8 @@ import java.util.*;
  * for the WebGL preview (preview/armor.html). Development tool for tools/summoner_armor.
  *
  * <p>Args: resourcesDir out.json seconds animationName[,animationName...]|- model[:offsetX] ...
- * (-Dspeed=blocks per second feeds the move animation; -Dpose=spread holds arms and legs apart).
+ * (-Dspeed=blocks per second feeds the move animation; -Dpose=spread holds arms and legs apart;
+ * -Dhide=prefix,prefix leaves out bones named so, and everything under them).
  */
 public final class ArmorDump {
     static final float PX = 1f / 16f;
@@ -62,11 +63,14 @@ public final class ArmorDump {
             try (var s = Files.walk(animDir)) {
                 for (Path p : s.toList()) {
                     if (p.toString().endsWith(".animation.json")) {
-                        anims.putAll(GeoAnimationParser.parse(p.toString(), Files.newBufferedReader(p), w -> System.err.println("ANIM " + w)));
+                        anims.putAll(GeoAnimationParser.parse(p.toString(), Files.newBufferedReader(p),
+                                w -> System.err.println("ANIM " + w)));
                     }
                 }
             }
         }
+        String[] hide = System.getProperty("hide", "").isEmpty() ? new String[0]
+                : System.getProperty("hide").split(",");
         JsonArray quads = new JsonArray();
         JsonArray spheres = new JsonArray();
         JsonArray anchors = new JsonArray();
@@ -77,9 +81,12 @@ public final class ArmorDump {
             Path geo = res.resolve("assets/bubblegun/geo/" + name + ".geo.json");
             Path layersPath = res.resolve("assets/bubblegun/geo/" + name + ".layers.json");
             GeoLayerConfig config = Files.exists(layersPath)
-                    ? GeoLayerConfig.parse(layersPath.toString(), JsonParser.parseReader(Files.newBufferedReader(layersPath)), w -> System.err.println("LAYERS " + w))
+                    ? GeoLayerConfig.parse(layersPath.toString(),
+                            JsonParser.parseReader(Files.newBufferedReader(layersPath)),
+                            w -> System.err.println("LAYERS " + w))
                     : GeoLayerConfig.NONE;
-            GeoModel model = GeoModelParser.parse(geo.toString(), Files.newBufferedReader(geo), config, w -> System.err.println("GEO " + w));
+            GeoModel model = GeoModelParser.parse(geo.toString(), Files.newBufferedReader(geo), config,
+                    w -> System.err.println("GEO " + w));
             GeoPose pose = new GeoPose(model.boneCount());
             if (!animName.equals("-")) {
                 AnimationController controller = new AnimationController(model);
@@ -88,15 +95,24 @@ public final class ArmorDump {
                 for (String one : animName.split(",")) {
                     GeoAnimation anim = anims.get(one);
                     if (anim == null) { System.err.println("missing animation " + one); continue; }
-                    if (one.endsWith(".idle")) controller.play(anim, 0f); else controller.layer(one).play(anim).weight(1f);
+                    if (one.endsWith(".idle")) {
+                        controller.play(anim, 0f);
+                    } else {
+                        controller.layer(one).play(anim).weight(1f);
+                    }
                 }
                 int ticks = Math.round(time / 0.05f);
                 for (int t = 0; t < ticks; t++) controller.tick(0.05f, params);
                 controller.pose(0f, params, pose);
             }
             float[][] mats = new float[model.boneCount()][];
+            boolean[] hidden = new boolean[model.boneCount()];
             for (int i = 0; i < model.boneCount(); i++) {
                 GeoBone bone = model.bone(i);
+                hidden[i] = !bone.isRoot() && hidden[bone.parent()];
+                for (String prefix : hide) {
+                    hidden[i] |= bone.name().startsWith(prefix);
+                }
                 float[] m;
                 if (bone.isRoot()) {
                     float[] part = PARTS.get(bone.name());
@@ -106,17 +122,22 @@ public final class ArmorDump {
                         m = mul(m, rot(part[3], part[4], part[5]));
                         m = mul(m, trans(pose.positionX(i) * PX, pose.positionY(i) * PX, pose.positionZ(i) * PX));
                     } else {
-                        m = mul(m, trans((bone.pivotX() + pose.positionX(i)) * PX, (bone.pivotY() + pose.positionY(i)) * PX, (bone.pivotZ() + pose.positionZ(i)) * PX));
+                        m = mul(m, trans((bone.pivotX() + pose.positionX(i)) * PX,
+                                (bone.pivotY() + pose.positionY(i)) * PX, (bone.pivotZ() + pose.positionZ(i)) * PX));
                     }
                 } else {
                     GeoBone parent = model.bone(bone.parent());
                     m = mul(mats[bone.parent()], trans((bone.pivotX() - parent.pivotX() + pose.positionX(i)) * PX,
-                            (bone.pivotY() - parent.pivotY() + pose.positionY(i)) * PX, (bone.pivotZ() - parent.pivotZ() + pose.positionZ(i)) * PX));
+                            (bone.pivotY() - parent.pivotY() + pose.positionY(i)) * PX,
+                            (bone.pivotZ() - parent.pivotZ() + pose.positionZ(i)) * PX));
                 }
-                m = mul(m, rot(bone.rotX() + pose.rotationX(i), bone.rotY() + pose.rotationY(i), bone.rotZ() + pose.rotationZ(i)));
+                m = mul(m, rot(bone.rotX() + pose.rotationX(i), bone.rotY() + pose.rotationY(i),
+                        bone.rotZ() + pose.rotationZ(i)));
                 m = mul(m, scale(pose.scaleX(i), pose.scaleY(i), pose.scaleZ(i)));
                 mats[i] = m;
-                if (!pose.visible(i)) continue;
+                if (!pose.visible(i) || hidden[i]) {
+                    continue;
+                }
                 float[] origin = apply(m, 0, 0, 0, 1);
                 if (bone.name().endsWith("anchor") || bone.name().startsWith("anchor")) {
                     JsonObject a = new JsonObject(); a.addProperty("name", bone.name());
@@ -135,7 +156,10 @@ public final class ArmorDump {
                 for (GeoQuad q : bone.quads()) {
                     JsonObject o = new JsonObject();
                     o.addProperty("layer", bone.layer().name());
-                    JsonArray pos = new JsonArray(), uv = new JsonArray(), nrm = new JsonArray(), phase = new JsonArray();
+                    JsonArray pos = new JsonArray();
+                    JsonArray uv = new JsonArray();
+                    JsonArray nrm = new JsonArray();
+                    JsonArray phase = new JsonArray();
                     float[] fn = apply(m, q.normalX(), q.normalY(), q.normalZ(), 0);
                     for (int c = 0; c < 4; c++) {
                         float x = q.position(c, 0), y = q.position(c, 1), z = q.position(c, 2);
@@ -143,7 +167,9 @@ public final class ArmorDump {
                         pos.add(-p[0]); pos.add(1.5f - p[1]); pos.add(p[2]);
                         uv.add(q.u(c)); uv.add(q.v(c));
                         float[] n = fn;
-                        if (bone.radialNormals() && x*x+y*y+z*z > 1e-8f) n = apply(m, x, y, z, 0);
+                        if (bone.radialNormals() && x * x + y * y + z * z > 1e-8f) {
+                            n = apply(m, x, y, z, 0);
+                        }
                         float len = (float) Math.sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
                         nrm.add(-n[0]/len); nrm.add(-n[1]/len); nrm.add(n[2]/len);
                         phase.add(Math.max(0, Math.round(4096 - (bone.pivotY() + y) * 4f)));

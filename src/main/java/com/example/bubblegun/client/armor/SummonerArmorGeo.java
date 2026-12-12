@@ -38,9 +38,10 @@ import java.util.WeakHashMap;
  *
  * <p>Each wearer's pieces play the set's animations ({@code animation.summoner_<set>.*}): {@code idle} always,
  * {@code move} weighted by speed, {@code hurt} on top while hurt, and {@code summon} once whenever the wearer
- * summons ({@link SummonerArmorFx}). The bubble rides a bubble spring and the crystals growing from the plates
- * shiver on inclusion springs. The bones effects hang on (the bubble, the shield anchor, the chest vent, a few
- * crystals that let out bubbles) are recorded as they are drawn.
+ * summons ({@link SummonerArmorFx}). The helm's orb rides a bubble spring and the crystals growing from the
+ * plates shiver on inclusion springs. The bones effects hang on (the helm's orb, the shield anchor, the chest's
+ * reactor and vent, the Overload's back vents, a few crystals that let out bubbles) are recorded as they are
+ * drawn.
  */
 @Environment(EnvType.CLIENT)
 public final class SummonerArmorGeo implements GeoArmorRenderer.Animator {
@@ -56,8 +57,8 @@ public final class SummonerArmorGeo implements GeoArmorRenderer.Animator {
     /** The bones recorded for effects, by piece. */
     private static final Map<ArmorItem.Type, Set<String>> ANCHORS = Map.of(
             ArmorItem.Type.HELMET, Set.of("bubble", "inclusion_helmet_0"),
-            ArmorItem.Type.CHESTPLATE, Set.of("shield_anchor", "chest_vent", "inclusion_chest_0",
-                    "inclusion_chest_1"),
+            ArmorItem.Type.CHESTPLATE, Set.of("shield_anchor", "chest_vent", "orb_core", "vent_l", "vent_r",
+                    "inclusion_chest_0"),
             ArmorItem.Type.LEGGINGS, Set.of("inclusion_legs_0"),
             ArmorItem.Type.BOOTS, Set.of("inclusion_boots_0"));
 

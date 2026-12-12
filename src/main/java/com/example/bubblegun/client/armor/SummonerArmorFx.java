@@ -32,36 +32,50 @@ import java.util.Set;
  * The summoner sets' effects on every player in sight, all described in {@code assets/bubblegun/fx/summoner/}:
  * <ul>
  *   <li>a full set wears its aura ({@code aura_<set>}, in the set's own colours): haze round the body, bubbles
- *       circling and popping, glow; it grows stronger and denser with every minion out;</li>
- *   <li>any summoner helmet has tiny bubbles drifting up inside its great bubble ({@code hat_bubbles});</li>
- *   <li>from the fourth set on, a few of the crystals growing from the plates let out a bubble now and then
+ *       circling and popping, glow; it grows stronger and denser with every minion out. The Sentinel and the
+ *       Primordial also hold a field round the chest ({@code field_<set>}): a fortress of hexagonal cells, or a
+ *       glassy outer field round a storm of plasma and a blinding core;</li>
+ *   <li>the orb on any summoner helm breathes out tiny bubbles ({@code helm_orb});</li>
+ *   <li>from the Overload on, the chest's reactor is a singularity bending the light round it
+ *       ({@code singularity}); the Overload's back vents jet plasma ({@code plasma_vent});</li>
+ *   <li>from the Sentinel on, a few of the crystals growing from the plates let out a bubble now and then
  *       ({@code inclusion_bubbles});</li>
  *   <li>struck in a full set, a shield of soap film flashes round the wearer, rippling out from the side the blow
- *       came from ({@code shield});</li>
- *   <li>summoning bursts bubbles from the chest's core with a little kick of the field of view
- *       ({@code summon}), and the armour plays its summon animation.</li>
+ *       came from ({@code shield}; with hexagonal cells, {@code shield_fortress}, on the two best sets);</li>
+ *   <li>summoning bursts bubbles from the chest's core with a kick of the field of view and a flash of the
+ *       screen's edges, stronger on better sets ({@code summon}), and the armour plays its summon animation.</li>
  * </ul>
- * In first person the wearer's own aura keeps its bubbles but not its haze, and their shield does not show (the
- * camera would be inside it). Invisible and spectating players show nothing. Effects follow the bones of the
- * armour as it is drawn ({@link SummonerArmorGeo}); everything goes through BubbleFX, so its quality presets,
- * switches and shader-pack stand-ins apply.
+ * In first person the wearer's own aura keeps its bubbles but not its haze, and nothing that hangs on a bone of
+ * their own armour shows (the camera would be inside it). Invisible and spectating players show nothing.
+ * Effects follow the bones of the armour as it is drawn ({@link SummonerArmorGeo}); everything goes through
+ * BubbleFX, so its quality presets, switches and shader-pack stand-ins apply.
  */
 @Environment(EnvType.CLIENT)
 public final class SummonerArmorFx {
 
-    private static final Identifier HAT_BUBBLES = fx("hat_bubbles");
+    private static final Identifier HELM_ORB = fx("helm_orb");
     private static final Identifier INCLUSION_BUBBLES = fx("inclusion_bubbles");
+    private static final Identifier SINGULARITY = fx("singularity");
+    private static final Identifier PLASMA_VENT = fx("plasma_vent");
     private static final Identifier SHIELD = fx("shield");
+    private static final Identifier SHIELD_FORTRESS = fx("shield_fortress");
     private static final Identifier SUMMON = fx("summon");
     private static final Map<SummonerArmorTier, Identifier> AURAS = new EnumMap<>(SummonerArmorTier.class);
-    /** Each set's accent colour (its channels and crystals), 0xAARRGGBB. */
+    private static final Map<SummonerArmorTier, Identifier> FIELDS = new EnumMap<>(SummonerArmorTier.class);
+    /** Each set's accent colour (its channels, eyes and membranes), 0xAARRGGBB. */
     private static final Map<SummonerArmorTier, Integer> ACCENTS = new EnumMap<>(SummonerArmorTier.class);
     /** The crystals that let out bubbles, by the piece they grow on. */
     private static final Map<EquipmentSlot, String> VENTS = Map.of(EquipmentSlot.HEAD, "inclusion_helmet_0",
             EquipmentSlot.CHEST, "inclusion_chest_0", EquipmentSlot.LEGS, "inclusion_legs_0",
             EquipmentSlot.FEET, "inclusion_boots_0");
+    /** The Overload's plasma vents on its back. */
+    private static final String[] PLASMA_VENTS = {"vent_l", "vent_r"};
     /** From this set on (rank), inclusions let out bubbles. */
     private static final int VENT_RANK = 3;
+    /** From this set on (rank), the chest's reactor is a singularity. */
+    private static final int SINGULARITY_RANK = 2;
+    /** From this set on (rank), the shield has hexagonal cells. */
+    private static final int FORTRESS_RANK = 3;
     /** How much stronger and denser the aura gets per minion out, and the most minions that count. */
     private static final float PER_MINION = 0.12f;
     private static final int MAX_MINIONS_COUNTED = 8;
@@ -71,23 +85,25 @@ public final class SummonerArmorFx {
     private static final int JOIN_GRACE_TICKS = 60;
 
     static {
-        AURAS.put(SummonerArmorTier.FOAM, fx("aura_foam"));
-        AURAS.put(SummonerArmorTier.JELLY, fx("aura_jelly"));
-        AURAS.put(SummonerArmorTier.PEARL, fx("aura_pearl"));
-        AURAS.put(SummonerArmorTier.RAINBOW, fx("aura_rainbow"));
-        AURAS.put(SummonerArmorTier.BUBBLE_KING, fx("aura_bubble_king"));
-        ACCENTS.put(SummonerArmorTier.FOAM, 0xFF78C0E8);
-        ACCENTS.put(SummonerArmorTier.JELLY, 0xFF40D696);
-        ACCENTS.put(SummonerArmorTier.PEARL, 0xFF60BEF6);
-        ACCENTS.put(SummonerArmorTier.RAINBOW, 0xFFE276EE);
-        ACCENTS.put(SummonerArmorTier.BUBBLE_KING, 0xFFFFB648);
+        for (SummonerArmorTier tier : SummonerArmorTier.values()) {
+            AURAS.put(tier, fx("aura_" + tier.id()));
+        }
+        FIELDS.put(SummonerArmorTier.RAINBOW, fx("field_rainbow"));
+        FIELDS.put(SummonerArmorTier.BUBBLE_KING, fx("field_bubble_king"));
+        ACCENTS.put(SummonerArmorTier.FOAM, 0xFF46D6FF);
+        ACCENTS.put(SummonerArmorTier.JELLY, 0xFFA668FF);
+        ACCENTS.put(SummonerArmorTier.PEARL, 0xFFFF48BE);
+        ACCENTS.put(SummonerArmorTier.RAINBOW, 0xFF6E8EFF);
+        ACCENTS.put(SummonerArmorTier.BUBBLE_KING, 0xFFEC70FF);
+    }
+
+    /** One effect hung on a player, on one of their armour's bones or (bone null) on the player. */
+    private record Attachment(Identifier effect, @Nullable String bone) {
     }
 
     /** What each player had going at the last tick. */
     private static final class Worn {
-        private @Nullable Identifier aura;
-        private @Nullable Identifier hat;
-        private final Set<EquipmentSlot> vents = new HashSet<>();
+        private final Map<Attachment, FxParams> attached = new HashMap<>();
         private int lastHurtTime;
         private int minions;
     }
@@ -150,47 +166,25 @@ public final class SummonerArmorFx {
     private static void update(MinecraftClient client, PlayerEntity player, Worn worn) {
         boolean shown = !player.isInvisible() && !player.isSpectator() && VisualConfig.get().auras();
         boolean firstPerson = player == client.player && client.options.getPerspective().isFirstPerson();
-        FxEngine engine = FxEngine.get();
         SummonerArmorTier set = shown ? SummonerArmorGeo.fullSet(player) : null;
         if (player.age % 20 == 0) {
             worn.minions = Math.min(MAX_MINIONS_COUNTED, SummonerArmorGeo.minions(player));
         }
-        // The aura.
-        Identifier aura = set == null ? null : AURAS.get(set);
-        if (worn.aura != null && !worn.aura.equals(aura)) {
-            engine.detach(player, worn.aura);
-        }
-        worn.aura = aura;
-        if (aura != null) {
-            float boost = 1.0f + PER_MINION * worn.minions;
-            FxParams params = FxParams.DEFAULT.withDensity(boost)
-                    .withStrength(firstPerson ? 0.0f : boost);
-            FxInstance instance = engine.attach(player, aura, params);
-            if (instance != null && !instance.params().equals(params)) {
-                instance.setParams(params);
+        Map<Attachment, FxParams> wanted = shown ? wanted(player, set, firstPerson, worn.minions) : Map.of();
+        FxEngine engine = FxEngine.get();
+        for (Attachment old : worn.attached.keySet()) {
+            if (!wanted.containsKey(old)) {
+                engine.detach(player, old.effect(), old.bone());
             }
         }
-        // Bubbles inside the hat's bubble.
-        SummonerArmorItem helmet = shown ? piece(player.getEquippedStack(EquipmentSlot.HEAD)) : null;
-        Identifier hat = helmet == null || firstPerson ? null : HAT_BUBBLES;
-        if (worn.hat != null && hat == null) {
-            engine.detach(player, worn.hat, "bubble");
-        }
-        worn.hat = hat;
-        if (hat != null) {
-            engine.attach(player, hat, FxParams.DEFAULT.withTint(ACCENTS.get(helmet.getTier())), "bubble");
-        }
-        // Crystals letting out bubbles.
-        for (Map.Entry<EquipmentSlot, String> vent : VENTS.entrySet()) {
-            SummonerArmorItem piece = shown ? piece(player.getEquippedStack(vent.getKey())) : null;
-            boolean on = piece != null && piece.getTier().ordinal() >= VENT_RANK && !firstPerson;
-            if (on) {
-                engine.attach(player, INCLUSION_BUBBLES, FxParams.DEFAULT.withTint(ACCENTS.get(piece.getTier())),
-                        vent.getValue());
-                worn.vents.add(vent.getKey());
-            } else if (worn.vents.remove(vent.getKey())) {
-                engine.detach(player, INCLUSION_BUBBLES, vent.getValue());
+        worn.attached.clear();
+        for (Map.Entry<Attachment, FxParams> entry : wanted.entrySet()) {
+            Attachment attachment = entry.getKey();
+            FxInstance instance = engine.attach(player, attachment.effect(), entry.getValue(), attachment.bone());
+            if (instance != null && !instance.params().equals(entry.getValue())) {
+                instance.setParams(entry.getValue());
             }
+            worn.attached.put(attachment, entry.getValue());
         }
         // The shield, when struck in a full set.
         int hurt = player.hurtTime;
@@ -199,10 +193,52 @@ public final class SummonerArmorFx {
             FxParams params = FxParams.DEFAULT.withTint(ACCENTS.get(set))
                     .withStrength(0.6f + 0.1f * set.ordinal())
                     .withDirection(MathHelper.cos(angle), 0.15f, MathHelper.sin(angle));
-            engine.detach(player, SHIELD, "shield_anchor");
-            engine.attach(player, SHIELD, params, "shield_anchor");
+            Identifier shield = set.ordinal() >= FORTRESS_RANK ? SHIELD_FORTRESS : SHIELD;
+            engine.detach(player, shield, "shield_anchor");
+            engine.attach(player, shield, params, "shield_anchor");
         }
         worn.lastHurtTime = hurt;
+    }
+
+    /** The lasting effects a shown player should have going now, with their settings. */
+    private static Map<Attachment, FxParams> wanted(PlayerEntity player, @Nullable SummonerArmorTier set,
+                                                   boolean firstPerson, int minions) {
+        Map<Attachment, FxParams> wanted = new HashMap<>();
+        if (set != null) {
+            float boost = 1.0f + PER_MINION * minions;
+            wanted.put(new Attachment(AURAS.get(set), null), FxParams.DEFAULT.withDensity(boost)
+                    .withStrength(firstPerson ? 0.0f : boost));
+            Identifier field = FIELDS.get(set);
+            if (field != null && !firstPerson) {
+                wanted.put(new Attachment(field, "shield_anchor"), FxParams.DEFAULT.withTint(ACCENTS.get(set))
+                        .withDensity(boost));
+            }
+        }
+        if (firstPerson) {
+            return wanted;
+        }
+        SummonerArmorItem helmet = piece(player.getEquippedStack(EquipmentSlot.HEAD));
+        if (helmet != null) {
+            wanted.put(new Attachment(HELM_ORB, "bubble"), FxParams.DEFAULT.withTint(ACCENTS.get(helmet.getTier())));
+        }
+        SummonerArmorItem chest = piece(player.getEquippedStack(EquipmentSlot.CHEST));
+        if (chest != null && chest.getTier().ordinal() >= SINGULARITY_RANK) {
+            int accent = ACCENTS.get(chest.getTier());
+            wanted.put(new Attachment(SINGULARITY, "orb_core"), FxParams.DEFAULT.withTint(accent));
+            if (chest.getTier() == SummonerArmorTier.PEARL) {
+                for (String vent : PLASMA_VENTS) {
+                    wanted.put(new Attachment(PLASMA_VENT, vent), FxParams.DEFAULT.withTint(accent));
+                }
+            }
+        }
+        for (Map.Entry<EquipmentSlot, String> vent : VENTS.entrySet()) {
+            SummonerArmorItem piece = piece(player.getEquippedStack(vent.getKey()));
+            if (piece != null && piece.getTier().ordinal() >= VENT_RANK) {
+                wanted.put(new Attachment(INCLUSION_BUBBLES, vent.getValue()),
+                        FxParams.DEFAULT.withTint(ACCENTS.get(piece.getTier())));
+            }
+        }
+        return wanted;
     }
 
     /** A minion appeared: if it is a fresh summon beside a summoner in their armour, the summon burst plays. */
@@ -219,8 +255,10 @@ public final class SummonerArmorFx {
             return;
         }
         SUMMONS.put(owner.getId(), ticks);
+        int rank = chest.getTier().ordinal();
         FxParams params = FxParams.DEFAULT.withTint(ACCENTS.get(chest.getTier()))
-                .withDensity(1.0f + 0.2f * chest.getTier().ordinal());
+                .withDensity(1.0f + 0.2f * rank)
+                .withStrength(0.5f + 0.125f * rank);
         FxEngine engine = FxEngine.get();
         engine.detach(owner, SUMMON, "chest_vent");
         engine.attach(owner, SUMMON, params, "chest_vent");
@@ -228,15 +266,10 @@ public final class SummonerArmorFx {
 
     private static void stopAll(PlayerEntity player, Worn worn) {
         FxEngine engine = FxEngine.get();
-        if (worn.aura != null) {
-            engine.detach(player, worn.aura);
+        for (Attachment attachment : worn.attached.keySet()) {
+            engine.detach(player, attachment.effect(), attachment.bone());
         }
-        if (worn.hat != null) {
-            engine.detach(player, worn.hat, "bubble");
-        }
-        for (EquipmentSlot slot : worn.vents) {
-            engine.detach(player, INCLUSION_BUBBLES, VENTS.get(slot));
-        }
+        worn.attached.clear();
         SUMMONS.remove(player.getId());
     }
 

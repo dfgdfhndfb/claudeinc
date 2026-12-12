@@ -60,19 +60,26 @@ def geo_json(model: Model, tier: Tier, width: int, height: int) -> dict:
 
 
 def layer_config(tier: Tier, piece: str) -> dict:
-    """How the set's bones are drawn: which are channels, crystals, pearl and glowing gems; the bubble; detail
-    that drops away with distance."""
+    """How the set's bones are drawn: channels, crystals, angle-shifting plates, soap films, glowing eyes and
+    membranes; which bones are energy orbs (drawn as spheres in the set's orb colour); detail that drops away
+    with distance. Only the helmet has the ``bubble`` (its brow orb)."""
+    orb_style = {"tint": f"#{tier.orb_tint & 0xFFFFFFFF:08X}", "film": tier.film}
     return {
         "bones": {
             "channel_*": "channel",
+            "tendril_*": "channel",
             "crystal_*": "iridescent",
             "pearl_*": "pearl",
+            "film_*": "iridescent",
+            "barrier_*": "iridescent",
             "glow_*": "emissive",
+            "eye_*": "emissive",
+            "membrane_*": "emissive",
             "inclusion_*": "emissive" if tier.glowing_inclusions else "iridescent",
         },
-        "lod": {"inclusion_*": 24, "stud_*": 16, "crystal_spire_*": 40, "channel_ab_*": 32, "pearl_*": 32},
-        **({"spheres": {"bubble": {"tint": f"#{tier.bubble_tint & 0xFFFFFFFF:08X}", "film": tier.film}}}
-           if piece == "helmet" else {}),
+        "lod": {"inclusion_*": 24, "channel_arc_*": 32, "orb_core_*": 32, "orb_wing_*": 48, "pearl_*": 32,
+                "claw_*": 24, "crystal_orbit_*": 48},
+        "spheres": {"orb_*": orb_style, **({"bubble": orb_style} if piece == "helmet" else {})},
     }
 
 
@@ -168,7 +175,7 @@ def build(resources: Path, blockbench: Path, only: set[str] | None = None) -> li
             report.append(f"{tier.id}_{piece}: {model.cube_count()} cubes, {len(model.bones)} bones, "
                           f"{width}x{height} at {density} texels a pixel")
         write_json(assets / "animations" / "summoner" / f"{tier.id}.animation.json",
-                   animations.for_tier(tier, models))
+                   animations.for_tier(tier, models), compact=True)
     if not only:
         for name, effect in effects.all_effects(TIERS).items():
             write_json(assets / "fx" / "summoner" / f"{name}.json", effect)

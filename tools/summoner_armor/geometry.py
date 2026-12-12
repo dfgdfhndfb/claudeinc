@@ -160,6 +160,61 @@ def crystal(model: Model, name: str, parent: str, base: Vec3, length: float, wid
     return bone
 
 
+def horn(model: Model, name: str, parent: str, base: Vec3, tilt: Vec3, length: float, width: float,
+         curl: Vec3, segments: int = 5, material: str = "trim", taper: float = 0.18, diamond: bool = True) -> str:
+    """
+    A horn (or claw, tendril, spike) grown from ``base``: ``segments`` bones chained one into the next, each a
+    narrowing block along its own +y, the first turned by ``tilt`` and every next one by ``curl`` more (degrees),
+    so the horn bends evenly. ``taper`` is the width left at the tip, as a share of ``width``. Bones are named
+    ``<name>_0`` (the root) to ``<name>_<segments-1>``; returns the tip bone's name.
+    """
+    if segments < 1:
+        raise ValueError("a horn needs at least one segment")
+    step = length / segments
+    parent_name = parent
+    y = base[1]
+    tip_name = parent
+    for index in range(segments):
+        share = index / segments
+        next_share = (index + 1) / segments
+        size = width * (1.0 - (1.0 - taper) * (share + next_share) / 2.0)
+        bone_name = f"{name}_{index}"
+        bone = model.bone(bone_name, parent_name, (base[0], y, base[2]), tilt if index == 0 else curl)
+        box(bone, (base[0], y + step * 0.6, base[2]), (size, step * 1.25, size), material,
+            rotation=(0.0, 45.0, 0.0) if diamond else None, hide=frozenset({"down"}) if index else frozenset())
+        parent_name = bone_name
+        tip_name = bone_name
+        y += step
+    return tip_name
+
+
+def orb(model: Model, name: str, parent: str, center: Vec3, radius: float) -> Bone:
+    """An energy orb: a bone of one cube ``2 * radius`` across, drawn as a sphere of the bubble material when the
+    layer config names it among the spheres (the pivot is its centre)."""
+    bone = model.bone(name, parent, center)
+    box(bone, center, (radius * 2.0, radius * 2.0, radius * 2.0), "bubble")
+    return bone
+
+
+def hexagon(bone: Bone, center: Vec3, radius: float, thickness: float, material: str, *,
+            facing: str = "z", spin: float = 0.0) -> list[Cube]:
+    """
+    A flat regular hexagon of circumradius ``radius``: three slabs ``radius`` wide and ``radius * sqrt(3)`` tall,
+    turned 0, 60 and 120 degrees about the hexagon's normal (``facing``: the z or x axis), plus ``spin``.
+    """
+    cubes = []
+    tall = radius * math.sqrt(3.0)
+    for index in range(3):
+        angle = spin + 60.0 * index
+        if facing == "z":
+            cubes.append(box(bone, center, (radius, tall, thickness), material, rotation=(0.0, 0.0, angle)))
+        elif facing == "x":
+            cubes.append(box(bone, center, (thickness, tall, radius), material, rotation=(angle, 0.0, 0.0)))
+        else:
+            raise ValueError(f"a hexagon faces the z or the x axis, not {facing}")
+    return cubes
+
+
 def strip(bone: Bone, start: Vec3, end: Vec3, width: float, depth: float, material: str, *,
           seed: int = 0) -> Cube:
     """A straight strip (a channel line, a rib) from ``start`` to ``end``, ``width`` wide and ``depth`` deep."""

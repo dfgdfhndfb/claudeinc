@@ -64,12 +64,20 @@ class SummonerArmorModelsTest {
         for (String set : SETS) {
             GeoModel helmet = load(set, "helmet", new ArrayList<>());
             GeoBone bubble = helmet.bone(helmet.boneIndex("bubble"));
-            assertNotNull(bubble.sphere(), set + " bubble is a sphere");
+            assertNotNull(bubble.sphere(), set + " helm orb is a sphere");
+            assertTrue(helmet.hasBone("horn_l_0") || helmet.hasBone("channel_horn_l_0"), set + " has horns");
             GeoModel chest = load(set, "chestplate", new ArrayList<>());
             assertTrue(chest.hasBone("shield_anchor"), set);
             assertTrue(chest.hasBone("chest_vent"), set);
+            assertNotNull(chest.bone(chest.boneIndex("orb_core")).sphere(), set + " reactor is a sphere");
             assertEquals(GeoLayer.CHANNEL, chest.bone(chest.boneIndex("channel_spine")).layer(), set);
-            assertEquals(GeoLayer.IRIDESCENT, chest.bone(chest.boneIndex("crystal_core")).layer(), set);
+            for (GeoBone bone : chest.bones()) {
+                if (bone.name().startsWith("membrane_")) {
+                    assertEquals(GeoLayer.EMISSIVE, bone.layer(), set + " " + bone.name());
+                } else if (bone.name().startsWith("barrier_")) {
+                    assertEquals(GeoLayer.IRIDESCENT, bone.layer(), set + " " + bone.name());
+                }
+            }
         }
     }
 
@@ -98,6 +106,20 @@ class SummonerArmorModelsTest {
                 }
             }
         }
+    }
+
+    @Test
+    void eachSetHasItsOwnSignature() throws IOException {
+        GeoModel jelly = load("jelly", "chestplate", new ArrayList<>());
+        assertTrue(jelly.hasBone("wing_l") && jelly.hasBone("membrane_wing_r"), "the Ascension has energy wings");
+        GeoModel pearl = load("pearl", "chestplate", new ArrayList<>());
+        assertTrue(pearl.hasBone("vent_l") && pearl.hasBone("float_chest_0"), "the Overload is cracked and vents");
+        GeoModel rainbow = load("rainbow", "chestplate", new ArrayList<>());
+        assertTrue(rainbow.hasBone("orbit_barriers") && rainbow.hasBone("barrier_5"), "the Sentinel's barriers");
+        assertTrue(load("rainbow", "helmet", new ArrayList<>()).hasBone("crown"), "the Sentinel's crown");
+        GeoModel king = load("bubble_king", "chestplate", new ArrayList<>());
+        assertTrue(king.hasBone("orbit_a") && king.hasBone("orb_wing_l_0"), "the Primordial's orbits and wings");
+        assertTrue(load("bubble_king", "helmet", new ArrayList<>()).hasBone("tendril_0_0"), "skull tendrils");
     }
 
     @Test

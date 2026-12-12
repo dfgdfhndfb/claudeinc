@@ -49,8 +49,8 @@
             0
           ]
         ],
-        "color": "#FFB0DFFB",
-        "thickness": 420.0,
+        "color": "#FFFFA4DF",
+        "thickness": 460.0,
         "shimmer": 1.2,
         "orbit": {
           "radius": 1.11,
@@ -68,6 +68,55 @@
         ],
         "spread": 30,
         "turbulence": 0.25,
+        "on_death": "summoner/pop"
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 6,
+      "shape": {
+        "type": "entity",
+        "radius": 0.2
+      },
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.3,
+          0.7
+        ],
+        "size": [
+          [
+            0,
+            0.03
+          ],
+          [
+            1,
+            0.09
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#FFFFE2F6",
+        "thickness": 460.0,
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "turbulence": 0.8,
+        "follow": true,
         "on_death": "summoner/pop"
       }
     },
@@ -100,11 +149,11 @@
         "color": [
           [
             0,
-            "#FFDEF4FF"
+            "#FFFFE2F6"
           ],
           [
             1,
-            "#FF60BEF6"
+            "#FFFF48BE"
           ]
         ],
         "speed": [
@@ -148,7 +197,7 @@
             1.7
           ]
         ],
-        "color": "#FF60BEF6",
+        "color": "#FFFF48BE",
         "alpha": [
           [
             0,

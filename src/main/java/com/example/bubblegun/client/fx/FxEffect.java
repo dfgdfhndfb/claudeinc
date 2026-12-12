@@ -189,9 +189,18 @@ public record FxEffect(String id, List<Emitter> emitters, List<Distortion> disto
      * @param glow       how brightly an emissive particle glows (1 plain, more blooms more)
      * @param shimmer    how fast an iridescent film's colours drift (1 = as designed)
      * @param thickness  an iridescent film's thickness, nanometres (decides its colours)
+     * @param pattern    what is drawn over a shield's film
      */
     public record Look(String texture, Material material, FxCurve size, FxColorCurve color, FxCurve alpha,
-                       float glow, float shimmer, float thickness) {
+                       float glow, float shimmer, float thickness, Pattern pattern) {
+    }
+
+    /** What is drawn over a shield's ({@link Kind#SHELL}) soap film; other particles ignore it. */
+    public enum Pattern {
+        /** The film alone. */
+        PLAIN,
+        /** A force field: a grid of hexagonal cells in the particle's colour, flickering, lit up by the ripple. */
+        HEX
     }
 
     /**

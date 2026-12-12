@@ -43,8 +43,10 @@ class ShippedEffectsTest {
                 "bubblegun:splash", "bubblegun:summoner/aura_foam", "bubblegun:summoner/aura_jelly",
                 "bubblegun:summoner/aura_pearl", "bubblegun:summoner/aura_rainbow",
                 "bubblegun:summoner/aura_bubble_king", "bubblegun:summoner/shield", "bubblegun:summoner/summon",
-                "bubblegun:summoner/hat_bubbles", "bubblegun:summoner/inclusion_bubbles",
-                "bubblegun:summoner/pop")) {
+                "bubblegun:summoner/helm_orb", "bubblegun:summoner/inclusion_bubbles",
+                "bubblegun:summoner/pop", "bubblegun:summoner/shield_fortress", "bubblegun:summoner/singularity",
+                "bubblegun:summoner/plasma_vent", "bubblegun:summoner/field_rainbow",
+                "bubblegun:summoner/field_bubble_king")) {
             assertTrue(effects.containsKey(id), "missing " + id);
         }
     }
@@ -69,6 +71,12 @@ class ShippedEffectsTest {
         assertTrue(effects.get("bubblegun:summoner/aura_bubble_king").distortions().get(0).loop());
         assertEquals(FxEffect.Kind.SHELL,
                 effects.get("bubblegun:summoner/shield").emitters().get(0).particle().kind());
+        assertEquals(FxEffect.Pattern.PLAIN,
+                effects.get("bubblegun:summoner/shield").emitters().get(0).particle().look().pattern());
+        assertEquals(FxEffect.Pattern.HEX,
+                effects.get("bubblegun:summoner/shield_fortress").emitters().get(0).particle().look().pattern());
+        assertTrue(effects.get("bubblegun:summoner/singularity").distortions().get(0).loop());
+        assertTrue(effects.get("bubblegun:summoner/field_bubble_king").flash().loop());
     }
 
     @Test

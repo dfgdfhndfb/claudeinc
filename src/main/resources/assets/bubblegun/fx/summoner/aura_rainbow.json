@@ -49,8 +49,8 @@
             0
           ]
         ],
-        "color": "#FFF1BBF7",
-        "thickness": 460.0,
+        "color": "#FFB7C7FF",
+        "thickness": 480.0,
         "shimmer": 1.3,
         "orbit": {
           "radius": 1.19,
@@ -100,11 +100,11 @@
         "color": [
           [
             0,
-            "#FFFFE4FF"
+            "#FFE8EEFF"
           ],
           [
             1,
-            "#FFE276EE"
+            "#FF6E8EFF"
           ]
         ],
         "speed": [
@@ -148,7 +148,7 @@
             1.7
           ]
         ],
-        "color": "#FFE276EE",
+        "color": "#FF6E8EFF",
         "alpha": [
           [
             0,

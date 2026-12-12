@@ -125,6 +125,20 @@ class FxEffectParserTest {
     }
 
     @Test
+    void shieldsTakeAPatternThatDefaultsToPlainFilm() {
+        FxEffect.Particle hex = parse("{\"emitters\": [{\"particle\": {\"type\": \"shell\", \"lifetime\": 1, "
+                + "\"pattern\": \"hex\"}}]}").emitters().get(0).particle();
+        assertEquals(FxEffect.Pattern.HEX, hex.look().pattern());
+        assertEquals(FxEffect.Material.IRIDESCENT, hex.look().material());
+        FxEffect.Particle plain = parse("{\"emitters\": [{\"particle\": {\"type\": \"shell\", \"lifetime\": 1}}]}")
+                .emitters().get(0).particle();
+        assertEquals(FxEffect.Pattern.PLAIN, plain.look().pattern());
+        String message = failure("{\"emitters\": [{\"particle\": {\"lifetime\": 1, \"pattern\": \"stars\"}}]}");
+        assertTrue(message.contains("emitters[0].particle.pattern"), message);
+        assertTrue(message.contains("hex"), message);
+    }
+
+    @Test
     void textThatIsNotJsonFailsWithThePath() {
         assertTrue(failure("{\"emitters\": [").contains("not valid JSON"));
         assertTrue(failure("[1, 2]").contains("the file must be an object"));
