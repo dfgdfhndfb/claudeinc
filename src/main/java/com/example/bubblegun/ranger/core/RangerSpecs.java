@@ -117,7 +117,7 @@ public final class RangerSpecs {
                     .modes(SINGLE, CHARGED).charge(30).special(400)
                     .recoil(RecoilProfile.PISTOL.scaled(1.5f).withEnergyPulse(0.8f))
                     .modeTraits(CHARGED, t().damage(2.5f).build())
-                    .fullCharge(t().scale(2.5f).field(new FieldSpawn(FieldKind.PULSE_BUBBLE, 4.0f, 40, 0.35f))
+                    .fullCharge(t().scale(2.5f).field(new FieldSpawn(FieldKind.PULSE_BUBBLE, 4.0f, 50, 0.35f))
                             .build())
                     .fullChargeVisual(ProjectileVisual.GIANT_BUBBLE).build(),
 
