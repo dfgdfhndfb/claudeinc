@@ -4,9 +4,12 @@ import com.example.bubblegun.client.geo.AnimationController;
 import com.example.bubblegun.client.geo.AnimationParameters;
 import com.example.bubblegun.client.geo.GeoAnimation;
 import com.example.bubblegun.client.geo.GeoArmorRenderer;
+import com.example.bubblegun.client.geo.GeoModel;
 import com.example.bubblegun.client.geo.GeoParameter;
+import com.example.bubblegun.client.geo.GeoPose;
 import com.example.bubblegun.client.geo.GeoResources;
 import com.example.bubblegun.client.geo.GeoStates;
+import com.example.bubblegun.client.geo.LoopMode;
 import com.example.bubblegun.ranger.core.FireController;
 import com.example.bubblegun.ranger.core.RangerEvent;
 import com.example.bubblegun.ranger.core.WeaponCategory;
@@ -30,6 +33,12 @@ import java.util.WeakHashMap;
  * {@code empty} and {@code equip} as they happen; {@code sprint} while sprinting. An animation a model lacks is
  * skipped. The weapon's position in the hand, its recoil and aim are not animated here: {@link RangerFirstPerson}
  * and {@link RangerPoses} do those.
+ *
+ * <p>The models' own conventions (DESIGN.md section 6.1): a bow's {@code draw} stays bound to the draw while the
+ * bow is in hand (0 is the string at rest with no arrow); a crossbow's shots hold their spent last frame until
+ * {@code cock} or {@code reload} starts, which drops the shot's layer (a crossbow with more bolts loaded cocks
+ * itself once the spent pose is reached); a revolver's cylinder ({@code cylinder}) keeps the turn of every shot
+ * and dry click, the code carrying the total between them.
  */
 @Environment(EnvType.CLIENT)
 public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
@@ -39,8 +48,15 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
     private static final float IDLE_FADE = 0.2f;
     private static final float SECONDS_PER_TICK = 0.05f;
 
+    /** One chamber of a revolver's cylinder, radians (its shot animation turns it this far, about z). */
+    private static final float CHAMBER_TURN = (float) Math.toRadians(-60.0);
+    private static final float FULL_TURN = (float) (Math.PI * 2.0);
+    private static final float TICKS_PER_SECOND = 20.0f;
+
     /** The shot and action each state last started, by their start ages, so each plays once. */
     private final Map<GeoStates.State, Float> startedShots = new WeakHashMap<>();
+    /** How many chamber turns each state's cylinder has made (shots and dry clicks started). */
+    private final Map<GeoStates.State, Integer> chamberTurns = new WeakHashMap<>();
     private final Map<GeoStates.State, Float> startedCriticals = new WeakHashMap<>();
     private final Map<GeoStates.State, Float> startedActions = new WeakHashMap<>();
 
@@ -67,7 +83,7 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
         }
         boolean bow = weapon.entry().category() == WeaponCategory.BOW;
         GeoAnimation pull = animation(id, bow ? "draw" : "charge");
-        if (pull != null && RangerAnimations.charge(holder, tickDelta) != null) {
+        if (pull != null && (bow || RangerAnimations.charge(holder, tickDelta) != null)) {
             controller.layer("pull").play(pull).timeFrom(bow ? GeoParameter.DRAW : GeoParameter.CHARGE,
                     pull.length()).weight(1.0f);
         } else {
@@ -82,6 +98,7 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
             if (fire != null) {
                 controller.layer("fire").play(fire).restart().weight(1.0f);
             }
+            chamberTurns.merge(state, 1, Integer::sum);
         }
         RangerAnimations.Played critical = RangerAnimations.critical(holder, tickDelta);
         if (critical != null && !Float.valueOf(critical.age()).equals(startedCriticals.get(state))) {
@@ -95,6 +112,11 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
         if (action != null && !Float.valueOf(action.age()).equals(startedActions.get(state))) {
             startedActions.put(state, action.age());
             startAction(controller, weapon, action);
+            if (action.event() == RangerEvent.EMPTY) {
+                chamberTurns.merge(state, 1, Integer::sum);
+            }
+        } else if (action == null && weapon.entry().category() == WeaponCategory.CROSSBOW) {
+            cockWhenSpent(controller, weapon, holder, startedShots.get(state), tickDelta);
         }
         GeoAnimation sprint = animation(id, "sprint");
         if (sprint != null) {
@@ -103,8 +125,56 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
     }
 
     @Override
+    public void adjust(GeoPose pose, GeoModel model, LivingEntity wearer, ItemStack stack) {
+        int cylinder = model.boneIndex("cylinder");
+        if (cylinder < 0) {
+            return;
+        }
+        GeoStates.State state = GeoStates.of(wearer, model);
+        AnimationController controller = state.controller();
+        int turns = chamberTurns.getOrDefault(state, 0);
+        // The turn an animation is making now is its own; the code carries those already made.
+        boolean turning = controller.layer("fire").animation() != null || isEmptyClick(controller);
+        int made = Math.max(0, turning ? turns - 1 : turns);
+        pose.rotate(cylinder, 0.0f, 0.0f, (made * CHAMBER_TURN) % FULL_TURN);
+    }
+
+    @Override
     public Set<String> anchors(ItemStack stack) {
         return RangerHeld.of(stack) == null ? Set.of() : ANCHORS;
+    }
+
+    /** Whether the action layer is playing a dry click (which turns a revolver's cylinder). */
+    private static boolean isEmptyClick(AnimationController controller) {
+        GeoAnimation playing = controller.layer("action").animation();
+        return playing != null && playing.name().endsWith(".empty");
+    }
+
+    /**
+     * A crossbow with bolts still loaded cocks itself once its shot has reached its spent pose: the shot's layer is
+     * dropped and {@code cock} plays (a crossbow left empty waits for its reload instead).
+     */
+    private static void cockWhenSpent(AnimationController controller, RangerHeld.Weapon weapon, LivingEntity holder,
+                                      @Nullable Float shotAge, float tickDelta) {
+        GeoAnimation spent = controller.layer("fire").animation();
+        if (spent == null || shotAge == null || spent.loop() != LoopMode.HOLD_ON_LAST_FRAME) {
+            return;
+        }
+        float elapsed = (holder.age + tickDelta - shotAge) / TICKS_PER_SECOND;
+        if (elapsed < spent.length()) {
+            return;
+        }
+        FireController local = holder == MinecraftClient.getInstance().player ? RangerInput.controller() : null;
+        boolean loaded = local != null ? local.magazine() > 0 && !local.reloading() : weapon.spec().magazine() > 1;
+        if (!loaded) {
+            return;
+        }
+        GeoAnimation cock = animation(weapon.id(), "cock");
+        controller.layer("fire").stop();
+        controller.layer("critical").stop();
+        if (cock != null) {
+            controller.layer("action").play(cock).restart().weight(1.0f).speed(1.0f);
+        }
     }
 
     /** Starts the animation of an action, stretched to its length when it has one (a reload). */
@@ -126,6 +196,11 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
             case EQUIP -> animation(id, "equip");
             default -> null;
         };
+        if (action.event() == RangerEvent.RELOAD_START && weapon.entry().category() == WeaponCategory.CROSSBOW) {
+            // A crossbow's spent shot pose holds until it is cocked or reloaded.
+            controller.layer("fire").stop();
+            controller.layer("critical").stop();
+        }
         AnimationController.Layer layer = controller.layer("action");
         if (animation == null) {
             layer.stop();

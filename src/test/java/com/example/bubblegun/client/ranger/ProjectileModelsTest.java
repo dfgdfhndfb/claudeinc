@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -52,5 +54,16 @@ class ProjectileModelsTest {
         }
         assertEquals("portal_ring", ProjectileModels.field(FieldKind.PORTAL));
         assertEquals("collapse", ProjectileModels.fieldClosing(FieldKind.SINGULARITY));
+    }
+
+    @Test
+    void theDesignersModelsTexturesAndAnimationsAreThere() {
+        Path assets = Path.of("src/main/resources/assets/bubblegun");
+        for (String model : MODELS) {
+            assertTrue(Files.isRegularFile(assets.resolve("geo/ranger/projectile/" + model + ".geo.json")), model);
+            assertTrue(Files.isRegularFile(assets.resolve("textures/entity/ranger/" + model + ".png")), model);
+            assertTrue(Files.isRegularFile(assets.resolve("animations/ranger/projectile/" + model
+                    + ".animation.json")), model);
+        }
     }
 }

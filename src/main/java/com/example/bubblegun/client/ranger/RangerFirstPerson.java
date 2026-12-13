@@ -109,6 +109,7 @@ public final class RangerFirstPerson {
         GeoStates.State state = GeoStates.of(player, model);
         ANIMATOR.animate(state, player, stack);
         GeoPose pose = state.pose(tickDelta);
+        ANIMATOR.adjust(pose, model, player, stack);
 
         SINK.drawn.clear();
         matrices.push();

@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.client.mop.MopInput;
+import com.example.bubblegun.ranger.RangerAttributes;
 import com.example.bubblegun.ranger.core.FireController;
 import com.example.bubblegun.ranger.core.RangerAction;
 import com.example.bubblegun.ranger.core.RangerEvent;
@@ -30,7 +31,8 @@ import java.util.random.RandomGenerator;
  * weapon (N) and use its special attack (G).
  *
  * <p>Every action goes to the server ({@link RangerInputPayload}), which decides everything. Meanwhile the client
- * runs its own {@link FireController} for the held weapon with the same inputs, so the player sees and hears their
+ * runs its own {@link FireController} for the held weapon with the same inputs and the player's own ranger
+ * attributes ({@link RangerAttributes}), so the player sees and hears their
  * shots, draws, reloads and mode switches at once. The prediction never jams (jams are the server's dice) and leaves
  * out the events the server sends the shooter itself ({@link RangerEvent#corrective()}), so nothing plays twice.
  * The server's state ({@link RangerStatePayload}) is the truth: whenever the prediction, at rest, disagrees with it
@@ -154,7 +156,7 @@ public final class RangerInput {
                 // The prediction never jams, so it would not reload; the server clears the jam with a reload.
                 dispatch(player, held, RangerEvent.RELOAD_START, 1.0f, 0);
             } else {
-                controller.reload(state.reserve(), RangerStats.DEFAULT, OUTPUTS);
+                controller.reload(state.reserve(), RangerAttributes.of(player), OUTPUTS);
             }
         }
         reloadDown = reload;
@@ -175,11 +177,11 @@ public final class RangerInput {
             controller.trySpecial(1.0f, OUTPUTS);
         }
         previousCharge = charge;
-        controller.tick(state.reserve(), RangerStats.DEFAULT, NEVER_JAMS, OUTPUTS);
+        controller.tick(state.reserve(), RangerAttributes.of(player), NEVER_JAMS, OUTPUTS);
         charge = controller.charge();
         flush(player, held);
         RangerFx.updateCharge(player, held, charge);
-        resync();
+        resync(player);
     }
 
     /**
@@ -311,7 +313,7 @@ public final class RangerInput {
      * Starts the prediction over from the server's numbers when, at rest, it disagrees about the magazine or the
      * mode for a while (or at once for the first state after drawing the weapon).
      */
-    private static void resync() {
+    private static void resync(ClientPlayerEntity player) {
         FireController current = controller;
         RangerHeld.Weapon held = weapon;
         if (current == null || held == null || !stateFresh) {
@@ -334,8 +336,9 @@ public final class RangerInput {
         FireController fresh = new FireController(spec, state.magazine(), state.mode());
         // A new controller waits out the drawing delay; the weapon in hand was drawn long ago.
         List<FireController.Output> discarded = new ArrayList<>();
+        RangerStats stats = RangerAttributes.of(player);
         for (int tick = 0; tick < spec.equipTicks() && fresh.cooldownLeft() > 0; tick++) {
-            fresh.tick(state.reserve(), RangerStats.DEFAULT, NEVER_JAMS, discarded);
+            fresh.tick(state.reserve(), stats, NEVER_JAMS, discarded);
         }
         controller = fresh;
     }
