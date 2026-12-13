@@ -4,14 +4,17 @@ import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.client.geo.GeoItemRenderer;
 import com.example.bubblegun.ranger.core.RangerEvent;
 import com.example.bubblegun.ranger.core.RangerRoster;
+import com.example.bubblegun.ranger.entity.RangerEntities;
 import com.example.bubblegun.ranger.net.RangerEventPayload;
 import com.example.bubblegun.ranger.net.RangerStatePayload;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -24,9 +27,10 @@ import net.minecraft.util.Identifier;
 
 /**
  * Client side of the ranger class: the weapons drawn with their models everywhere (third person, inventory,
- * ground) and in first person, the input and its prediction, the view's aim and recoil, the HUD and the scope,
- * tooltips, and the server's events and state. Effects, sounds and animations of what the weapons do are played
- * from {@link RangerEvent}s: the local player's from prediction, everyone else's from {@link RangerEventPayload}.
+ * ground) and in first person, the projectiles, fields and critters with their models and effects, the input and
+ * its prediction, the view's aim and recoil, the HUD and the scope, tooltips, and the server's events and state.
+ * Effects, sounds and animations of what the weapons do are played from {@link RangerEvent}s: the local player's from
+ * prediction, everyone else's from {@link RangerEventPayload}.
  */
 @Environment(EnvType.CLIENT)
 public final class RangerClient {
@@ -39,6 +43,11 @@ public final class RangerClient {
     /** Registers everything. Call once from the client entrypoint. */
     public static void register() {
         registerItemRenderers();
+        EntityRendererRegistry.register(RangerEntities.PROJECTILE, RangerProjectileRenderer::new);
+        EntityRendererRegistry.register(RangerEntities.FIELD, RangerFieldRenderer::new);
+        EntityRendererRegistry.register(RangerEntities.CRITTER, RangerCritterRenderer::new);
+        ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> RangerEntityFx.onLoad(entity));
+        ClientEntityEvents.ENTITY_UNLOAD.register(RangerEntityFx::onUnload);
         RangerInput.register();
         RangerTooltips.register();
         ClientTickEvents.END_CLIENT_TICK.register(RangerClient::tick);
@@ -78,6 +87,7 @@ public final class RangerClient {
         RangerAnimations.tick(client);
         RangerAudio.tick(client);
         RangerFx.tick(client);
+        RangerEntityFx.tick(client);
         if (client.world == null || client.isPaused()) {
             return;
         }
@@ -120,5 +130,6 @@ public final class RangerClient {
         RangerAnimations.clear();
         RangerAudio.clear();
         RangerFx.clear();
+        RangerEntityFx.clear();
     }
 }

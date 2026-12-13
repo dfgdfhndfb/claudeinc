@@ -1,0 +1,56 @@
+package com.example.bubblegun.client.ranger;
+
+import com.example.bubblegun.client.ranger.logic.ProjectileModels;
+import com.example.bubblegun.ranger.core.CritterKind;
+import com.example.bubblegun.ranger.core.FieldKind;
+import com.example.bubblegun.ranger.core.ProjectileVisual;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** Every projectile shape, critter and modelled field has a model of the designer's set. */
+class ProjectileModelsTest {
+
+    /** The models the designer's tool ({@code tools/ranger_weapons/projectiles.py}) makes. */
+    private static final Set<String> MODELS = Set.of("foam_arrow", "bolt", "bubble_round", "pearl_round", "harpoon",
+            "dragon_bolt", "star", "singularity_core", "portal_ring", "bubble_bee", "foam_hound", "jellyfish",
+            "soapworm_head", "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun");
+
+    @Test
+    void everyShapeHasAModelAndASensibleSize() {
+        for (ProjectileVisual visual : ProjectileVisual.values()) {
+            ProjectileModels.Look look = ProjectileModels.projectile(visual);
+            assertTrue(MODELS.contains(look.model()), visual + " -> " + look.model());
+            assertTrue(look.scale() > 0.0f && look.stretch() >= 1.0f, visual + " size");
+        }
+        assertTrue(ProjectileModels.projectile(ProjectileVisual.GIANT_BUBBLE).scale()
+                > ProjectileModels.projectile(ProjectileVisual.MINI_BUBBLE).scale());
+    }
+
+    @Test
+    void everyCritterHasItsOwnModelAndMovement() {
+        Set<String> seen = new HashSet<>();
+        for (CritterKind kind : CritterKind.values()) {
+            ProjectileModels.Critter critter = ProjectileModels.critter(kind);
+            assertTrue(MODELS.contains(critter.model()), kind + " -> " + critter.model());
+            assertTrue(seen.add(critter.model()), kind + " has a model of its own");
+            assertNotNull(critter.move());
+        }
+        assertTrue(MODELS.contains(ProjectileModels.WORM_SEGMENT));
+    }
+
+    @Test
+    void portalsAndSingularitiesAreModelled() {
+        for (FieldKind kind : FieldKind.values()) {
+            String model = ProjectileModels.field(kind);
+            assertTrue(model == null || MODELS.contains(model), kind + " -> " + model);
+            assertTrue(ProjectileModels.fieldModelRadius(kind) > 0.0f);
+        }
+        assertEquals("portal_ring", ProjectileModels.field(FieldKind.PORTAL));
+        assertEquals("collapse", ProjectileModels.fieldClosing(FieldKind.SINGULARITY));
+    }
+}

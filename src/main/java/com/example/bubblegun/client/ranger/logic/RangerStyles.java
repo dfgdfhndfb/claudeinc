@@ -10,8 +10,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * Which textures the scopes use, and which BubbleFX effects ranger shots use (the files written by {@code tools/ranger_fx.py}): the muzzle effect of
- * each kind of weapon, the trail and hit style a projectile takes from its shape, element and ammunition, each
+ * Which textures the scopes use, and which BubbleFX effects ranger shots use (the files written by
+ * {@code tools/ranger_fx.py}): the muzzle effect of each kind of weapon, the trail and hit style a projectile takes
+ * from its shape, element and ammunition, each
  * field's looping effect and the stage of a charge. The weapons' colours, which tint these, are the server's
  * {@code ranger.RangerLooks} (shared with the combat effects through {@code WeaponVisuals}).
  */

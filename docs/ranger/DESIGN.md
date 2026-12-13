@@ -251,11 +251,13 @@ animations, build) → `assets/bubblegun/geo/ranger/<id>.geo.json` + `.layers.js
   `equip`, `charge_1..3`, `charge_full`, `draw_full`, `charge_cancel`, `split`, `trail_<style>`, `hit_<style>`,
   `field_<kind>`, `critter_trail`, `critter_pop`, `pop`. Стиль следа и попадания выбирает `RangerLooks.style`
   (по `ProjectileVisual`, `Element` и id особого патрона).
-- **Что клиенту нужно от сущностей coder-core** (синхронизированные данные для рендеров): снаряд —
-  `ProjectileVisual`, `Element`, id особого патрона (или пусто), масштаб; поле — `FieldKind`, `Element`, радиус;
-  существо — `CritterKind`, `Element`. Модели снарядов и существ — `geo/ranger/projectile/<visual id>.geo.json`
-  и `geo/ranger/projectile/critter_<kind id>.geo.json`, анимации `animation.ranger.projectile.<visual id>.idle`
-  и `animation.ranger.critter_<kind id>.{idle,move,attack}`.
+- **Сущности** (рендеры — coder-client). Снаряд рисуется по `visual()`, `element()`, `scale()`, `weaponId()`,
+  `ammoId()`; поле — по `kind()`, `radius()`, `duration()`, `element()`; существо — по `kind()`, `element()`,
+  `targetId()`, `attached()`. Модели — от model-3d-designer под его именами:
+  `geo/ranger/projectile/<name>.geo.json`, `textures/entity/ranger/<name>.png`,
+  `animation.ranger.projectile.<name>.<anim>`; соответствие форм, существ и полей моделям —
+  `ProjectileModels` (тест сверяет со списком модельера). Следы, взрывы, ауры полей и существ играет клиент сам,
+  видя появление и уничтожение сущностей (`RangerEntityFx`), без пакетов.
 
 ## 9. Правила для всех
 
