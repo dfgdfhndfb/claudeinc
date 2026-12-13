@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "gui_light": "front",
+  "textures": {
+    "particle": "bubblegun:item/ranger/portal_piercer"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        2.48,
+        -1.0
+      ],
+      "scale": [
+        0.56,
+        0.56,
+        0.56
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        2.48,
+        -1.0
+      ],
+      "scale": [
+        0.56,
+        0.56,
+        0.56
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "gui": {
+      "rotation": [
+        -72.0,
+        50.0,
+        90.0
+      ],
+      "translation": [
+        -5.117,
+        -0.355,
+        -0.294
+      ],
+      "scale": [
+        0.5373,
+        0.5373,
+        0.5373
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "translation": [
+        -1.991,
+        1.448,
+        -0.028
+      ],
+      "scale": [
+        0.2474,
+        0.2474,
+        0.2474
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        -90.0,
+        -50.0,
+        -90.0
+      ],
+      "translation": [
+        4.861,
+        -0.419,
+        0.059
+      ],
+      "scale": [
+        0.5104,
+        0.5104,
+        0.5104
+      ]
+    }
+  }
+}

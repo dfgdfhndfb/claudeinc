@@ -174,10 +174,32 @@ class Part:
             unit = [d / length for d in delta]
             start = tuple(a - u * overlap for a, u in zip(first, unit))
             end = tuple(b + u * overlap for b, u in zip(second, unit))
-            cube = geometry.strip(bone, start, end, widths[index], depths[index], material, seed=seed + index)
+            planar = abs(end[0] - start[0]) < 1e-6 or abs(end[2] - start[2]) < 1e-6
+            if planar:
+                cube = geometry.strip(bone, start, end, widths[index], depths[index], material, seed=seed + index)
+            else:
+                cube = self.rod(start, end, widths[index], depths[index], material, seed=seed + index)
             cube.engrave = engrave
             cubes.append(cube)
         return cubes
+
+    def rod(self, start: Vec3, end: Vec3, width: float, height: float, material: str, *, seed: int = 0,
+            engrave: int = 0) -> Cube:
+        """A box from ``start`` to ``end`` in any direction, ``width`` by ``height`` across.
+
+        Laid along z and turned: a Bedrock turn of x then y (applied x first) carries +z to
+        ``(-cos x sin y, sin x, cos x cos y)``, so ``x = asin(dy)`` and ``y = atan2(-dx, dz)``.
+        """
+        delta = [b - a for a, b in zip(start, end)]
+        length = math.sqrt(sum(d * d for d in delta))
+        if length < 1e-6:
+            raise ValueError("a rod needs two different points")
+        dx, dy, dz = (d / length for d in delta)
+        pitch = math.degrees(math.asin(max(-1.0, min(1.0, dy))))
+        yaw = math.degrees(math.atan2(-dx, dz))
+        centre = tuple((a + b) / 2.0 for a, b in zip(start, end))
+        return self.box(centre, (width, height, length), material, rotation=(pitch, yaw, 0.0), seed=seed,
+                        engrave=engrave)
 
     def hexagon(self, center: Vec3, radius: float, thickness: float, material: str, *, facing: str = "z",
                 spin: float = 0.0) -> list[Cube]:
