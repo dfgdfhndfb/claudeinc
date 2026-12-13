@@ -659,7 +659,8 @@ def _jelly(face: _Face) -> tuple[np.ndarray, np.ndarray]:
     colour = _blend(_colour(p.accent_hot), _colour(p.accent), 0.5 + 0.5 * distance)
     alpha = 0.5 + 0.25 * distance
     for _ in range(max(1, face.width * face.height // 90)):
-        bx, by = face.rng.uniform(1, face.width - 1), face.rng.uniform(1, face.height - 1)
+        bx = face.rng.uniform(1, face.width - 1) if face.width > 2 else face.width / 2.0
+        by = face.rng.uniform(1, face.height - 1) if face.height > 2 else face.height / 2.0
         dot = np.hypot(face.ix + 0.5 - bx, face.iy + 0.5 - by) < face.rng.uniform(0.6, 1.2)
         colour = np.where(dot[..., None], _colour(p.accent_hot), colour)
     return colour, alpha.astype(np.float32)
