@@ -218,7 +218,42 @@ animations, build) → `assets/bubblegun/geo/ranger/<id>.geo.json` + `.layers.js
 `bubblegun:ranger.ammo.<ammo>.hit` и `.fly` у особых, плюс `ranger.hit`, `ranger.crit`. Файлы
 `assets/bubblegun/sounds/ranger/...ogg` и `sounds.json` — от coder-client (синтез), регистрация — coder-core.
 
-## 8. Правила для всех
+Кто проигрывает (дополнено coder-client): **звуки оружия играет клиент** по событиям `RangerEvent` (свои — из
+предсказания, чужие — из `RangerEventPayload`), чтобы стрелок слышал выстрел сразу и никто не слышал его дважды.
+Сервер звуки оружия не проигрывает; на сервере — только звуки в точке попадания и полёта снарядов
+(`ranger.hit`, `ranger.ammo.<ammo>.hit`, `.fly`). `ranger.crit` играет клиент по событию `CRITICAL`.
+Субтитры — по категории и виду (`subtitles.bubblegun.ranger.<category>.<kind>`, `ranger.ammo.hit|fly`,
+`ranger.hit`, `ranger.crit`); их ключи в ru_ru/en_us пишет `tools/generate_ranger_sounds.py`.
+
+## 8. Клиент: соглашения (дополнено coder-client)
+
+- **Сеть.** `RangerNetworking` (coder-core) регистрирует типы всех трёх payload'ов в общем init (до клиентского
+  — клиент вешает на них приёмники при старте). `RangerEventPayload` уходит игрокам, которые видят стрелка; самому
+  стрелку — только `RangerEvent#corrective()` (клиент сам предсказывает остальное через `FireController` и сам
+  отфильтровывает корректирующие из предсказания). `RangerStatePayload` — при каждом изменении; клиент сверяет с
+  ним предсказание (магазин и режим) и при расхождении в покое начинает предсказание заново.
+- **Первое лицо.** Модель рисуется кодом в пространстве файла Blockbench (рукоять в начале координат, y вверх,
+  ствол к −z) так, как её видно в Blockbench (ось x файла зеркальна, как у брони). Глаз при прицеливании — кость
+  `scope_eye`; без неё — точка по умолчанию для категории (`HoldStyle.defaultEye`). Руки тянутся к `grip_r`
+  (основная) и `grip_l` (опорная; у пистолетов — только при прицеливании). Положение при прицеливании, отдача,
+  бег, дыхание, инерция, осмотр — код (`WeaponPoseSolver`), анимации — только механизмы.
+- **Текстуры GUI** (`textures/gui/ranger/`, model-designer): `scope_<ScopeType.id()>.png` — квадратная сетка
+  прицела любого размера, растягивается на линзу (≈92 % меньшей стороны экрана), прозрачна там, где видно мир;
+  тёмную трубу вокруг линзы рисует код. `hud_mode_<RangerFireMode.id()>.png` — иконка режима 12×12.
+  `rarity_<RangerRarity.id()>.png` — рамка 32×32, в углы подсказки ставятся её углы 8×8. Если файла нет, код
+  рисует сетку сам (`Reticles`), иконку режима заменяет названием, рамку — цветом редкости.
+- **Эффекты.** `assets/bubblegun/fx/ranger/*.json` (`tools/ranger_fx.py`): `muzzle_<category>`,
+  `muzzle_charged`, `muzzle_energy`, `crit`, `eject`, `empty`, `jam`, `mode_switch`, `reload_done`, `special`,
+  `equip`, `charge_1..3`, `charge_full`, `draw_full`, `charge_cancel`, `split`, `trail_<style>`, `hit_<style>`,
+  `field_<kind>`, `critter_trail`, `critter_pop`, `pop`. Стиль следа и попадания выбирает `RangerLooks.style`
+  (по `ProjectileVisual`, `Element` и id особого патрона).
+- **Что клиенту нужно от сущностей coder-core** (синхронизированные данные для рендеров): снаряд —
+  `ProjectileVisual`, `Element`, id особого патрона (или пусто), масштаб; поле — `FieldKind`, `Element`, радиус;
+  существо — `CritterKind`, `Element`. Модели снарядов и существ — `geo/ranger/projectile/<visual id>.geo.json`
+  и `geo/ranger/projectile/critter_<kind id>.geo.json`, анимации `animation.ranger.projectile.<visual id>.idle`
+  и `animation.ranger.critter_<kind id>.{idle,move,attack}`.
+
+## 9. Правила для всех
 
 - Код как для продакшна: без TODO и заглушек, понятные имена, типизация, обработка ошибок, javadoc у публичного,
   без голого catch. Перед коммитом мысленно прогнать: границы, деление на ноль, неинициализированное, лишние
