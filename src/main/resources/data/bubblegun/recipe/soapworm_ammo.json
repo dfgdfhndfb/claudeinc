@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BMB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "tag": "bubblegun:ranger/base_ammo"
+    },
+    "M": {
+      "item": "bubblegun:dense_foam"
+    }
+  },
+  "result": {
+    "id": "bubblegun:soapworm_ammo",
+    "count": 8
+  }
+}

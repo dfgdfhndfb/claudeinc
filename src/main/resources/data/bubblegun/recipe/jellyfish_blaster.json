@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:celestial_droplet"
+    },
+    "K": {
+      "item": "minecraft:glow_ink_sac"
+    },
+    "F": {
+      "item": "bubblegun:abyssal_chain"
+    }
+  },
+  "result": {
+    "id": "bubblegun:jellyfish_blaster",
+    "count": 1
+  }
+}

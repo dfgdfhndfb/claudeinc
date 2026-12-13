@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BMB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "tag": "bubblegun:ranger/base_ammo"
+    },
+    "M": {
+      "item": "minecraft:firework_rocket"
+    }
+  },
+  "result": {
+    "id": "bubblegun:bubble_barrage_ammo",
+    "count": 8
+  }
+}

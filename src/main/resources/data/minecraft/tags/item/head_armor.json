@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "bubblegun:bubble_ranger_helmet",
+    "bubblegun:serpent_marksman_helmet",
+    "bubblegun:frostfoam_ranger_helmet",
+    "bubblegun:abyssal_sniper_helmet",
+    "bubblegun:draconic_ranger_helmet",
+    "bubblegun:chaotic_sovereign_helmet"
+  ]
+}

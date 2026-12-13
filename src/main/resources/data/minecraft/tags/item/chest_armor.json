@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "bubblegun:bubble_ranger_chestplate",
+    "bubblegun:serpent_marksman_chestplate",
+    "bubblegun:frostfoam_ranger_chestplate",
+    "bubblegun:abyssal_sniper_chestplate",
+    "bubblegun:draconic_ranger_chestplate",
+    "bubblegun:chaotic_sovereign_chestplate"
+  ]
+}

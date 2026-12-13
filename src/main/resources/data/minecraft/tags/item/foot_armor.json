@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "bubblegun:bubble_ranger_boots",
+    "bubblegun:serpent_marksman_boots",
+    "bubblegun:frostfoam_ranger_boots",
+    "bubblegun:abyssal_sniper_boots",
+    "bubblegun:draconic_ranger_boots",
+    "bubblegun:chaotic_sovereign_boots"
+  ]
+}

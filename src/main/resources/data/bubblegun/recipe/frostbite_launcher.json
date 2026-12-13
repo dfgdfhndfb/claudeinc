@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "MKM",
+    "STS",
+    " F "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "T": {
+      "item": "minecraft:tripwire_hook"
+    },
+    "M": {
+      "item": "minecraft:blue_ice"
+    },
+    "K": {
+      "item": "bubblegun:frost_core"
+    },
+    "F": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "bubblegun:frostbite_launcher",
+    "count": 1
+  }
+}
