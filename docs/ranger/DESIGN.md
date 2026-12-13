@@ -319,15 +319,6 @@ ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — irid
   `ProjectileModels` (тест сверяет со списком модельера). Следы, взрывы, ауры полей и существ играет клиент сам,
   видя появление и уничтожение сущностей (`RangerEntityFx`), без пакетов.
 
-## 10. Правила для всех
-
-- Код как для продакшна: без TODO и заглушек, понятные имена, типизация, обработка ошибок, javadoc у публичного,
-  без голого catch. Перед коммитом мысленно прогнать: границы, деление на ноль, неинициализированное, лишние
-  импорты. Из двух решений — более читаемое.
-- Не трогать чужие файлы и существующие классы других классов (воин, призыватель) сверх точечных регистраций.
-- Коммиты с трейлерами `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` и
-  `Claude-Session: https://claude.ai/code/session_01SNvVNB3LYmiZz4zWhMVQcH`.
-
 ## 9. API ядра и сервера (coder-core, ветка `ranger-core`)
 
 Дополнения к контракту, на которые опираются клиент и данные.
@@ -378,3 +369,12 @@ ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — irid
 `textures/item/<id>.png`. JSON-модели этих предметов и переводы делает `tools/generate_ranger_data.py`.
 Комплекты брони: `bubble_ranger`, `serpent_marksman`, `frostfoam_ranger`, `abyssal_sniper`, `draconic_ranger`,
 `chaotic_sovereign`.
+
+## 10. Правила для всех
+
+- Код как для продакшна: без TODO и заглушек, понятные имена, типизация, обработка ошибок, javadoc у публичного,
+  без голого catch. Перед коммитом мысленно прогнать: границы, деление на ноль, неинициализированное, лишние
+  импорты. Из двух решений — более читаемое.
+- Не трогать чужие файлы и существующие классы других классов (воин, призыватель) сверх точечных регистраций.
+- Коммиты с трейлерами `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` и
+  `Claude-Session: https://claude.ai/code/session_01SNvVNB3LYmiZz4zWhMVQcH`.
