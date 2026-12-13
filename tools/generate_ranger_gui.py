@@ -31,8 +31,8 @@ import numpy as np
 from PIL import Image
 
 from generate_armor_assets import MOD_ID
-from ranger_pixel_art import (WHITE, Icon, Pixels, ball, bubble, darker, disc, family, finish, lighter, line,
-                              polygon, polyline, rgba, ring, rotated_rect, star, write_mcmeta)
+from ranger_pixel_art import (WHITE, Icon, Pixels, ball, disc, family, finish, line, polygon, polyline, rgba, ring,
+                              rotated_rect, star, write_mcmeta)
 from visual_style import RANGER_FAMILIES, RANGER_RARITY, RANGER_RARITY_GLOW
 
 DEFAULT_RESOURCES = Path("src/main/resources")
