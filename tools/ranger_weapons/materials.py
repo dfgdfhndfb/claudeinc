@@ -85,6 +85,19 @@ def lit_by(palette: WeaponPalette, energy: int) -> WeaponPalette:
                    accent_deep=_mix(colour, (0, 0, 0), 0.55), energy=palette.accent if energy == 1 else colour)
 
 
+#: The smallest face the painters are asked for: some place a feature at random inside the face's border, which
+#: a face one or two texels across does not have. Smaller faces are painted at this size and cropped.
+MIN_FACE = 3
+
+
+def _face(palette: WeaponPalette, material: str, width: int, height: int, seed: int, face: str,
+          engrave: int) -> np.ndarray:
+    """One face's texels from ``paint.paint_face``, painting tiny faces at a workable size and cropping them."""
+    texels = designer.paint_face(palette, material, max(width, MIN_FACE), max(height, MIN_FACE), seed, face=face,
+                                 engrave=engrave)
+    return texels[:height, :width]
+
+
 def paint(model: Model, palette: WeaponPalette, width: int, height: int) -> np.ndarray:
     """The whole texture of a model laid out by ``atlas.layout``, RGBA 0..255 uint8: every face painted by
     ``paint.paint_face`` and ringed by a gutter of its own edge texels so nothing bleeds."""
@@ -98,7 +111,7 @@ def paint(model: Model, palette: WeaponPalette, width: int, height: int) -> np.n
             material = resolved(cube.material, lit)
             for face, (u, v, w, h) in cube.uv.items():
                 seed = cube.seed * 131 + bone_index * 17 + cube_index
-                texels = designer.paint_face(lit, material, w, h, seed, face=face, engrave=cube.engrave)
+                texels = _face(lit, material, w, h, seed, face, cube.engrave)
                 canvas[v:v + h, u:u + w] = texels
                 canvas[v - gutter:v, u:u + w] = texels[0:1]
                 canvas[v + h:v + h + gutter, u:u + w] = texels[-1:]

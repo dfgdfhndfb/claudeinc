@@ -154,7 +154,10 @@ def foamstorm_ar(palette: WeaponPalette) -> Built:
     body.box((0.0, 6.2, 0.8), (0.6, 0.5, 0.5), "trim")
     # Long vented handguard with a glow between the slats.
     _handguard(body, -7.0, -16.6, radius=1.4, material="dark")
-    vents(body, -15.8, -7.6, 2.9, 8, height=1.4, x=1.3, material="metal")
+    vents(body, -15.8, -7.6, 2.9, 8, height=1.4, x=1.3, material="metal", glow=None)
+    heat = body.sub("chamber_0", (0.0, 2.9, -11.7))
+    for sign in (-1, 1):
+        heat.box((sign * 1.2, 2.9, -11.7), (0.15, 1.1, 8.0), "glow")
     _barrel(body, -16.6, -20.4)
     brake = body.sub("fine_brake", (0.0, 2.9, -20.6))
     for index in range(3):
@@ -195,10 +198,11 @@ def serpent_assault_rifle(palette: WeaponPalette) -> Built:
     head = body.sub("head", (0.0, 2.9, -13.5))
     head.box((0.0, 3.6, -14.8), (1.8, 1.0, 2.8), "scale")
     head.box((0.0, 4.2, -14.2), (1.3, 0.4, 1.8), "scale", seed=3)
-    head.box((0.0, 2.1, -14.6), (1.6, 0.7, 2.4), "scale", seed=5)
+    jaw = g.root.sub("jaw", (0.0, 2.3, -13.6))
+    jaw.box((0.0, 2.0, -14.7), (1.6, 0.7, 2.4), "scale", seed=5)
     for sign in (-1, 1):
-        head.box((sign * 0.95, 3.85, -14.3), (0.15, 0.35, 0.45), "glow")
-        head.box((sign * 0.55, 2.55, -15.9), (0.25, 0.7, 0.25), "bone", rotation=(-20.0, 0.0, 0.0))
+        head.box((sign * 0.95, 3.85, -14.3), (0.15, 0.35, 0.45), "eye")
+        head.box((sign * 0.55, 2.75, -15.9), (0.25, 0.8, 0.25), "bone", rotation=(-20.0, 0.0, 0.0))
     _barrel(body, -13.5, -16.3, radius=0.45, tip="metal")
     _box_magazine(g, -4.0, length=5.4, curve=22.0, body="metal", rounds=0, cap="trim", segments=4)
     g.selector((-1.15, 2.0, 1.6), [(1.12, 2.3, 2.2), (1.12, 2.3, 1.6), (1.12, 2.3, 1.0)], "glow")
@@ -277,31 +281,29 @@ def tri_bubble_rifle(palette: WeaponPalette) -> Built:
     _bolt(g)
     g.trigger(y=1.0, z=-1.0)
     _stock_solid(body, 7.5, height=2.8)
-    # Three chambers in a triangle over the receiver's front, each its own colour.
-    centre = (0.0, 4.0, -8.5)
+    # Three bubble chambers in a row over the barrel, each its own colour (the current mode's one burns).
+    body.box((0.0, 4.6, -9.0), (1.3, 0.6, 8.6), "metal", engrave=e)
     for index in range(3):
-        angle = math.radians(90.0 + index * 120.0)
-        point = (1.25 * math.cos(angle), centre[1] + 1.25 * math.sin(angle), centre[2])
-        chamber = body.sub(f"chamber_{index}", point)
-        chamber.prism(point, 0.72, 5.6, "film", sides=8)
-        chamber.prism(point, 0.52, 5.3, f"channel:{index}", sides=8, spin=22.5)
-        for z in (-5.9, -11.1):
-            chamber.prism((point[0], point[1], z), 0.82, 0.4, "metal", sides=8)
-    body.box((0.0, 4.0, -5.6), (3.2, 3.2, 0.6), "metal", engrave=e)
-    body.box((0.0, 4.0, -11.5), (3.0, 3.0, 0.6), "metal")
+        z = -6.2 - index * 2.8
+        chamber = body.sub(f"chamber_{index}", (0.0, 6.4, z))
+        chamber.ring((0.0, 5.0, z), 0.9, 0.3, 0.5, "trim", axis="y", count=10)
+        chamber.prism((0.0, 6.4, z), 0.55, 0.55, f"glow:{index}", sides=8)
+        chamber.prism((0.0, 6.4, z), 0.55, 0.55, f"glow:{index}", sides=8, axis="x")
+        chamber.orb(f"orb_chamber_{index}", (0.0, 6.4, z), 1.25)
+        body.box((0.0, 5.1, z), (0.5, 0.6, 0.5), "trim")
+    body.box((0.0, 2.9, -9.0), (2.2, 2.6, 7.0), "metal")
     # The triple barrel turning to the chosen mode.
-    barrels = g.root.sub("barrel_0", (0.0, 4.0, -12.0))
-    barrels.prism((0.0, 4.0, -13.0), 0.5, 2.0, "metal")
+    barrels = g.root.sub("barrel_0", (0.0, 2.9, -12.5))
+    barrels.prism((0.0, 2.9, -13.0), 1.1, 1.0, "trim")
     for index in range(3):
         angle = math.radians(90.0 + index * 120.0)
-        point = (0.7 * math.cos(angle), 4.0 + 0.7 * math.sin(angle), -14.2)
-        barrels.prism(point, 0.42, 4.2, "metal", sides=6)
-        barrels.prism((point[0], point[1], -16.35), 0.48, 0.5, "trim", sides=6)
-        barrels.prism((point[0], point[1], -16.62), 0.25, 0.05, f"glow:{index}", sides=6)
-    body.box((0.0, 1.8, -8.5), (1.6, 1.2, 6.0), "metal")
+        point = (0.6 * math.cos(angle), 2.9 + 0.6 * math.sin(angle), -14.8)
+        barrels.prism(point, 0.4, 4.0, "metal", sides=6)
+        barrels.prism((point[0], point[1], -16.85), 0.46, 0.5, "trim", sides=6)
+        barrels.prism((point[0], point[1], -17.12), 0.24, 0.05, f"glow:{index}", sides=6)
     _box_magazine(g, -3.6, length=4.6, curve=8.0, body="metal", rounds=0, cap="trim")
     g.selector((-1.15, 2.0, 1.6), [(1.12, 2.4, 2.2), (1.12, 2.4, 1.5), (1.12, 2.4, 0.8)], "glow")
-    g.anchors(muzzle=(0.0, 4.0, -16.9), grip_l=(0.0, 1.0, -8.5), eject=(-1.15, 3.2, -1.2))
+    g.anchors(muzzle=(0.0, 2.9, -17.4), grip_l=(0.0, 1.4, -9.0), eject=(-1.15, 3.2, -1.2))
     return g.built()
 
 
@@ -334,9 +336,9 @@ def arc_jelly_rifle(palette: WeaponPalette) -> Built:
         base = (0.9 * math.cos(rad), 2.9 + 0.9 * math.sin(rad), -15.2)
         prong = g.root.sub(f"prong_{index}", base)
         tip = (1.5 * math.cos(rad), 2.9 + 1.5 * math.sin(rad), -18.0)
-        prong.sweep([base, ((base[0] + tip[0]) / 2.0, (base[1] + tip[1]) / 2.0, -16.8), tip], 0.35, 0.35,
-                    "metal") if abs(math.cos(rad)) < 1e-6 else prong.box(
-            ((base[0] + tip[0]) / 2.0, (base[1] + tip[1]) / 2.0, -16.6), (0.35, 0.35, 2.9), "metal")
+        spread = math.degrees(math.atan2(0.6, 2.8))
+        prong.box(((base[0] + tip[0]) / 2.0, (base[1] + tip[1]) / 2.0, -16.6), (0.35, 0.35, 2.9), "metal",
+                  rotation=(spread * math.sin(rad), -spread * math.cos(rad), 0.0))
         prong.box((tip[0], tip[1], tip[2]), (0.5, 0.5, 0.5), "glow")
     g.rig["prongs"] = 3
     _box_magazine(g, -4.0, length=5.0, curve=12.0, body="metal", rounds=0)
@@ -370,22 +372,29 @@ def hivebreaker(palette: WeaponPalette) -> Built:
         wing.box((sign * 1.35, 4.5, -9.4), (0.08, 1.6, 5.0), "membrane", rotation=(-12.0, 0.0, sign * -18.0))
         wing.box((sign * 1.3, 4.8, -8.8), (0.1, 0.12, 4.4), "trim", rotation=(-12.0, 0.0, sign * -18.0))
     _barrel(body, -13.5, -15.8, radius=0.48, tip="trim")
+    # Mandibles round the muzzle.
+    for index, sign in enumerate((-1, 1)):
+        mandible = g.root.sub(f"mandible_{index}", (sign * 0.7, 2.9, -15.2))
+        mandible.box((sign * 0.95, 2.9, -16.3), (0.4, 0.55, 2.2), "dark", rotation=(0.0, sign * 16.0, 0.0))
+        mandible.box((sign * 0.75, 2.9, -17.3), (0.35, 0.4, 0.7), "gold", rotation=(0.0, sign * -20.0, 0.0))
+    # Honeycomb plates along the receiver.
     for sign in (-1, 1):
-        body.sweep([(sign * 0.9, 2.9, -15.0), (sign * 1.2, 2.9, -16.4), (sign * 0.5, 2.9, -17.4)], 0.35, 0.45,
-                   "trim") if False else body.box((sign * 0.9, 2.9, -16.5), (0.35, 0.5, 2.0), "trim",
-                                                  rotation=(0.0, sign * 18.0, 0.0))
-    # The honeycomb magazine: hexagonal cells stacked under the receiver.
+        for index, (z, y) in enumerate(((-3.4, 2.5), (-4.6, 3.2), (-4.6, 1.8), (-5.8, 2.5))):
+            body.hexagon((sign * 1.12, y, z), 0.62, 0.12, "gold", facing="x", spin=30.0)
+            body.hexagon((sign * 1.16, y, z), 0.44, 0.1, "liquid", facing="x", spin=30.0)
+    # The striped abdomen magazine, curling back under the receiver.
     magazine = g.magazine((0.0, 1.0, -4.0), (0.0, -8.0, 1.0), rounds=0)
-    magazine.box((0.0, 0.8, -4.0), (1.5, 0.6, 2.4), "trim")
-    cells = [(0.0, -0.4), (0.0, -1.9), (0.0, -3.4), (0.75, -1.15), (-0.75, -1.15), (0.75, -2.65), (-0.75, -2.65)]
-    for index, (dz, y) in enumerate(((0.0, -0.4), (0.0, -1.9), (0.0, -3.4), (-1.3, -1.15), (1.3, -1.15),
-                                     (-1.3, -2.65), (1.3, -2.65))):
-        magazine.hexagon((0.0, y, -4.0 + dz), 0.82, 1.5, "metal", facing="x", spin=30.0)
-        magazine.hexagon((0.0, y, -4.0 + dz), 0.6, 1.6, "liquid", facing="x", spin=30.0)
-    g.rig["mag_drop"] = (0.0, -8.0, 1.0)
+    magazine.box((0.0, 0.8, -4.0), (1.5, 0.6, 2.4), "gold")
+    segments = bezier([(0.0, 0.4, -4.0), (0.0, -1.8, -4.6), (0.0, -3.6, -3.2), (0.0, -4.4, -1.6)], 5)
+    for index, (first, second) in enumerate(zip(segments, segments[1:])):
+        centre = tuple((a + b) / 2.0 for a, b in zip(first, second))
+        tilt = math.degrees(math.atan2(second[2] - first[2], -(second[1] - first[1])))
+        radius = 1.25 - index * 0.17
+        magazine.box(centre, (radius * 1.6, math.dist(first, second) + 0.2, radius * 1.9),
+                     "dark" if index % 2 else "gold", rotation=(tilt, 0.0, 0.0), seed=index)
+    magazine.box((0.0, -4.5, -1.3), (0.35, 0.5, 0.6), "dark", rotation=(-60.0, 0.0, 0.0))
     g.selector((-1.15, 2.0, 1.6), [(1.12, 2.3, 1.9), (1.12, 2.3, 1.2)], "glow")
     g.anchors(muzzle=(0.0, 2.9, -16.6), grip_l=(0.0, 1.6, -10.0), eject=(-1.15, 3.2, -1.2))
-    del cells
     return g.built()
 
 
@@ -451,10 +460,10 @@ def chaotic_bubble_rifle(palette: WeaponPalette) -> Built:
     heart.prism((0.0, 6.2, -3.0), 0.8, 1.6, "glow", sides=8)
     heart.prism((0.0, 6.2, -3.0), 0.8, 1.6, "glow:1", sides=8, axis="x")
     body.orb("orb_core_chaos", (0.0, 6.2, -3.0), 1.45)
-    for angle in (0.0, 60.0, 120.0):
-        body.ring((0.0, 6.2, -3.0), 1.6, 0.22, 0.3, "trim", axis="y", count=12) if angle == 0.0 else body.ring(
-            (0.0, 6.2, -3.0), 1.6 + angle / 600.0, 0.22, 0.3, "trim", axis="z", count=12, start=angle,
-            end=angle + 180.0)
+    body.ring((0.0, 6.2, -3.0), 1.6, 0.22, 0.3, "trim", axis="y", count=12)
+    for angle in (60.0, 120.0):
+        body.ring((0.0, 6.2, -3.0), 1.6 + angle / 600.0, 0.22, 0.3, "trim", axis="z", count=12, start=angle,
+                  end=angle + 180.0)
     body.box((0.0, 4.95, -3.0), (1.0, 0.5, 1.6), "trim")
     _handguard(body, -7.0, -15.0, radius=1.3, material="metal", engrave=e)
     for index in range(3):

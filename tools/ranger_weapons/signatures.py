@@ -245,3 +245,119 @@ def _sovereign_handcannon(weapon: Weapon, built: Built, clips: dict[str, Clip]) 
                                          (0.7, ZERO)])
         clips["special"].rot(bone, [(0.0, ZERO), (1.2, axis_value(1, 360.0 if index % 2 else -360.0))])
     clips["special"].scale("orb_core_sovereign", [(0.0, ONE), (0.3, uniform(1.45)), (0.9, uniform(1.3)), (1.2, ONE)])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Rifles
+# ---------------------------------------------------------------------------------------------------------------
+
+@_register("bubble_carbine")
+def _bubble_carbine(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Bubbles drift in the see-through magazine; each shot sends the top one up the feed."""
+    for index in range(int(built.rig.number("rounds"))):
+        _idle(clips).pos(f"orb_round_{index}", wave(IDLE_LENGTH, 2.0, (0.0, 0.12, 0.05), phase=index * 1.2))
+
+
+@_register("foamstorm_ar")
+def _foamstorm_ar(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The vents glow hotter with every shot and cool in idle; a reload vents them."""
+    _idle(clips).scale("chamber_0", wave(IDLE_LENGTH, 3.0, (0.0, 0.06, 0.0), rest=ONE))
+    for name in ("reload", "reload_empty"):
+        length = clips[name].length
+        clips[name].scale("chamber_0", [(0.0, ONE), (length * 0.2, (1.0, 0.6, 1.0)), (length * 0.8, (1.0, 0.7, 1.0)),
+                                        (length, ONE)])
+
+
+@_register("serpent_assault_rifle")
+def _serpent_assault_rifle(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The serpent's jaw at the muzzle hisses open on every shot and the core beats."""
+    clips["fire"].rot("jaw", kick((0.0, 0.03, 0.16), (16.0, 0.0, 0.0)))
+    clips["critical"].rot("jaw", kick((0.0, 0.05, 0.45), (30.0, 0.0, 0.0), settle=(8.0, 0.0, 0.0)))
+    _idle(clips).rot("jaw", [(0.0, ZERO), (3.0, ZERO), (3.3, (10.0, 0.0, 0.0)), (3.6, ZERO), (IDLE_LENGTH, ZERO)])
+    clips["inspect"].rot("jaw", [(0.0, ZERO), (1.6, ZERO), (1.9, (24.0, 0.0, 0.0)), (2.4, (20.0, 0.0, 0.0)),
+                                 (3.0, ZERO)])
+
+
+@_register("frostline")
+def _frostline(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The crystals on top shiver with cold; the frost tubes breathe in turn; the coolant drum turns as it
+    feeds."""
+    for index in range(4):
+        _idle(clips).scale(f"crystal_top_{index}", wave(IDLE_LENGTH, 3.0, (0.03, 0.08, 0.03), phase=index * 1.6,
+                                                        rest=ONE))
+        clips["critical"].scale(f"crystal_top_{index}", pulse(0.0, 0.06, 0.4, 1.25))
+    for index in range(2):
+        _idle(clips).scale(f"chamber_{index}", wave(IDLE_LENGTH, 2.0, (0.04, 0.04, 0.0), phase=index * 3.1,
+                                                    rest=ONE))
+
+
+@_register("emberstorm")
+def _emberstorm(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The heat chamber smoulders in idle and flares hard on a critical."""
+    _idle(clips).scale("chamber_0", wave(IDLE_LENGTH, 1.5, (0.02, 0.05, 0.02), rest=ONE))
+    clips["critical"].scale("chamber_0", pulse(0.0, 0.05, 0.45, 1.25))
+
+
+@_register("tri_bubble_rifle")
+def _tri_bubble_rifle(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Switching mode turns the triple barrel a third of a circle while the three chambers flare in turn."""
+    switch = clips["mode_switch"]
+    switch.rot("barrel_0", [(0.0, ZERO, "linear"), (0.3, axis_value(2, -120.0), "linear"),
+                            (0.36, axis_value(2, -115.0)), (0.45, axis_value(2, -120.0))])
+    for index in range(3):
+        switch.scale(f"chamber_{index}", pulse(index * 0.08, index * 0.08 + 0.08, index * 0.08 + 0.25, 1.25))
+        _idle(clips).scale(f"orb_chamber_{index}", wave(IDLE_LENGTH, 3.0, (0.04, 0.04, 0.04), phase=index * 2.0,
+                                                        rest=ONE))
+    clips["inspect"].rot("barrel_0", [(0.0, ZERO), (1.5, ZERO), (2.4, axis_value(2, -360.0)),
+                                      (3.0, axis_value(2, -360.0))])
+
+
+@_register("arc_jelly_rifle")
+def _arc_jelly_rifle(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The arc prongs at the muzzle spread as it fires and snap back; the jelly pulses like a heart."""
+    for index in range(3):
+        angle = math.radians(90.0 + index * 120.0)
+        spread = (-14.0 * math.sin(angle), -14.0 * math.cos(angle), 0.0)
+        clips["fire"].rot(f"prong_{index}", kick((0.0, 0.03, 0.16), spread))
+        clips["critical"].rot(f"prong_{index}", kick((0.0, 0.05, 0.45), tuple(v * 1.6 for v in spread)))
+        _idle(clips).rot(f"prong_{index}", wave(IDLE_LENGTH, 1.0, tuple(v * 0.2 for v in spread),
+                                                phase=index * 2.0))
+    _idle(clips).scale("chamber_0", [(0.0, ONE), (0.15, uniform(1.06)), (0.3, ONE), (0.45, uniform(1.03)),
+                                     (1.0, ONE), (1.15, uniform(1.06)), (1.3, ONE), (1.45, uniform(1.03)),
+                                     (2.0, ONE), (IDLE_LENGTH, ONE)])
+
+
+@_register("hivebreaker")
+def _hivebreaker(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The wings buzz (faster as it fires), the mandibles snap on every shot, the honey chamber sloshes."""
+    for index, sign in enumerate((-1, 1)):
+        _idle(clips).rot(f"wing_{index}", wave(IDLE_LENGTH, 0.5, (0.0, 0.0, sign * 6.0), phase=index))
+        clips["fire"].rot(f"wing_{index}", wave(0.16, 0.08, (0.0, 0.0, sign * 10.0), steps=4))
+        clips["fire"].rot(f"mandible_{index}", kick((0.0, 0.03, 0.15), (0.0, sign * 18.0, 0.0)))
+        clips["critical"].rot(f"mandible_{index}", kick((0.0, 0.05, 0.4), (0.0, sign * 28.0, 0.0)))
+        clips["inspect"].rot(f"wing_{index}", wave(3.0, 0.25, (0.0, 0.0, sign * 14.0), phase=index))
+    _idle(clips).scale("chamber_0", wave(IDLE_LENGTH, 3.0, (0.0, 0.05, 0.0), rest=ONE))
+
+
+@_register("draconic_assault")
+def _draconic_assault(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The core in the receiver gathers fire through the special: it swells and the energy lamps fill one by
+    one, then it blazes for the empowered burst."""
+    special = clips["special"]
+    special.scale("core", [(0.0, ONE), (0.3, uniform(1.3)), (0.9, uniform(1.25)), (1.2, ONE)])
+    for index in range(4):
+        start = 0.1 + index * 0.12
+        special.scale(f"charge_{index}", [(0.0, uniform(0.2)), (start, uniform(0.2), "linear"),
+                                          (start + 0.08, uniform(1.4)), (start + 0.2, ONE), (1.2, ONE)])
+    clips["fire"].scale("core", pulse(0.0, 0.03, 0.15, 1.12))
+
+
+@_register("chaotic_bubble_rifle")
+def _chaotic_bubble_rifle(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The heart turns on every axis at once; every shot jolts the floating plates each its own way; the
+    special throws them wide and draws them back."""
+    _idle(clips).rot("core", [(0.0, ZERO, "linear"), (IDLE_LENGTH, (360.0, 720.0, 360.0), "linear")])
+    for index in range(5):
+        jolt = ((index * 37) % 7 - 3) * 0.25, ((index * 53) % 5 - 2) * 0.3, ((index * 71) % 7 - 3) * 0.2
+        clips["fire"].pos(f"float_{index}", kick((0.0, 0.03, 0.16), jolt))
+        clips["fire"].rot(f"float_{index}", kick((0.0, 0.03, 0.16), (jolt[1] * 20.0, jolt[0] * 30.0, 0.0)))

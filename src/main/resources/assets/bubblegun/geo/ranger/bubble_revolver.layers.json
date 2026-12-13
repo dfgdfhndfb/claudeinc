@@ -15,11 +15,11 @@
   },
   "spheres": {
     "orb_*": {
-      "tint": "#3060E0FF",
+      "tint": "#485ADCEB",
       "film": 400.0
     },
     "orb_core_*": {
-      "tint": "#90FFFFFF",
+      "tint": "#C05ADCEB",
       "film": 320.0
     }
   }
