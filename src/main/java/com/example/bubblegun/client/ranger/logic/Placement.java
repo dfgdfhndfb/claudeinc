@@ -17,4 +17,20 @@ public record Placement(Vec3 translation, Rotation rotation, float scale) {
     public Vec3 apply(Vec3 point) {
         return translation.add(rotation.rotate(point.scale(scale)));
     }
+
+    /**
+     * The point of the placed thing's own space that ends up at {@code placed}: the inverse of {@link #apply}.
+     * Anchors read out of a matrix stack (which carries everything beneath the drawing, such as the inverse camera
+     * rotation of the game's hand pass) are brought back into the space the drawing placed things in with it.
+     */
+    public Vec3 inverseApply(Vec3 placed) {
+        Rotation inverse = new Rotation(-rotation.x(), -rotation.y(), -rotation.z(), rotation.w());
+        float factor = scale != 0.0f && Float.isFinite(scale) ? 1.0f / scale : 0.0f;
+        return inverse.rotate(placed.subtract(translation)).scale(factor);
+    }
+
+    /** This placement applied after {@code inner}: a point is placed by {@code inner} first. */
+    public Placement then(Placement inner) {
+        return new Placement(apply(inner.translation()), rotation.then(inner.rotation()), scale * inner.scale());
+    }
 }
