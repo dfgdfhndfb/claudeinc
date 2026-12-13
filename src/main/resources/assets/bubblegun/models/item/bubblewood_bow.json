@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "gui_light": "front",
+  "textures": {
+    "particle": "bubblegun:item/ranger/bubblewood_bow"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        2.96,
+        -1.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        2.96,
+        -1.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.96,
+        0.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.96,
+        0.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "gui": {
+      "rotation": [
+        -72.0,
+        45.0,
+        90.0
+      ],
+      "translation": [
+        -1.706,
+        5.167,
+        1.719
+      ],
+      "scale": [
+        0.6703,
+        0.6703,
+        0.6703
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "translation": [
+        -0.876,
+        2.535,
+        0.0
+      ],
+      "scale": [
+        0.3169,
+        0.3169,
+        0.3169
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        -90.0,
+        -45.0,
+        -90.0
+      ],
+      "translation": [
+        1.563,
+        4.973,
+        0.0
+      ],
+      "scale": [
+        0.6142,
+        0.6142,
+        0.6142
+      ]
+    }
+  }
+}
