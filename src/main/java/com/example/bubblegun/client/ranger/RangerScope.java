@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.client.accessory.BubbleGui;
+import com.example.bubblegun.client.ranger.logic.RangerStyles;
 import com.example.bubblegun.client.ranger.logic.Reticles;
 import com.example.bubblegun.client.ui.HudRings;
 import com.example.bubblegun.ranger.core.ScopeType;
@@ -15,28 +16,31 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * The full-screen optics of the sniper rifles while scoped in first person: the scope's reticle
- * ({@code textures/gui/ranger/scope_<type>.png}, or its shape drawn in code, {@link Reticles}), a faint lens tint in
- * the weapon's colour, the dark tube round the lens, a gentle drift with the weapon's sway and the holder's breath,
- * and the charge of a charged shot as a ring round the crosshair that flashes when full. Coming up to the eye the
- * lens grows in from larger and fades in; lowering the weapon reverses it.
+ * The full-screen optics of the sniper rifles while scoped in first person (docs/ranger/LOOK.md section 7): the
+ * scope's reticle ({@code scope_<type>.png}, 256x256) over a faint lens tint in the weapon's colour, under the
+ * shared {@code scope_vignette.png}, all three on one square as tall as the screen (its clear lens is 118 texels
+ * of 128 from the middle), the rest of the screen black. Missing textures are drawn in code ({@link Reticles}, a
+ * dark tube). The lens drifts gently with the weapon's sway and the holder's breath, grows in from larger and fades
+ * in as the weapon comes up (and back out), and a charged shot's charge rings the crosshair, flashing when full.
  */
 @Environment(EnvType.CLIENT)
 public final class RangerScope {
 
-    /** The lens fills this share of the screen's shorter side. */
-    private static final float LENS_SHARE = 0.92f;
     /** Coming up, the lens starts this many times as large. */
     private static final float ENTRY_GROWTH = 0.35f;
+    /** The clear lens's radius as a share of half the square (118 of 128 texels). */
+    private static final float LENS_SHARE = 118.0f / 128.0f;
     /** Pixels of drift per degree of sway, and of breathing. */
     private static final float SWAY_PIXELS = 2.5f;
     private static final float BREATH_PIXELS = 1.5f;
     private static final float BREATH_RATE = 1.3f;
+    private static final int TEXTURE_SIZE = 256;
     private static final int TUBE = 0xFF05060A;
     private static final int RETICLE = 0xE0101018;
     private static final int RETICLE_GLOW = 0x60FFFFFF;
     private static final int LENS_TINT_ALPHA = 0x1C;
     private static final int CHARGE_RADIUS = 12;
+    private static final Identifier VIGNETTE = RangerTextures.gui("scope_vignette");
 
     private RangerScope() {
     }
@@ -48,34 +52,40 @@ public final class RangerScope {
         RangerHeld.Weapon weapon = RangerView.weapon();
         float tickDelta = counter.getTickDelta(true);
         float scope = RangerView.scope(tickDelta);
-        if (player == null || weapon == null || scope <= 0.0f
+        String reticleName = weapon == null ? null : RangerStyles.scopeTexture(weapon.spec().scope());
+        if (player == null || weapon == null || reticleName == null || scope <= 0.0f
                 || !client.options.getPerspective().isFirstPerson()) {
             return;
         }
-        ScopeType type = weapon.spec().scope();
         int width = context.getScaledWindowWidth();
         int height = context.getScaledWindowHeight();
         float time = BubbleGui.seconds();
         float[] sway = RangerView.sway(tickDelta);
-        int size = Math.round(Math.min(width, height) * LENS_SHARE * (1.0f + ENTRY_GROWTH * (1.0f - scope)));
+        int size = Math.round(height * (1.0f + ENTRY_GROWTH * (1.0f - scope)));
         int centerX = width / 2 + Math.round(-sway[0] * SWAY_PIXELS);
         int centerY = height / 2 + Math.round(sway[1] * SWAY_PIXELS
                 + MathHelper.sin(time * BREATH_RATE) * BREATH_PIXELS);
-        int radius = size / 2;
-        int left = centerX - radius;
-        int top = centerY - radius;
+        int half = size / 2;
+        int lens = Math.round(half * LENS_SHARE);
+        int left = centerX - half;
+        int top = centerY - half;
 
         RenderSystem.enableBlend();
         context.setShaderColor(1.0f, 1.0f, 1.0f, scope);
         int accent = weapon.accent();
-        lensTint(context, centerX, centerY, radius, accent);
-        Identifier texture = RangerTextures.gui("scope_" + type.id());
-        if (RangerTextures.present(texture)) {
-            context.drawTexture(texture, left, top, size, size, 0.0f, 0.0f, size, size, size, size);
+        lensTint(context, centerX, centerY, lens, accent);
+        Identifier reticle = RangerTextures.gui(reticleName);
+        if (RangerTextures.present(reticle)) {
+            square(context, reticle, left, top, size);
         } else {
-            reticle(context, type, centerX, centerY, radius);
+            reticle(context, weapon.spec().scope(), centerX, centerY, lens);
         }
-        tube(context, centerX, centerY, radius, width, height);
+        if (RangerTextures.present(VIGNETTE)) {
+            square(context, VIGNETTE, left, top, size);
+        } else {
+            tube(context, centerX, centerY, lens);
+        }
+        outside(context, left, top, size, width, height);
         context.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 
         if (weapon.spec().charges()) {
@@ -89,6 +99,22 @@ public final class RangerScope {
         RenderSystem.disableBlend();
     }
 
+    /** A 256x256 scope texture stretched over the square. */
+    private static void square(DrawContext context, Identifier texture, int left, int top, int size) {
+        context.drawTexture(texture, left, top, size, size, 0.0f, 0.0f, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE,
+                TEXTURE_SIZE);
+    }
+
+    /** Black over the screen beyond the square. */
+    private static void outside(DrawContext context, int left, int top, int size, int width, int height) {
+        int right = left + size;
+        int bottom = top + size;
+        context.fill(0, 0, width, Math.max(0, top), TUBE);
+        context.fill(0, Math.min(height, bottom), width, height, TUBE);
+        context.fill(0, Math.max(0, top), Math.max(0, left), Math.min(height, bottom), TUBE);
+        context.fill(Math.min(width, right), Math.max(0, top), width, Math.min(height, bottom), TUBE);
+    }
+
     /** A faint wash of the weapon's colour over the lens. */
     private static void lensTint(DrawContext context, int centerX, int centerY, int radius, int rgb) {
         int color = (LENS_TINT_ALPHA << 24) | (rgb & 0xFFFFFF);
@@ -98,17 +124,17 @@ public final class RangerScope {
         }
     }
 
-    /** Dark round the lens: the scope's tube, and the screen beyond it. */
-    private static void tube(DrawContext context, int centerX, int centerY, int radius, int width, int height) {
-        int top = centerY - radius;
-        int bottom = centerY + radius;
-        context.fill(0, 0, width, Math.max(0, top), TUBE);
-        context.fill(0, Math.min(height, bottom), width, height, TUBE);
-        for (int row = Math.max(0, top); row < Math.min(height, bottom); row++) {
-            int dy = row - centerY;
-            int half = (int) Math.sqrt(Math.max(0, radius * radius - dy * dy));
-            context.fill(0, row, Math.max(0, centerX - half), row + 1, TUBE);
-            context.fill(Math.min(width, centerX + half), row, width, row + 1, TUBE);
+    /** Dark round the lens when the vignette texture is missing: the scope's tube. */
+    private static void tube(DrawContext context, int centerX, int centerY, int radius) {
+        int outer = Math.round(radius / LENS_SHARE);
+        for (int row = -outer; row < outer; row++) {
+            int inner = (int) Math.sqrt(Math.max(0, radius * radius - row * row));
+            if (Math.abs(row) >= radius) {
+                context.fill(centerX - outer, centerY + row, centerX + outer, centerY + row + 1, TUBE);
+            } else {
+                context.fill(centerX - outer, centerY + row, centerX - inner, centerY + row + 1, TUBE);
+                context.fill(centerX + inner, centerY + row, centerX + outer, centerY + row + 1, TUBE);
+            }
         }
         // A soft inner rim, darker towards the edge.
         ring(context, centerX, centerY, radius - 1, 2, 0, 0xC0000000);

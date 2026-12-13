@@ -16,7 +16,7 @@ import net.minecraft.util.math.MathHelper;
  * gets a deep blue-grey glass background and a frame in its rarity's colour (fading downwards; running through
  * the rainbow for mythic ones, with sparkles at the corners for legendary and mythic). In inventories, slots
  * holding rare-or-better mod items glow faintly in their rarity's colour, legendary ones breathing. Ranger weapons
- * use their own rarity's colour and frame ({@link RangerTooltips}).
+ * use their own rarity's colour, and their rarity's frame in slots ({@link RangerTooltips}).
  *
  * <p>The screen marks which stack's tooltip it is drawing ({@link #begin}/{@link #end}); the tooltip
  * background then asks {@link #current()}.
@@ -87,7 +87,6 @@ public final class TooltipFrames {
         if (sparkles && VisualConfig.get().uiAnimations()) {
             corners(context, left, top, right, bottom, z, rgb, time);
         }
-        RangerTooltips.drawCorners(context, current, left, top, right, bottom, z);
     }
 
     /** Blinking sparkles on the four corners of a precious item's frame. */
@@ -111,7 +110,7 @@ public final class TooltipFrames {
      * @param y top of the slot's item
      */
     public static void drawSlotGlow(DrawContext context, ItemStack stack, int x, int y) {
-        if (!RarityVisuals.isModItem(stack)) {
+        if (!RarityVisuals.isModItem(stack) || RangerTooltips.drawSlotFrame(context, stack, x, y)) {
             return;
         }
         AccessoryRarity rarity = RarityVisuals.of(stack);

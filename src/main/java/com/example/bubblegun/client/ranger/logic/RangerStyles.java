@@ -3,13 +3,14 @@ package com.example.bubblegun.client.ranger.logic;
 import com.example.bubblegun.ranger.core.Element;
 import com.example.bubblegun.ranger.core.FieldKind;
 import com.example.bubblegun.ranger.core.ProjectileVisual;
+import com.example.bubblegun.ranger.core.ScopeType;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
 /**
- * Which BubbleFX effects ranger shots use (the files written by {@code tools/ranger_fx.py}): the muzzle effect of
+ * Which textures the scopes use, and which BubbleFX effects ranger shots use (the files written by {@code tools/ranger_fx.py}): the muzzle effect of
  * each kind of weapon, the trail and hit style a projectile takes from its shape, element and ammunition, each
  * field's looping effect and the stage of a charge. The weapons' colours, which tint these, are the server's
  * {@code ranger.RangerLooks} (shared with the combat effects through {@code WeaponVisuals}).
@@ -110,6 +111,27 @@ public final class RangerStyles {
             return 1;
         }
         return charge < 0.8f ? 2 : 3;
+    }
+
+    /**
+     * The reticle texture of a scope ({@code scope_<name>} under {@code textures/gui/ranger/}, named as in
+     * docs/ranger/LOOK.md section 7), or null for sights that are not scopes.
+     */
+    @Nullable
+    public static String scopeTexture(ScopeType scope) {
+        return switch (scope) {
+            case NONE, IRON -> null;
+            case SIMPLE -> "scope_simple";
+            case CRYSTAL -> "scope_crystal";
+            case ORGANIC -> "scope_organic";
+            case ENERGY -> "scope_energy";
+            case DUAL -> "scope_double";
+            case STELLAR -> "scope_star";
+            case ABYSS -> "scope_abyss";
+            case DRACONIC -> "scope_dragon";
+            case CLOCKWORK -> "scope_clock";
+            case SINGULARITY -> "scope_singularity";
+        };
     }
 
     /** {@code rgb} with full alpha, for effect tints. */

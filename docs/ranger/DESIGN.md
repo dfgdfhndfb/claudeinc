@@ -238,11 +238,14 @@ animations, build) → `assets/bubblegun/geo/ranger/<id>.geo.json` + `.layers.js
   `scope_eye`; без неё — точка по умолчанию для категории (`HoldStyle.defaultEye`). Руки тянутся к `grip_r`
   (основная) и `grip_l` (опорная; у пистолетов — только при прицеливании). Положение при прицеливании, отдача,
   бег, дыхание, инерция, осмотр — код (`WeaponPoseSolver`), анимации — только механизмы.
-- **Текстуры GUI** (`textures/gui/ranger/`, model-designer): `scope_<ScopeType.id()>.png` — квадратная сетка
-  прицела любого размера, растягивается на линзу (≈92 % меньшей стороны экрана), прозрачна там, где видно мир;
-  тёмную трубу вокруг линзы рисует код. `hud_mode_<RangerFireMode.id()>.png` — иконка режима 12×12.
-  `rarity_<RangerRarity.id()>.png` — рамка 32×32, в углы подсказки ставятся её углы 8×8. Если файла нет, код
-  рисует сетку сам (`Reticles`), иконку режима заменяет названием, рамку — цветом редкости.
+- **Текстуры GUI** (`textures/gui/ranger/`, model-designer, раскладка — `docs/ranger/LOOK.md` §5, §7, §8).
+  Сетки прицелов названы по LOOK.md, а не по `ScopeType.id()`: `simple, crystal, organic, energy, double, star,
+  abyss, dragon, clock, singularity` (соответствие — `RangerStyles.scopeTexture`, тест проверяет файлы); поверх —
+  общий `scope_vignette.png`, всё на квадрате высотой с экран, остальное — чёрное. HUD-листы — 4 текселя на
+  GUI-пиксель: `hud_ammo_panel`, `hud_ammo_pips`, `hud_mode_<RangerFireMode.id()>`, `hud_charge_bar`,
+  `hud_energy_bar`, `hud_reload` (кадр по прогрессу). `rarity_<RangerRarity.id()>.png` — рамка 72×72 под оружием
+  в слоте (у Supreme 16 кадров столбиком: обычные GUI-текстуры не анимируются по `.mcmeta`, кадр выбирает код).
+  Если файла нет, код рисует замену сам (`Reticles`, трубу, полосы, подсветку слота).
 - **Эффекты.** `assets/bubblegun/fx/ranger/*.json` (`tools/ranger_fx.py`): `muzzle_<category>`,
   `muzzle_charged`, `muzzle_energy`, `crit`, `eject`, `empty`, `jam`, `mode_switch`, `reload_done`, `special`,
   `equip`, `charge_1..3`, `charge_full`, `draw_full`, `charge_cancel`, `split`, `trail_<style>`, `hit_<style>`,

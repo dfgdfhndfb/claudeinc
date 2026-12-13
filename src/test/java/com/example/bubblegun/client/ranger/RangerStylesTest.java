@@ -4,6 +4,7 @@ import com.example.bubblegun.client.ranger.logic.RangerStyles;
 import com.example.bubblegun.ranger.core.Element;
 import com.example.bubblegun.ranger.core.FieldKind;
 import com.example.bubblegun.ranger.core.ProjectileVisual;
+import com.example.bubblegun.ranger.core.ScopeType;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,5 +54,18 @@ class RangerStylesTest {
         assertEquals(2, RangerStyles.chargeStage(0.5f));
         assertEquals(3, RangerStyles.chargeStage(1.0f));
         assertEquals(0xFF123456, RangerStyles.opaque(0x00123456));
+    }
+
+    @Test
+    void everyScopeHasItsReticleTextureAndTheVignetteIsThere() {
+        Path gui = Path.of("src/main/resources/assets/bubblegun/textures/gui/ranger");
+        for (ScopeType scope : ScopeType.values()) {
+            String texture = RangerStyles.scopeTexture(scope);
+            assertEquals(scope.scoped(), texture != null, scope + " has a reticle only if it is a scope");
+            if (texture != null) {
+                assertTrue(Files.isRegularFile(gui.resolve(texture + ".png")), scope + " -> " + texture);
+            }
+        }
+        assertTrue(Files.isRegularFile(gui.resolve("scope_vignette.png")));
     }
 }
