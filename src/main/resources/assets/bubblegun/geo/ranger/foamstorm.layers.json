@@ -1,0 +1,26 @@
+{
+  "bones": {
+    "*": "cutout",
+    "pearl_*": "pearl",
+    "crystal_*": "iridescent",
+    "film_*": "iridescent",
+    "channel_*": "channel",
+    "glow_*": "emissive",
+    "eye_*": "emissive",
+    "membrane_*": "emissive",
+    "liquid_*": "translucent"
+  },
+  "lod": {
+    "fine_*": 20.0
+  },
+  "spheres": {
+    "orb_*": {
+      "tint": "#3080FFE0",
+      "film": 400.0
+    },
+    "orb_core_*": {
+      "tint": "#90FFFFFF",
+      "film": 320.0
+    }
+  }
+}

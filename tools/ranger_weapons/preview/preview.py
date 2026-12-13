@@ -141,10 +141,12 @@ def framed(data: dict, direction: tuple[float, float, float], fov: float = 24.0,
     true_up = np.cross(unit, right)
     corners = np.array([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])])
     relative = corners - centre
-    half_width = np.abs(relative @ right).max()
-    half_height = np.abs(relative @ true_up).max()
     tangent = math.tan(math.radians(fov) / 2.0) * fill
-    distance = max(half_height / tangent, half_width / (tangent * aspect)) + np.abs(relative @ unit).max()
+    # Each corner needs the camera far enough that it lands inside the frame: its offset across the view over the
+    # frame's half-size, plus how far it stands out towards the camera.
+    across = np.abs(relative @ right) / (tangent * aspect)
+    upward = np.abs(relative @ true_up) / tangent
+    distance = float(np.max(np.maximum(across, upward) + relative @ unit))
     eye = centre + unit * distance
     return {"eye": eye.tolist(), "center": centre.tolist(), "fov": fov}
 

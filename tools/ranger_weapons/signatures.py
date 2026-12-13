@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from .clips import Clip
+import math
+
+from .clips import IDLE_LENGTH, ONE, ZERO, Clip, axis_value, kick, pulse, spin, uniform, wave
 from .kit import Built
 from .roster import Weapon
 
@@ -24,13 +26,222 @@ def signature(weapon_id: str) -> Signature:
         raise KeyError(f"no animation signature for {weapon_id}") from None
 
 
+
+
+def _register(weapon_id: str) -> Callable[[Signature], Signature]:
+    def wrap(function: Signature) -> Signature:
+        SIGNATURES[weapon_id] = function
+        return function
+    return wrap
+
+
+def _names(built: Built) -> set[str]:
+    return {bone.name for bone in built.model.bones}
+
+
+def _idle(clips: dict[str, Clip]) -> Clip:
+    return clips.setdefault("idle", Clip(IDLE_LENGTH, True))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Bows
+# ---------------------------------------------------------------------------------------------------------------
+
+@_register("bubblewood_bow")
 def _bubblewood_bow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
-    """Bubbles rise through the grip's window and the tip bubbles shiver as the string is loosed."""
-    from .clips import IDLE_LENGTH_DEFAULT, wave, pulse
+    """Bubbles rise through the grip's window; the tip bubbles shiver as the string is loosed."""
     for index in range(3):
-        clips["idle"].pos(f"orb_grip_{index}", wave(IDLE_LENGTH_DEFAULT, 2.0, (0.0, 0.35, 0.0), phase=index * 2.1))
+        _idle(clips).pos(f"orb_grip_{index}", wave(IDLE_LENGTH, 2.0, (0.0, 0.35, 0.0), phase=index * 2.1))
     for tip in ("orb_tip_top", "orb_tip_bottom"):
         clips["fire_charged"].scale(tip, pulse(0.0, 0.06, 0.4, 1.35))
+        clips["fire"].scale(tip, pulse(0.0, 0.06, 0.35, 1.18))
 
 
-SIGNATURES["bubblewood_bow"] = _bubblewood_bow
+# ---------------------------------------------------------------------------------------------------------------
+# Pistols
+# ---------------------------------------------------------------------------------------------------------------
+
+@_register("soapshot")
+def _soapshot(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The soap solution sloshes in its chamber; rounds bob behind the grip window."""
+    _idle(clips).scale("chamber_0", wave(IDLE_LENGTH, 3.0, (0.0, 0.04, 0.0), rest=ONE))
+    for index in range(4):
+        _idle(clips).pos(f"mag_round_{index}", wave(IDLE_LENGTH, 2.0, (0.0, 0.08, 0.0), phase=index * 1.4))
+
+
+@_register("bubble_revolver")
+def _bubble_revolver(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The cylinder turns a chamber on every shot as the hammer is cocked; a reload swings it out on its crane,
+    spins it and closes it with a flick; the inspection spins it like a roulette wheel."""
+    clips["fire"].rot("cylinder", [(0.0, ZERO), (0.12, ZERO, "linear"), (0.24, axis_value(2, -60.0), "linear"),
+                                   (0.3, axis_value(2, -60.0))])
+    clips["critical"].rot("cylinder", [(0.0, ZERO), (0.1, ZERO, "linear"), (0.3, axis_value(2, -60.0), "linear"),
+                                       (0.45, axis_value(2, -60.0))])
+    clips["empty"].rot("cylinder", [(0.0, ZERO), (0.08, ZERO, "linear"), (0.2, axis_value(2, -60.0), "linear"),
+                                    (0.3, axis_value(2, -60.0))])
+    for name in ("reload", "reload_empty"):
+        clip = clips[name]
+        length = clip.length
+        clip.rot("crane", [(0.0, ZERO), (0.12, ZERO, "linear"), (0.3, axis_value(2, 72.0)),
+                           (length * 0.75, axis_value(2, 72.0), "linear"), (length * 0.82, axis_value(2, -3.0),
+                                                                             "linear"), (length * 0.9, ZERO),
+                           (length, ZERO)])
+        clip.rot("cylinder", [(0.0, ZERO), (0.3, ZERO), (length * 0.45, axis_value(2, 0.0)),
+                              (length * 0.7, axis_value(2, -540.0)), (length * 0.85, axis_value(2, -720.0)),
+                              (length, axis_value(2, -720.0))])
+        clip.pos("grip_l", [(0.0, ZERO), (0.3, (0.4, 2.6, -1.8)), (length * 0.6, (0.8, 3.2, -2.0)),
+                            (length * 0.8, (0.2, 2.0, -1.5)), (length, ZERO)])
+    inspect = clips["inspect"]
+    inspect.rot("crane", [(0.0, ZERO), (0.3, ZERO, "linear"), (0.5, axis_value(2, 72.0)), (1.9, axis_value(2, 72.0),
+                                                                                         "linear"),
+                          (2.0, ZERO, "linear"), (2.1, axis_value(2, -3.0)), (2.6, ZERO)])
+    inspect.rot("cylinder", [(0.0, ZERO), (0.5, ZERO), (0.6, axis_value(2, -120.0), "linear"),
+                             (1.6, axis_value(2, -1080.0)), (1.9, axis_value(2, -1140.0)), (2.6, axis_value(2, -1140.0))])
+    clips["equip"].rot("cylinder", [(0.0, axis_value(2, 180.0)), (0.4, axis_value(2, -10.0)), (0.55, ZERO)])
+    clips["unequip"].rot("cylinder", [(0.0, ZERO), (clips["unequip"].length, axis_value(2, -120.0))])
+    clips["unequip"].rot("hammer", [(0.0, ZERO), (clips["unequip"].length, (20.0, 0.0, 0.0))])
+    # A jam: the cylinder binds half-way, the hammer stops at half-cock, the crane is knocked and it frees.
+    jam = clips["jam"]
+    jam.rot("cylinder", [(0.0, ZERO), (0.1, axis_value(2, -25.0), "linear"), (0.3, axis_value(2, -25.0)),
+                         (0.36, axis_value(2, -21.0)), (0.42, axis_value(2, -26.0)), (0.7, axis_value(2, -25.0),
+                                                                                    "linear"),
+                         (0.85, axis_value(2, -60.0), "linear"), (1.3, axis_value(2, -60.0))])
+    jam.rot("hammer", [(0.0, ZERO), (0.1, (14.0, 0.0, 0.0)), (0.75, (14.0, 0.0, 0.0)), (0.9, ZERO), (1.3, ZERO)])
+    jam.rot("crane", [(0.0, ZERO), (0.62, ZERO, "linear"), (0.68, axis_value(2, 8.0), "linear"), (0.8, ZERO),
+                      (1.3, ZERO)])
+    jam.pos("grip_l", [(0.0, ZERO), (0.45, (0.8, 2.6, -1.0)), (0.66, (0.9, 2.8, -1.0)), (0.9, ZERO), (1.3, ZERO)])
+
+
+@_register("double_trouble")
+def _double_trouble(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Two shots, one barrel each (the top one on a plain shot, both on a critical); a reload breaks it open on
+    its hinge with the top lever, the hammers re-cock as it opens, and it is snapped shut."""
+    clips["fire"].pos("barrel_1", [(0.0, ZERO), (0.3, ZERO)])
+    for name in ("reload", "reload_empty"):
+        clip = clips[name]
+        length = clip.length
+        clip.rot("latch", [(0.0, ZERO), (0.08, ZERO, "linear"), (0.18, axis_value(1, -40.0)),
+                           (length * 0.82, axis_value(1, -40.0), "linear"), (length * 0.86, ZERO, "linear"),
+                           (length, ZERO)])
+        clip.rot("breech", [(0.0, ZERO), (0.15, ZERO, "linear"), (0.32, (36.0, 0.0, 0.0)),
+                            (0.38, (33.0, 0.0, 0.0)), (length * 0.78, (34.0, 0.0, 0.0), "linear"),
+                            (length * 0.84, (-1.5, 0.0, 0.0), "linear"), (length * 0.9, ZERO), (length, ZERO)])
+        for hammer in ("hammer", "hammer_1"):
+            clip.rot(hammer, [(0.0, (30.0, 0.0, 0.0)), (0.2, (30.0, 0.0, 0.0)), (0.4, (-8.0, 0.0, 0.0)),
+                              (0.5, ZERO), (length, ZERO)])
+        if "magazine" in clip.bones:
+            del clip.bones["magazine"]
+        clip.pos("grip_l", [(0.0, ZERO), (0.35, (0.0, 2.0, -3.5)), (length * 0.5, (0.6, 1.0, -4.5)),
+                            (length * 0.75, (0.0, 2.6, -5.0)), (length * 0.85, (0.0, 3.4, -5.0)), (length, ZERO)])
+    for name, strength in (("critical", 1.0), ("special", 1.0)):
+        if name in clips:
+            clips[name].pos("barrel_1", kick((0.0, 0.05, 0.4), (0.0, 0.0, 0.5 * strength)))
+            clips[name].rot("hammer_1", kick((0.0, 0.04, 0.4), (38.0, 0.0, 0.0), settle=(12.0, 0.0, 0.0)))
+    inspect = clips["inspect"]
+    inspect.rot("breech", [(0.0, ZERO), (0.5, ZERO, "linear"), (0.75, (30.0, 0.0, 0.0)), (1.7, (30.0, 0.0, 0.0),
+                                                                                         "linear"),
+                           (1.8, ZERO, "linear"), (2.6, ZERO)])
+    inspect.rot("latch", [(0.0, ZERO), (0.4, ZERO, "linear"), (0.5, axis_value(1, -40.0)),
+                          (1.75, axis_value(1, -40.0), "linear"), (1.82, ZERO, "linear"), (2.6, ZERO)])
+
+
+@_register("foamstorm")
+def _foamstorm(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Foam swirls in the big chamber (its core turns); every shot squeezes the chamber and the lamps chase."""
+    _idle(clips).rot("core", spin(IDLE_LENGTH, 3.0, 1))
+    clips["fire"].scale("orb_chamber", [(0.0, ONE, "linear"), (0.04, (1.06, 0.9, 1.06), "linear"),
+                                        (0.18, (0.98, 1.04, 0.98)), (0.3, ONE)])
+    clips["fire"].rot("core", [(0.0, ZERO), (0.3, axis_value(1, 120.0))])
+    for index in range(3):
+        clips["fire"].scale(f"mode_light_{index}", pulse(0.03 + index * 0.05, 0.08 + index * 0.05,
+                                                         0.2 + index * 0.03, 1.4))
+    clips["reload"].scale("orb_chamber", [(0.0, ONE), (0.4, uniform(0.9)), (1.1, uniform(1.05)), (1.4, ONE)])
+
+
+@_register("venom_popper")
+def _venom_popper(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The petals of the tip flare open on each shot and close; the sac's bubbles rise and burst."""
+    for index in range(4):
+        petal = f"petal_{index}"
+        angle = math.radians(45.0 + index * 90.0)
+        # Each petal opens outwards: a turn about the axis along its base (perpendicular to its direction).
+        # The petal's tip (towards -z) tips outwards along its radius: about x for the y part, about y for x.
+        opening = (-24.0 * math.sin(angle), -24.0 * math.cos(angle), 0.0)
+        clips["fire"].rot(petal, kick((0.0, 0.04, 0.3), opening))
+        clips["critical"].rot(petal, kick((0.0, 0.04, 0.45), tuple(v * 1.5 for v in opening)))
+        _idle(clips).rot(petal, wave(IDLE_LENGTH, 3.0, tuple(v * 0.15 for v in opening), phase=index * 0.5))
+        clips["equip"].rot(petal, [(0.0, tuple(v * -0.6 for v in opening)), (clips["equip"].length, ZERO)])
+    for index, name in enumerate(("orb_sac_0", "orb_sac_1")):
+        _idle(clips).pos(name, wave(IDLE_LENGTH, 2.0, (0.0, 0.3, 0.0), phase=index * 2.5))
+
+
+@_register("magma_pop")
+def _magma_pop(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The magma churns in its cage; a reload vents heat (the chamber cools and flares back)."""
+    _idle(clips).scale("chamber_0", wave(IDLE_LENGTH, 1.5, (0.03, 0.05, 0.02), rest=ONE))
+    for name in ("reload", "reload_empty"):
+        clips[name].scale("chamber_0", [(0.0, ONE), (0.3, uniform(0.85)), (clips[name].length * 0.85,
+                                                                           uniform(1.08)),
+                                        (clips[name].length, ONE)])
+
+
+@_register("portal_pistol")
+def _portal_pistol(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The rings whip a quarter turn round the centre on every shot and spin down on a reload."""
+    clips["fire"].rot("ring_0", [(0.0, ZERO), (0.3, axis_value(2, 90.0))])
+    clips["fire"].rot("ring_1", [(0.0, ZERO), (0.3, axis_value(0, -120.0))])
+    for name in ("reload", "reload_empty"):
+        clips[name].rot("ring_0", [(0.0, ZERO), (clips[name].length, axis_value(2, 360.0))])
+        clips[name].scale("orb_core_portal", [(0.0, ONE), (0.4, uniform(0.5)), (clips[name].length * 0.85,
+                                                                                uniform(1.15)),
+                                              (clips[name].length, ONE)])
+
+
+@_register("jellyfish_blaster")
+def _jellyfish_blaster(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The bell breathes like a swimming jellyfish and contracts hard on every shot; the core crackles."""
+    _idle(clips).scale("chamber_0", wave(IDLE_LENGTH, 2.0, (0.04, -0.06, 0.04), rest=ONE))
+    clips["fire"].scale("chamber_0", [(0.0, ONE, "linear"), (0.05, (0.9, 1.12, 0.9), "linear"),
+                                      (0.18, (1.06, 0.94, 1.06)), (0.3, ONE)])
+    clips["critical"].scale("chamber_0", [(0.0, ONE, "linear"), (0.05, (0.85, 1.2, 0.85), "linear"),
+                                          (0.25, (1.08, 0.92, 1.08)), (0.45, ONE)])
+
+
+@_register("mimic_maw")
+def _mimic_maw(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The jaw snaps open on every shot, chews idly, gapes to swallow a new magazine; its eyes look about."""
+    _idle(clips).rot("jaw", [(0.0, ZERO), (1.6, ZERO), (1.9, (9.0, 0.0, 0.0)), (2.1, (3.0, 0.0, 0.0)),
+                             (2.3, (8.0, 0.0, 0.0)), (2.6, ZERO), (IDLE_LENGTH, ZERO)])
+    clips["fire"].rot("jaw", kick((0.0, 0.04, 0.3), (28.0, 0.0, 0.0), settle=(6.0, 0.0, 0.0)))
+    clips["critical"].rot("jaw", kick((0.0, 0.05, 0.45), (40.0, 0.0, 0.0), settle=(10.0, 0.0, 0.0)))
+    clips["empty"].rot("jaw", kick((0.0, 0.05, 0.3), (10.0, 0.0, 0.0)))
+    for name in ("reload", "reload_empty"):
+        length = clips[name].length
+        clips[name].rot("jaw", [(0.0, ZERO), (length * 0.5, ZERO), (length * 0.62, (42.0, 0.0, 0.0)),
+                                (length * 0.8, (40.0, 0.0, 0.0), "linear"), (length * 0.85, (-2.0, 0.0, 0.0), "linear"),
+                                (length * 0.92, (4.0, 0.0, 0.0)), (length, ZERO)])
+    inspect = clips["inspect"]
+    inspect.rot("jaw", [(0.0, ZERO), (0.8, ZERO), (1.3, (34.0, 0.0, 0.0)), (1.8, (30.0, 0.0, 0.0)),
+                        (2.0, (6.0, 0.0, 0.0)), (2.6, ZERO)])
+    for index in range(4):
+        eye = f"eye_{index}"
+        look = wave(IDLE_LENGTH, 3.0, (6.0, 18.0, 0.0), phase=index * 1.1)
+        _idle(clips).rot(eye, look)
+        inspect.rot(eye, [(0.0, ZERO), (0.6, (0.0, 30.0, 0.0)), (1.2, (-10.0, -30.0, 0.0)), (2.0, (5.0, 10.0, 0.0)),
+                          (2.6, ZERO)])
+
+
+@_register("sovereign_handcannon")
+def _sovereign_handcannon(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The gold shards draw in to the barrel as it charges and burst out on the charged shot; the special sets
+    them circling the muzzle while the core blazes."""
+    centre = (0.0, 4.0, -8.0)
+    for index in range(4):
+        bone = f"float_{index}"
+        pivot = built.model.get(bone).pivot
+        inward = tuple((c - p) * 0.35 for c, p in zip(centre, pivot))
+        clips["charge"].pos(bone, [(0.0, ZERO), (1.0, inward)])
+        clips["fire_charged"].pos(bone, [(0.0, inward, "linear"), (0.08, tuple(-v * 1.2 for v in inward), "linear"),
+                                         (0.7, ZERO)])
+        clips["special"].rot(bone, [(0.0, ZERO), (1.2, axis_value(1, 360.0 if index % 2 else -360.0))])
+    clips["special"].scale("orb_core_sovereign", [(0.0, ONE), (0.3, uniform(1.45)), (0.9, uniform(1.3)), (1.2, ONE)])

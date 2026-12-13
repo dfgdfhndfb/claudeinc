@@ -17,7 +17,8 @@ Key = tuple
 
 ZERO: Value = (0.0, 0.0, 0.0)
 ONE: Value = (1.0, 1.0, 1.0)
-IDLE_LENGTH_DEFAULT = 6.0
+#: Length of every weapon's idle loop, seconds.
+IDLE_LENGTH = 6.0
 CHANNELS = ("rotation", "position", "scale")
 
 

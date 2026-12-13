@@ -24,12 +24,10 @@ from __future__ import annotations
 import math
 import re
 
-from .clips import ONE, ZERO, Clip, axis_value, kick, pulse, spin, uniform, wave
+from .clips import IDLE_LENGTH, ONE, ZERO, Clip, axis_value, kick, pulse, spin, uniform, wave
 from .kit import Built
 from .parts import Rig
 from .roster import Weapon
-
-IDLE_LENGTH = 6.0
 
 RING = re.compile(r"^ring_\d+$")
 FLOAT = re.compile(r"^float_\d+$")
@@ -183,6 +181,289 @@ def mechanics_bow(weapon: Weapon, built: Built) -> dict[str, Clip]:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Firearms
+# ---------------------------------------------------------------------------------------------------------------
+
+#: Lengths (seconds) per category: fire, reload, reload_empty, equip, unequip, inspect.
+GUN_TIMES = {
+    "PISTOL": {"fire": 0.3, "reload": 1.4, "reload_empty": 1.7, "equip": 0.55, "unequip": 0.4, "inspect": 2.6},
+    "RIFLE": {"fire": 0.16, "reload": 2.0, "reload_empty": 2.4, "equip": 0.8, "unequip": 0.45, "inspect": 3.0},
+    "SNIPER": {"fire": 1.1, "reload": 2.4, "reload_empty": 2.9, "equip": 1.1, "unequip": 0.6, "inspect": 3.2},
+}
+
+
+def _pivot(built: Built, name: str) -> tuple[float, float, float]:
+    return built.model.get(name).pivot
+
+
+def _scaled(vector: tuple, factor: float) -> tuple[float, float, float]:
+    return tuple(v * factor for v in vector)
+
+
+def _magazine_swap(clip: Clip, built: Built, start: float, end: float) -> None:
+    """The magazine leaves along its drop and a fresh one rises in between ``start`` and ``end``; the support
+    hand follows it down and brings the new one up."""
+    rig = built.rig
+    drop = rig["mag_drop"]
+    span = end - start
+
+    def at(share: float) -> float:
+        return start + span * share
+
+    clip.pos("magazine", [(0.0, ZERO), (at(0.0), ZERO, "linear"), (at(0.06), _scaled(drop, 0.08), "linear"),
+                          (at(0.3), drop), (at(0.42), drop), (at(0.7), _scaled(drop, 0.22)),
+                          (at(0.86), _scaled(drop, 0.05), "linear"), (at(0.9), ZERO, "linear"),
+                          (at(0.95), _scaled(drop, -0.02)), (end, ZERO), (clip.length, ZERO)])
+    clip.scale("magazine", [(0.0, ONE), (at(0.3), ONE, "linear"), (at(0.32), uniform(0.0), "linear"),
+                            (at(0.44), uniform(0.0), "linear"), (at(0.46), ONE), (clip.length, ONE)])
+    hand = _pivot(built, "grip_l")
+    seat = _pivot(built, "magazine")
+    reach = tuple(s + d * 0.9 - h for s, d, h in zip(seat, drop, hand))
+    clip.pos("grip_l", [(0.0, ZERO), (at(0.08), ZERO), (at(0.3), _scaled(reach, 0.6)), (at(0.45), reach),
+                        (at(0.7), _scaled(reach, 0.3)), (at(0.92), ZERO), (clip.length, ZERO)])
+
+
+def _slide_lock(clip: Clip, travel: float, release: float, *, bone: str = "slide") -> None:
+    """The slide (or bolt) held open from the start and slammed home at ``release``."""
+    clip.pos(bone, [(0.0, (0.0, 0.0, travel)), (release, (0.0, 0.0, travel), "linear"),
+                    (release + 0.06, (0.0, 0.0, -0.15), "linear"), (release + 0.16, ZERO), (clip.length, ZERO)])
+
+
+def _bolt_cycle(clip: Clip, rig: Rig, start: float, end: float) -> None:
+    """A bolt action worked by hand between ``start`` and ``end``: the handle turns up, the bolt runs back and
+    forward, the handle turns down (the handle's knob goes round a loop)."""
+    travel = rig.number("bolt_travel")
+    lift = rig.number("handle_lift")
+    span = end - start
+    lifted = (0.0, 0.0, lift)
+    back = (0.0, 0.0, travel)
+    clip.rot("bolt_handle", [(0.0, ZERO), (start, ZERO, "linear"), (start + span * 0.18, lifted),
+                             (start + span * 0.78, lifted), (end, ZERO, "linear"),
+                             (min(clip.length, end + 0.05), axis_value(2, -4.0)), (clip.length, ZERO)])
+    clip.pos("bolt", [(0.0, ZERO), (start + span * 0.18, ZERO), (start + span * 0.45, back, "linear"),
+                      (start + span * 0.5, _scaled(back, 0.97)), (start + span * 0.78, ZERO, "linear"),
+                      (clip.length, ZERO)])
+
+
+def _bolt_open_close(clip: Clip, rig: Rig, opening: tuple[float, float], closing: tuple[float, float]) -> None:
+    """A bolt opened (handle up, bolt back) during ``opening`` and closed again during ``closing``, held open in
+    between (a bolt-action reload)."""
+    travel = rig.number("bolt_travel")
+    lifted = (0.0, 0.0, rig.number("handle_lift"))
+    back = (0.0, 0.0, travel)
+    (o0, o1), (c0, c1) = opening, closing
+    middle_open = o0 + (o1 - o0) * 0.35
+    middle_close = c0 + (c1 - c0) * 0.6
+    clip.rot("bolt_handle", [(0.0, ZERO), (o0, ZERO, "linear"), (middle_open, lifted), (middle_close, lifted),
+                             (c1, ZERO, "linear"), (min(clip.length, c1 + 0.05), axis_value(2, -4.0)),
+                             (clip.length, ZERO)])
+    clip.pos("bolt", [(0.0, ZERO), (middle_open, ZERO), (o1, back, "linear"), (c0, back),
+                      (middle_close, ZERO, "linear"), (clip.length, ZERO)])
+
+
+def mechanics_gun(weapon: Weapon, built: Built) -> dict[str, Clip]:
+    """A pistol, rifle or sniper rifle: on each shot the trigger breaks, the hammer falls, the slide or bolt kicks
+    back and returns, the next round rises in the magazine and the chambers flare; a bolt action is worked round
+    by hand after every shot. Reloads drop the magazine and seat a new one (and on an empty one, release the
+    locked slide or work the bolt); a jam sticks the slide half open until it is racked clear; the inspection
+    checks the chamber and the magazine."""
+    rig = built.rig
+    names = set(_names(built))
+    times = GUN_TIMES[weapon.category]
+    travel = rig.number("slide_travel")
+    bolt_travel = rig.number("bolt_travel")
+    hand_bolt = rig.number("handle_lift") > 0.0 and weapon.category == "SNIPER"
+    clips: dict[str, Clip] = {}
+    chambers = sorted(name for name in names if re.fullmatch(r"chamber_\d+", name))
+    barrels = sorted(name for name in names if re.fullmatch(r"barrel_\d+", name))
+    hammers = [name for name in ("hammer", "hammer_1") if name in names]
+    rounds = int(rig.number("rounds"))
+    step = rig.get("round_step", ZERO)
+
+    def shot(clip: Clip, strength: float, length: float) -> None:
+        fast = min(0.05, length * 0.25)
+        if "trigger" in names:
+            clip.rot("trigger", [(0.0, ZERO, "linear"), (fast * 0.6, (-18.0, 0.0, 0.0), "linear"),
+                                 (length * 0.6, (-6.0, 0.0, 0.0)), (length, ZERO)])
+        for hammer in hammers:
+            clip.rot(hammer, kick((0.0, fast * 0.7, length * 0.9), (38.0, 0.0, 0.0), settle=(12.0, 0.0, 0.0)))
+        if "slide" in names:
+            clip.pos("slide", kick((0.0, fast, min(length, 0.3) * 0.9), (0.0, 0.0, travel * strength)))
+        if "bolt" in names and not hand_bolt:
+            clip.pos("bolt", kick((0.0, fast, min(length, 0.25) * 0.85), (0.0, 0.0, bolt_travel * strength)))
+        for chamber in chambers:
+            clip.scale(chamber, pulse(0.0, fast, length * 0.8, 1.0 + 0.12 * strength))
+        for barrel in barrels:
+            clip.pos(barrel, kick((0.0, fast, length * 0.8), (0.0, 0.0, 0.35 * strength)))
+        if rounds:
+            clip.scale("mag_round_0", [(0.0, ONE, "linear"), (fast, uniform(0.0), "linear"),
+                                       (length * 0.7, uniform(0.0), "linear"), (length, ONE)])
+            for index in range(1, rounds):
+                clip.pos(f"mag_round_{index}", [(0.0, ZERO), (length * 0.6, step), (length * 0.98, step, "linear"),
+                                                (length, ZERO, "linear")])
+        if "magazine" in names and weapon.category != "SNIPER":
+            clip.pos("magazine", kick((0.0, fast, length), (0.0, -0.08 * strength, 0.0)))
+
+    fire = Clip(times["fire"])
+    shot(fire, 1.0, fire.length)
+    if hand_bolt:
+        _bolt_cycle(fire, rig, 0.35, 0.95)
+    clips["fire"] = fire
+
+    critical = Clip(0.45 if not hand_bolt else 1.1)
+    shot(critical, 1.35, min(0.45, critical.length))
+    if hand_bolt:
+        _bolt_cycle(critical, rig, 0.35, 0.95)
+    clips["critical"] = critical
+
+    if weapon.charged:
+        charge = Clip(1.0)
+        for chamber in chambers:
+            charge.scale(chamber, [(0.0, ONE), (0.5, uniform(1.1)), (1.0, uniform(1.25))])
+        if "slide" in names:
+            charge.pos("slide", [(0.0, ZERO), (1.0, (0.0, 0.0, travel * 0.3))])
+        if "trigger" in names:
+            charge.rot("trigger", [(0.0, ZERO), (0.2, (-10.0, 0.0, 0.0)), (1.0, (-10.0, 0.0, 0.0))])
+        for barrel in barrels:
+            charge.pos(barrel, [(0.0, ZERO), (1.0, (0.0, 0.0, 0.25))])
+        clips["charge"] = charge
+        fire_charged = Clip(max(0.7, times["fire"]))
+        shot(fire_charged, 1.6, 0.7)
+        if hand_bolt:
+            _bolt_cycle(fire_charged, rig, 0.35, 0.68)
+        clips["fire_charged"] = fire_charged
+
+    reload = Clip(times["reload"])
+    if "magazine" in names:
+        _magazine_swap(reload, built, 0.12 if not hand_bolt else 0.55, reload.length * (0.8 if not hand_bolt else 0.72))
+    if hand_bolt:
+        _bolt_open_close(reload, rig, (0.05, 0.5), (reload.length * 0.74, reload.length * 0.95))
+    clips["reload"] = reload
+
+    empty_reload = Clip(times["reload_empty"])
+    if "magazine" in names:
+        _magazine_swap(empty_reload, built, 0.1 if not hand_bolt else 0.55,
+                       empty_reload.length * (0.66 if not hand_bolt else 0.66))
+    if "slide" in names:
+        _slide_lock(empty_reload, travel, empty_reload.length * 0.78)
+    elif "bolt" in names and not hand_bolt:
+        _slide_lock(empty_reload, bolt_travel, empty_reload.length * 0.8, bone="bolt")
+    if hand_bolt:
+        _bolt_open_close(empty_reload, rig, (0.05, 0.5), (empty_reload.length * 0.72, empty_reload.length * 0.94))
+    clips["reload_empty"] = empty_reload
+
+    empty = Clip(0.3)
+    if "trigger" in names:
+        empty.rot("trigger", [(0.0, ZERO, "linear"), (0.05, (-18.0, 0.0, 0.0), "linear"), (0.3, ZERO)])
+    for hammer in hammers:
+        empty.rot(hammer, kick((0.0, 0.04, 0.3), (30.0, 0.0, 0.0), settle=(10.0, 0.0, 0.0)))
+    for chamber in chambers:
+        empty.scale(chamber, pulse(0.0, 0.05, 0.3, 0.92))
+    if not empty.bones:
+        empty.pos("grip_l", kick((0.0, 0.05, 0.3), (0.0, -0.2, 0.0)))
+    clips["empty"] = empty
+
+    jam = Clip(1.3)
+    mover, distance = ("slide", travel) if "slide" in names else ("bolt", bolt_travel) if "bolt" in names else (None, 0.0)
+    if mover is not None and distance > 0.0:
+        stuck = (0.0, 0.0, distance * 0.45)
+        jam.pos(mover, [(0.0, ZERO, "linear"), (0.05, stuck, "linear"), (0.35, stuck), (0.42, _scaled(stuck, 0.8)),
+                        (0.5, stuck), (0.58, _scaled(stuck, 0.85)), (0.7, stuck, "linear"),
+                        (0.82, (0.0, 0.0, distance * 1.1), "linear"), (0.92, ZERO, "linear"),
+                        (1.0, (0.0, 0.0, -0.1)), (1.3, ZERO)])
+        jam.pos("grip_l", [(0.0, ZERO), (0.6, ZERO), (0.75, (-0.6, 1.4, 1.5)), (0.9, (-0.4, 1.0, 2.2)),
+                           (1.3, ZERO)])
+    for chamber in chambers:
+        jam.scale(chamber, [(0.0, ONE), (0.1, uniform(0.85)), (0.9, uniform(0.85)), (1.05, uniform(1.1)),
+                            (1.3, ONE)])
+    for hammer in hammers:
+        # A misfire: the hammer falls short and is thumbed back.
+        jam.rot(hammer, [(0.0, ZERO, "linear"), (0.05, (16.0, 0.0, 0.0), "linear"), (0.6, (16.0, 0.0, 0.0)),
+                         (0.85, (-6.0, 0.0, 0.0)), (1.0, ZERO), (1.3, ZERO)])
+    if "trigger" in names:
+        jam.rot("trigger", [(0.0, ZERO, "linear"), (0.05, (-18.0, 0.0, 0.0), "linear"), (0.3, (-18.0, 0.0, 0.0)),
+                            (0.34, (-12.0, 0.0, 0.0)), (0.4, (-18.0, 0.0, 0.0)), (0.6, ZERO), (1.3, ZERO)])
+    clips["jam"] = jam
+
+    equip = Clip(times["equip"])
+    length = equip.length
+    if "slide" in names:
+        equip.pos("slide", [(0.0, ZERO), (length * 0.3, ZERO), (length * 0.5, (0.0, 0.0, travel), "linear"),
+                            (length * 0.62, (0.0, 0.0, travel), "linear"), (length * 0.72, ZERO, "linear"),
+                            (length * 0.8, (0.0, 0.0, -0.1)), (length, ZERO)])
+    if "bolt" in names:
+        if hand_bolt:
+            _bolt_cycle(equip, rig, length * 0.3, length * 0.92)
+        else:
+            equip.pos("bolt", [(0.0, ZERO), (length * 0.35, ZERO), (length * 0.55, (0.0, 0.0, bolt_travel), "linear"),
+                               (length * 0.65, (0.0, 0.0, bolt_travel), "linear"), (length * 0.75, ZERO, "linear"),
+                               (length, ZERO)])
+    for chamber in chambers:
+        equip.scale(chamber, [(0.0, uniform(0.7)), (length * 0.75, uniform(1.08)), (length, ONE)])
+    for hammer in hammers:
+        equip.rot(hammer, [(0.0, (34.0, 0.0, 0.0)), (length * 0.4, (34.0, 0.0, 0.0)),
+                           (length * 0.65, (-6.0, 0.0, 0.0), "linear"), (length * 0.75, ZERO), (length, ZERO)])
+    for barrel in barrels:
+        equip.pos(barrel, [(0.0, (0.0, 0.0, 0.6)), (length * 0.7, (0.0, 0.0, -0.05)), (length, ZERO)])
+    if "lens" in names:
+        equip.rot("lens", [(0.0, (0.0, -100.0, 0.0)), (length * 0.5, (0.0, -100.0, 0.0)), (length * 0.8, ZERO),
+                           (length, ZERO)])
+    clips["equip"] = equip
+
+    unequip = Clip(times["unequip"])
+    for chamber in chambers:
+        unequip.scale(chamber, [(0.0, ONE), (unequip.length, uniform(0.75))])
+    for hammer in hammers:
+        unequip.rot(hammer, [(0.0, ZERO), (unequip.length, (26.0, 0.0, 0.0))])
+    if "slide" in names:
+        unequip.pos("slide", kick((0.0, 0.06, unequip.length), (0.0, 0.0, travel * 0.25)))
+    elif "bolt" in names:
+        unequip.pos("bolt", kick((0.0, 0.06, unequip.length), (0.0, 0.0, bolt_travel * 0.2)))
+    clips["unequip"] = unequip
+
+    inspect = Clip(times["inspect"])
+    length = inspect.length
+    if "slide" in names:
+        inspect.pos("slide", [(0.0, ZERO), (0.4, ZERO), (0.65, (0.0, 0.0, travel * 0.55)),
+                              (1.1, (0.0, 0.0, travel * 0.55)), (1.25, ZERO, "linear"), (1.32, (0.0, 0.0, -0.08)),
+                              (1.45, ZERO), (length, ZERO)])
+    elif "bolt" in names and hand_bolt:
+        _bolt_cycle(inspect, rig, 0.3, 1.5)
+    elif "bolt" in names:
+        inspect.pos("bolt", [(0.0, ZERO), (0.4, ZERO), (0.65, (0.0, 0.0, bolt_travel * 0.6)),
+                             (1.1, (0.0, 0.0, bolt_travel * 0.6)), (1.22, ZERO, "linear"), (1.4, ZERO), (length, ZERO)])
+    if "magazine" in names:
+        drop = rig["mag_drop"]
+        inspect.pos("magazine", [(0.0, ZERO), (1.5, ZERO), (1.75, _scaled(drop, 0.3)), (2.05, _scaled(drop, 0.3)),
+                                 (2.2, ZERO, "linear"), (2.3, _scaled(drop, -0.02)), (length, ZERO)])
+    if "lens" in names:
+        inspect.rot("lens", [(0.0, ZERO), (0.3, ZERO), (0.5, (0.0, -100.0, 0.0)), (length - 0.5, (0.0, -100.0, 0.0)),
+                             (length - 0.25, ZERO), (length, ZERO)])
+    for chamber in chambers:
+        inspect.scale(chamber, [(0.0, ONE), (length * 0.5, uniform(1.12)), (length, ONE)])
+    clips["inspect"] = inspect
+
+    if weapon.switches_modes:
+        switch = Clip(0.45)
+        if "selector" in names:
+            switch.rot("selector", [(0.0, ZERO, "linear"), (0.08, (40.0, 0.0, 0.0), "linear"),
+                                    (0.18, (32.0, 0.0, 0.0)), (0.3, (36.0, 0.0, 0.0)), (0.45, ZERO)])
+        for chamber in chambers:
+            switch.scale(chamber, pulse(0.0, 0.12, 0.45, 1.1))
+        clips["mode_switch"] = switch
+
+    if weapon.special:
+        special = Clip(1.2)
+        for chamber in chambers:
+            special.scale(chamber, [(0.0, ONE), (0.25, uniform(1.3)), (0.8, uniform(1.25)), (1.2, ONE)])
+        if "slide" in names:
+            special.pos("slide", [(0.0, ZERO), (0.2, (0.0, 0.0, travel * 0.4)), (0.8, (0.0, 0.0, travel * 0.4)),
+                                  (0.86, (0.0, 0.0, travel), "linear"), (1.2, ZERO)])
+        clips["special"] = special
+    return clips
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Decoration
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -205,8 +486,13 @@ def decorate(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
 
     def add(clip_name: str, bone: str, channel: str, keys: list) -> None:
         clip = clips.get(clip_name)
-        if clip is not None and not clip.has(bone, channel):
-            clip.set(bone, channel, keys)
+        if clip is None or clip.has(bone, channel):
+            return
+        last = max(key[0] for key in keys)
+        if last > clip.length:
+            # Flourishes are written for a typical length: squeeze them into a shorter clip.
+            keys = [(key[0] * clip.length / last, *key[1:]) for key in keys]
+        clip.set(bone, channel, keys)
 
     for index, name in enumerate(names):
         phase = index * 0.9
@@ -292,6 +578,9 @@ def decorate(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
 
 MECHANICS = {
     "BOW": mechanics_bow,
+    "PISTOL": mechanics_gun,
+    "RIFLE": mechanics_gun,
+    "SNIPER": mechanics_gun,
 }
 
 

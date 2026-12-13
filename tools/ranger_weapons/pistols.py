@@ -56,8 +56,9 @@ def soapshot(palette: WeaponPalette) -> Built:
     # Lower frame and the soap chamber slung under the barrel.
     stepped(body, -2.6, 2.3, 1.0, 2.6, 2.0, "metal", bevel=0.35, top=False, bottom=True)
     body.box((0.0, 1.8, -2.75), (1.9, 1.6, 0.4), "metal")
-    body.prism((0.0, 1.75, -4.6), 0.82, 3.6, "film")
-    body.prism((0.0, 1.75, -4.6), 0.62, 3.3, "liquid", spin=22.5)
+    soap = body.sub("chamber_0", (0.0, 1.75, -4.6))
+    soap.prism((0.0, 1.75, -4.6), 0.82, 3.6, "film")
+    soap.prism((0.0, 1.75, -4.6), 0.62, 3.3, "liquid", spin=22.5)
     body.prism((0.0, 1.75, -6.55), 0.92, 0.5, "metal")
     body.box((0.0, 1.0, -4.6), (0.9, 0.3, 3.6), "metal")
     for z in (-3.6, -5.6):
@@ -259,7 +260,7 @@ def magma_pop(palette: WeaponPalette) -> Built:
     _magazine(g, grip, inner, 1.6, -3.6, rounds=4, plate="trim", radius=0.32)
     stepped(body, -7.0, 2.6, 0.9, 2.7, 2.3, "metal", bevel=0.4, top=False, bottom=True, engrave=e)
     # The caged magma chamber in the frame.
-    body.box((0.0, 1.85, -3.6), (1.7, 1.2, 3.2), "magma")
+    body.sub("chamber_0", (0.0, 1.85, -3.6)).box((0.0, 1.85, -3.6), (1.7, 1.2, 3.2), "magma")
     for z in (-2.0, -2.9, -3.8, -4.7):
         for sign in (-1, 1):
             body.box((sign * 1.0, 1.85, z), (0.35, 1.5, 0.35), "trim")
@@ -349,6 +350,7 @@ def jellyfish_blaster(palette: WeaponPalette) -> Built:
     g.trigger(y=0.9, z=-1.2)
     slide = g.slide(back=2.7, travel=1.2, y=3.0)
     slide.box((0.0, 3.1, 1.8), (1.6, 0.8, 1.8), "metal")
+    g.selector((-0.95, 1.9, 1.4), [(0.92, 2.0, 0.6), (0.92, 2.0, -0.1)], "glow")
     g.anchors(muzzle=(0.0, 1.85, -8.3), grip_l=(0.9, -1.2, 0.5), eject=(-1.0, 3.0, 1.6))
     return g.built()
 
@@ -440,6 +442,7 @@ def sovereign_handcannon(palette: WeaponPalette) -> Built:
     for index in range(3):
         lamp = body.sub(f"charge_{index}", (1.22, 2.2, -0.4 - index * 0.8))
         lamp.box((1.22, 2.2, -0.4 - index * 0.8), (0.1, 0.5, 0.55), f"glow:{index}")
+    g.selector((-1.2, 2.2, 1.9), [(1.22, 2.9, 1.6), (1.22, 2.9, 0.9), (1.22, 2.9, 0.2)], "glow")
     g.anchors(muzzle=(0.0, 4.0, -10.9), grip_l=(1.05, -1.3, 0.7), eject=(-1.2, 4.1, 1.0))
     return g.built()
 
