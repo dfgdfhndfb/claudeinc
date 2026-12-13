@@ -22,8 +22,8 @@ public enum FieldKind {
     TIME_MARK(0.6f, 40, 40),
     /** A burst of burning bubbles: sets everything around on fire. */
     EMBER_BURST(2.0f, 10, 10),
-    /** A giant bubble that gives off energy pulses before it bursts. */
-    PULSE_BUBBLE(4.0f, 40, 5);
+    /** A giant bubble that waits a second, then gives off four energy pulses, half a second apart. */
+    PULSE_BUBBLE(4.0f, 50, 10);
 
     private static final FieldKind[] VALUES = values();
 

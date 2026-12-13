@@ -8,6 +8,7 @@ import com.example.bubblegun.mop.MopCombat;
 import com.example.bubblegun.mop.MopConfig;
 import com.example.bubblegun.mop.MopNetworking;
 import com.example.bubblegun.network.SoakedSync;
+import com.example.bubblegun.ranger.Ranger;
 import com.example.bubblegun.summoner.SummonerAccessories;
 import com.example.bubblegun.summoner.SummonerEffects;
 import com.example.bubblegun.summoner.SummonerEntities;
@@ -71,6 +72,7 @@ public final class BubbleGunMod implements ModInitializer {
         WarriorEffects.initialize();
         WarriorWeapons.initialize();
         SummonerWhips.initialize();
+        Ranger.initialize();
         ModItemGroup.initialize();
         ShotScheduler.initialize();
         SoakedSync.initialize();
