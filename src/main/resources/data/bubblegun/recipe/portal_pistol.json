@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "K": {
+      "item": "minecraft:ender_eye"
+    },
+    "F": {
+      "item": "bubblegun:abyssal_chain"
+    }
+  },
+  "result": {
+    "id": "bubblegun:portal_pistol",
+    "count": 1
+  }
+}

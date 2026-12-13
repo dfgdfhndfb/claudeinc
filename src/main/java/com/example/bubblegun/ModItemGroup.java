@@ -2,6 +2,8 @@ package com.example.bubblegun;
 
 import com.example.bubblegun.accessory.ModAccessories;
 import com.example.bubblegun.armor.ModArmor;
+import com.example.bubblegun.ranger.RangerItems;
+import com.example.bubblegun.ranger.armor.RangerArmor;
 import com.example.bubblegun.summoner.SummonerAccessories;
 import com.example.bubblegun.summoner.SummonerItems;
 import com.example.bubblegun.summoner.SummonerMaterials;
@@ -46,6 +48,10 @@ public final class ModItemGroup {
                         SummonerAccessories.ALL.forEach(entries::add);
                         SummonerMaterials.ALL.forEach(entries::add);
                         WildCreatures.SPAWN_EGGS.forEach(entries::add);
+                        RangerItems.WEAPONS.forEach(entries::add);
+                        RangerItems.AMMO.forEach(entries::add);
+                        RangerArmor.ALL.forEach(entries::add);
+                        RangerItems.MATERIALS.forEach(entries::add);
                     })
                     .build());
 

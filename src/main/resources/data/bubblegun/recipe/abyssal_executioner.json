@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  K",
+    "MFM",
+    "F  "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "K": {
+      "item": "minecraft:spyglass"
+    },
+    "F": {
+      "item": "bubblegun:abyssal_chain"
+    }
+  },
+  "result": {
+    "id": "bubblegun:abyssal_executioner",
+    "count": 1
+  }
+}

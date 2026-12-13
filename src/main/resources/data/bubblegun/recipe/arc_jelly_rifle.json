@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    "MMF",
+    "M  "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:lightning_rod"
+    },
+    "K": {
+      "item": "bubblegun:celestial_droplet"
+    },
+    "F": {
+      "item": "bubblegun:abyssal_chain"
+    }
+  },
+  "result": {
+    "id": "bubblegun:arc_jelly_rifle",
+    "count": 1
+  }
+}

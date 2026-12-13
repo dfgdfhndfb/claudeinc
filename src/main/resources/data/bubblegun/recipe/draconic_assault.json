@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    "MMF",
+    "M  "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:blaze_rod"
+    },
+    "K": {
+      "item": "bubblegun:dragon_scale"
+    },
+    "F": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:draconic_assault",
+    "count": 1
+  }
+}

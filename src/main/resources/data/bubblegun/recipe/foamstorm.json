@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:pearl_fragment"
+    },
+    "K": {
+      "item": "bubblegun:dense_foam"
+    },
+    "F": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:foamstorm",
+    "count": 1
+  }
+}

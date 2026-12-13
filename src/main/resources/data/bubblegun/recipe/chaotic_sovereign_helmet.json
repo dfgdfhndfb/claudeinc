@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XYX",
+    "X X"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "Y": {
+      "item": "bubblegun:bubble_singularity_core"
+    }
+  },
+  "result": {
+    "id": "bubblegun:chaotic_sovereign_helmet",
+    "count": 1
+  }
+}

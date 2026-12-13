@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " MS",
+    "KFS",
+    " MS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "M": {
+      "item": "minecraft:blaze_rod"
+    },
+    "K": {
+      "item": "bubblegun:amber_essence"
+    },
+    "F": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "bubblegun:ember_bubble_bow",
+    "count": 1
+  }
+}
