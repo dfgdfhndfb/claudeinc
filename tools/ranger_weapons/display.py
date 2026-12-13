@@ -28,8 +28,8 @@ import numpy as np
 from tools.summoner_armor.geometry import Model
 
 #: How the inventory icon is turned per category: (tilt up of the barrel, degrees; how much of the slot it fills).
-GUI_POSE = {"BOW": (45.0, 0.98), "CROSSBOW": (32.0, 0.98), "PISTOL": (14.0, 0.9), "RIFLE": (38.0, 1.04),
-            "SNIPER": (40.0, 1.08)}
+GUI_POSE = {"BOW": (45.0, 0.98), "CROSSBOW": (32.0, 0.98), "PISTOL": (14.0, 0.9), "RIFLE": (38.0, 0.98),
+            "SNIPER": (40.0, 1.0)}
 #: Size in the hands: model pixels to the player's pixels.
 HAND_SCALE = {"BOW": 0.62, "CROSSBOW": 0.66, "PISTOL": 0.85, "RIFLE": 0.64, "SNIPER": 0.56}
 FIRST_PERSON_SCALE = {"BOW": 0.62, "CROSSBOW": 0.6, "PISTOL": 0.75, "RIFLE": 0.56, "SNIPER": 0.5}
