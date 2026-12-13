@@ -25,9 +25,9 @@ from __future__ import annotations
 
 import math
 
-from .kit import Built, Grip, Gun, engraving, gun, pistol_grip, rail, stepped, vents
+from .kit import Built, Grip, Gun, engraving, gun, pistol_grip, stepped, vents
 from .palette import WeaponPalette
-from .parts import Part, arc_points, bezier
+from .parts import Part, bezier
 
 
 def _magazine(g: Gun, grip: Grip, inner: tuple[float, float], top: float, bottom: float, *, rounds: int = 4,

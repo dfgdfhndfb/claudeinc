@@ -251,13 +251,13 @@ def _arm_quads(length: float = 0.75, width: float = 0.25) -> list[dict]:
     return quads
 
 
-def hands_tiles(harness: Harness, weapon: Weapon) -> list[Image.Image]:
+def hands_tiles(harness: Harness, weapon: Weapon, skin: Path) -> list[Image.Image]:
     """The weapon as the game shows it by its item model: in an inventory slot (with the slot's square), in an
     item frame, on the ground and held in a raised right arm (third person), each from the viewer's side."""
     model_json = json.loads((RESOURCES / f"assets/bubblegun/models/item/{weapon.id}.json").read_text())
     entries = model_json["display"]
     data = harness.dump([f"{weapon.id}|-|0,0,0"], weapon.id)
-    textures = {weapon.id: texture_of(weapon.id), "__skin": HERE / "skin.png"}
+    textures = {weapon.id: texture_of(weapon.id), "__skin": skin}
     tiles = []
     gui = _transformed(data, entries["gui"])
     frame_quads = [{"layer": "CUTOUT", "tex": "__skin", "p": [-0.5, -0.5, -0.4, 0.5, -0.5, -0.4, 0.5, 0.5, -0.4,
@@ -283,13 +283,14 @@ def hands_tiles(harness: Harness, weapon: Weapon) -> list[Image.Image]:
     return tiles
 
 
-def _skin() -> None:
-    """A plain skin-coloured texture for the arm and the slot backdrop."""
+def _skin(path: Path) -> Path:
+    """Writes a plain texture for the arm (skin colour) and the slot backdrop (slot grey); returns its path."""
     image = Image.new("RGBA", (16, 16), (196, 150, 120, 255))
     for x in range(8, 16):
         for y in range(8, 16):
             image.putpixel((x, y), (139, 139, 139, 255))
-    image.save(HERE / "skin.png")
+    image.save(path)
+    return path
 
 
 def main() -> None:
@@ -322,10 +323,15 @@ def main() -> None:
             return
         weapons = [weapon for weapon in WEAPONS if not args.only or weapon.id in args.only]
         if args.hands:
-            _skin()
-            for weapon in weapons:
-                labelled(hands_tiles(harness, weapon), f"{weapon.id}: slot, frame, ground, third person").save(
-                    args.out / f"{weapon.id}_hands.png")
+            skin = _skin(Path(temporary) / "skin.png")
+            entries = [labelled(hands_tiles(harness, weapon, skin), f"{weapon.id}: slot, frame, ground, third person")
+                       for weapon in weapons]
+            for weapon, entry in zip(weapons, entries):
+                entry.save(args.out / f"{weapon.id}_hands.png")
+            if args.sheets:
+                board = sheet(entries, 2, "Ranger weapons as items: inventory slot, item frame, ground, third person")
+                board.resize((board.width * 3 // 5, board.height * 3 // 5), Image.LANCZOS).save(
+                    REPO / "docs/ranger/previews/display.png", optimize=True)
             return
         by_category: dict[str, list[Image.Image]] = {}
         for weapon in weapons:

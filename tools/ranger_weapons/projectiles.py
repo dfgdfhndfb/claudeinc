@@ -19,10 +19,10 @@ from collections.abc import Callable
 
 from tools.summoner_armor.geometry import Model
 
-from .clips import IDLE_LENGTH, ONE, ZERO, Clip, axis_value, kick, pulse, spin, uniform, wave
+from .clips import IDLE_LENGTH, ONE, ZERO, Clip, kick, pulse, spin, uniform, wave
 from .kit import Built
 from .palette import WeaponPalette, palette_for
-from .parts import Part, Rig, arc_points, bezier
+from .parts import Part, Rig
 
 #: Which weapon's palette each model borrows.
 PALETTE_OF = {

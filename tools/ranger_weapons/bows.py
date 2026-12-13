@@ -24,11 +24,9 @@
 
 from __future__ import annotations
 
-import math
-
 from .kit import Bow, BowShape, Built, arrow_shaft, bow, bubble_column, chamber, engraving, limb_pair, string_pair
 from .palette import WeaponPalette
-from .parts import Part, arc_points, bezier
+from .parts import arc_points
 
 
 def _riser_core(frame: Bow, material: str, *, half: float, depth: float = 2.6, width: float = 1.8,
