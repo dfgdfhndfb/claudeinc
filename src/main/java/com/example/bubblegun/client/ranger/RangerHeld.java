@@ -1,9 +1,11 @@
 package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.ranger.RangerLooks;
 import com.example.bubblegun.ranger.core.RangerRoster;
 import com.example.bubblegun.ranger.core.RangerSpecs;
 import com.example.bubblegun.ranger.core.RangerWeaponSpec;
+import com.example.bubblegun.visual.WeaponVisuals;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.entity.Entity;
@@ -19,8 +21,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Which ranger weapon an item is, found by its id in {@link RangerRoster} (the contract's single source of ids) and
- * its numbers in {@link RangerSpecs}. Looked up once per item and remembered.
+ * Which ranger weapon an item is, found by its id in {@link RangerRoster} (the contract's single source of ids), its
+ * numbers in {@link RangerSpecs} and its colours in {@link RangerLooks}. Looked up once per item and remembered.
  */
 @Environment(EnvType.CLIENT)
 public final class RangerHeld {
@@ -38,7 +40,23 @@ public final class RangerHeld {
         public String id() {
             return entry.id();
         }
+
+        /** Its glow colour, 0xFF_RRGGBB (muzzle flashes, charge, the HUD). */
+        public int accent() {
+            WeaponVisuals.Look look = RangerLooks.of(entry.id());
+            return 0xFF000000 | (look == null ? DEFAULT_ACCENT : look.accent());
+        }
+
+        /** Its second colour, 0xFF_RRGGBB. */
+        public int secondary() {
+            WeaponVisuals.Look look = RangerLooks.of(entry.id());
+            return 0xFF000000 | (look == null ? DEFAULT_SECONDARY : look.secondary());
+        }
     }
+
+    /** Colours of a weapon without a look of its own: soap blue on foam white. */
+    private static final int DEFAULT_ACCENT = 0x7FE6F5;
+    private static final int DEFAULT_SECONDARY = 0xE4F4FF;
 
     /** Items looked up so far; items that are not ranger weapons map to an empty result. */
     private static final Map<Item, Optional<Weapon>> BY_ITEM = new IdentityHashMap<>();

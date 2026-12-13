@@ -8922,5 +8922,158 @@
         "stream": false
       }
     ]
+  },
+  "ranger.field.frost_zone": {
+    "subtitle": "subtitles.bubblegun.ranger.field",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/field/frost_zone",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.field.venom_cloud": {
+    "subtitle": "subtitles.bubblegun.ranger.field",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/field/venom_cloud",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.field.rift": {
+    "subtitle": "subtitles.bubblegun.ranger.field",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/field/rift",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.field.portal": {
+    "subtitle": "subtitles.bubblegun.ranger.field",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/field/portal",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.field.singularity": {
+    "subtitle": "subtitles.bubblegun.ranger.field",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/field/singularity",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.field.time_mark": {
+    "subtitle": "subtitles.bubblegun.ranger.field",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/field/time_mark",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.field.ember_burst": {
+    "subtitle": "subtitles.bubblegun.ranger.field",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/field/ember_burst",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.field.pulse_bubble": {
+    "subtitle": "subtitles.bubblegun.ranger.field",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/field/pulse_bubble",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.critter.bee": {
+    "subtitle": "subtitles.bubblegun.ranger.critter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/critter/bee",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.critter.hound": {
+    "subtitle": "subtitles.bubblegun.ranger.critter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/critter/hound",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.critter.jellyfish": {
+    "subtitle": "subtitles.bubblegun.ranger.critter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/critter/jellyfish",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.critter.worm": {
+    "subtitle": "subtitles.bubblegun.ranger.critter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/critter/worm",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.critter.mimic": {
+    "subtitle": "subtitles.bubblegun.ranger.critter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/critter/mimic",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.critter.hydra_head": {
+    "subtitle": "subtitles.bubblegun.ranger.critter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/critter/hydra_head",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.critter.bubble_beast": {
+    "subtitle": "subtitles.bubblegun.ranger.critter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/critter/bubble_beast",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.critter.arsenal_gun": {
+    "subtitle": "subtitles.bubblegun.ranger.critter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/critter/arsenal_gun",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.explosion": {
+    "subtitle": "subtitles.bubblegun.ranger.explosion",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/explosion",
+        "stream": false
+      }
+    ]
   }
 }

@@ -919,5 +919,8 @@
   "hud.bubblegun.ranger.mode.explosive": "Взрывной",
   "hud.bubblegun.ranger.reloading": "Перезарядка",
   "hud.bubblegun.ranger.jammed": "Заклинило! %s — перезарядить",
-  "hud.bubblegun.ranger.no_ammo": "Нет патронов"
+  "hud.bubblegun.ranger.no_ammo": "Нет патронов",
+  "subtitles.bubblegun.ranger.explosion": "Взрыв пены",
+  "subtitles.bubblegun.ranger.field": "Открывается поле",
+  "subtitles.bubblegun.ranger.critter": "Пузырьковое существо атакует"
 }

@@ -919,5 +919,8 @@
   "hud.bubblegun.ranger.mode.explosive": "Explosive",
   "hud.bubblegun.ranger.reloading": "Reloading",
   "hud.bubblegun.ranger.jammed": "Jammed! %s to clear",
-  "hud.bubblegun.ranger.no_ammo": "No ammunition"
+  "hud.bubblegun.ranger.no_ammo": "No ammunition",
+  "subtitles.bubblegun.ranger.explosion": "Foam explodes",
+  "subtitles.bubblegun.ranger.field": "Field opens",
+  "subtitles.bubblegun.ranger.critter": "Bubble critter attacks"
 }

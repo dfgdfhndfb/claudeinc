@@ -3,7 +3,7 @@ package com.example.bubblegun.client.ranger;
 import com.example.bubblegun.client.fx.BubbleFX;
 import com.example.bubblegun.client.fx.FxParams;
 import com.example.bubblegun.client.fx.game.FxAnchors;
-import com.example.bubblegun.client.ranger.logic.RangerLooks;
+import com.example.bubblegun.client.ranger.logic.RangerStyles;
 import com.example.bubblegun.ranger.core.RangerEvent;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import net.fabricmc.api.EnvType;
@@ -56,9 +56,8 @@ public final class RangerFx {
 
     /** Plays the effects of an event of a weapon held by {@code shooter}. */
     public static void play(Entity shooter, RangerHeld.Weapon weapon, RangerEvent event, float power) {
-        RangerLooks.Colors colors = RangerLooks.colors(weapon.id());
-        int accent = RangerLooks.opaque(colors.accent());
-        int secondary = RangerLooks.opaque(colors.secondary());
+        int accent = weapon.accent();
+        int secondary = weapon.secondary();
         WeaponCategory category = weapon.entry().category();
         Vec3d aim = shooter.getRotationVec(1.0f);
         switch (event) {
@@ -85,7 +84,7 @@ public final class RangerFx {
             case MODE_SWITCH, AMMO_SWITCH -> spawn("mode_switch", bone(shooter, EJECT), accented(accent, aim, 0.8f));
             case RELOAD_END -> spawn("reload_done", bone(shooter, EJECT), accented(accent, aim, 1.0f));
             case EQUIP -> spawn("equip", bone(shooter, "grip_r"), FxParams.DEFAULT.withTint(
-                    RangerLooks.opaque(weapon.entry().rarity().color())));
+                    RangerStyles.opaque(weapon.entry().rarity().color())));
             case DRAW_START, RELOAD_START, INSPECT, UNEQUIP -> {
                 // Drawing builds up through the charge stages; the others show in the weapon's own animation.
             }
@@ -97,7 +96,7 @@ public final class RangerFx {
                              Vec3d aim) {
         WeaponCategory category = weapon.entry().category();
         Vec3d muzzle = muzzle(shooter);
-        spawn(RangerLooks.muzzleEffect(category), muzzle, accented(accent, aim, 1.0f));
+        spawn(RangerStyles.muzzleEffect(category), muzzle, accented(accent, aim, 1.0f));
         if (charged) {
             spawn("muzzle_charged", muzzle, accented(secondary, aim, 1.0f));
         }
@@ -123,7 +122,7 @@ public final class RangerFx {
      * off when it stops charging. Call every client tick for every player holding a ranger weapon.
      */
     public static void updateCharge(Entity shooter, RangerHeld.Weapon weapon, float charge) {
-        int stage = RangerLooks.chargeStage(charge);
+        int stage = RangerStyles.chargeStage(charge);
         Integer shown = CHARGE_STAGES.get(shooter);
         if (shown != null && shown == stage) {
             return;
@@ -132,7 +131,7 @@ public final class RangerFx {
             BubbleFX.detachAura(shooter, id("charge_" + shown), MUZZLE);
         }
         if (stage > 0) {
-            int tint = RangerLooks.opaque(RangerLooks.colors(weapon.id()).accent());
+            int tint = weapon.accent();
             BubbleFX.attachAura(shooter, id("charge_" + stage), FxParams.DEFAULT.withTint(tint), MUZZLE);
             CHARGE_STAGES.put(shooter, stage);
         } else {

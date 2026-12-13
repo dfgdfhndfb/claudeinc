@@ -24,7 +24,8 @@ import java.util.Map;
 /**
  * Plays a ranger weapon's sounds ({@code bubblegun:ranger.<weapon>.<kind>}, DESIGN.md section 7) for what it did.
  * Weapon sounds are played by each client from the events it sees (the shooter's own from prediction), so the
- * shooter hears their shot at once and nobody hears it twice; the server plays only impact sounds.
+ * shooter hears their shot at once and nobody hears it twice; the server plays only what happens where shots land
+ * (hits, criticals, explosions, fields, critters).
  *
  * <p>A few sounds follow a little after their event: a sniper's bolt worked after a shot, a reload's closing click.
  * Those wait in a short queue that is cleared when the world changes.
@@ -105,9 +106,9 @@ public final class RangerAudio {
             case INSPECT -> sound(shooter, weapon, "inspect", HANDLING_VOLUME, 1.0f);
             case SPECIAL -> sound(shooter, weapon, "fire_charged", SHOT_VOLUME * 1.3f, 0.85f);
             case EQUIP -> sound(shooter, weapon, "equip", HANDLING_VOLUME, 1.0f);
-            case CRITICAL -> at(shooter, id("ranger.crit"), HANDLING_VOLUME, 1.0f);
-            case UNEQUIP, CHARGE_CANCEL -> {
-                // Putting a weapon away or easing a draw off makes no sound of its own.
+            case CRITICAL, UNEQUIP, CHARGE_CANCEL -> {
+                // A critical hit is heard where it lands (the server plays it); putting a weapon away or easing a
+                // draw off makes no sound of its own.
             }
         }
     }

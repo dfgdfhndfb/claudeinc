@@ -9,14 +9,18 @@ and rifles: ``slide``, ``mag_out``, ``mag_in``; sniper rifles: ``bolt``, ``flyby
 category's synthesizers from its *voice*: a pitch, a weight, a body material (wood, metal, crystal, organic, energy,
 dragon) and an element layer (frost chimes, ember crackle, venom gurgle, an electric zap, an abyssal warble, a
 celestial bell chord, a dragon's growl, a clock's tick...) with its own random seed, so no two weapons sound alike.
-Special ammunition has its own hit and flight sounds (``ranger.ammo.<ammo>.hit`` / ``.fly``), and there are shared
-``ranger.hit`` and ``ranger.crit``.
+Special ammunition has its own hit and flight sounds (``ranger.ammo.<ammo>.hit`` / ``.fly``), fields their opening
+(``ranger.field.<field>``), critters their attack (``ranger.critter.<critter>``), and there are shared
+``ranger.hit``, ``ranger.crit`` and ``ranger.explosion`` (the ids ``RangerSounds`` registers).
 
 The synthesis primitives come from ``generate_sounds.py``; the filters here are FFT convolutions so the ~550 files
 are made in seconds. Needs numpy and ffmpeg (with libvorbis) on the path.
 
 Usage:
-    python3 tools/generate_ranger_sounds.py [--resources DIR] [--only WEAPON_OR_AMMO]
+    python3 tools/generate_ranger_sounds.py [--resources DIR] [--only WEAPON_OR_AMMO] [--force]
+
+Only missing files are written unless ``--force`` is given (or ``--only`` names them): Vorbis files are not
+byte-identical between encodings, so rewriting unchanged sounds would only churn the repository.
 """
 
 from __future__ import annotations
@@ -254,6 +258,20 @@ SPECIAL_AMMO: dict[str, str] = {
     "bubble_barrage_ammo": "barrage", "mimic_projectile_ammo": "beast", "bubble_arsenal_ammo": "arsenal",
 }
 """Special ammunition and the character of its hit and flight sounds."""
+
+FIELDS: dict[str, tuple[str, float]] = {
+    "frost_zone": ("frost", 1.0), "venom_cloud": ("venom", 1.0), "rift": ("abyssal", 0.9),
+    "portal": ("portal", 1.1), "singularity": ("singularity", 0.8), "time_mark": ("time", 1.0),
+    "ember_burst": ("ember", 1.0), "pulse_bubble": ("sovereign", 0.9),
+}
+"""Fields (``ranger.field.<field>``, a field opening): the character of each and its pitch."""
+
+CRITTERS: dict[str, tuple[str, float]] = {
+    "bee": ("bee", 1.2), "hound": ("hound", 1.0), "jellyfish": ("jelly", 1.1), "worm": ("worm", 0.9),
+    "mimic": ("beast", 1.1), "hydra_head": ("hydra", 1.0), "bubble_beast": ("beast", 0.8),
+    "arsenal_gun": ("arsenal", 1.0),
+}
+"""Critters (``ranger.critter.<critter>``, a critter attacking): the character of each and its pitch."""
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -818,6 +836,36 @@ def ammo_fly(character: str, rng: np.random.Generator) -> Signal:
     return finish(rush + element(character, seconds, rng, 1.0, 0.5), 0.5)
 
 
+def field_open(character: str, pitch: float, rng: np.random.Generator) -> Signal:
+    """A field opening: a swelling whoosh into the field's character, settling into a soft hum."""
+    seconds = 1.2
+    t = timeline(seconds)
+    total = len(t)
+    swell = whoosh(rng, 0.6, 300.0 * pitch, 2500.0 * pitch, 0.25, 1.4) * 0.5
+    hum = sweep(t, 110.0 * pitch, 90.0 * pitch) * envelope(t, 0.3, 0.6) * 0.3
+    return finish(fit(swell, total) + hum + at(element(character, 0.9, rng, pitch, 0.9), 0.15, total), 0.7)
+
+
+def critter_attack(character: str, pitch: float, rng: np.random.Generator) -> Signal:
+    """A bubble critter striking: a small snap or sting in its character and a pop."""
+    total = int(0.5 * RATE)
+    snap = at(click(rng, 1400.0 * pitch, 0.02), 0.0, total) * 0.6
+    body = at(element(character, 0.4, rng, pitch, 0.8), 0.01, total)
+    return finish(snap + body + pops(total, rng, 2, 600.0 * pitch, 1100.0 * pitch, 0.05, 0.2, 0.4), 0.6)
+
+
+def explosion(rng: np.random.Generator) -> Signal:
+    """A foam explosion (never breaking blocks): a deep soft boom, a hiss of foam and a shower of pops."""
+    seconds = 1.4
+    t = timeline(seconds)
+    total = len(t)
+    boom = fit(thump(0.8, 120.0, 30.0, 0.22), total) * 1.2
+    burst = lowpass(noise(t, rng), 1800.0) * envelope(t, 0.003, 0.18)
+    foam = highpass(noise(t, rng), 3500.0) * envelope(t, 0.05, 0.5) * 0.35
+    return finish(reverb(boom + burst + foam + pops(total, rng, 14, 400.0, 1300.0, 0.05, 0.8, 0.35), 0.5, rng,
+                         0.25), 0.9)
+
+
 def shared_hit(rng: np.random.Generator) -> Signal:
     """Any ranger shot striking: a dull thud with a burst of bubbles."""
     total = int(0.45 * RATE)
@@ -905,8 +953,14 @@ def catalogue() -> dict[str, tuple[Builder, str]]:
     for ammo, character in SPECIAL_AMMO.items():
         sounds[f"ranger.ammo.{ammo}.hit"] = (lambda rng, c=character: ammo_hit(c, rng), "ranger.ammo.hit")
         sounds[f"ranger.ammo.{ammo}.fly"] = (lambda rng, c=character: ammo_fly(c, rng), "ranger.ammo.fly")
+    for field, (character, pitch) in FIELDS.items():
+        sounds[f"ranger.field.{field}"] = (lambda rng, c=character, p=pitch: field_open(c, p, rng), "ranger.field")
+    for critter, (character, pitch) in CRITTERS.items():
+        sounds[f"ranger.critter.{critter}"] = (lambda rng, c=character, p=pitch: critter_attack(c, p, rng),
+                                               "ranger.critter")
     sounds["ranger.hit"] = (shared_hit, "ranger.hit")
     sounds["ranger.crit"] = (shared_crit, "ranger.crit")
+    sounds["ranger.explosion"] = (explosion, "ranger.explosion")
     return sounds
 
 
@@ -940,6 +994,9 @@ SHARED_SUBTITLES = {
     "ranger.ammo.fly": ("Special round flies", "Полёт особого снаряда"),
     "ranger.hit": ("Shot hits", "Попадание"),
     "ranger.crit": ("Critical shot", "Критический выстрел"),
+    "ranger.explosion": ("Foam explodes", "Взрыв пены"),
+    "ranger.field": ("Field opens", "Открывается поле"),
+    "ranger.critter": ("Bubble critter attacks", "Пузырьковое существо атакует"),
 }
 
 
@@ -996,6 +1053,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--resources", type=Path, default=DEFAULT_RESOURCES,
                         help="src/main/resources directory (default: %(default)s)")
     parser.add_argument("--only", help="only (re)write the sounds of this weapon or ammunition id")
+    parser.add_argument("--force", action="store_true", help="rewrite every sound, even those already there")
     return parser.parse_args(argv)
 
 
@@ -1009,10 +1067,13 @@ def main(argv: list[str] | None = None) -> int:
         for name, (build, _subtitle) in sounds.items():
             if args.only and f".{args.only}." not in f"{name}.":
                 continue
+            path = assets / "sounds" / f"{sound_path(name)}.ogg"
+            if path.exists() and not args.force and not args.only:
+                continue
             signal = build(np.random.default_rng(seed(name)))
             if not np.all(np.isfinite(signal)) or len(signal) == 0:
                 raise ValueError(f"{name}: the synthesis produced no usable signal")
-            write_ogg(assets / "sounds" / f"{sound_path(name)}.ogg", signal)
+            write_ogg(path, signal)
             written += 1
         update_sounds_json(assets / "sounds.json", sounds)
         update_languages(assets / "lang")

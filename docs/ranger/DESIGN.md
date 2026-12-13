@@ -220,8 +220,9 @@ animations, build) → `assets/bubblegun/geo/ranger/<id>.geo.json` + `.layers.js
 
 Кто проигрывает (дополнено coder-client): **звуки оружия играет клиент** по событиям `RangerEvent` (свои — из
 предсказания, чужие — из `RangerEventPayload`), чтобы стрелок слышал выстрел сразу и никто не слышал его дважды.
-Сервер звуки оружия не проигрывает; на сервере — только звуки в точке попадания и полёта снарядов
-(`ranger.hit`, `ranger.ammo.<ammo>.hit`, `.fly`). `ranger.crit` играет клиент по событию `CRITICAL`.
+Сервер звуки оружия не проигрывает; на сервере — только звуки там, где снаряды попадают и действуют
+(`ranger.hit`, `ranger.crit`, `ranger.explosion`, `ranger.ammo.<ammo>.hit|fly`, `ranger.field.<field>`,
+`ranger.critter.<critter>`); по событию `CRITICAL` клиент показывает только вспышку.
 Субтитры — по категории и виду (`subtitles.bubblegun.ranger.<category>.<kind>`, `ranger.ammo.hit|fly`,
 `ranger.hit`, `ranger.crit`); их ключи в ru_ru/en_us пишет `tools/generate_ranger_sounds.py`.
 

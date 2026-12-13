@@ -2,7 +2,6 @@ package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.client.accessory.BubbleGui;
 import com.example.bubblegun.client.mop.MopInput;
-import com.example.bubblegun.client.ranger.logic.RangerLooks;
 import com.example.bubblegun.client.ui.HudRings;
 import com.example.bubblegun.ranger.core.FireController;
 import com.example.bubblegun.ranger.core.RangerFireMode;
@@ -129,7 +128,7 @@ public final class RangerHud {
                     RELOAD_COLOR, false);
         } else if (controller.charging()) {
             float charge = RangerInput.charge(tickDelta);
-            int accent = RangerLooks.opaque(RangerLooks.colors(weapon.id()).accent());
+            int accent = weapon.accent();
             bar(context, barLeft, barY, barWidth, charge, charge >= 1.0f ? 0xFFFFFFFF : accent);
         }
         if (state.energy() > 0.0f) {
@@ -144,7 +143,7 @@ public final class RangerHud {
             int ringY = top + PANEL_HEIGHT - RING_RADIUS - 2;
             float ready = 1.0f - controller.specialLeft() / (float) Math.max(1, controller.specialTotal());
             HudRings.cooldown(context, "ranger.special", ringX, ringY, RING_RADIUS, ready,
-                    RangerLooks.opaque(RangerLooks.colors(weapon.id()).secondary()));
+                    weapon.secondary());
             String key = RangerInput.specialKey().getBoundKeyLocalizedText().getString();
             context.drawCenteredTextWithShadow(font, key, ringX, ringY - 3, BubbleGui.TEXT);
         }
@@ -165,7 +164,7 @@ public final class RangerHud {
     private static void crosshair(DrawContext context, ClientPlayerEntity player, RangerHeld.Weapon weapon,
                                   FireController controller, int centerX, int centerY, float tickDelta) {
         WeaponCategory category = weapon.entry().category();
-        int accent = RangerLooks.opaque(RangerLooks.colors(weapon.id()).accent());
+        int accent = weapon.accent();
         if (controller.charging()) {
             float charge = RangerInput.charge(tickDelta);
             boolean full = charge >= 1.0f;

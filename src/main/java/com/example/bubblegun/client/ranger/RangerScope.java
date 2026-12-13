@@ -1,7 +1,6 @@
 package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.client.accessory.BubbleGui;
-import com.example.bubblegun.client.ranger.logic.RangerLooks;
 import com.example.bubblegun.client.ranger.logic.Reticles;
 import com.example.bubblegun.client.ui.HudRings;
 import com.example.bubblegun.ranger.core.ScopeType;
@@ -68,7 +67,7 @@ public final class RangerScope {
 
         RenderSystem.enableBlend();
         context.setShaderColor(1.0f, 1.0f, 1.0f, scope);
-        int accent = RangerLooks.colors(weapon.id()).accent();
+        int accent = weapon.accent();
         lensTint(context, centerX, centerY, radius, accent);
         Identifier texture = RangerTextures.gui("scope_" + type.id());
         if (RangerTextures.present(texture)) {
@@ -83,7 +82,7 @@ public final class RangerScope {
             float charge = RangerAnimations.chargeProgress(player, tickDelta);
             if (charge > 0.0f) {
                 boolean full = charge >= 1.0f;
-                int color = full && (player.age / 2) % 2 == 0 ? 0xFFFFFFFF : RangerLooks.opaque(accent);
+                int color = full && (player.age / 2) % 2 == 0 ? 0xFFFFFFFF : accent;
                 HudRings.charge(context, width / 2, height / 2, CHARGE_RADIUS, charge, BubbleGui.fade(color, scope));
             }
         }
