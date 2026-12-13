@@ -447,6 +447,7 @@ def _draconic_chest(model: Model, body: Part, right: Part, left: Part, armour: A
         band.box((0.0, 15.0 - index * 1.6, -2.55), (8.4 - index * 0.3, 1.5, 0.7), "scale", rotation=(-7.0, 0.0, 0.0),
                  seed=11 + index)
     _core(model, body, 1.35, "gold")
+    _bandolier(body, "scale", "gold", "gold")
     _quiver(body, tube="scale", band="gold", fletch="magma", heads="gold")
     # The dragon-skull pauldron on the left shoulder.
     skull = left.sub("plate_pauldron_l_0", (5.0, 24.4, 0.0))
@@ -480,6 +481,7 @@ def _sovereign_chest(model: Model, body: Part, right: Part, left: Part, armour: 
     for index, side in enumerate((-1, 1)):
         channels.sweep([(side * 1.4, 17.6, -3.25), (side * 3.4, 15.2, -3.0)], 0.25, 0.25, f"channel:{index}")
     _core(model, body, 1.55, "gold")
+    _bandolier(body, "filigree", "gold", "dark")
     # Two energy rings round the torso and crystals floating at the back.
     for index, (y, radius, tilt) in enumerate(((19.0, 6.4, 8.0), (15.8, 6.0, -10.0))):
         ring = body.sub(f"ring_{index}", (0.0, y, 0.0), (tilt, 0.0, tilt * 0.6))
