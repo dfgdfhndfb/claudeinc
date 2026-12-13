@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "gui_light": "front",
+  "textures": {
+    "particle": "bubblegun:item/ranger/abyssal_eclipse_bow"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        2.96,
+        -1.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        2.96,
+        -1.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.96,
+        0.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.96,
+        0.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "gui": {
+      "rotation": [
+        -72.0,
+        45.0,
+        90.0
+      ],
+      "translation": [
+        -1.651,
+        5.664,
+        1.834
+      ],
+      "scale": [
+        0.6768,
+        0.6768,
+        0.6768
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "translation": [
+        -0.498,
+        2.768,
+        0.0
+      ],
+      "scale": [
+        0.346,
+        0.346,
+        0.346
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        -90.0,
+        -45.0,
+        -90.0
+      ],
+      "translation": [
+        1.551,
+        5.558,
+        0.0
+      ],
+      "scale": [
+        0.6357,
+        0.6357,
+        0.6357
+      ]
+    }
+  }
+}

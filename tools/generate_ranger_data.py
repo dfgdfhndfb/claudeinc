@@ -661,7 +661,7 @@ def main(argv: list[str] | None = None) -> int:
             write_json(path, merged_tag(path, [mod(f"{set_id}_{piece}") for set_id, *_ in ARMOR_SETS]))
         for kind in AMMO:
             write_json(assets / "models" / "item" / f"{kind.id}.json",
-                       item_model(f"{MOD_ID}:item/ranger/ammo/{kind.id}"))
+                       item_model(f"{MOD_ID}:item/{kind.id}"))
         for material in MATERIAL_TEXTS:
             write_json(assets / "models" / "item" / f"{material}.json", item_model(f"{MOD_ID}:item/{material}"))
         for item in armor:

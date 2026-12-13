@@ -210,6 +210,66 @@ animations, build) → `assets/bubblegun/geo/ranger/<id>.geo.json` + `.layers.js
 - Item model JSON с `display` для gui, ground, fixed, thirdperson_righthand/lefthand, firstperson (первое лицо
   всё равно рисует код).
 
+### 6.1. Как это сделано (генератор `tools/ranger_weapons/`, дополнения к контракту)
+
+Запуск: `python3 -m tools.ranger_weapons.build [--only id ...]`; превью настоящими шейдерами —
+`python3 -m tools.ranger_weapons.preview.preview [--only ...] [--pose draw@0.5] [--sheets] [--hands]
+[--projectiles]`; листы — `docs/ranger/previews/{bows,crossbows,pistols,rifles,snipers,projectiles,display}.png`.
+
+**Корень и слои.** Корень модели — кость `weapon` (pivot 0,0,0), статичный корпус — `body` (у луков `riser`).
+Материал выбирается по кубу, слой — по кости: часть (`Part`) кладёт кубы особых материалов в дочернюю кость
+с префиксом слоя, которая двигается вместе с ней: `pearl_<кость>` (pearl, rainbow), `crystal_<кость>` (crystal,
+ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — iridescent), `channel_<кость>`,
+`glow_<кость>` (glow, magma, светящаяся тетива — emissive), `eye_<кость>`, `membrane_<кость>` (emissive),
+`liquid_<кость>` (jelly, venom_glass, string — translucent). Остальное — cutout (правило `"*"`). Сферы:
+`orb_*` — мыльные пузыри цвета `orb_tint` палитры, `orb_core_*` — энергоядра цвета `energy`. LOD: `fine_*`
+(насечки, жалюзи) пропадают дальше 20 блоков.
+
+**Дополнительные кости-механизмы** (к списку выше):
+- арбалеты: `limb_l`, `limb_r` (плечи дуги, поворот по y у направляющей), `string_l`, `string_r` (половины
+  тетивы; у кости есть поворот покоя, куб лежит вдоль её локального x — растяжение тетивы это масштаб по x),
+  `string` (центр тетивы на защёлке, несёт `arrow`), `latch` (защёлка), `cover` (крышка жёлоба), `crank`
+  (`crank_1`) — ворот/рычаг взвода, `feeder` — подача, `magazine`/`mag_round_<n>` у многозарядных; лишние
+  банки (двухзарядный) — суффикс `_1`: `limb_l_1`, `string_1`, `arrow_1`...;
+- огнестрел: `selector` (переводчик огня, рядом `mode_light_<n>`), `crane` (откидная рама барабана револьвера),
+  `breech` (переламывающийся блок стволов), `latch` (рычаг перелома), `hammer_1` (второй курок);
+- живые и особые: `jaw_<n>` и `head_*` (головы гидры), `petal_<n>` (лепестки раструба), `prong_<n>`
+  (разрядники), `mandible_<n>`, `wing_<n>`, `chain_<l|r>_<n>` (звенья цепей), `blade` (штык), `gear`, `cradle`,
+  `scope_upper` (вторая оптика), `arc` (дуга энергии змеиного лука), `riser`, `prong`.
+- `eject` есть у всех пистолетов и винтовок (у револьвера — у барабана, у двустволки — у казённика); у луков и
+  арбалетов его нет.
+
+**Договорённости анимаций** (что должен знать `RangerWeaponAnimator`):
+- Лук: в модели стрела `arrow` видна, но `draw` при прогрессе 0 прячет её (масштаб 0) и проявляет к 0.14. Пока
+  лук в руке, слой `draw` всегда привязан к натяжению (0 — тетива в покое); `fire` (неполное натяжение) и
+  `fire_charged` (полное) начинаются из натянутой позы — запускать их в момент, когда натяжение сброшено в 0.
+  `reload` — накладывание новой стрелы (рука к колчану), в конце стрела снова скрыта до натяжения.
+- Арбалет: в покое взведён и заряжен. `fire`, `fire_charged` и `critical` держат последний кадр
+  (`hold_on_last_frame`) — тетива спущена, болта нет, пока не сыграет `cock` (взвод + закладка, начинается из
+  спущенной позы) или `reload` (полный цикл: открыть крышку — вложить болт — натянуть — закрыть). При их запуске
+  код снимает слой выстрела. `charge` (заряд у Draconic Cataclysm) перетягивает дугу дальше взведённой.
+- Огнестрел: `fire` пистолета 0.3 с, винтовки 0.16 с (подходит для автомата), у снайперских с продольно-скользящим
+  затвором (`bolt_handle` поднимается на 65°) `fire` длится 1.1 с и включает передёргивание затвора рукой
+  (рукоять по кругу: вверх — назад — вперёд — вниз); `reload_empty` дольше `reload` и включает затворную задержку;
+  `jam` — затвор застревает на полпути и передёргивается; `empty` — щелчок курка; `inspect` — проверка патронника и
+  магазина, флип крышки линзы.
+- Длины: `draw` и `charge` — ровно 1.0 с; `idle` — 6 с, цикл без рывка; прочие — 0.3–3.2 с.
+- Скрытие масштабом (значение 0) используют только `arrow*`, `magazine` (во время смены), `mag_round_*`,
+  `charge_*`, `mode_light_*`, `eye_*` (моргание), `arc`, `glow_string_*`.
+
+**Снаряды и существа** (`geo/ranger/projectile/<name>`, текстуры `textures/entity/ranger/<name>.png`,
+анимации `animation.ranger.projectile.<name>.<anim>`): летят к −z, центр в начале координат; существа стоят на
+земле (y 0) мордой к −z. `foam_arrow`, `bolt`, `bubble_round`, `pearl_round`, `harpoon`, `dragon_bolt`, `star`,
+`hydra_head`, `arsenal_gun`, `singularity_core`, `portal_ring`, `bubble_bee`, `jellyfish` — `fly` (цикл); плюс
+`bubble_bee.sting`, `jellyfish.sting`, `hydra_head.bite`, `arsenal_gun.fire`, `singularity_core.collapse`,
+`portal_ring.open`; `foam_hound` и `bubble_beast` — `idle`, `run`, `jump`, `burst`; `soapworm_head` —
+`crawl`, `bite`; `soapworm_segment` — `crawl`; `mimic` — `hop`, `bite`.
+
+**Предмет.** `display` считается по габаритам модели: в слоте — по диагонали стволом вверх-вправо с наклоном к
+зрителю, на всю клетку; в рамке — та же картинка со стороны рамки; на земле — горизонтально, ~0.6 блока; в
+третьем лице — поворот 180° по y: ствол вдоль поднятой руки, рукоять (`grip_r`) в кулаке; в первом лице — та же
+ориентация с доворотом 5° к прицелу (код всё равно рисует своё).
+
 ## 7. Звуки
 
 События `bubblegun:ranger.<id>.<kind>`, kind: `fire`, `fire_charged`, `reload`, `equip`, `empty`, `mode`,
