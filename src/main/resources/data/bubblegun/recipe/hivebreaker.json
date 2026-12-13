@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    "MMF",
+    "M  "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "K": {
+      "item": "minecraft:honeycomb"
+    },
+    "F": {
+      "item": "bubblegun:abyssal_chain"
+    }
+  },
+  "result": {
+    "id": "bubblegun:hivebreaker",
+    "count": 1
+  }
+}

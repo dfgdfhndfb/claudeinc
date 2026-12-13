@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "I",
+    "S",
+    "C"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:flint"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    }
+  },
+  "result": {
+    "id": "bubblegun:foam_arrow",
+    "count": 16
+  }
+}

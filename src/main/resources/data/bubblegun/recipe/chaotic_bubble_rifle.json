@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    "MMF",
+    "M  "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:chrono_fragment"
+    },
+    "K": {
+      "item": "bubblegun:bubble_singularity_core"
+    },
+    "F": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:chaotic_bubble_rifle",
+    "count": 1
+  }
+}

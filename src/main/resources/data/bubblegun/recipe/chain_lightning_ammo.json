@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BMB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "tag": "bubblegun:ranger/base_ammo"
+    },
+    "M": {
+      "item": "minecraft:lightning_rod"
+    }
+  },
+  "result": {
+    "id": "bubblegun:chain_lightning_ammo",
+    "count": 8
+  }
+}

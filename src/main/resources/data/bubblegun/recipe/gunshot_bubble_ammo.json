@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BMB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "tag": "bubblegun:ranger/base_ammo"
+    },
+    "M": {
+      "item": "minecraft:fire_charge"
+    }
+  },
+  "result": {
+    "id": "bubblegun:gunshot_bubble_ammo",
+    "count": 8
+  }
+}

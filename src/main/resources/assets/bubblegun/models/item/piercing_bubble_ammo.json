@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bubblegun:item/ranger/ammo/piercing_bubble_ammo"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  K",
+    "MFM",
+    "F  "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:packed_ice"
+    },
+    "K": {
+      "item": "minecraft:spyglass"
+    },
+    "F": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:frostbite_sniper",
+    "count": 1
+  }
+}

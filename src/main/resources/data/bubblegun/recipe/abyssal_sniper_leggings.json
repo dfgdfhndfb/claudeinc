@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XYX",
+    "X X",
+    "X X"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:diamond"
+    },
+    "Y": {
+      "item": "bubblegun:abyssal_gel"
+    }
+  },
+  "result": {
+    "id": "bubblegun:abyssal_sniper_leggings",
+    "count": 1
+  }
+}

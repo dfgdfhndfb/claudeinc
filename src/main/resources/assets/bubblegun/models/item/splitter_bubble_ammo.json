@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bubblegun:item/ranger/ammo/splitter_bubble_ammo"
+  }
+}

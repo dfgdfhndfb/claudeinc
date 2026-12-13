@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    "MMF",
+    "M  "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:blaze_rod"
+    },
+    "K": {
+      "item": "bubblegun:amber_essence"
+    },
+    "F": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "bubblegun:emberstorm",
+    "count": 1
+  }
+}

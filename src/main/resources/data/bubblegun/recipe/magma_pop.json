@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:amber_essence"
+    },
+    "K": {
+      "item": "minecraft:magma_cream"
+    },
+    "F": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "bubblegun:magma_pop",
+    "count": 1
+  }
+}
