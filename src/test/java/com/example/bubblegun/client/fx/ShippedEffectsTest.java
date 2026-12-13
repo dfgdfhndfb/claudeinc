@@ -43,10 +43,13 @@ class ShippedEffectsTest {
                 "bubblegun:splash", "bubblegun:summoner/aura_foam", "bubblegun:summoner/aura_jelly",
                 "bubblegun:summoner/aura_pearl", "bubblegun:summoner/aura_rainbow",
                 "bubblegun:summoner/aura_bubble_king", "bubblegun:summoner/shield", "bubblegun:summoner/summon",
-                "bubblegun:summoner/helm_orb", "bubblegun:summoner/inclusion_bubbles",
-                "bubblegun:summoner/pop", "bubblegun:summoner/shield_fortress", "bubblegun:summoner/singularity",
-                "bubblegun:summoner/plasma_vent", "bubblegun:summoner/field_rainbow",
-                "bubblegun:summoner/field_bubble_king")) {
+                "bubblegun:summoner/hat_bubbles", "bubblegun:summoner/inclusion_bubbles",
+                "bubblegun:summoner/pop", "bubblegun:warrior/aura_foam_squire", "bubblegun:warrior/aura_brass_froth",
+                "bubblegun:warrior/aura_geyser_guard", "bubblegun:warrior/aura_diamond_surge",
+                "bubblegun:warrior/aura_tsunami_lord", "bubblegun:warrior/shield", "bubblegun:warrior/roar",
+                "bubblegun:warrior/helm_orb", "bubblegun:warrior/inclusion_bubbles", "bubblegun:warrior/pop",
+                "bubblegun:warrior/shield_fortress", "bubblegun:warrior/singularity", "bubblegun:warrior/plasma_vent",
+                "bubblegun:warrior/field_diamond_surge", "bubblegun:warrior/field_tsunami_lord")) {
             assertTrue(effects.containsKey(id), "missing " + id);
         }
     }
@@ -72,11 +75,11 @@ class ShippedEffectsTest {
         assertEquals(FxEffect.Kind.SHELL,
                 effects.get("bubblegun:summoner/shield").emitters().get(0).particle().kind());
         assertEquals(FxEffect.Pattern.PLAIN,
-                effects.get("bubblegun:summoner/shield").emitters().get(0).particle().look().pattern());
+                effects.get("bubblegun:warrior/shield").emitters().get(0).particle().look().pattern());
         assertEquals(FxEffect.Pattern.HEX,
-                effects.get("bubblegun:summoner/shield_fortress").emitters().get(0).particle().look().pattern());
-        assertTrue(effects.get("bubblegun:summoner/singularity").distortions().get(0).loop());
-        assertTrue(effects.get("bubblegun:summoner/field_bubble_king").flash().loop());
+                effects.get("bubblegun:warrior/shield_fortress").emitters().get(0).particle().look().pattern());
+        assertTrue(effects.get("bubblegun:warrior/singularity").distortions().get(0).loop());
+        assertTrue(effects.get("bubblegun:warrior/field_tsunami_lord").flash().loop());
     }
 
     @Test
@@ -85,6 +88,13 @@ class ShippedEffectsTest {
         float previous = -1.0f;
         for (String set : List.of("foam", "jelly", "pearl", "rainbow", "bubble_king")) {
             FxEffect aura = effects.get("bubblegun:summoner/aura_" + set);
+            float strength = aura.distortions().get(0).strength().at(0.0f);
+            assertTrue(strength > previous, set + " is stronger than the set before");
+            previous = strength;
+        }
+        previous = -1.0f;
+        for (String set : List.of("foam_squire", "brass_froth", "geyser_guard", "diamond_surge", "tsunami_lord")) {
+            FxEffect aura = effects.get("bubblegun:warrior/aura_" + set);
             float strength = aura.distortions().get(0).strength().at(0.0f);
             assertTrue(strength > previous, set + " is stronger than the set before");
             previous = strength;

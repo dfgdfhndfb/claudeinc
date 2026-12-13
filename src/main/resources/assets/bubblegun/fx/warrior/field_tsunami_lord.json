@@ -144,7 +144,7 @@
           "speed": -160
         },
         "follow": true,
-        "on_death": "summoner/pop"
+        "on_death": "warrior/pop"
       }
     }
   ],

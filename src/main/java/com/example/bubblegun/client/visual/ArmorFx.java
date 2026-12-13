@@ -26,9 +26,9 @@ import java.util.Set;
 
 /**
  * The mod's armour on every player in sight. Each piece put on sparkles where it sits; completing a set rings
- * out (a ring of its particles rising round the player, a chime, and a notice card for the wearer); a full set
- * wears a faint aura of its colour drifting up from the wearer, a little livelier for better sets. Auras follow
- * the aura setting, the rest the equipment effects setting.
+ * out (a ring of its particles rising round the player, a chime, and a notice card for the wearer), following the
+ * equipment effects setting. The full sets' auras are BubbleFX effects ({@code WarriorArmorFx},
+ * {@code SummonerArmorFx}).
  */
 @Environment(EnvType.CLIENT)
 public final class ArmorFx {
@@ -38,8 +38,6 @@ public final class ArmorFx {
     };
     /** Where on the body each slot's piece sits, as a share of the height (same order as {@link #SLOTS}). */
     private static final float[] SLOT_HEIGHTS = {0.1f, 0.4f, 0.65f, 0.9f};
-    private static final float BASE_AURA_CHANCE = 0.05f;
-    private static final float AURA_CHANCE_PER_RANK = 0.025f;
     private static final int PIECE_SPARKS = 5;
     private static final int SET_RING = 16;
     private static final double SET_RING_RADIUS = 0.8;
@@ -91,10 +89,7 @@ public final class ArmorFx {
                     setComplete(world, player, set);
                 }
             }
-            // Summoner sets wear their BubbleFX aura instead (SummonerArmorFx).
-            if (set != null && set.warrior() && visible && config.auras()) {
-                aura(world, player, set);
-            }
+            // The full sets' auras are drawn by WarriorArmorFx and SummonerArmorFx (BubbleFX).
         }
         WORN.keySet().retainAll(present);
     }
@@ -150,16 +145,5 @@ public final class ArmorFx {
                     Text.translatable("armor_set.bubblegun." + set.id()), ArmorVisuals.color(set, world.getTime()),
                     set.rank() >= PRECIOUS_RANK));
         }
-    }
-
-    /** The faint aura of a full set, drifting up from the wearer. */
-    private static void aura(ClientWorld world, AbstractClientPlayerEntity player, ArmorVisuals.Look set) {
-        Random random = world.getRandom();
-        if (random.nextFloat() >= BASE_AURA_CHANCE + AURA_CHANCE_PER_RANK * set.rank()) {
-            return;
-        }
-        world.addParticle(ArmorVisuals.particle(set, random, world.getTime()), player.getParticleX(0.7),
-                player.getY() + random.nextDouble() * player.getHeight() * 0.9, player.getParticleZ(0.7), 0.0, 0.015,
-                0.0);
     }
 }

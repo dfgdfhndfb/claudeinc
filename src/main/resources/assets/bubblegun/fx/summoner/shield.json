@@ -4,8 +4,7 @@
       "count": 1,
       "particle": {
         "type": "shell",
-        "pattern": "plain",
-        "lifetime": 0.5,
+        "lifetime": 0.45,
         "size": [
           [
             0,
@@ -42,7 +41,7 @@
       ],
       "shape": {
         "type": "sphere",
-        "radius": 1.1,
+        "radius": 1.15,
         "surface": true
       },
       "particle": {
