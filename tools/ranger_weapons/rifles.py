@@ -146,27 +146,27 @@ def foamstorm_ar(palette: WeaponPalette) -> Built:
     _receiver(g, -7.0)
     _bolt(g)
     g.trigger(y=1.0, z=-1.0)
-    _stock_solid(body, 8.0)
+    _stock_solid(body, 7.4)
     # Carry handle with a rear sight.
     body.box((0.0, 5.7, -1.6), (0.9, 0.5, 6.0), "metal")
     for z in (1.0, -4.2):
         body.box((0.0, 5.0, z), (0.9, 1.1, 0.7), "metal")
     body.box((0.0, 6.2, 0.8), (0.6, 0.5, 0.5), "trim")
     # Long vented handguard with a glow between the slats.
-    _handguard(body, -7.0, -16.6, radius=1.4, material="dark")
-    vents(body, -15.8, -7.6, 2.9, 8, height=1.4, x=1.3, material="metal", glow=None)
+    _handguard(body, -7.0, -15.8, radius=1.4, material="dark")
+    vents(body, -15.0, -7.6, 2.9, 8, height=1.4, x=1.3, material="metal", glow=None)
     heat = body.sub("chamber_0", (0.0, 2.9, -11.7))
     for sign in (-1, 1):
         heat.box((sign * 1.2, 2.9, -11.7), (0.15, 1.1, 8.0), "glow")
-    _barrel(body, -16.6, -20.4)
-    brake = body.sub("fine_brake", (0.0, 2.9, -20.6))
+    _barrel(body, -15.8, -19.2)
+    brake = body.sub("fine_brake", (0.0, 2.9, -19.4))
     for index in range(3):
-        brake.box((0.0, 2.9, -19.8 - index * 0.5), (1.6, 0.25, 0.25), "dark")
-    body.box((0.0, 4.6, -16.0), (0.35, 1.4, 0.5), "trim")
+        brake.box((0.0, 2.9, -18.6 - index * 0.5), (1.6, 0.25, 0.25), "dark")
+    body.box((0.0, 4.6, -15.2), (0.35, 1.4, 0.5), "trim")
     magazine = _box_magazine(g, -4.6, length=5.6, curve=4.0, body="film", rounds=6, radius=0.4)
     magazine.box((0.0, -1.6, -4.6), (0.1, 4.4, 1.0), "liquid")
     g.selector((-1.15, 2.0, 1.6), [(1.12, 2.3, 1.9), (1.12, 2.3, 1.2)], "glow")
-    g.anchors(muzzle=(0.0, 2.9, -21.3), grip_l=(0.0, 1.4, -11.0), eject=(-1.15, 3.2, -1.2))
+    g.anchors(muzzle=(0.0, 2.9, -20.1), grip_l=(0.0, 1.4, -11.0), eject=(-1.15, 3.2, -1.2))
     return g.built()
 
 

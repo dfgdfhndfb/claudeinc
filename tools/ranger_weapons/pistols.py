@@ -98,11 +98,11 @@ def bubble_revolver(palette: WeaponPalette) -> Built:
     body.box((0.0, 4.15, -1.0), (1.4, 0.4, 3.6), "metal")
     body.box((0.0, 1.05, -1.0), (1.6, 0.5, 4.2), "metal")
     body.box((0.0, 2.9, -2.85), (1.7, 3.4, 0.7), "metal", engrave=e)
-    body.prism((0.0, 3.25, -6.2), 0.78, 6.4, "metal", engrave=e)
-    body.box((0.0, 4.12, -6.1), (0.5, 0.35, 6.4), "metal")
+    body.prism((0.0, 3.25, -5.8), 0.78, 5.6, "metal", engrave=e)
+    body.box((0.0, 4.12, -5.7), (0.5, 0.35, 5.6), "metal")
     body.prism((0.0, 2.25, -4.8), 0.34, 3.6, "metal")
-    body.prism((0.0, 3.25, -9.4), 0.9, 0.5, "trim")
-    body.box((0.0, 4.5, -9.0), (0.25, 0.45, 0.7), "trim")
+    body.prism((0.0, 3.25, -8.6), 0.9, 0.5, "trim")
+    body.box((0.0, 4.5, -8.2), (0.25, 0.45, 0.7), "trim")
     body.box((0.0, 4.4, 0.55), (0.6, 0.3, 0.6), "dark")
     g.trigger(y=0.9, z=-0.9, guard="trim", size=0.9)
     crane = g.root.sub("crane", (0.0, 1.5, -2.3))
@@ -123,7 +123,7 @@ def bubble_revolver(palette: WeaponPalette) -> Built:
     hammer.box((0.0, 3.2, 1.55), (0.6, 2.0, 0.6), "metal", rotation=(-14.0, 0.0, 0.0))
     hammer.box((0.0, 4.25, 2.1), (0.7, 0.4, 0.9), "trim", rotation=(-25.0, 0.0, 0.0))
     g.rig["cylinder"] = 6
-    g.anchors(muzzle=(0.0, 3.25, -9.8), grip_l=(0.95, -1.4, 1.4), eject=(0.9, 2.65, -1.0))
+    g.anchors(muzzle=(0.0, 3.25, -9.0), grip_l=(0.95, -1.4, 1.4), eject=(0.9, 2.65, -1.0))
     return g.built()
 
 
@@ -144,14 +144,14 @@ def double_trouble(palette: WeaponPalette) -> Built:
     breech = g.root.sub("breech", (0.0, 1.4, -3.3))
     for index, (y, energy) in enumerate(((4.0, 0), (2.2, 1))):
         barrel = breech.sub(f"barrel_{index}", (0.0, y, -3.4))
-        barrel.prism((0.0, y, -6.9), 0.88, 6.6, "film", sides=8)
-        barrel.prism((0.0, y, -6.9), 0.66, 6.3, "liquid" if energy == 0 else "channel:1", sides=8, spin=22.5)
-        for z in (-3.8, -6.9, -9.9):
+        barrel.prism((0.0, y, -6.4), 0.88, 5.6, "film", sides=8)
+        barrel.prism((0.0, y, -6.4), 0.66, 5.3, "liquid" if energy == 0 else "channel:1", sides=8, spin=22.5)
+        for z in (-3.8, -6.4, -8.9):
             barrel.prism((0.0, y, z), 0.96, 0.55, "metal", engrave=e)
-        barrel.prism((0.0, y, -10.5), 1.02, 0.7, "trim")
-        barrel.prism((0.0, y, -10.88), 0.5, 0.08, f"glow:{energy}")
+        barrel.prism((0.0, y, -9.5), 1.02, 0.7, "trim")
+        barrel.prism((0.0, y, -9.88), 0.5, 0.08, f"glow:{energy}")
     breech.box((0.0, 3.1, -4.3), (1.3, 3.2, 1.4), "metal")
-    breech.box((0.0, 3.1, -8.4), (1.0, 2.6, 0.6), "metal")
+    breech.box((0.0, 3.1, -7.6), (1.0, 2.6, 0.6), "metal")
     latch = g.root.sub("latch", (0.0, 5.0, 1.6))
     latch.box((0.0, 5.25, 1.3), (0.7, 0.4, 1.6), "trim")
     latch.box((-0.5, 5.25, 0.7), (0.7, 0.4, 0.5), "trim")
@@ -162,7 +162,7 @@ def double_trouble(palette: WeaponPalette) -> Built:
         hammer.box((x, 5.0, 3.25), (0.6, 0.35, 0.8), "trim", rotation=(-28.0, 0.0, 0.0))
     g.rig["hammer"] = True
     g.rig["break"] = True
-    g.anchors(muzzle=(0.0, 3.1, -11.0), grip_l=(1.05, -1.4, 0.8), eject=(0.0, 3.1, -3.2))
+    g.anchors(muzzle=(0.0, 3.1, -10.0), grip_l=(1.05, -1.4, 0.8), eject=(0.0, 3.1, -3.2))
     return g.built()
 
 
@@ -362,7 +362,10 @@ def mimic_maw(palette: WeaponPalette) -> Built:
     for index, y in enumerate((1.0, 0.0, -1.0, -2.0, -3.0)):
         grip.box(body, (0.0, y, 0.0), (1.9 - 0.06 * index, 0.86, 2.5 - 0.08 * index), "flesh", seed=index)
         grip.box(body, (0.0, y - 0.45, 0.0), (1.7, 0.12, 2.3), "bone", seed=10 + index)
-    grip.box(body, (0.0, -3.7, 0.1), (1.6, 0.6, 2.0), "flesh")
+    # The magazine: an egg sac of bubbles hanging under the grip, swallowed and spat out on a reload.
+    sac = g.magazine(grip.point((0.0, -3.5, 0.1)), tuple(v * 5.0 for v in grip.down))
+    grip.box(sac, (0.0, -3.8, 0.1), (1.6, 0.6, 2.0), "flesh")
+    g.rounds(sac, [grip.point((0.0, -4.4, -0.4)), grip.point((0.0, -4.5, 0.5))], 0.42)
     # The claw guard.
     for index in range(3):
         body.box((0.0, 0.2 - index * 0.35, -1.5 - index * 0.55), (0.5, 0.5, 0.9), "bone",
@@ -373,6 +376,8 @@ def mimic_maw(palette: WeaponPalette) -> Built:
     head.box((0.0, 3.9, -1.8), (2.6, 1.8, 6.4), "flesh")
     head.box((0.0, 4.9, -1.2), (2.1, 0.5, 4.8), "flesh", seed=4)
     head.box((0.0, 3.0, 1.4), (2.4, 2.6, 1.2), "flesh", seed=6)
+    head.box((0.0, 3.7, -5.6), (2.2, 1.3, 1.4), "flesh", seed=9)
+    head.box((0.0, 4.35, -5.3), (1.6, 0.4, 1.0), "flesh", seed=11)
     for sign in (-1, 1):
         head.box((sign * 1.33, 3.9, -2.5), (0.1, 0.4, 4.0), "trim")
         head.box((sign * 1.0, 5.25, 0.6), (0.4, 0.9, 0.4), "bone", rotation=(-20.0, 0.0, sign * 20.0))
@@ -389,6 +394,7 @@ def mimic_maw(palette: WeaponPalette) -> Built:
         for sign in (-1, 1):
             jaw.box((sign * 0.95, 2.4, z), (0.3, 0.5, 0.3), "bone", rotation=(0.0, 45.0, 0.0))
     jaw.box((0.0, 2.25, -2.2), (1.4, 0.15, 3.6), "flesh", seed=8)
+    jaw.box((0.0, 1.8, -5.3), (2.1, 0.8, 1.4), "flesh", seed=10)
     body.orb("orb_core_maw", (0.0, 2.6, -2.2), 0.75)
     for index, (x, y, z, radius) in enumerate(((0.75, 5.2, -2.6, 0.42), (-0.75, 5.2, -2.6, 0.42),
                                                (0.0, 5.35, -0.9, 0.5), (1.3, 4.5, -0.2, 0.32))):
@@ -399,7 +405,7 @@ def mimic_maw(palette: WeaponPalette) -> Built:
     for index in range(3):
         slide.box((0.0, 5.0 - index * 0.05, 1.6 - index * 0.7), (1.0, 0.5, 0.5), "bone",
                   rotation=(30.0, 0.0, 0.0))
-    g.anchors(muzzle=(0.0, 2.6, -5.4), grip_l=(0.95, -1.2, 0.6), eject=(-1.3, 3.6, 0.6))
+    g.anchors(muzzle=(0.0, 2.6, -6.4), grip_l=(0.95, -1.2, 0.6), eject=(-1.3, 3.6, 0.6))
     return g.built()
 
 
@@ -407,28 +413,28 @@ def sovereign_handcannon(palette: WeaponPalette) -> Built:
     g = gun("sovereign_handcannon", "PISTOL")
     body = g.body
     e = engraving(palette)
-    grip = Grip((0.0, -0.3, 1.1), 14.0)
+    grip = Grip((0.0, -0.3, 0.6), 12.0)
     inner = pistol_grip(body, grip, top=1.6, bottom=-3.8, width=2.2, depth=2.8, panel="pearl", frame="gold",
                         window=True)
     _magazine(g, grip, inner, 1.6, -3.8, rounds=4, plate="gold", radius=0.32)
     stepped(body, -3.4, 2.8, 0.9, 2.9, 2.4, "metal", bevel=0.4, top=False, bottom=True, engrave=e)
     body.box((0.0, 1.9, -3.5), (2.2, 2.0, 0.3), "gold")
     g.trigger(y=0.9, z=-1.4, guard="gold", size=1.05)
-    slide = g.slide(back=3.2, travel=2.0, y=4.0)
-    stepped(slide, -5.4, 3.2, 2.9, 5.2, 2.3, "metal", bevel=0.45, engrave=e)
+    slide = g.slide(back=2.9, travel=2.0, y=4.0)
+    stepped(slide, -5.4, 2.9, 2.9, 5.2, 2.3, "metal", bevel=0.45, engrave=e)
     for sign in (-1, 1):
         slide.box((sign * 1.17, 4.0, -1.1), (0.08, 0.35, 7.6), "gold")
         slide.box((sign * 1.17, 4.6, -1.1), (0.08, 0.15, 7.0), "channel:1")
     slide.box((-1.16, 4.1, 1.0), (0.05, 0.9, 1.6), "dark")
     # The barrel and its crowned muzzle.
-    body.prism((0.0, 4.0, -7.6), 1.0, 4.6, "metal", engrave=e)
-    for z in (-6.0, -8.0):
+    body.prism((0.0, 4.0, -7.3), 1.0, 4.0, "metal", engrave=e)
+    for z in (-6.0, -7.8):
         body.prism((0.0, 4.0, z), 1.12, 0.4, "gold")
-    body.prism((0.0, 4.0, -10.0), 1.3, 0.6, "gold")
-    body.prism((0.0, 4.0, -10.34), 0.7, 0.08, "glow")
+    body.prism((0.0, 4.0, -9.6), 1.3, 0.6, "gold")
+    body.prism((0.0, 4.0, -9.94), 0.7, 0.08, "glow")
     for index in range(6):
         angle = math.radians(index * 60.0 + 30.0)
-        body.box((1.3 * math.cos(angle), 4.0 + 1.3 * math.sin(angle), -10.6), (0.35, 0.35, 0.9), "gold",
+        body.box((1.3 * math.cos(angle), 4.0 + 1.3 * math.sin(angle), -10.1), (0.35, 0.35, 0.9), "gold",
                  rotation=(0.0, 0.0, index * 60.0 + 75.0))
     # The rainbow core in its cradle at the back.
     cradle = body.sub("cradle", (0.0, 6.4, 1.6))
@@ -443,7 +449,7 @@ def sovereign_handcannon(palette: WeaponPalette) -> Built:
         lamp = body.sub(f"charge_{index}", (1.22, 2.2, -0.4 - index * 0.8))
         lamp.box((1.22, 2.2, -0.4 - index * 0.8), (0.1, 0.5, 0.55), f"glow:{index}")
     g.selector((-1.2, 2.2, 1.9), [(1.22, 2.9, 1.6), (1.22, 2.9, 0.9), (1.22, 2.9, 0.2)], "glow")
-    g.anchors(muzzle=(0.0, 4.0, -10.9), grip_l=(1.05, -1.3, 0.7), eject=(-1.2, 4.1, 1.0))
+    g.anchors(muzzle=(0.0, 4.0, -10.5), grip_l=(1.05, -1.3, 0.7), eject=(-1.2, 4.1, 1.0))
     return g.built()
 
 

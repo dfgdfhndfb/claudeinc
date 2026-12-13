@@ -42,6 +42,9 @@ class Clip:
         for key in keys:
             if key[0] < -1e-9 or key[0] > self.length + 1e-6:
                 raise ValueError(f"{bone} {channel}: a key at {key[0]} lies outside 0..{self.length}")
+        if channel == "scale" and any(min(key[1]) <= 0.01 for key in keys):
+            # A part shown and hidden by its scale: straight stretches, so a curve never dips below nothing.
+            keys = [(key[0], key[1], "linear") for key in keys]
         self.bones.setdefault(bone, {})[channel] = list(keys)
 
     def rot(self, bone: str, keys: list[Key]) -> None:

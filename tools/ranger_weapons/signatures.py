@@ -580,7 +580,7 @@ def _frostbite_launcher(weapon: Weapon, built: Built, clips: dict[str, Clip]) ->
     """Frost crystals at the prod's tips grow as it is spanned and crack off a little as it fires."""
     for side in ("l", "r"):
         crystal_bone = f"crystal_tip_{side}"
-        clips["fire"].scale(crystal_bone, kick((0.0, 0.04, 0.45), (-0.25, -0.25, -0.25), rest=ONE))
+        clips["fire"].scale(crystal_bone, kick((0.0, 0.04, 0.45), uniform(0.75), settle=uniform(1.05), rest=ONE))
         clips["cock"].scale(crystal_bone, [(0.0, uniform(0.75)), (clips["cock"].length, ONE)])
         _idle(clips).scale(crystal_bone, wave(IDLE_LENGTH, 3.0, (0.03, 0.08, 0.03), rest=ONE))
 
@@ -657,11 +657,12 @@ def _serpent_longbow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> No
     """The energy arc between head and tail springs out only at full draw and snaps away on the release; the
     serpent's coils tighten round the grip as it draws."""
     hidden = uniform(0.0)
-    clips["draw"].scale("arc", [(0.0, hidden, "linear"), (0.86, hidden, "linear"), (0.95, uniform(1.1)),
-                                (1.0, ONE)])
+    clips["draw"].scale("arc", [(0.0, hidden, "linear"), (0.86, hidden, "linear"), (0.95, uniform(1.1), "linear"),
+                                (1.0, ONE, "linear")])
     for name in ("fire", "fire_charged"):
         start = ONE if name == "fire_charged" else hidden
-        clips[name].scale("arc", [(0.0, start, "linear"), (0.08, hidden, "linear"), (clips[name].length, hidden)])
+        clips[name].scale("arc", [(0.0, start, "linear"), (0.08, hidden, "linear"),
+                                  (clips[name].length, hidden, "linear")])
     _idle(clips).scale("arc", [(0.0, hidden), (IDLE_LENGTH, hidden)])
     for name in ("equip", "unequip", "reload", "inspect", "critical"):
         clips[name].scale("arc", [(0.0, hidden), (clips[name].length, hidden)])
@@ -689,7 +690,7 @@ def _frostfoam_bow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None
         for index in range(3):
             bone = f"crystal_{tag}_{index}"
             clips["draw"].scale(bone, [(0.0, uniform(0.85)), (1.0, uniform(1.15))])
-            clips["fire_charged"].scale(bone, kick((0.0, 0.05, 0.5), (0.2, 0.2, 0.2), rest=ONE))
+            clips["fire_charged"].scale(bone, kick((0.0, 0.05, 0.5), uniform(1.2), settle=uniform(0.95), rest=ONE))
     for index in range(2):
         clips["fire"].scale(f"orb_frozen_{index}", pulse(0.0, 0.05, 0.3, 1.15))
 

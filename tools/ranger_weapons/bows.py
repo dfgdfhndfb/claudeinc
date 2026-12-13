@@ -72,34 +72,34 @@ def bubblewood_bow(palette: WeaponPalette) -> Built:
 
 
 def serpent_longbow(palette: WeaponPalette) -> Built:
-    shape = BowShape(tip=(16.4, 4.2), limb_base=(5.4, 0.2), draw=9.0, bend=10.0, arrow_length=17.0)
+    shape = BowShape(tip=(15.2, 4.2), limb_base=(5.4, 0.2), draw=9.0, bend=10.0, arrow_length=17.0)
     frame = bow("serpent_longbow", shape)
     e = engraving(palette)
     _riser_core(frame, "scale", half=5.8, depth=2.4, width=1.7, grip="grip", engrave=e)
     # The serpent's coils wound round the grip.
     for index, y in enumerate((-1.6, -0.4, 0.8)):
         frame.riser.ring((0.0, y, 0.15), 1.25, 0.45, 0.6, "scale", axis="y", count=10, seed=index)
-    controls = [(5.4, 0.2), (8.6, -1.6), (12.0, 2.4), (14.4, 1.6), (16.4, 4.2)]
+    controls = [(5.4, 0.2), (8.4, -1.6), (11.4, 2.4), (13.4, 1.6), (15.2, 4.2)]
     points = limb_pair(frame, controls, (1.6, 0.9), (1.5, 0.8), "scale", segments=8)
     for part, sign in ((frame.limb_top, 1), (frame.limb_bottom, -1)):
         belly = [(0.0, sign * y, z + 0.6) for _, y, z in points[1:7]]
         part.sweep(belly, 0.35, 0.2, "channel", overlap=0.1)
     # The head at the top tip: a skull, glowing eyes and a lit fang reaching forwards.
-    head = frame.limb_top.sub("head", (0.0, 16.4, 4.2))
-    head.box((0.0, 17.0, 3.6), (1.9, 1.4, 2.6), "scale")
-    head.box((0.0, 17.5, 2.4), (1.4, 0.7, 1.4), "scale", seed=2)
-    head.box((0.0, 16.4, 2.6), (1.2, 0.5, 1.6), "scale", seed=4)
+    head = frame.limb_top.sub("head", (0.0, 15.2, 4.2))
+    head.box((0.0, 15.8, 3.6), (1.9, 1.4, 2.6), "scale")
+    head.box((0.0, 16.3, 2.4), (1.4, 0.7, 1.4), "scale", seed=2)
+    head.box((0.0, 15.2, 2.6), (1.2, 0.5, 1.6), "scale", seed=4)
     for sign in (-1, 1):
-        head.box((sign * 0.96, 17.25, 3.0), (0.1, 0.4, 0.5), "eye")
-    head.box((0.0, 16.6, 1.4), (0.3, 0.3, 1.2), "glow")
-    head.box((0.0, 16.6, 0.7), (0.5, 0.2, 0.4), "glow")
+        head.box((sign * 0.96, 16.05, 3.0), (0.1, 0.4, 0.5), "eye")
+    head.box((0.0, 15.4, 1.4), (0.3, 0.3, 1.2), "glow")
+    head.box((0.0, 15.4, 0.7), (0.5, 0.2, 0.4), "glow")
     # The rattle at the bottom tip.
     for index in range(4):
-        frame.limb_bottom.box((0.0, -16.6 - index * 0.55, 4.2 + index * 0.15), (1.2 - index * 0.15, 0.45,
+        frame.limb_bottom.box((0.0, -15.4 - index * 0.55, 4.2 + index * 0.15), (1.2 - index * 0.15, 0.45,
                                                                                1.0 - index * 0.1), "trim")
     # The energy arc that springs between head and tail at full draw.
     arc = frame.root.sub("arc", (0.0, 0.0, -2.0))
-    arc.sweep(arc_points((0.0, 0.0, 1.0), 16.5, 80.0, 280.0, 10, plane="yz", squash=0.28), 0.3, 0.3, "channel",
+    arc.sweep(arc_points((0.0, 0.0, 1.0), 15.3, 80.0, 280.0, 10, plane="yz", squash=0.28), 0.3, 0.3, "channel",
               overlap=0.15)
     string_pair(frame, glow="beam")
     arrow_shaft(frame, head="glow", fletch="scale", shaft="metal")
@@ -257,11 +257,11 @@ def celestial_starbow(palette: WeaponPalette) -> Built:
 
 
 def draconic_annihilator(palette: WeaponPalette) -> Built:
-    shape = BowShape(tip=(16.6, 5.0), limb_base=(5.8, 0.4), draw=9.5, bend=9.0, arrow_length=18.0)
+    shape = BowShape(tip=(15.8, 5.0), limb_base=(5.8, 0.4), draw=9.5, bend=9.0, arrow_length=18.0)
     frame = bow("draconic_annihilator", shape)
     e = engraving(palette)
     _riser_core(frame, "scale", half=6.2, depth=3.0, width=2.2, grip="grip", engrave=e)
-    controls = [(5.8, 0.4), (10.4, -2.2), (14.6, 0.8), (16.6, 5.0)]
+    controls = [(5.8, 0.4), (10.2, -2.2), (14.0, 0.8), (15.8, 5.0)]
     points = limb_pair(frame, controls, (2.2, 1.2), (2.0, 1.0), "scale", segments=7, engrave=e)
     # Wing bones: gold spikes along the backs and membranes behind.
     for part, sign in ((frame.limb_top, 1), (frame.limb_bottom, -1)):

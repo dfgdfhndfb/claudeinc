@@ -1,0 +1,256 @@
+package com.example.bubblegun.client.geo;
+
+import com.example.bubblegun.ranger.core.RangerRoster;
+import com.example.bubblegun.ranger.core.WeaponCategory;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The ranger's fifty weapons and their projectiles as the game loads them: every model parses cleanly with its
+ * layer config, has the anchors the code reads and the mechanisms its animations move, is the size the design
+ * gives its category, and every weapon's animations are there, move only bones it has and keep sane scales.
+ */
+class RangerWeaponModelsTest {
+
+    private static final Path ASSETS = Path.of("src/main/resources/assets/bubblegun");
+    private static final List<String> ALWAYS = List.of("idle", "equip", "unequip", "fire", "reload", "inspect",
+            "critical");
+    private static final List<String> PROJECTILES = List.of("foam_arrow", "bolt", "bubble_round", "pearl_round",
+            "harpoon", "dragon_bolt", "star", "bubble_bee", "foam_hound", "jellyfish", "soapworm_head",
+            "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun", "singularity_core",
+            "portal_ring");
+    /**
+     * Bones whose scale shows or hides them (0 is hidden): bolts and arrows, magazines swapped on a reload, rounds,
+     * lamps, eyes (they blink shut), the serpent's arc and the glow of a bowstring that lights as it is drawn.
+     */
+    private static final List<String> SHOWN_BY_SCALE = List.of("arrow", "magazine", "mag_round_", "charge_",
+            "mode_light_", "eye_", "arc", "glow_string");
+
+    private static GeoModel load(String folder, String name, List<String> warnings) throws IOException {
+        Path geo = ASSETS.resolve("geo/" + folder + name + ".geo.json");
+        Path layers = ASSETS.resolve("geo/" + folder + name + ".layers.json");
+        GeoLayerConfig config;
+        try (Reader reader = Files.newBufferedReader(layers, StandardCharsets.UTF_8)) {
+            config = GeoLayerConfig.parse(layers.toString(), JsonParser.parseReader(reader), warnings::add);
+        }
+        try (Reader reader = Files.newBufferedReader(geo, StandardCharsets.UTF_8)) {
+            return GeoModelParser.parse(geo.toString(), reader, config, warnings::add);
+        }
+    }
+
+    private static Map<String, GeoAnimation> animations(String path, List<String> warnings) throws IOException {
+        Path file = ASSETS.resolve("animations/" + path + ".animation.json");
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            return GeoAnimationParser.parse(file.toString(), reader, warnings::add);
+        }
+    }
+
+    /** The model's extent along an axis (0 x, 1 y, 2 z), model pixels, from its bones' pivots and baked quads. */
+    private static float extent(GeoModel model, int axis) {
+        float low = Float.POSITIVE_INFINITY;
+        float high = Float.NEGATIVE_INFINITY;
+        for (GeoBone bone : model.bones()) {
+            float pivot = axis == 0 ? bone.pivotX() : axis == 1 ? bone.pivotY() : bone.pivotZ();
+            for (GeoQuad quad : bone.quads()) {
+                for (int corner = 0; corner < 4; corner++) {
+                    float value = pivot + quad.position(corner, axis);
+                    low = Math.min(low, value);
+                    high = Math.max(high, value);
+                }
+            }
+        }
+        return high - low;
+    }
+
+    @Test
+    void everyWeaponLoadsCleanlyWithItsTextureAndItemModel() throws IOException {
+        assertEquals(50, RangerRoster.ALL.size());
+        for (RangerRoster.Entry entry : RangerRoster.ALL) {
+            List<String> warnings = new ArrayList<>();
+            GeoModel model = load("ranger/", entry.id(), warnings);
+            assertTrue(warnings.isEmpty(), entry.id() + ": " + warnings);
+            assertTrue(model.boneCount() > 10, entry.id() + " is more than a handful of parts");
+            assertTrue(Files.exists(ASSETS.resolve("textures/item/ranger/" + entry.id() + ".png")),
+                    entry.id() + " has a texture");
+            Path item = ASSETS.resolve("models/item/" + entry.id() + ".json");
+            JsonObject json;
+            try (Reader reader = Files.newBufferedReader(item, StandardCharsets.UTF_8)) {
+                json = JsonParser.parseReader(reader).getAsJsonObject();
+            }
+            assertEquals("minecraft:builtin/entity", json.get("parent").getAsString(), entry.id());
+            JsonObject display = json.getAsJsonObject("display");
+            for (String place : List.of("gui", "ground", "fixed", "thirdperson_righthand", "thirdperson_lefthand",
+                    "firstperson_righthand", "firstperson_lefthand")) {
+                assertTrue(display.has(place), entry.id() + " says how it is shown in " + place);
+                float scale = display.getAsJsonObject(place).getAsJsonArray("scale").get(0).getAsFloat();
+                assertTrue(scale > 0.1f && scale <= 4.0f, entry.id() + " " + place + " scale " + scale);
+            }
+        }
+    }
+
+    @Test
+    void anchorsAndMechanismsAreThere() throws IOException {
+        for (RangerRoster.Entry entry : RangerRoster.ALL) {
+            GeoModel model = load("ranger/", entry.id(), new ArrayList<>());
+            String id = entry.id();
+            for (String anchor : List.of("grip_r", "grip_l", "muzzle")) {
+                assertTrue(model.hasBone(anchor), id + " has the " + anchor + " anchor");
+                assertTrue(model.bone(model.boneIndex(anchor)).quads().isEmpty(), id + " " + anchor + " is empty");
+            }
+            GeoBone grip = model.bone(model.boneIndex("grip_r"));
+            assertEquals(0.0f, grip.pivotX(), 1e-4f, id + " grip at the origin");
+            assertEquals(24.0f, grip.pivotY(), 1e-4f, id + " grip at the origin");
+            assertEquals(0.0f, grip.pivotZ(), 1e-4f, id + " grip at the origin");
+            WeaponCategory category = entry.category();
+            switch (category) {
+                case BOW -> {
+                    for (String bone : List.of("string", "string_top", "string_bottom", "limb_top", "limb_bottom",
+                            "arrow")) {
+                        assertTrue(model.hasBone(bone), id + " has " + bone);
+                    }
+                    assertEquals(model.boneIndex("string"), model.bone(model.boneIndex("grip_l")).parent(),
+                            id + ": the drawing hand rides the string");
+                }
+                case CROSSBOW -> {
+                    for (String bone : List.of("string", "string_l", "string_r", "limb_l", "limb_r", "arrow",
+                            "latch", "trigger")) {
+                        assertTrue(model.hasBone(bone), id + " has " + bone);
+                    }
+                }
+                case PISTOL, RIFLE, SNIPER -> {
+                    assertTrue(model.hasBone("eject"), id + " has the eject anchor");
+                    assertTrue(model.hasBone("trigger"), id + " has a trigger");
+                    assertTrue(model.hasBone("slide") || model.hasBone("bolt") || model.hasBone("cylinder")
+                            || model.hasBone("breech"), id + " has a slide, bolt, cylinder or breech");
+                    if (category != WeaponCategory.PISTOL || !id.equals("bubble_revolver")) {
+                        assertTrue(model.hasBone("magazine") || model.hasBone("breech"), id + " has a magazine");
+                    }
+                }
+            }
+            if (category == WeaponCategory.SNIPER) {
+                assertTrue(model.hasBone("scope") && model.hasBone("lens") && model.hasBone("scope_eye"),
+                        id + " has its optic");
+            }
+            // Gun muzzles lie ahead of the grip (-z), along the barrel.
+            if (category != WeaponCategory.BOW) {
+                assertTrue(model.bone(model.boneIndex("muzzle")).pivotZ() < -5.0f, id + " muzzle ahead");
+            }
+        }
+        GeoModel revolver = load("ranger/", "bubble_revolver", new ArrayList<>());
+        assertTrue(revolver.hasBone("cylinder") && revolver.hasBone("hammer") && revolver.hasBone("crane"));
+        GeoModel mimic = load("ranger/", "mimic_maw", new ArrayList<>());
+        assertTrue(mimic.hasBone("jaw") && mimic.hasBone("eye_0"), "the mimic has a jaw and eyes");
+        GeoModel jelly = load("ranger/", "jellyfish_blaster", new ArrayList<>());
+        assertTrue(jelly.hasBone("tentacle_0_2"), "the jellyfish blaster has tentacles");
+        GeoModel portal = load("ranger/", "portal_pistol", new ArrayList<>());
+        assertNotNull(portal.bone(portal.boneIndex("orb_core_portal")).sphere(), "the portal centre is a sphere");
+        assertEquals(GeoLayer.CHANNEL, portal.bone(portal.boneIndex("channel_ring_0")).layer());
+    }
+
+    @Test
+    void sizesFollowTheDesign() throws IOException {
+        for (RangerRoster.Entry entry : RangerRoster.ALL) {
+            GeoModel model = load("ranger/", entry.id(), new ArrayList<>());
+            float length = switch (entry.category()) {
+                case BOW -> extent(model, 1);
+                default -> extent(model, 2);
+            };
+            float[] range = switch (entry.category()) {
+                case PISTOL -> new float[] {9.0f, 14.0f};
+                case RIFLE -> new float[] {24.0f, 32.0f};
+                case SNIPER -> new float[] {32.0f, 44.0f};
+                case BOW -> new float[] {22.0f, 34.0f};
+                case CROSSBOW -> new float[] {18.0f, 28.0f};
+            };
+            // Quads are measured without their bones' turns, so allow a pixel either way.
+            assertTrue(length >= range[0] - 1.0f && length <= range[1] + 1.0f,
+                    entry.id() + " is " + length + " pixels long");
+        }
+    }
+
+    @Test
+    void everyWeaponHasItsAnimationsMovingOnlyItsBones() throws IOException {
+        float[] sample = new float[3];
+        for (RangerRoster.Entry entry : RangerRoster.ALL) {
+            String id = entry.id();
+            Set<String> bones = new HashSet<>();
+            for (GeoBone bone : load("ranger/", id, new ArrayList<>()).bones()) {
+                bones.add(bone.name());
+            }
+            List<String> warnings = new ArrayList<>();
+            Map<String, GeoAnimation> animations = animations("ranger/" + id, warnings);
+            assertTrue(warnings.isEmpty(), id + ": " + warnings);
+            List<String> required = new ArrayList<>(ALWAYS);
+            required.add(entry.category() == WeaponCategory.BOW ? "draw" : "empty");
+            if (entry.category() == WeaponCategory.CROSSBOW) {
+                required.add("cock");
+            } else if (entry.category() != WeaponCategory.BOW) {
+                required.add("reload_empty");
+                required.add("jam");
+            }
+            for (String name : required) {
+                assertNotNull(animations.get("animation.ranger." + id + "." + name), id + " has " + name);
+            }
+            GeoAnimation draw = animations.get("animation.ranger." + id + ".draw");
+            if (draw != null) {
+                assertEquals(1.0f, draw.length(), 1e-4f, id + " draw is scrolled by the draw, 0..1");
+            }
+            GeoAnimation charge = animations.get("animation.ranger." + id + ".charge");
+            if (charge != null) {
+                assertEquals(1.0f, charge.length(), 1e-4f, id + " charge is scrolled by the charge, 0..1");
+            }
+            for (GeoAnimation animation : animations.values()) {
+                assertTrue(animation.name().startsWith("animation.ranger." + id + "."), animation.name());
+                for (BoneAnimation track : animation.bones()) {
+                    assertTrue(bones.contains(track.bone()), animation.name() + " moves a bone the model lacks: "
+                            + track.bone());
+                    if (track.scale() == null) {
+                        continue;
+                    }
+                    boolean shownByScale = SHOWN_BY_SCALE.stream().anyMatch(track.bone()::startsWith);
+                    for (int step = 0; step <= 40; step++) {
+                        track.scale().sample(animation.length() * step / 40.0f, sample);
+                        for (float value : sample) {
+                            assertTrue(value >= -0.01f && value < 1.8f, animation.name() + " scales "
+                                    + track.bone() + " to " + value);
+                            assertTrue(shownByScale || value > 0.3f, animation.name() + " shrinks "
+                                    + track.bone() + " to " + value + " (only bolts, rounds and lamps vanish)");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void projectilesAndCreaturesLoadAndMove() throws IOException {
+        for (String name : PROJECTILES) {
+            List<String> warnings = new ArrayList<>();
+            GeoModel model = load("ranger/projectile/", name, warnings);
+            assertTrue(warnings.isEmpty(), name + ": " + warnings);
+            Map<String, GeoAnimation> animations = animations("ranger/projectile/" + name, warnings);
+            assertTrue(warnings.isEmpty(), name + ": " + warnings);
+            assertTrue(!animations.isEmpty(), name + " has animations");
+            for (GeoAnimation animation : animations.values()) {
+                assertTrue(AnimationController.missingBones(model, animation).isEmpty(),
+                        animation.name() + " moves bones " + name + " lacks");
+            }
+        }
+    }
+}
