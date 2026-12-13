@@ -501,3 +501,152 @@ def _bubble_singularity_cannon(weapon: Weapon, built: Built, clips: dict[str, Cl
                                                                    "linear"), (0.7, ZERO)])
         clips["special"].rot(bone, [(0.0, ZERO), (1.2, axis_value(2, 360.0)), ])
         clips["special"].pos(bone, [(0.0, ZERO), (0.3, (0.0, 0.0, -4.0)), (0.9, (0.0, 0.0, -4.0)), (1.2, ZERO)])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Crossbows
+# ---------------------------------------------------------------------------------------------------------------
+
+def _copy_channel(clips: dict[str, Clip], source: str, target: str, channel: str) -> None:
+    """Gives ``target`` the same keys as ``source`` in every clip that moves ``source`` on ``channel``."""
+    for clip in clips.values():
+        if clip.has(source, channel):
+            clip.set(target, channel, list(clip.bones[source][channel]))
+
+
+@_register("foam_repeater")
+def _foam_repeater(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The lever on top is thrown forward and back to span it (a repeater's stroke), and the bolts in the
+    magazine drop one place as the feeder takes the lowest."""
+    stroke = [(0.0, ZERO), (0.05, ZERO, "linear"), (0.18, (-55.0, 0.0, 0.0)), (0.3, (-50.0, 0.0, 0.0)),
+              (0.38, ZERO, "linear"), (0.4, ZERO)]
+    clips["cock"].rot("crank", stroke)
+    reload = clips["reload"]
+    length = reload.length
+    reload.rot("crank", [(0.0, ZERO), (length * 0.66, ZERO, "linear"), (length * 0.76, (-55.0, 0.0, 0.0)),
+                         (length * 0.86, ZERO, "linear"), (length, ZERO)])
+    clips["inspect"].rot("crank", [(0.0, ZERO), (0.6, ZERO), (0.9, (-30.0, 0.0, 0.0)), (1.4, (-30.0, 0.0, 0.0)),
+                                   (1.6, ZERO), (2.8, ZERO)])
+    clips["cock"].scale("mag_round_0", [(0.0, ONE, "linear"), (0.15, uniform(0.0), "linear"),
+                                        (0.35, uniform(0.0), "linear"), (0.4, ONE)])
+    for index in (1, 2):
+        clips["cock"].pos(f"mag_round_{index}", [(0.0, ZERO), (0.3, (0.0, -0.5, 0.0)), (0.39, (0.0, -0.5, 0.0),
+                                                                                         "linear"),
+                                                 (0.4, ZERO, "linear")])
+
+
+@_register("twinshot_crossbow")
+def _twinshot_crossbow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Each prod has its lamp: they go dark as their bolts fly and light again, one after the other, as they are
+    spanned; switching mode blinks them together."""
+    for index in range(2):
+        lamp = f"charge_{index}"
+        clips["fire"].scale(lamp, [(0.0, ONE, "linear"), (0.04 + index * 0.05, uniform(0.3), "linear"),
+                                   (0.45, uniform(0.3))])
+        start = clips["cock"].length * (0.55 + index * 0.2)
+        clips["cock"].scale(lamp, [(0.0, uniform(0.3)), (start, uniform(0.3), "linear"),
+                                   (start + 0.08, uniform(1.4)), (min(clips["cock"].length, start + 0.2), ONE)])
+        clips["mode_switch"].scale(lamp, pulse(0.0, 0.1, 0.45, 1.5))
+        _idle(clips).scale(lamp, wave(IDLE_LENGTH, 2.0, (0.1, 0.1, 0.1), phase=index * math.pi, rest=ONE))
+
+
+@_register("hydra_crossbow")
+def _hydra_crossbow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The three heads snap their jaws as the bolts leave, one after another; they hiss in idle."""
+    for index in range(3):
+        delay = index * 0.04
+        clips["fire"].rot(f"jaw_{index}", [(0.0, ZERO), (delay, ZERO, "linear"), (delay + 0.05, (28.0, 0.0, 0.0),
+                                                                                    "linear"),
+                                           (delay + 0.25, (6.0, 0.0, 0.0)), (0.45, ZERO)])
+        clips["critical"].rot(f"jaw_{index}", kick((0.0, 0.05, 0.45), (36.0, 0.0, 0.0)))
+        hiss = 1.5 + index * 1.4
+        _idle(clips).rot(f"jaw_{index}", [(0.0, ZERO), (hiss, ZERO), (hiss + 0.2, (18.0, 0.0, 0.0)),
+                                          (hiss + 0.5, ZERO), (IDLE_LENGTH, ZERO)])
+
+
+@_register("bubble_harpoon")
+def _bubble_harpoon(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The reel pays out rope as the harpoon flies and winds it back on a reload; the bubble head wobbles."""
+    clips["fire"].rot("crank", [(0.0, ZERO, "linear"), (0.45, axis_value(0, 900.0))])
+    clips["reload"].rot("crank", [(0.0, ZERO), (clips["reload"].length * 0.5, axis_value(0, -1080.0)),
+                                  (clips["reload"].length, axis_value(0, -1440.0))])
+    _idle(clips).scale("orb_harpoon", wave(IDLE_LENGTH, 2.0, (0.05, -0.04, 0.05), rest=ONE))
+    clips["cock"].bones.pop("crank", None)
+    clips["cock"].rot("crank", [(0.0, ZERO), (clips["cock"].length, axis_value(0, -360.0))])
+
+
+@_register("frostbite_launcher")
+def _frostbite_launcher(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Frost crystals at the prod's tips grow as it is spanned and crack off a little as it fires."""
+    for side in ("l", "r"):
+        crystal_bone = f"crystal_tip_{side}"
+        clips["fire"].scale(crystal_bone, kick((0.0, 0.04, 0.45), (-0.25, -0.25, -0.25), rest=ONE))
+        clips["cock"].scale(crystal_bone, [(0.0, uniform(0.75)), (clips["cock"].length, ONE)])
+        _idle(clips).scale(crystal_bone, wave(IDLE_LENGTH, 3.0, (0.03, 0.08, 0.03), rest=ONE))
+
+
+@_register("explosive_foam_crossbow")
+def _explosive_foam_crossbow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The foam seethes in its barrel; the lamps count down in turn on every shot."""
+    _idle(clips).scale("chamber_0", [(0.0, ONE), (0.4, (1.03, 1.05, 1.0)), (0.7, (0.99, 0.98, 1.0)),
+                                     (1.2, (1.04, 1.03, 1.0)), (1.5, ONE), (IDLE_LENGTH, ONE)])
+    clips["fire"].scale("chamber_0", pulse(0.0, 0.06, 0.4, 1.1))
+    for index in range(3):
+        _idle(clips).scale(f"mode_light_{index}", [(0.0, ONE), (1.0 + index * 0.3, ONE),
+                                                   (1.1 + index * 0.3, uniform(1.4)), (1.3 + index * 0.3, ONE),
+                                                   (IDLE_LENGTH, ONE)])
+        clips["fire"].scale(f"mode_light_{index}", pulse(0.05 + index * 0.08, 0.1 + index * 0.08,
+                                                         0.25 + index * 0.06, 1.6))
+
+
+@_register("chain_reaper")
+def _chain_reaper(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The chains hanging from the arms sway, whip out as it fires and rattle on a reload."""
+    for side, sign in (("l", 1.0), ("r", -1.0)):
+        for link in range(4):
+            bone = f"chain_{side}_{link}"
+            lag = link * 0.7
+            _idle(clips).rot(bone, wave(IDLE_LENGTH, 2.0, (8.0 + link * 2.0, 0.0, sign * 4.0), phase=-lag))
+            clips["fire"].rot(bone, kick((0.0, 0.05 + link * 0.02, 0.45), (-30.0 - link * 6.0, 0.0, sign * 10.0)))
+            clips["critical"].rot(bone, kick((0.0, 0.05 + link * 0.02, 0.5), (-45.0, 0.0, sign * 20.0)))
+            clips["reload"].rot(bone, wave(clips["reload"].length, clips["reload"].length / 4,
+                                           (14.0, 0.0, sign * 6.0), phase=-lag))
+
+
+@_register("phantom_bolt")
+def _phantom_bolt(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The feed core inside the see-through frame breathes and runs a bolt of light forward as it spans."""
+    _idle(clips).scale("feeder", wave(IDLE_LENGTH, 2.0, (0.1, 0.1, 0.0), rest=ONE))
+    clips["cock"].bones.pop("feeder", None)
+    clips["cock"].pos("feeder", [(0.0, (0.0, 0.0, 2.0)), (clips["cock"].length * 0.7, (0.0, 0.0, -0.4)),
+                                 (clips["cock"].length, ZERO)])
+    clips["fire"].scale("orb_core_feed", pulse(0.0, 0.04, 0.4, 1.5))
+
+
+@_register("bubble_beast_launcher")
+def _bubble_beast_launcher(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The belly breathes and heaves as the creature is spat out; the creature on the rail wriggles."""
+    _idle(clips).scale("chamber_0", wave(IDLE_LENGTH, 2.0, (0.05, 0.06, 0.0), rest=ONE))
+    clips["fire"].scale("chamber_0", [(0.0, ONE, "linear"), (0.06, (0.88, 0.85, 1.05), "linear"),
+                                      (0.25, (1.06, 1.08, 1.0)), (0.45, ONE)])
+    clips["cock"].scale("chamber_0", [(0.0, ONE), (clips["cock"].length * 0.5, (1.1, 1.12, 1.0)),
+                                      (clips["cock"].length, ONE)])
+    _idle(clips).rot("orb_beast_bolt", wave(IDLE_LENGTH, 1.0, (0.0, 8.0, 6.0)))
+
+
+@_register("draconic_cataclysm")
+def _draconic_cataclysm(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Both cranks wind together; the skull's jaw opens as it charges and roars on the shot; the three chambers
+    burn brighter one after another as it is spanned."""
+    _copy_channel(clips, "crank", "crank_1", "rotation")
+    clips["fire"].rot("jaw", kick((0.0, 0.05, 0.45), (24.0, 0.0, 0.0), settle=(6.0, 0.0, 0.0)))
+    clips["charge"].rot("jaw", [(0.0, ZERO), (1.0, (22.0, 0.0, 0.0))])
+    clips["fire_charged"].rot("jaw", [(0.0, (22.0, 0.0, 0.0), "linear"), (0.05, (34.0, 0.0, 0.0), "linear"),
+                                      (0.6, (4.0, 0.0, 0.0))])
+    clips["special"].rot("jaw", [(0.0, ZERO), (0.3, (36.0, 0.0, 0.0)), (0.9, (32.0, 0.0, 0.0)), (1.2, ZERO)])
+    for index in range(3):
+        start = clips["cock"].length * (0.2 + index * 0.2)
+        clips["cock"].scale(f"chamber_{index}", pulse(start, start + 0.1, start + 0.3, 1.25))
+        clips["charge"].scale(f"chamber_{index}", [(0.0, ONE), ((index + 1) / 3.0, uniform(1.25)), (1.0, uniform(1.2))])
+        _idle(clips).scale(f"chamber_{index}", wave(IDLE_LENGTH, 1.5, (0.04, 0.04, 0.04), phase=index * 2.0,
+                                                    rest=ONE))

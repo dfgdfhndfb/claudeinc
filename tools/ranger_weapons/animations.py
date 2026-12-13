@@ -181,6 +181,242 @@ def mechanics_bow(weapon: Weapon, built: Built) -> dict[str, Clip]:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Crossbows
+# ---------------------------------------------------------------------------------------------------------------
+
+#: How far a crossbow's prod relaxes forwards when the string is loosed, degrees.
+PROD_RELAX = 9.0
+
+
+def _ang(x: float, z: float) -> float:
+    """The angle of an x-z vector that a Bedrock turn of +t about y lowers by t."""
+    return math.atan2(-z, x)
+
+
+def crossbow_pose(rig: Rig, index: int, relax: float, pull: float) -> dict[str, dict[str, tuple]]:
+    """The pose of crossbow bank ``index``: its prod arms relaxed ``relax`` degrees forwards (negative bends
+    them back past spanned) and its nock moved ``pull`` pixels along z from the latch (negative is forwards).
+    Each string half hangs from its arm's tip, laid along its own x, so it is turned and stretched along x to
+    reach the nock exactly."""
+    suffix = "" if index == 0 else f"_{index}"
+    dy, dx = rig["bank_offsets"][index]
+    prod_z, span, sweep, latch_z = (rig.number("prod_z"), rig.number("half_span"), rig.number("sweep"),
+                                    rig.number("latch_z"))
+    pose: dict[str, dict[str, tuple]] = {f"string{suffix}": {"position": (0.0, 0.0, pull)}}
+    for side, sign in (("l", 1.0), ("r", -1.0)):
+        pivot = (dx + sign * 0.6, prod_z)
+        tip = (dx + sign * span, prod_z + sweep)
+        turn = math.radians(sign * relax)
+        radius = math.hypot(tip[0] - pivot[0], tip[1] - pivot[1])
+        angle = _ang(tip[0] - pivot[0], tip[1] - pivot[1]) - turn
+        moved = (pivot[0] + radius * math.cos(angle), pivot[1] - radius * math.sin(angle))
+        rest = (dx - tip[0], latch_z - tip[1])
+        now = (dx - moved[0], latch_z + pull - moved[1])
+        string_turn = _wrap(_ang(*rest) - _ang(*now) - turn)
+        pose[f"limb_{side}{suffix}"] = {"rotation": (0.0, math.degrees(turn), 0.0)}
+        pose[f"string_{side}{suffix}"] = {"rotation": (0.0, math.degrees(string_turn), 0.0),
+                                          "scale": (math.hypot(*now) / math.hypot(*rest), 1.0, 1.0)}
+    return pose
+
+
+def released_pull(rig: Rig) -> float:
+    """Where the nock sits (from the latch, pixels along z) once the string is loosed: straight between the
+    relaxed tips."""
+    pivot = 0.6
+    span, sweep = rig.number("half_span"), rig.number("sweep")
+    turn = math.radians(PROD_RELAX)
+    radius = math.hypot(span - pivot, sweep)
+    angle = _ang(span - pivot, sweep) - turn
+    tip_z = rig.number("prod_z") - radius * math.sin(angle)
+    return tip_z - rig.number("latch_z")
+
+
+def mechanics_crossbow(weapon: Weapon, built: Built) -> dict[str, Clip]:
+    """A crossbow, spanned and loaded at rest. ``fire`` looses the string (it snaps forwards, the prod flexes and
+    rings, the bolt is gone) and holds that pose; ``cock`` spans it again (the crank or lever works, the string is
+    drawn back to the latch, the feeder lays a bolt in the groove); ``reload`` is the whole cycle by hand: the
+    cover opens, a bolt is laid in, the string is drawn, the cover closes. The prod folds away on unequip."""
+    rig = built.rig
+    names = set(_names(built))
+    banks = int(rig.number("banks", 1))
+    loosed = released_pull(rig)
+    clips: dict[str, Clip] = {}
+
+    def timeline(points: list[tuple[float, float, float, str]], only: int | None = None) -> list:
+        result = []
+        for time, relax, pull, mode in points:
+            merged: dict[str, dict[str, tuple]] = {}
+            for index in range(banks):
+                if only is not None and index != only:
+                    continue
+                merged.update(crossbow_pose(rig, index, relax, pull))
+            result.append((time, merged, mode))
+        return result
+
+    def arrows(clip: Clip, keys: list, only: int | None = None) -> None:
+        for index in range(banks):
+            if only is None or index == only:
+                clip.scale("arrow" if index == 0 else f"arrow_{index}", keys)
+
+    def snap(length: float, strength: float) -> list:
+        return [(0.0, 0.0, 0.0, "linear"), (0.04, PROD_RELAX * (1.0 + 0.35 * strength), loosed - 0.6 * strength,
+                                            "linear"),
+                (0.1, PROD_RELAX * 0.8, loosed + 0.25 * strength, "catmullrom"),
+                (0.18, PROD_RELAX * 1.1, loosed - 0.1, "catmullrom"), (length, PROD_RELAX, loosed, "catmullrom")]
+
+    def trigger(clip: Clip, at: float = 0.0) -> None:
+        if "trigger" in names:
+            clip.rot("trigger", [(0.0, ZERO), (at, ZERO, "linear"), (at + 0.04, (-20.0, 0.0, 0.0), "linear"),
+                                 (at + 0.25, (-8.0, 0.0, 0.0)), (min(clip.length, at + 0.45), ZERO), (clip.length, ZERO)])
+        if "latch" in names:
+            clip.rot("latch", [(0.0, ZERO), (at, ZERO, "linear"), (at + 0.03, (-25.0, 0.0, 0.0), "linear"),
+                               (clip.length, (-25.0, 0.0, 0.0))])
+
+    fire = Clip(0.45, "hold_on_last_frame")
+    _apply_poses(fire, timeline(snap(0.45, 1.0)))
+    arrows(fire, [(0.0, uniform(0.0), "linear"), (0.45, uniform(0.0), "linear")])
+    trigger(fire)
+    clips["fire"] = fire
+    if weapon.charged:
+        charge = Clip(1.0)
+        _apply_poses(charge, timeline([(0.0, 0.0, 0.0, "catmullrom"), (1.0, -6.0, 1.2, "catmullrom")]))
+        if "crank" in names:
+            charge.rot("crank", [(0.0, ZERO), (1.0, axis_value(0, -540.0))])
+        clips["charge"] = charge
+        fire_charged = Clip(0.6, "hold_on_last_frame")
+        _apply_poses(fire_charged, timeline([(0.0, -6.0, 1.2, "linear")] + snap(0.6, 1.6)[1:]))
+        arrows(fire_charged, [(0.0, uniform(0.0), "linear"), (0.6, uniform(0.0), "linear")])
+        trigger(fire_charged)
+        clips["fire_charged"] = fire_charged
+
+    quick = bool(rig.get("repeater"))
+    cock = Clip(0.4 if quick else 0.95)
+    length = cock.length
+    _apply_poses(cock, timeline([(0.0, PROD_RELAX, loosed, "catmullrom"), (length * 0.15, PROD_RELAX, loosed,
+                                                                           "catmullrom"),
+                                 (length * 0.7, -1.5, 0.3, "linear"), (length * 0.76, 0.0, 0.0, "catmullrom"),
+                                 (length, 0.0, 0.0, "catmullrom")]))
+    arrows(cock, [(0.0, uniform(0.0), "linear"), (length * 0.7, uniform(0.0), "linear"), (length * 0.85, ONE),
+                  (length, ONE)])
+    for index in range(banks):
+        bone = "arrow" if index == 0 else f"arrow_{index}"
+        cock.pos(bone, [(0.0, (0.0, 1.2, 1.0)), (length * 0.7, (0.0, 1.2, 1.0)), (length * 0.9, ZERO),
+                        (length, ZERO)])
+    if "crank" in names:
+        turns = -360.0 if quick else -720.0
+        cock.rot("crank", [(0.0, ZERO), (length * 0.12, ZERO, "linear"), (length * 0.72, axis_value(0, turns),
+                                                                          "linear"),
+                           (length, axis_value(0, turns))])
+    if "feeder" in names:
+        cock.pos("feeder", [(0.0, ZERO), (length * 0.55, ZERO), (length * 0.75, (0.0, -0.6, 0.0), "linear"),
+                            (length * 0.9, ZERO), (length, ZERO)])
+    if "latch" in names:
+        cock.rot("latch", [(0.0, (-25.0, 0.0, 0.0)), (length * 0.68, (-25.0, 0.0, 0.0), "linear"),
+                           (length * 0.74, ZERO, "linear"), (length, ZERO)])
+    clips["cock"] = cock
+
+    reload = Clip(1.6 if quick else 2.2)
+    length = reload.length
+    if "magazine" in names:
+        _magazine_swap(reload, built, 0.1, length * 0.6)
+        _apply_poses(reload, timeline([(0.0, PROD_RELAX, loosed, "catmullrom"), (length * 0.65, PROD_RELAX, loosed,
+                                                                                 "catmullrom"),
+                                       (length * 0.88, -1.0, 0.2, "linear"), (length * 0.92, 0.0, 0.0, "catmullrom"),
+                                       (length, 0.0, 0.0, "catmullrom")]))
+        arrows(reload, [(0.0, uniform(0.0), "linear"), (length * 0.88, uniform(0.0), "linear"),
+                        (length * 0.95, ONE), (length, ONE)])
+        if "crank" in names:
+            reload.rot("crank", [(0.0, ZERO), (length * 0.66, ZERO, "linear"), (length * 0.88, axis_value(0, -360.0),
+                                                                                "linear"),
+                                 (length, axis_value(0, -360.0))])
+    else:
+        # Open, lay the bolt in, draw, close.
+        _apply_poses(reload, timeline([(0.0, PROD_RELAX, loosed, "catmullrom"), (length * 0.5, PROD_RELAX, loosed,
+                                                                                 "catmullrom"),
+                                       (length * 0.78, -1.5, 0.3, "linear"), (length * 0.82, 0.0, 0.0,
+                                                                               "catmullrom"),
+                                       (length, 0.0, 0.0, "catmullrom")]))
+        arrows(reload, [(0.0, uniform(0.0), "linear"), (length * 0.22, uniform(0.0), "linear"),
+                        (length * 0.3, ONE), (length, ONE)])
+        for index in range(banks):
+            bone = "arrow" if index == 0 else f"arrow_{index}"
+            reload.pos(bone, [(0.0, (0.0, 3.0, 2.0)), (length * 0.22, (0.0, 3.0, 2.0)),
+                              (length * 0.38, (0.0, 0.6, loosed * 0.2)), (length * 0.45, (0.0, 0.0, loosed)),
+                              (length * 0.5, (0.0, 0.0, loosed)), (length * 0.78, (0.0, 0.0, 0.3), "linear"),
+                              (length * 0.82, ZERO), (length, ZERO)])
+        if "crank" in names:
+            reload.rot("crank", [(0.0, ZERO), (length * 0.5, ZERO, "linear"), (length * 0.78, axis_value(0, -900.0),
+                                                                               "linear"),
+                                 (length, axis_value(0, -900.0))])
+        hand = _pivot(built, "grip_l")
+        nock = _pivot(built, "string")
+        reach = tuple(n - h for n, h in zip(nock, hand))
+        reload.pos("grip_l", [(0.0, ZERO), (length * 0.12, (0.0, 3.0, 2.0)), (length * 0.3, (reach[0], reach[1] + 1.0,
+                                                                                              reach[2] + loosed)),
+                              (length * 0.45, (reach[0], reach[1] + 0.5, reach[2] + loosed * 0.5)),
+                              (length * 0.6, ZERO), (length, ZERO)])
+    if "cover" in names:
+        reload.rot("cover", [(0.0, ZERO), (length * 0.08, ZERO, "linear"), (length * 0.2, (-70.0, 0.0, 0.0)),
+                             (length * 0.84, (-70.0, 0.0, 0.0), "linear"), (length * 0.9, (3.0, 0.0, 0.0), "linear"),
+                             (length * 0.95, ZERO), (length, ZERO)])
+    if "latch" in names:
+        reload.rot("latch", [(0.0, (-25.0, 0.0, 0.0)), (length * 0.8, (-25.0, 0.0, 0.0), "linear"),
+                             (length * 0.84, ZERO, "linear"), (length, ZERO)])
+    clips["reload"] = reload
+
+    empty = Clip(0.3)
+    if "trigger" in names:
+        empty.rot("trigger", [(0.0, ZERO, "linear"), (0.05, (-20.0, 0.0, 0.0), "linear"), (0.3, ZERO)])
+    _apply_poses(empty, timeline([(0.0, PROD_RELAX, loosed, "linear"), (0.05, PROD_RELAX * 1.15, loosed - 0.2,
+                                                                         "linear"),
+                                  (0.3, PROD_RELAX, loosed, "catmullrom")]))
+    arrows(empty, [(0.0, uniform(0.0), "linear"), (0.3, uniform(0.0), "linear")])
+    clips["empty"] = empty
+
+    equip = Clip(0.7)
+    _apply_poses(equip, timeline([(0.0, 55.0, loosed, "catmullrom"), (0.3, 20.0, loosed * 0.6, "catmullrom"),
+                                  (0.45, -2.0, 0.2, "catmullrom"), (0.55, 0.8, -0.1, "catmullrom"),
+                                  (0.7, 0.0, 0.0, "catmullrom")]))
+    clips["equip"] = equip
+    unequip = Clip(0.45)
+    _apply_poses(unequip, timeline([(0.0, 0.0, 0.0, "catmullrom"), (0.45, 55.0, loosed, "catmullrom")]))
+    clips["unequip"] = unequip
+
+    inspect = Clip(2.8)
+    _apply_poses(inspect, timeline([(0.0, 0.0, 0.0, "catmullrom"), (0.6, 0.0, 0.0, "catmullrom"),
+                                    (0.9, -2.5, 0.8, "catmullrom"), (1.5, -2.5, 0.8, "linear"),
+                                    (1.56, 1.5, -0.3, "linear"), (1.66, -0.8, 0.15, "catmullrom"),
+                                    (1.8, 0.0, 0.0, "catmullrom"), (2.8, 0.0, 0.0, "catmullrom")]))
+    if "cover" in names:
+        inspect.rot("cover", [(0.0, ZERO), (1.9, ZERO), (2.1, (-35.0, 0.0, 0.0)), (2.5, (-35.0, 0.0, 0.0)),
+                              (2.65, ZERO, "linear"), (2.8, ZERO)])
+    if "crank" in names:
+        inspect.rot("crank", [(0.0, ZERO), (0.6, ZERO), (0.9, axis_value(0, -180.0)), (2.8, axis_value(0, -180.0))])
+    clips["inspect"] = inspect
+
+    critical = Clip(0.5, "hold_on_last_frame")
+    _apply_poses(critical, timeline(snap(0.5, 1.5)))
+    arrows(critical, [(0.0, uniform(0.0), "linear"), (0.5, uniform(0.0), "linear")])
+    trigger(critical)
+    clips["critical"] = critical
+
+    if weapon.switches_modes:
+        switch = Clip(0.45)
+        if "selector" in names:
+            switch.rot("selector", [(0.0, ZERO, "linear"), (0.08, (40.0, 0.0, 0.0), "linear"),
+                                    (0.18, (32.0, 0.0, 0.0)), (0.3, (36.0, 0.0, 0.0)), (0.45, ZERO)])
+        _apply_poses(switch, timeline([(0.0, 0.0, 0.0, "catmullrom"), (0.15, -1.2, 0.2, "catmullrom"),
+                                       (0.45, 0.0, 0.0, "catmullrom")]))
+        clips["mode_switch"] = switch
+    if weapon.special:
+        special = Clip(1.2)
+        _apply_poses(special, timeline([(0.0, 0.0, 0.0, "catmullrom"), (0.3, -6.0, 1.0, "catmullrom"),
+                                        (0.8, -6.0, 1.0, "catmullrom"), (1.2, 0.0, 0.0, "catmullrom")]))
+        clips["special"] = special
+    return clips
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Firearms
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -578,6 +814,7 @@ def decorate(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
 
 MECHANICS = {
     "BOW": mechanics_bow,
+    "CROSSBOW": mechanics_crossbow,
     "PISTOL": mechanics_gun,
     "RIFLE": mechanics_gun,
     "SNIPER": mechanics_gun,

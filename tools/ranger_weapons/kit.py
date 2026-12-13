@@ -453,57 +453,63 @@ class Crossbow:
         return Built(self.model, self.rig)
 
 
+def string_yaw(tip: Vec3, nock: Vec3) -> float:
+    """The rest turn about y (degrees) of a crossbow string half hanging from ``tip``: its cube lies along the
+    bone's local x (towards -x from a tip on the left, +x from one on the right), and the turn lays it towards
+    the nock, so the animation can stretch it along its own length with a scale on x.
+
+    In the x-z plane a Bedrock turn of +t about y carries +x towards -z: it subtracts t from
+    ``atan2(-z, x)`` of any vector.
+    """
+    target = math.atan2(-(nock[2] - tip[2]), nock[0] - tip[0])
+    local = math.pi if tip[0] > nock[0] else 0.0
+    return math.degrees(local - target)
+
+
 def crossbow(weapon_id: str, *, prod_z: float, half_span: float, sweep: float, latch_z: float, prod_y: float = 3.0,
              banks: list[tuple[float, float]] | None = None) -> Crossbow:
     """A crossbow's frame: a ``body`` (stock and rail), and per bank (``(y, x)`` offsets; default one centred) a
-    prod of two arms ``limb_l`` and ``limb_r`` pivoting at ``prod_z`` (their tips ``half_span`` out and swept
-    ``sweep`` pixels back), string halves ``string_l`` and ``string_r`` hanging from the tips to the latch-held
-    centre ``string`` at ``latch_z``, which carries the bolt ``arrow``. At rest the crossbow is spanned and loaded.
-    """
+    prod of two arms ``limb_l`` and ``limb_r`` pivoting near the rail at ``prod_z`` (their tips ``half_span`` out
+    and swept ``sweep`` pixels back), string halves ``string_l`` and ``string_r`` hanging from the tips to the
+    latch-held centre ``string`` at ``latch_z``, which carries the bolt ``arrow``. At rest the crossbow is spanned
+    and loaded."""
     model, root = start(weapon_id)
     body = root.sub("body", (0.0, 0.0, 0.0))
     frames = []
-    for index, (dy, dx) in enumerate(banks or [(0.0, 0.0)]):
+    offsets = banks or [(0.0, 0.0)]
+    for index, (dy, dx) in enumerate(offsets):
         suffix = "" if index == 0 else f"_{index}"
         y = prod_y + dy
         limb_l = root.sub(f"limb_l{suffix}", (dx + 0.6, y, prod_z))
         limb_r = root.sub(f"limb_r{suffix}", (dx - 0.6, y, prod_z))
         tip_l = (dx + half_span, y, prod_z + sweep)
         tip_r = (dx - half_span, y, prod_z + sweep)
-        string_l = limb_l.sub(f"string_l{suffix}", tip_l)
-        string_r = limb_r.sub(f"string_r{suffix}", tip_r)
         nock = (dx, y, latch_z)
+        string_l = limb_l.sub(f"string_l{suffix}", tip_l, (0.0, string_yaw(tip_l, nock), 0.0))
+        string_r = limb_r.sub(f"string_r{suffix}", tip_r, (0.0, string_yaw(tip_r, nock), 0.0))
         string = root.sub(f"string{suffix}", nock)
         arrow = string.sub(f"arrow{suffix}", nock)
         frames.append(CrossbowBank(suffix, limb_l, limb_r, string_l, string_r, string, arrow, tip_l, nock,
                                    half_span))
     rig = Rig({"category": "CROSSBOW", "banks": len(frames), "prod_z": prod_z, "half_span": half_span,
-               "sweep": sweep, "latch_z": latch_z,
-               "bank_offsets": [(dy, dx) for dy, dx in (banks or [(0.0, 0.0)])], "prod_y": prod_y})
+               "sweep": sweep, "latch_z": latch_z, "bank_offsets": list(offsets), "prod_y": prod_y})
     return Crossbow(model, root, body, frames, rig)
 
 
 def crossbow_strings(frame: Crossbow, material: str = "string", thickness: float = 0.3,
                      glow: str | None = None) -> None:
-    """Every bank's string halves from the tips to the latch, and its nock serving."""
+    """Every bank's string halves (each laid along its bone's local x, see :func:`string_yaw`) and nock
+    serving."""
     for bank in frame.banks:
         dx = bank.nock[0]
         for part, sign in ((bank.string_l, 1), (bank.string_r, -1)):
             tip = (dx + sign * bank.span, bank.nock[1], bank.tip[2])
-            _string_segment(part, tip, bank.nock, thickness, material)
+            length = math.hypot(bank.nock[0] - tip[0], bank.nock[2] - tip[2])
+            centre = (tip[0] - sign * length / 2.0, tip[1], tip[2])
+            part.box(centre, (length, thickness, thickness), material)
             if glow is not None:
-                _string_segment(part, tip, bank.nock, thickness * 0.5, glow)
+                part.box(centre, (length, thickness * 0.5, thickness * 0.5), glow)
         bank.string.box(bank.nock, (0.9, thickness * 1.8, 0.6), "trim")
-
-
-def _string_segment(part: Part, start: Vec3, end: Vec3, thickness: float, material: str) -> None:
-    """A straight string piece in the x-z plane from ``start`` to ``end``."""
-    dx, dz = end[0] - start[0], end[2] - start[2]
-    length = math.hypot(dx, dz)
-    centre = ((start[0] + end[0]) / 2.0, start[1], (start[2] + end[2]) / 2.0)
-    # A turn about y of +t carries +x towards -z, so a box laid along x turned by atan2(-dz, dx) runs along it.
-    yaw = math.degrees(math.atan2(-dz, dx))
-    part.box(centre, (length, thickness, thickness), material, rotation=(0.0, yaw, 0.0))
 
 
 def crossbow_bolt(bank: CrossbowBank, length: float, *, head: str = "metal", shaft: str = "metal",

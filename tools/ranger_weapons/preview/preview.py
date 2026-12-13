@@ -152,14 +152,17 @@ def framed(data: dict, direction: tuple[float, float, float], fov: float = 24.0,
 
 
 #: The two views of every weapon: its right side (barrel to the right), and three-quarters from its front left.
+#: Crossbows are seen from higher up first, so the prod across the front reads.
 SIDE = (-1.0, 0.08, 0.0)
+HIGH_SIDE = (-0.75, 0.9, 0.15)
 THREE_QUARTER = (0.8, 0.55, 0.95)
 
 
-def weapon_tiles(harness: Harness, model: str, pose: str = "-") -> list[Image.Image]:
-    """The side and three-quarter views of one model."""
+def weapon_tiles(harness: Harness, model: str, pose: str = "-", category: str = "") -> list[Image.Image]:
+    """The two views of one model (see ``SIDE``, ``HIGH_SIDE`` and ``THREE_QUARTER``)."""
     data = harness.dump([f"{model}|{pose}|0,0,0"], model.replace("/", "_"))
-    views = [framed(data, SIDE), framed(data, THREE_QUARTER)]
+    first = HIGH_SIDE if category == "CROSSBOW" else SIDE
+    views = [framed(data, first), framed(data, THREE_QUARTER)]
     return harness.render(data, {model: texture_of(model)}, views)
 
 
@@ -323,7 +326,7 @@ def main() -> None:
             return
         by_category: dict[str, list[Image.Image]] = {}
         for weapon in weapons:
-            tiles = weapon_tiles(harness, weapon.id, _expand(args.pose, weapon.id))
+            tiles = weapon_tiles(harness, weapon.id, _expand(args.pose, weapon.id), weapon.category)
             entry = labelled(tiles, f"{weapon.order}. {weapon.id}  ({weapon.rarity.lower()})")
             entry.save(args.out / f"{weapon.id}.png")
             by_category.setdefault(weapon.category, []).append(entry)
