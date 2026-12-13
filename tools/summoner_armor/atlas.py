@@ -114,9 +114,12 @@ def _bevel(width: int, height: int, strength: float) -> np.ndarray:
     return shade
 
 
-def _engraving(width: int, height: int, level: int, rng: random.Random) -> np.ndarray:
-    """Engraved grooves (negative) with their lit lips (positive): a border, then dragon scales inside it, then
-    rune marks among the scales."""
+def _engraving(width: int, height: int, level: int, rng: random.Random, style: str = "scrolls") -> np.ndarray:
+    """Engraved grooves (negative) with their lit lips (positive): a border, then inside it either flowing scrolls
+    with dots between them (``style`` "scrolls", the summoner sets) or dragon scales with runes among them
+    ("scales", the warrior sets)."""
+    if style not in ("scrolls", "scales"):
+        raise ValueError(f"unknown engraving style {style!r}")
     result = np.zeros((height, width), dtype=np.float32)
     if level <= 0 or min(width, height) < 6:
         return result
@@ -126,10 +129,34 @@ def _engraving(width: int, height: int, level: int, rng: random.Random) -> np.nd
     result += np.where(edge == inset, -0.32, 0.0)
     result += np.where((edge == inset - 1) & ((top == inset - 1) | (left == inset - 1)), 0.1, 0.0)
     inner = edge > inset + 1
-    if level >= 2 and min(width, height) >= 10:
-        result += np.where(inner, _scales(width, height, rng), 0.0)
-    if level >= 3 and min(width, height) >= 14:
-        result += np.where(inner, _runes(width, height, rng), 0.0)
+    if style == "scales":
+        if level >= 2 and min(width, height) >= 10:
+            result += np.where(inner, _scales(width, height, rng), 0.0)
+        if level >= 3 and min(width, height) >= 14:
+            result += np.where(inner, _runes(width, height, rng), 0.0)
+        return result
+    if level >= 2 and min(width, height) >= 12:
+        xs, ys = _grid(width, height)
+        along, across = (xs, ys) if width >= height else (ys, xs)
+        long_side = max(width, height)
+        short_side = min(width, height)
+        waves = max(1, round(long_side / (short_side * 1.1)))
+        phase = rng.uniform(0, math.tau)
+        for shift in ((0.0,) if level == 2 else (0.0, math.pi)):
+            curve = 0.5 + 0.2 * np.sin(along * waves * math.tau + phase + shift)
+            distance = np.abs(across - curve) * short_side
+            result += np.where(inner & (distance < 0.6), -0.26, 0.0)
+            result += np.where(inner & (distance >= 0.6) & (distance < 1.4) & (across > curve), 0.07, 0.0)
+            for knot in range(waves * 2):
+                centre_along = (knot + 0.25) / (waves * 2)
+                centre_across = 0.5 + 0.2 * math.sin(centre_along * waves * math.tau + phase + shift) + (
+                    0.16 if knot % 2 == 0 else -0.16)
+                ring = np.hypot((along - centre_along) * long_side, (across - centre_across) * short_side)
+                curl = short_side * 0.12
+                result += np.where(inner & (np.abs(ring - curl) < 0.55), -0.22, 0.0)
+        if level >= 3:
+            dots = (np.mod(np.floor(along * long_side), 5) == 2) & (np.mod(np.floor(across * short_side), 5) == 2)
+            result += np.where(inner & dots, 0.12, 0.0)
     return result
 
 
@@ -202,7 +229,8 @@ def paint_face(material: str, tier: Tier, face: str, width: int, height: int, en
         colour = base[None, None, :] * tone[..., None]
         colour = colour + (bright - base)[None, None, :] * polish[..., None]
         shade = _bevel(width, height, 0.34 if material == "trim" else 0.24)
-        shade += _engraving(width, height, engrave if material == "metal" else 0, rng)
+        shade += _engraving(width, height, engrave if material == "metal" else 0, rng,
+                            getattr(tier, "engraving", "scrolls"))
         shade += _scratches(width, height, rng, 1.0 if material == "metal" else 0.4)
         if material == "trim" and height <= 6 and width >= 8:
             shade += np.where(np.mod(np.arange(width), 3) == 0, -0.12, 0.0)[None, :]

@@ -13,8 +13,9 @@ import java.util.Map;
  * {@link WarriorSetBonus}). Warrior armour also empowers the Bubble Mop Spear, more for better sets (see
  * {@link com.example.bubblegun.mop.MopFury}).
  *
- * <p>The ids are shared with the assets written by {@code tools/generate_warrior_armor.py} and
- * {@code tools/generate_armor_decor.py}.
+ * <p>The ids are shared with the assets written by {@code tools/generate_warrior_armor.py} (items, recipes, the
+ * flat layers) and {@code tools/warrior_armor} (the draconic Bedrock models drawn in game, their animations and
+ * effects; see {@code client.armor.WarriorArmorGeo}).
  */
 public enum WarriorArmorTier {
     FOAM_SQUIRE("foam_squire", new int[] {2, 5, 6, 2}, 9, 0.0f, 0.0f, 15, Items.IRON_INGOT, 0.03, 0.05, 0.0,
