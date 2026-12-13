@@ -226,3 +226,54 @@ animations, build) → `assets/bubblegun/geo/ranger/<id>.geo.json` + `.layers.js
 - Не трогать чужие файлы и существующие классы других классов (воин, призыватель) сверх точечных регистраций.
 - Коммиты с трейлерами `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` и
   `Claude-Session: https://claude.ai/code/session_01SNvVNB3LYmiZz4zWhMVQcH`.
+
+## 9. API ядра и сервера (coder-core, ветка `ranger-core`)
+
+Дополнения к контракту, на которые опираются клиент и данные.
+
+**Спецификация и предсказание (чистая Java, `ranger/core`):**
+- `RangerSpecs.get(String id)` / `RangerSpecs.find(String id)` → `RangerWeaponSpec`; по предмету —
+  `RangerWeaponItem.held(PlayerEntity)` и `RangerWeaponItem#spec()`.
+- `RangerWeaponSpec#recoil()` → `RecoilProfile` (pitchKick, yawKick, kickBack, roll, stiffness, damping, shake,
+  energyPulse, chargedScale; `pitchFor(boolean charged, float power)`), `#scope()` → `ScopeType` (сетка
+  `textures/gui/ranger/scope_<id>.png`, `scoped()`), `#aimZoom()`, `#aimMoveSpeed()`, `#modes()`, `#chargeTicks()`,
+  `#magazine()` (0 — лук из колчана), `#intervalFor(RangerFireMode)`, `#equipTicks()`.
+- `new FireController(spec, magazine, modeIndex)`; методы `press(rng, out)`, `release(clientHeldTicks, rng, out)`,
+  `reload(reserve, stats, out)`, `cycleMode(out)`, `trySpecial(cooldownScale, out)`, `tick(reserve, stats, rng, out)`;
+  выход — `List<FireController.Output(RangerEvent event, float power, int variant)>`. Геттеры для HUD/анимаций:
+  `magazine()`, `magazineSize()`, `charge()`, `charging()`, `reloading()`, `reloadLeft()`, `reloadTotal()`,
+  `jammed()`, `bloom()`, `mode()`, `modeIndex()`, `specialLeft()`, `shotsFired()`.
+- `RangerStats` клиента — `RangerAttributes.of(player)` (атрибуты синхронизируются).
+- Событие `FIRE_CHARGED` — любой выстрел после натяжения/заряда (сила в `power`); `RELOAD_START.variant == 1` —
+  перезарядка с пустого магазина (анимация `reload_empty`); `MODE_SWITCH.variant` — новый индекс режима;
+  `AMMO_SWITCH.variant` — `AmmoKind.ordinal()`; у двуствольного оружия `FIRE.variant` — ствол 0/1.
+- `RangerStatePayload.energy`: шкала драконьей энергии, всплеск хаоса, счётчик до мимика/пчелы, камора револьвера.
+  Обратные отсчёты (`reloadLeft`, `specialLeft`) приходят раз в 10 тиков и на старте/конце — клиент считает сам.
+  `ammo` — патрон, которым оружие выстрелит сейчас (выбранный, пока он есть, иначе обычный своей семьи), `reserve` —
+  сколько его в инвентаре (9999 в творческом режиме). Выбранный игроком патрон лежит в компоненте стака
+  `bubblegun:ranger_ammo`; магазин — `bubblegun:ranger_magazine`, режим — `bubblegun:ranger_mode`
+  (`RangerComponents`).
+
+**Сущности (tracked data):**
+- `bubblegun:ranger_projectile` (`RangerProjectileEntity`): `visual()` → `ProjectileVisual` (arrow, bolt,
+  foam_bolt, bubble, mini_bubble, giant_bubble, pearl, harpoon, dragon_bolt, rail_bubble, star, singularity_orb,
+  foam_glob), `element()` → `Element` (none, frost, ember, venom, electric, abyssal, celestial, rainbow; `color()`),
+  `scale()`, `weaponId()`, `ammoId()`, `power()`, `stuck()`; владелец — `getOwner()` (для троса гарпуна). Yaw/pitch
+  повёрнуты по скорости, как у ванильных снарядов.
+- `bubblegun:ranger_field` (`RangerFieldEntity`): `kind()` → `FieldKind` (frost_zone, venom_cloud, rift, portal,
+  singularity, time_mark, ember_burst, pulse_bubble), `radius()`, `duration()` (прогресс — `age / duration()`),
+  `element()`, `weaponId()`, `attachedId()` (метка времени на существе).
+- `bubblegun:ranger_critter` (`RangerCritterEntity`): `kind()` → `CritterKind` (bee, hound, jellyfish, worm, mimic,
+  hydra_head, bubble_beast, arsenal_gun; `movement()`, `lifetimeTicks()`), `element()`, `targetId()`, `attached()`,
+  `weaponId()`.
+- Рендеры всех трёх регистрирует клиент (без них игра упадёт при появлении сущности на клиенте).
+
+**Звуки (дополнение к §7):** `ranger.explosion`, `ranger.field.<field_kind>`, `ranger.critter.<critter_kind>`.
+Выстрел, перезарядку и прочие звуки оружия играет клиент по событиям; сервер играет попадания, криты, взрывы, поля
+и существ. Поиск события: `RangerSounds.weapon(weaponId, kind)`.
+
+**Ресурсы:** иконки боеприпасов — `textures/item/ranger/ammo/<ammo>.png`; брони — `textures/item/ranger/armor/
+<set>_<piece>.png`, слои надетой брони — `textures/models/armor/<set>_layer_1.png`/`_layer_2.png`; новые материалы —
+`textures/item/<id>.png`. JSON-модели этих предметов и переводы делает `tools/generate_ranger_data.py`.
+Комплекты брони: `bubble_ranger`, `serpent_marksman`, `frostfoam_ranger`, `abyssal_sniper`, `draconic_ranger`,
+`chaotic_sovereign`.
