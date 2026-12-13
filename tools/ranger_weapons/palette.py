@@ -1,277 +1,253 @@
-"""Palettes of the ranger's weapons and projectiles: one per model, after the looks in ``docs/ranger/DESIGN.md``
-section 2 and the mod's visual style (dark metal with light bevels, energy as an accent, soap film, gold only for
-the highest rarities).
+"""The fifty ranger weapons' palettes, after ``docs/ranger/LOOK.md``.
 
-A palette gives the body metal and its trim, up to three energies (the first is the weapon's own colour; twin and
-triple weapons light their chambers each in its own), crystal, wood, pearl, scales, living flesh, the liquid in its
-chambers, its bowstring, and the look of its energy orbs (drawn as soap-film spheres by the game). The model
-designer owns the colours; ``paint.py`` turns materials into texels with them.
+Every weapon belongs to an element family (wood and bubble, serpent turquoise, rainbow, frost, ember, venom,
+abyss, celestial white-gold, draconic red-gold, singularity navy-gold-rainbow, and the smaller ones: bubble tech,
+hydra, blast foam, phantom, living, portal, storm jelly, hive, chaos, chrono, pearl). The family sets the mood;
+each weapon still gets its own pair of colours so two weapons of one family never look alike.
+
+What each colour paints (see ``paint.py``):
+
+* ``metal`` / ``metal_light`` - the body: base and the light caught on bevels and polish bands;
+* ``trim`` - rings, bands, filigree and rivets laid over the body;
+* ``accent`` / ``accent_hot`` / ``accent_deep`` - the weapon's signature colour: channels, scales, eyes and
+  membranes, from their brightest core to their deepest shade;
+* ``energy`` - what glows (runes, ``glow_*`` parts, the drawn bowstring, muzzle light);
+* ``crystal`` - crystals, ice and lenses (the third chamber colour of the tri-bubble rifle);
+* ``wood`` - wooden stocks and bow limbs; ``grip`` - leather wraps and handles;
+* ``orb_tint`` - the liquid colour of the weapon's energy orbs, ``0xAARRGGBB``; ``film`` - the thickness of their
+  soap film in nanometres (thicker film shifts the rainbow towards green and magenta);
+* ``rainbow`` - whether the weapon's films and shells shimmer in the full rainbow (only Supreme weapons and the
+  Rainbow Recurve: the rainbow is kept for what is rare).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-
-from tools.summoner_armor.palette import Tier
+import re
+from dataclasses import dataclass
+from pathlib import Path
 
 RGB = tuple[int, int, int]
-RGBA = tuple[int, int, int, int]
 
-WHITE: RGB = (255, 255, 255)
-BLACK: RGB = (0, 0, 0)
+REPO = Path(__file__).resolve().parents[2]
+ROSTER_JAVA = REPO / "src/main/java/com/example/bubblegun/ranger/core/RangerRoster.java"
+
+FAMILIES = ("bubble_tech", "wood_bubble", "serpent", "hydra", "rainbow", "frost", "ember", "venom", "abyss",
+            "celestial", "draconic", "singularity", "blast", "phantom", "living", "portal", "storm", "hive",
+            "chaos", "chrono", "pearl")
+"""Every element family a weapon can belong to."""
 
 
-def mix(first: RGB, second: RGB, share: float) -> RGB:
-    """``first`` moved ``share`` (0..1) of the way to ``second``."""
-    return tuple(round(a + (b - a) * share) for a, b in zip(first, second))
+def _rgb(code: str) -> RGB:
+    """``#RRGGBB`` as an (r, g, b) tuple.
 
-
-@dataclass(frozen=True)
-class Energy:
-    """One energy colour: its body, its white-hot core and its deep shade."""
-
-    body: RGB
-    hot: RGB
-    deep: RGB
-
-    @staticmethod
-    def of(body: RGB, hot: RGB | None = None, deep: RGB | None = None) -> "Energy":
-        """An energy from its body colour; the core and the shade are derived unless given."""
-        return Energy(body, hot if hot is not None else mix(body, WHITE, 0.72),
-                      deep if deep is not None else mix(body, BLACK, 0.58))
+    Raises:
+        ValueError: if the code is not six hex digits after ``#``.
+    """
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", code):
+        raise ValueError(f"not a #RRGGBB colour: {code!r}")
+    return int(code[1:3], 16), int(code[3:5], 16), int(code[5:7], 16)
 
 
 @dataclass(frozen=True)
 class WeaponPalette:
-    """The colours of one model. ``rank`` (0 common .. 6 supreme) sets how richly its metal is engraved.
-
-    ``orb_tint`` and ``core_tint`` are the liquid colours of its bubble orbs and of its energy cores
-    (``0xAARRGGBB``); ``film`` the thickness of their soap film, nanometres (thicker films show more colour).
-    """
+    """One weapon's colours (RGB tuples 0..255, ``orb_tint`` as ``0xAARRGGBB``, ``film`` in nanometres)."""
 
     id: str
-    rank: int
+    family: str
     metal: RGB
     metal_light: RGB
     trim: RGB
-    energies: tuple[Energy, ...]
-    crystal: Energy
-    wood: RGB = (118, 74, 44)
-    pearl: RGB = (214, 206, 236)
-    scale: RGB = (40, 150, 140)
-    flesh: RGB = (150, 70, 120)
-    liquid: RGBA = (120, 220, 255, 150)
-    string: RGB = (226, 240, 250)
-    orb_tint: int = 0x4060D0FF
-    core_tint: int = 0x90FFFFFF
-    film: float = 420.0
+    accent: RGB
+    accent_hot: RGB
+    accent_deep: RGB
+    energy: RGB
+    crystal: RGB
+    wood: RGB
+    grip: RGB
+    orb_tint: int
+    film: float
+    rainbow: bool = False
+
+    def __post_init__(self) -> None:
+        if self.family not in FAMILIES:
+            raise ValueError(f"{self.id}: unknown family {self.family!r}")
+        if not 0 <= self.orb_tint <= 0xFFFFFFFF:
+            raise ValueError(f"{self.id}: orb_tint must be a 32-bit ARGB value")
+        if not 100.0 <= self.film <= 1000.0:
+            raise ValueError(f"{self.id}: film thickness {self.film} nm is outside 100..1000")
 
     @property
-    def accent(self) -> Energy:
-        """Its own energy (the first)."""
-        return self.energies[0]
+    def pearl(self) -> RGB:
+        """The nacre colour (the summoner atlas's ``pearl``): the light metal lifted towards white."""
+        return tuple(round(c + (255 - c) * 0.45) for c in self.metal_light)  # type: ignore[return-value]
 
-    def energy(self, index: int) -> Energy:
-        """Energy number ``index``; weapons with fewer energies reuse their last one."""
-        return self.energies[min(index, len(self.energies) - 1)]
-
-    def tier(self, energy: int = 0) -> Tier:
-        """The palette as a summoner armour tier, so the armour's painting of metal, trim, pearl, channels,
-        films, membranes and eyes serves the weapons too (lit by energy number ``energy``)."""
-        light = self.energy(energy)
-        return Tier(self.id, self.id, min(4, self.rank), metal=self.metal, metal_light=self.metal_light,
-                    trim=self.trim, pearl=self.pearl, suit=mix(self.metal, BLACK, 0.5), accent=light.body,
-                    accent_hot=light.hot, accent_deep=light.deep, orb_tint=self.orb_tint, film=self.film)
-
-    def crystal_tier(self) -> Tier:
-        """The palette as a tier whose energy is its crystal colour (for crystals and ice)."""
-        return replace(self.tier(), accent=self.crystal.body, accent_hot=self.crystal.hot,
-                       accent_deep=self.crystal.deep)
+    @property
+    def suit(self) -> RGB:
+        """The quilted under-layer colour (the summoner atlas's ``suit``): the grip pushed into shadow."""
+        return tuple(round(c * 0.55) for c in self.grip)  # type: ignore[return-value]
 
 
-def _palette(weapon_id: str, rank: int, metal: RGB, trim: RGB, energies: tuple[RGB, ...], *,
-             crystal: RGB | None = None, metal_light: RGB | None = None, **extra) -> WeaponPalette:
-    """A palette from its main colours: the metal's light, the energies' cores and shades and the crystal are
-    derived unless given."""
-    lights = tuple(Energy.of(colour) for colour in energies)
-    return WeaponPalette(weapon_id, rank, metal=metal,
-                         metal_light=metal_light if metal_light is not None else mix(metal, WHITE, 0.42),
-                         trim=trim, energies=lights,
-                         crystal=Energy.of(crystal) if crystal is not None else lights[0], **extra)
+def _palette(weapon_id: str, family: str, metal: str, metal_light: str, trim: str, accent: str, accent_hot: str,
+             accent_deep: str, energy: str, crystal: str, wood: str, grip: str, orb_tint: int, film: float,
+             rainbow: bool = False) -> WeaponPalette:
+    return WeaponPalette(weapon_id, family, _rgb(metal), _rgb(metal_light), _rgb(trim), _rgb(accent),
+                         _rgb(accent_hot), _rgb(accent_deep), _rgb(energy), _rgb(crystal), _rgb(wood), _rgb(grip),
+                         orb_tint, film, rainbow)
 
 
-GOLD: RGB = (232, 184, 74)
-SILVER: RGB = (196, 206, 222)
-BRASS: RGB = (196, 150, 84)
-STEEL: RGB = (66, 74, 88)
-CYAN: RGB = (90, 220, 235)
-TURQUOISE: RGB = (64, 232, 216)
-VIOLET: RGB = (154, 75, 224)
-BLUE: RGB = (58, 90, 232)
-ORANGE: RGB = (255, 150, 50)
+_ALL: tuple[WeaponPalette, ...] = (
+    # Arguments: id, family, metal, metal_light, trim, accent, accent_hot, accent_deep, energy, crystal, wood,
+    # grip, orb_tint, film.
+    # Bows ---------------------------------------------------------------------------------------------------
+    _palette("bubblewood_bow", "wood_bubble", "#6E7684", "#C4CEDE", "#B8C4D2", "#5ADCEB", "#DDFBFF", "#1F6E86",
+             "#8CEBF5", "#9FE8F2", "#8A5A32", "#5A3A26", 0x405ADCEB, 360.0),
+    _palette("serpent_longbow", "serpent", "#20453F", "#5FA89A", "#D9B45A", "#40E8D8", "#D8FFF6", "#0B4A48",
+             "#5CFFE0", "#7FF5E4", "#3E5A3A", "#2A3A30", 0x4840E8D8, 400.0),
+    _palette("rainbow_recurve", "rainbow", "#CFC8DC", "#F4F0FA", "#E6E9F2", "#C8A8FF", "#FFFFFF", "#6A5AB8",
+             "#FFE8BA", "#E8DCFF", "#D8CCE6", "#8C7AA8", 0x50FFFFFF, 480.0, rainbow=True),
+    _palette("frostfoam_bow", "frost", "#8C9CB4", "#E6F0FA", "#C4CEDE", "#A8F3FF", "#F2FDFF", "#2C6FB0",
+             "#7FDBFF", "#BDF4FF", "#9EB4C8", "#3A4E6A", 0x48A8F3FF, 340.0),
+    _palette("ember_bubble_bow", "ember", "#3A2420", "#9A6A4A", "#C88A3A", "#FF9632", "#FFE2A0", "#8A2414",
+             "#FF7A2A", "#FFB070", "#5A2E1C", "#2E1A16", 0x58FF7A2A, 520.0),
+    _palette("hydra_splitter", "hydra", "#1C2E2A", "#4E8A74", "#B88A4A", "#5BF0A0", "#E6FFE8", "#0E4A30",
+             "#7CFFB8", "#9AF5C8", "#2A3A2C", "#1E2A24", 0x505BF0A0, 420.0),
+    _palette("abyssal_eclipse_bow", "abyss", "#16121F", "#5C4E7A", "#8E8AA6", "#40E8D8", "#D6FFFA", "#4A2470",
+             "#40E8D8", "#9A4BE0", "#2A1E3A", "#120E18", 0x5040E8D8, 300.0),
+    _palette("celestial_starbow", "celestial", "#E8E4D8", "#FFFFFF", "#FFD45A", "#FFE8A0", "#FFFFFF", "#B07A20",
+             "#FFF4C8", "#C8E0FF", "#F0E8D8", "#2E3A6A", 0x50FFF4C8, 560.0),
+    _palette("draconic_annihilator", "draconic", "#241418", "#6A3A3A", "#FFB13B", "#E0302E", "#FFE6A0",
+             "#5A0E14", "#FF6A2A", "#FF8A5A", "#3A1A1A", "#1A0E10", 0x58FF5A2A, 540.0),
+    _palette("bubble_singularity_bow", "singularity", "#121A3A", "#4A5A9A", "#FFD45A", "#3A5AE8", "#FFFFFF",
+             "#0A0E24", "#8AB4FF", "#C8D6FF", "#1A2246", "#0C1028", 0x60FFFFFF, 600.0, rainbow=True),
+    # Crossbows ----------------------------------------------------------------------------------------------
+    _palette("foam_repeater", "bubble_tech", "#5E6878", "#B8C4D4", "#A8B4C4", "#5ADCEB", "#E0FAFF", "#24607A",
+             "#7AE6F2", "#A8ECF5", "#7A5636", "#3A3030", 0x405ADCEB, 380.0),
+    _palette("twinshot_crossbow", "bubble_tech", "#4A5260", "#A0AABA", "#C8A050", "#6FE07A", "#E8FFE0",
+             "#2A6A30", "#8CF08A", "#B0F5B0", "#6A4A30", "#2E2A26", 0x406FE07A, 400.0),
+    _palette("hydra_crossbow", "hydra", "#2A3A36", "#6A9A8A", "#B8925A", "#3ED8B0", "#D8FFF0", "#10483C",
+             "#50F0C0", "#8AF0D8", "#3A3A2A", "#22201C", 0x483ED8B0, 410.0),
+    _palette("bubble_harpoon", "bubble_tech", "#3E4A5A", "#9AAEC4", "#D0A050", "#4FA8FF", "#E0F2FF", "#1A3A7A",
+             "#6AC8FF", "#A8DCFF", "#5A4030", "#2A2420", 0x504FA8FF, 440.0),
+    _palette("frostbite_launcher", "frost", "#A8B4C8", "#F0F6FC", "#D8E2EE", "#4A9CFF", "#E6F4FF", "#1C3E8A",
+             "#6AB8FF", "#B8EEFF", "#8A9AB0", "#34405A", 0x48A8F3FF, 330.0),
+    _palette("explosive_foam_crossbow", "blast", "#3A3634", "#8A8076", "#C88A3A", "#FF8A2A", "#FFE6B0",
+             "#8A3A10", "#FFA040", "#FFC080", "#4A3424", "#2A2220", 0x58FFF0E0, 500.0),
+    _palette("chain_reaper", "abyss", "#1E1C24", "#5A566A", "#7A7690", "#A050FF", "#F0E0FF", "#3A1470",
+             "#B46CFF", "#C8A0FF", "#26202E", "#141218", 0x50A050FF, 360.0),
+    _palette("phantom_bolt", "phantom", "#B8C8D8", "#F4F8FC", "#E8D8A0", "#9AF0FF", "#FFFFFF", "#3A6A9A",
+             "#B8F8FF", "#DFFBFF", "#C8D4E0", "#3A4660", 0x40DFFBFF, 320.0),
+    _palette("bubble_beast_launcher", "living", "#3A2A4A", "#8A6AA8", "#E8C8F0", "#FF6A9A", "#FFE0EC", "#7A1A4A",
+             "#FF8AB8", "#FFC4D6", "#5A3A4A", "#2A1A2A", 0x50FFC4D6, 450.0),
+    _palette("draconic_cataclysm", "draconic", "#1E1014", "#6A3434", "#FFD45A", "#FF3A2A", "#FFF0C0", "#4A0A10",
+             "#FF8A2A", "#FFB070", "#2E1416", "#140A0C", 0x60FFB13B, 580.0, rainbow=True),
+    # Pistols ------------------------------------------------------------------------------------------------
+    _palette("soapshot", "bubble_tech", "#6A7484", "#C4CEDE", "#B4C0D0", "#5ADCEB", "#E4FBFF", "#2A6A86",
+             "#8CEBF5", "#A8EEF8", "#7A5838", "#3A3234", 0x485ADCEB, 380.0),
+    _palette("bubble_revolver", "bubble_tech", "#4A4E58", "#A6ACBA", "#D8B060", "#FFC86A", "#FFF4D0", "#7A5020",
+             "#5ADCEB", "#A8EEF8", "#6A3A24", "#4A2A1C", 0x485ADCEB, 400.0),
+    _palette("double_trouble", "blast", "#3A3E48", "#9098A8", "#C4CEDE", "#FF9632", "#FFE6C0", "#8A3A10",
+             "#5AB4FF", "#A8DCFF", "#5A4030", "#2A2A30", 0x50FF9632, 420.0),
+    _palette("foamstorm", "bubble_tech", "#D8E0EA", "#FFFFFF", "#8A9AB4", "#4FA8FF", "#E8F6FF", "#1E4A9A",
+             "#6AD0FF", "#C0E8FF", "#A8B8C8", "#2E3A54", 0x40F4F8FC, 360.0),
+    _palette("venom_popper", "venom", "#3A2048", "#8A5AA8", "#B8A0C8", "#7CE04A", "#E4FFB0", "#2A5A14",
+             "#9AFF5A", "#B8FF90", "#2E2236", "#1E1626", 0x507CE04A, 440.0),
+    _palette("magma_pop", "ember", "#2A1A18", "#7A4A3A", "#A86A3A", "#FF5A1E", "#FFE08A", "#6A140A",
+             "#FF7A1E", "#FFA060", "#3A1E16", "#1E1210", 0x58FF5A1E, 520.0),
+    _palette("portal_pistol", "portal", "#1E2448", "#5A64A8", "#A8B0D8", "#4A8CFF", "#E4EEFF", "#1A2A7A",
+             "#A060FF", "#B8C0FF", "#2A2A4A", "#14182E", 0x506A5AFF, 470.0),
+    _palette("jellyfish_blaster", "storm", "#2A3A5A", "#7A9AC8", "#FFD45A", "#7AE6FF", "#F0FFFF", "#2A4A9A",
+             "#A8F0FF", "#C8F4FF", "#3A4A6A", "#1A2238", 0x58C8A8FF, 460.0),
+    _palette("mimic_maw", "living", "#4A2A3A", "#A86A7A", "#FFC04A", "#FF4F7A", "#FFE0E8", "#6A1030",
+             "#8AF0FF", "#FFC4D6", "#6A3A22", "#3A1E1A", 0x5040E8D8, 450.0),
+    _palette("sovereign_handcannon", "singularity", "#141C40", "#4A5AA0", "#FFD45A", "#3A5AE8", "#FFFFFF",
+             "#0A0E26", "#9AC0FF", "#E0E8FF", "#1C2448", "#0E1230", 0x60FFFFFF, 600.0, rainbow=True),
+    # Rifles -------------------------------------------------------------------------------------------------
+    _palette("bubble_carbine", "bubble_tech", "#5A6474", "#B0BCCC", "#A4B0C0", "#5ADCEB", "#E0FAFF", "#24607A",
+             "#7AE6F2", "#A8ECF5", "#6A4C32", "#2E2C30", 0x445ADCEB, 390.0),
+    _palette("foamstorm_ar", "bubble_tech", "#48505E", "#A2ACBC", "#D8E0EA", "#6FE07A", "#EAFFE6", "#2A6A34",
+             "#8CF0A0", "#D8F8E0", "#5A5A5A", "#262A30", 0x40F4F8FC, 370.0),
+    _palette("serpent_assault_rifle", "serpent", "#1A3A36", "#58A090", "#D0AA54", "#40E8D8", "#D8FFF8",
+             "#0A403C", "#6AFFE4", "#8AF8E8", "#304A34", "#1E2C26", 0x4840E8D8, 410.0),
+    _palette("frostline", "frost", "#E4ECF6", "#FFFFFF", "#9AB0C8", "#5AC8FF", "#F0FCFF", "#2A5A9A", "#8ADCFF",
+             "#C8F4FF", "#B0C0D0", "#2E3E58", 0x48C8F4FF, 330.0),
+    _palette("emberstorm", "ember", "#4A1E1A", "#A85A40", "#FFC04A", "#FF6A2A", "#FFF0B0", "#7A1A10", "#FF9A3A",
+             "#FFC080", "#4A2A1E", "#261412", 0x58FF9A3A, 510.0),
+    _palette("tri_bubble_rifle", "bubble_tech", "#2E3040", "#7A7EA0", "#C0C6DA", "#5ADCEB", "#FFFFFF",
+             "#3A2A7A", "#FF6AD0", "#FFD45A", "#3A3A4A", "#1C1E2A", 0x50B46CFF, 480.0),
+    _palette("arc_jelly_rifle", "storm", "#2A2048", "#7A64B0", "#B8A8E0", "#8A6AFF", "#F0ECFF", "#3A1A8A",
+             "#7AE6FF", "#C8B8FF", "#2E2A44", "#18142A", 0x58A070FF, 460.0),
+    _palette("hivebreaker", "hive", "#2A2218", "#7A6440", "#FFC43A", "#FFB02A", "#FFF2B8", "#8A5010", "#FFD45A",
+             "#FFE08A", "#6A4420", "#1E1810", 0x58FFC43A, 500.0),
+    _palette("draconic_assault", "draconic", "#1C1418", "#5A4248", "#E8A040", "#D8282E", "#FFE0A0", "#4A0A10",
+             "#FF5A1E", "#FF8A5A", "#2A1616", "#120C0E", 0x58FF5A1E, 540.0),
+    _palette("chaotic_bubble_rifle", "chaos", "#1E1030", "#6A4A9A", "#FFD45A", "#B46CFF", "#FFFFFF", "#2A0A4A",
+             "#FF6AD0", "#E0C8FF", "#2A1A3A", "#120A1E", 0x60FFFFFF, 620.0, rainbow=True),
+    # Sniper rifles ------------------------------------------------------------------------------------------
+    _palette("pearlshot", "pearl", "#5E6470", "#C0C6D2", "#E8E2EE", "#D8D0F0", "#FFFFFF", "#6A6290", "#C8E8FF",
+             "#EDE6F7", "#7A5A3E", "#34303A", 0x40EDE6F7, 420.0),
+    _palette("frostbite_sniper", "frost", "#7A8AA4", "#DCE8F6", "#C4CEDE", "#6ADCFF", "#F0FCFF", "#1E5A9A",
+             "#7FDBFF", "#BDF4FF", "#8EA4BA", "#2E3A50", 0x48BDF4FF, 340.0),
+    _palette("venom_longshot", "venom", "#2E1A3E", "#7A4E9A", "#A890B8", "#8AE85A", "#EAFFC0", "#2A5214",
+             "#A8FF6A", "#C0FF9A", "#2A2032", "#1A1222", 0x508AE85A, 450.0),
+    _palette("bubble_rail", "bubble_tech", "#2A3446", "#7A8CA8", "#C4CEDE", "#4FA8FF", "#F0FAFF", "#14306A",
+             "#5ADCEB", "#B0E4FF", "#3A4250", "#1A202C", 0x505ADCEB, 400.0),
+    _palette("portal_piercer", "portal", "#24204A", "#6A60B0", "#B0A8D8", "#9A4BE0", "#F0E4FF", "#2E1470",
+             "#4A8CFF", "#C0B0FF", "#2C2846", "#16142A", 0x509A4BE0, 470.0),
+    _palette("celestial_longbow_rifle", "celestial", "#ECE6DA", "#FFFFFF", "#FFD45A", "#FFE8A0", "#FFFFFF",
+             "#A87420", "#FFF4C8", "#FFF0C0", "#E8DCC8", "#34406E", 0x50FFF4C8, 560.0),
+    _palette("abyssal_executioner", "abyss", "#2A2634", "#8E8AA6", "#B8B4CC", "#9A4BE0", "#F0E0FF", "#3A1460",
+             "#B46CFF", "#C8A0FF", "#221E2A", "#121016", 0x509A4BE0, 320.0),
+    _palette("draconic_obliterator", "draconic", "#2A1618", "#7A4040", "#FFB13B", "#E8402E", "#FFEAA8",
+             "#5A1014", "#FF7A2A", "#FFA070", "#3A1C1C", "#1A0E10", 0x58FFB13B, 540.0),
+    _palette("timebreaker", "chrono", "#141E44", "#4A5C9A", "#FFD45A", "#FFC84A", "#FFF6D0", "#7A5410",
+             "#8AB4FF", "#C8D6FF", "#1E2850", "#0E1430", 0x58C8D6FF, 500.0),
+    _palette("bubble_singularity_cannon", "singularity", "#10163A", "#4656A0", "#FFD45A", "#3A5AE8", "#FFFFFF",
+             "#080C22", "#A0C4FF", "#D0DCFF", "#182044", "#0A0E26", 0x66FFFFFF, 620.0, rainbow=True),
+)
 
-PALETTES: dict[str, WeaponPalette] = {p.id: p for p in (
-    # Bows.
-    _palette("bubblewood_bow", 0, (96, 70, 52), BRASS, (CYAN,), wood=(132, 86, 50), liquid=(150, 225, 255, 120),
-             string=(220, 238, 250), orb_tint=0x2870D8FF, film=360.0),
-    _palette("serpent_longbow", 1, (26, 58, 60), (176, 150, 82), (TURQUOISE,), scale=(34, 168, 150),
-             string=(180, 255, 236), orb_tint=0x4030E8C8, core_tint=0xA040FFE0, film=420.0),
-    _palette("rainbow_recurve", 1, (210, 206, 228), (226, 230, 244), ((236, 112, 220), (90, 220, 235),
-                                                                       (255, 214, 90)),
-             pearl=(236, 226, 250), crystal=(200, 160, 255), string=(255, 236, 252), orb_tint=0x30FFC0F0,
-             film=560.0),
-    _palette("frostfoam_bow", 2, (150, 168, 190), (226, 236, 248), ((120, 200, 255),), crystal=(150, 216, 255),
-             string=(220, 244, 255), liquid=(190, 235, 255, 140), orb_tint=0x40A8E0FF, film=380.0),
-    _palette("ember_bubble_bow", 2, (44, 32, 30), (204, 112, 56), (ORANGE, (255, 70, 40)), crystal=(255, 140, 60),
-             liquid=(255, 120, 40, 200), string=(255, 200, 120), orb_tint=0x70FF7830, core_tint=0xB0FFA040,
-             film=320.0),
-    _palette("hydra_splitter", 3, (30, 56, 50), (190, 170, 96), ((90, 240, 170), (60, 210, 255)),
-             scale=(52, 150, 110), crystal=(110, 255, 190), string=(190, 255, 220), orb_tint=0x5040F0A0,
-             core_tint=0xB070FFC0, film=440.0),
-    _palette("abyssal_eclipse_bow", 3, (34, 22, 52), (24, 22, 30), (TURQUOISE, VIOLET), crystal=(150, 90, 230),
-             string=(170, 255, 240), orb_tint=0x606020C0, core_tint=0xB040F0E0, film=500.0),
-    _palette("celestial_starbow", 4, (226, 226, 236), GOLD, ((255, 226, 140), (190, 220, 255)),
-             crystal=(255, 236, 170), pearl=(246, 240, 228), string=(255, 246, 210), orb_tint=0x30FFF0C0,
-             core_tint=0xB0FFF4D0, film=520.0),
-    _palette("draconic_annihilator", 5, (40, 16, 18), GOLD, ((255, 84, 40), (255, 190, 60)),
-             scale=(120, 26, 30), crystal=(255, 110, 60), string=(255, 190, 120), orb_tint=0x70FF5020,
-             core_tint=0xC0FFB040, film=360.0),
-    _palette("bubble_singularity_bow", 6, (22, 26, 58), GOLD, ((150, 120, 255), (90, 230, 255), (255, 120, 210)),
-             crystal=(190, 170, 255), pearl=(200, 196, 246), string=(236, 230, 255), orb_tint=0x403050E0,
-             core_tint=0xC0F0E0FF, film=600.0),
-    # Crossbows.
-    _palette("foam_repeater", 0, (80, 88, 100), (170, 178, 190), (CYAN,), wood=(120, 80, 52),
-             liquid=(230, 245, 255, 170), orb_tint=0x30E0F4FF, film=380.0),
-    _palette("twinshot_crossbow", 1, (50, 54, 66), BRASS, ((90, 220, 255), (255, 160, 70)), wood=(104, 66, 44),
-             orb_tint=0x3060D0FF, film=400.0),
-    _palette("hydra_crossbow", 1, (28, 52, 46), (178, 160, 92), ((110, 240, 160),), scale=(48, 140, 100),
-             orb_tint=0x4040F0A0, film=430.0),
-    _palette("bubble_harpoon", 2, (36, 60, 78), BRASS, ((80, 230, 255),), wood=(96, 64, 44),
-             liquid=(140, 230, 255, 130), orb_tint=0x3060E8FF, core_tint=0xA080F0FF, film=400.0),
-    _palette("frostbite_launcher", 2, (170, 184, 204), (232, 240, 250), ((70, 150, 255),), crystal=(150, 210, 255),
-             liquid=(170, 220, 255, 150), orb_tint=0x4090C8FF, film=380.0),
-    _palette("explosive_foam_crossbow", 3, (48, 46, 50), (230, 190, 70), (ORANGE, (255, 220, 90)),
-             liquid=(255, 170, 90, 190), orb_tint=0x60FF9040, core_tint=0xB0FFC060, film=340.0),
-    _palette("chain_reaper", 3, (30, 28, 36), (90, 86, 104), ((170, 90, 255),), crystal=(170, 110, 255),
-             orb_tint=0x608040FF, core_tint=0xB0C090FF, film=480.0),
-    _palette("phantom_bolt", 4, (170, 210, 220), (236, 250, 255), ((150, 255, 230), (200, 220, 255)),
-             liquid=(190, 245, 240, 110), crystal=(170, 255, 236), orb_tint=0x2090FFE0, core_tint=0x90E0FFF8,
-             film=460.0),
-    _palette("bubble_beast_launcher", 5, (60, 34, 70), (210, 170, 90), ((255, 110, 200), (255, 230, 90)),
-             flesh=(176, 84, 160), liquid=(255, 150, 220, 150), orb_tint=0x50FF70D0, core_tint=0xA0FFB0E8,
-             film=500.0),
-    _palette("draconic_cataclysm", 6, (34, 14, 16), GOLD, ((255, 80, 36), (255, 200, 70)), scale=(130, 28, 30),
-             crystal=(255, 120, 60), orb_tint=0x80FF5020, core_tint=0xD0FFB040, film=360.0),
-    # Pistols.
-    _palette("soapshot", 0, (150, 160, 176), (210, 218, 228), ((80, 170, 255),), liquid=(130, 200, 255, 150),
-             orb_tint=0x3070C0FF, film=380.0),
-    _palette("bubble_revolver", 1, (70, 76, 88), BRASS, (CYAN,), wood=(110, 62, 40), orb_tint=0x3060E0FF,
-             film=400.0),
-    _palette("double_trouble", 1, (44, 46, 56), (186, 190, 200), ((255, 140, 50), (70, 180, 255)),
-             liquid=(255, 160, 80, 170), orb_tint=0x40FF9040, film=380.0),
-    _palette("foamstorm", 2, (200, 206, 214), (90, 100, 116), ((90, 255, 210),), liquid=(200, 255, 240, 140),
-             orb_tint=0x3080FFE0, film=400.0),
-    _palette("venom_popper", 2, (52, 30, 64), (120, 200, 90), ((120, 255, 90), (190, 90, 255)),
-             liquid=(120, 240, 80, 170), crystal=(160, 255, 110), orb_tint=0x6060E040, core_tint=0xB0A0FF70,
-             film=460.0),
-    _palette("magma_pop", 3, (40, 30, 28), (210, 120, 60), ((255, 110, 30), (255, 200, 60)),
-             liquid=(255, 100, 30, 210), orb_tint=0x80FF6020, core_tint=0xD0FFA030, film=320.0),
-    _palette("portal_pistol", 3, (40, 44, 100), (170, 160, 230), ((80, 140, 255), (200, 90, 255)),
-             crystal=(150, 130, 255), orb_tint=0x504070FF, core_tint=0xB0C0A0FF, film=520.0),
-    _palette("jellyfish_blaster", 4, (90, 70, 140), (210, 220, 250), ((90, 200, 255), (230, 140, 255)),
-             liquid=(220, 160, 255, 110), flesh=(200, 140, 230), orb_tint=0x40C080FF, core_tint=0xA0A0E0FF,
-             film=480.0),
-    _palette("mimic_maw", 5, (70, 32, 60), (226, 210, 180), ((255, 90, 170), (220, 255, 90)), flesh=(150, 56, 110),
-             liquid=(255, 120, 190, 150), orb_tint=0x60FF60B0, core_tint=0xB0FFA0D0, film=500.0),
-    _palette("sovereign_handcannon", 6, (24, 28, 64), GOLD, ((200, 140, 255), (90, 230, 255), (255, 160, 220)),
-             pearl=(220, 210, 250), crystal=(220, 200, 255), orb_tint=0x40F0D0FF, core_tint=0xC0FFFFFF,
-             film=620.0),
-    # Rifles.
-    _palette("bubble_carbine", 0, (70, 82, 98), (160, 172, 186), (CYAN,), orb_tint=0x3060E0FF, film=380.0),
-    _palette("foamstorm_ar", 1, (56, 60, 66), (150, 156, 166), ((90, 255, 200),), liquid=(200, 255, 236, 120),
-             orb_tint=0x3080FFE0, film=400.0),
-    _palette("serpent_assault_rifle", 1, (24, 52, 54), (170, 150, 80), (TURQUOISE, (140, 255, 120)),
-             scale=(30, 160, 140), orb_tint=0x4030E8C8, core_tint=0xA040FFE0, film=420.0),
-    _palette("frostline", 2, (214, 224, 236), (150, 170, 200), ((90, 180, 255),), crystal=(160, 220, 255),
-             liquid=(180, 230, 255, 140), orb_tint=0x40A0D8FF, film=380.0),
-    _palette("emberstorm", 2, (110, 30, 26), GOLD, ((255, 120, 30), (255, 210, 80)), liquid=(255, 120, 40, 200),
-             orb_tint=0x70FF7020, core_tint=0xC0FFB040, film=320.0),
-    _palette("tri_bubble_rifle", 3, (46, 48, 58), (170, 176, 190), ((80, 220, 255), (255, 90, 200), (255, 220, 70)),
-             orb_tint=0x40C0A0FF, film=480.0),
-    _palette("arc_jelly_rifle", 3, (60, 40, 96), (150, 160, 220), ((120, 170, 255), (210, 110, 255)),
-             liquid=(170, 140, 255, 140), flesh=(170, 120, 230), orb_tint=0x508060FF, core_tint=0xB0B0C0FF,
-             film=480.0),
-    _palette("hivebreaker", 4, (30, 26, 22), (230, 170, 50), ((255, 190, 40), (255, 240, 150)),
-             liquid=(255, 200, 70, 170), flesh=(60, 46, 30), orb_tint=0x60FFC040, core_tint=0xB0FFE080,
-             film=440.0),
-    _palette("draconic_assault", 5, (30, 26, 30), (190, 150, 80), ((255, 90, 40), (255, 180, 60)),
-             scale=(110, 28, 30), crystal=(255, 120, 70), orb_tint=0x70FF5020, core_tint=0xC0FFA040, film=360.0),
-    _palette("chaotic_bubble_rifle", 6, (36, 20, 54), (210, 190, 240),
-             ((220, 90, 255), (90, 230, 255), (255, 200, 80)), crystal=(210, 150, 255), orb_tint=0x50A040FF,
-             core_tint=0xC0F0D0FF, film=620.0),
-    # Sniper rifles.
-    _palette("pearlshot", 0, (180, 186, 200), (226, 230, 240), ((150, 200, 255),), pearl=(236, 230, 246),
-             orb_tint=0x30C0D8FF, film=440.0),
-    _palette("frostbite_sniper", 1, (150, 176, 204), (224, 236, 250), ((80, 170, 255),), crystal=(160, 220, 255),
-             liquid=(180, 230, 255, 140), orb_tint=0x4090D0FF, film=380.0),
-    _palette("venom_longshot", 1, (48, 30, 60), (110, 190, 80), ((130, 255, 90), (190, 100, 255)),
-             liquid=(120, 240, 80, 170), flesh=(90, 60, 100), orb_tint=0x6060E040, core_tint=0xB0A0FF70,
-             film=460.0),
-    _palette("bubble_rail", 2, (40, 46, 58), (150, 160, 178), ((80, 230, 255),), orb_tint=0x4050E0FF,
-             core_tint=0xC0A0F8FF, film=420.0),
-    _palette("portal_piercer", 2, (44, 36, 92), (170, 160, 230), ((170, 90, 255), (80, 150, 255)),
-             crystal=(160, 130, 255), orb_tint=0x508050FF, core_tint=0xB0C0A0FF, film=520.0),
-    _palette("celestial_longbow_rifle", 3, (228, 228, 236), GOLD, ((255, 226, 140), (190, 220, 255)),
-             crystal=(255, 236, 170), pearl=(246, 240, 228), string=(255, 246, 210), orb_tint=0x30FFF0C0,
-             core_tint=0xB0FFF4D0, film=520.0),
-    _palette("abyssal_executioner", 3, (88, 92, 108), (34, 30, 44), ((170, 80, 255),), crystal=(160, 90, 240),
-             orb_tint=0x606020C0, core_tint=0xB0C080FF, film=500.0),
-    _palette("draconic_obliterator", 4, (36, 16, 18), GOLD, ((255, 80, 36), (255, 200, 70)), scale=(124, 28, 30),
-             crystal=(255, 120, 60), orb_tint=0x80FF5020, core_tint=0xD0FFB040, film=360.0),
-    _palette("timebreaker", 5, (22, 30, 70), GOLD, ((255, 214, 110), (110, 200, 255)), crystal=(170, 210, 255),
-             orb_tint=0x4070A0FF, core_tint=0xC0FFE8A0, film=540.0),
-    _palette("bubble_singularity_cannon", 6, (20, 24, 56), GOLD, ((150, 120, 255), (90, 230, 255), (255, 120, 210)),
-             crystal=(190, 170, 255), pearl=(200, 196, 246), orb_tint=0x403050E0, core_tint=0xC0F0E0FF,
-             film=640.0),
-    # Projectiles and creatures.
-    _palette("foam_arrow", 0, (120, 82, 54), (196, 206, 220), (CYAN,), wood=(150, 104, 64), orb_tint=0x3080E0FF),
-    _palette("bolt", 1, (70, 76, 90), (180, 188, 200), (CYAN,), wood=(110, 72, 46), orb_tint=0x3060D0FF),
-    _palette("bubble_round", 0, (150, 160, 176), (210, 218, 228), ((110, 200, 255),), orb_tint=0x3080D0FF),
-    _palette("pearl_round", 1, (190, 194, 210), (236, 236, 246), ((170, 210, 255),), pearl=(240, 234, 250),
-             orb_tint=0x30D0E0FF, film=480.0),
-    _palette("harpoon", 2, (36, 60, 78), BRASS, ((80, 230, 255),), orb_tint=0x3060E8FF),
-    _palette("dragon_bolt", 5, (40, 16, 18), GOLD, ((255, 90, 40), (255, 200, 70)), scale=(130, 30, 30),
-             orb_tint=0x80FF5020, core_tint=0xD0FFB040, film=360.0),
-    _palette("star", 4, (240, 236, 220), GOLD, ((255, 230, 140),), crystal=(255, 240, 180), orb_tint=0x40FFF0C0,
-             core_tint=0xC0FFF8E0),
-    _palette("bubble_bee", 4, (34, 28, 22), (240, 180, 50), ((255, 200, 50),), flesh=(250, 190, 50),
-             liquid=(220, 240, 255, 90), orb_tint=0x40FFD060),
-    _palette("foam_hound", 3, (200, 214, 228), (150, 170, 196), (CYAN,), flesh=(236, 244, 252),
-             orb_tint=0x30C0F0FF),
-    _palette("jellyfish", 4, (90, 70, 140), (210, 220, 250), ((90, 200, 255), (230, 140, 255)),
-             liquid=(220, 160, 255, 110), flesh=(200, 140, 230), orb_tint=0x40C080FF),
-    _palette("soapworm", 3, (190, 140, 200), (240, 220, 250), ((255, 150, 220),), flesh=(230, 170, 220),
-             orb_tint=0x40FFA0E0, film=480.0),
-    _palette("mimic", 5, (70, 32, 60), (226, 210, 180), ((255, 90, 170), (220, 255, 90)), flesh=(150, 56, 110),
-             orb_tint=0x60FF60B0, core_tint=0xB0FFA0D0),
-    _palette("hydra_head", 3, (28, 52, 46), (178, 160, 92), ((110, 240, 160),), scale=(48, 150, 104),
-             orb_tint=0x4040F0A0),
-    _palette("bubble_beast", 5, (60, 34, 70), (210, 170, 90), ((255, 110, 200), (255, 230, 90)),
-             flesh=(176, 84, 160), orb_tint=0x50FF70D0, core_tint=0xA0FFB0E8, film=500.0),
-    _palette("arsenal_gun", 3, (60, 66, 84), (200, 206, 220), (CYAN,), orb_tint=0x3060E0FF),
-    _palette("singularity_core", 6, (20, 24, 56), GOLD, ((150, 120, 255), (90, 230, 255), (255, 120, 210)),
-             crystal=(190, 170, 255), orb_tint=0x503050E0, core_tint=0xD0F0E0FF, film=640.0),
-    _palette("portal_ring", 3, (40, 44, 100), (170, 160, 230), ((80, 140, 255), (200, 90, 255)),
-             orb_tint=0x504070FF),
-)}
+PALETTES: dict[str, WeaponPalette] = {palette.id: palette for palette in _ALL}
+"""Every weapon's palette, by weapon id, in roster order."""
 
 
-def palette(model_id: str) -> WeaponPalette:
-    """The palette of a weapon or projectile.
+def palette_for(weapon_id: str) -> WeaponPalette:
+    """The palette of one weapon.
 
-    :raises KeyError: if the model has none
+    Raises:
+        KeyError: if the weapon has no palette (it is not in the roster).
     """
     try:
-        return PALETTES[model_id]
+        return PALETTES[weapon_id]
     except KeyError:
-        raise KeyError(f"no palette for {model_id}; add one to tools/ranger_weapons/palette.py") from None
+        raise KeyError(f"no palette for ranger weapon {weapon_id!r}") from None
+
+
+def roster_ids(roster: Path = ROSTER_JAVA) -> list[str]:
+    """The weapon ids of ``RangerRoster.java``, in its order (the contract every asset follows).
+
+    Raises:
+        OSError: if the roster file cannot be read.
+        ValueError: if it lists no weapons.
+    """
+    ids = re.findall(r'new Entry\("([a-z0-9_]+)"', roster.read_text(encoding="utf-8"))
+    if not ids:
+        raise ValueError(f"no weapons found in {roster}")
+    return ids
+
+
+def check_against_roster(roster: Path = ROSTER_JAVA) -> None:
+    """Checks that the palettes cover exactly the roster's weapons, in its order.
+
+    Raises:
+        ValueError: listing the weapons missing a palette, palettes with no weapon, or a different order.
+    """
+    expected = roster_ids(roster)
+    missing = [weapon for weapon in expected if weapon not in PALETTES]
+    extra = [weapon for weapon in PALETTES if weapon not in expected]
+    if missing or extra:
+        raise ValueError(f"palettes out of step with the roster: missing {missing}, extra {extra}")
+    if list(PALETTES) != expected:
+        raise ValueError("palettes are not in roster order")
+
+
+if len(PALETTES) != len(_ALL):
+    raise ValueError("two palettes share one weapon id")

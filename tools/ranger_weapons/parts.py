@@ -20,26 +20,9 @@ from dataclasses import dataclass, field
 from tools.summoner_armor import geometry
 from tools.summoner_armor.geometry import Bone, Cube, Model, Vec3
 
-from .paint import split
-
-#: The layer group (child bone prefix) of each material that is not drawn plain cut-out.
-MATERIAL_GROUP: dict[str, str] = {
-    "pearl": "pearl",
-    "crystal": "crystal", "ice": "crystal", "lens": "crystal",
-    "film": "film", "bubble": "film",
-    "channel": "channel",
-    "glow": "glow", "magma": "glow", "beam": "glow",
-    "eye": "eye",
-    "membrane": "membrane",
-    "liquid": "liquid", "ghost": "liquid", "string": "liquid",
-}
+from .materials import group_of
 
 AXES = {"x": 0, "y": 1, "z": 2}
-
-
-def group_of(material: str) -> str | None:
-    """The layer group a material is drawn in, or None for plain cut-out."""
-    return MATERIAL_GROUP.get(split(material)[0])
 
 
 @dataclass

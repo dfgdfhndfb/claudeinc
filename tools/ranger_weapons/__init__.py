@@ -1,1 +1,1 @@
-"""Models, animations, textures and item models of the ranger's fifty weapons and their projectiles."""
+"""The ranger arsenal: palettes, materials, geometry and animations of the fifty ranger weapons."""

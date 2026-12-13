@@ -21,6 +21,7 @@ from tools.summoner_armor.geometry import Model, Vec3
 
 from .palette import WeaponPalette
 from .parts import Part, Rig, anchor, bezier, taper
+from .roster import BY_ID
 
 
 @dataclass
@@ -32,9 +33,13 @@ class Built:
 
 
 def engraving(palette: WeaponPalette) -> int:
-    """How richly a weapon's main metal is engraved: plain for the first rarities, a border from rare, dragon
-    scales from epic, runes from legendary."""
-    return 0 if palette.rank < 2 else 1 if palette.rank < 3 else 2 if palette.rank < 4 else 3
+    """How richly a weapon's main metal is engraved, by its rarity: plain for the first rarities, a border from
+    rare, dragon scales from epic, runes from legendary (projectiles, not in the roster, get a border)."""
+    weapon = BY_ID.get(palette.id)
+    if weapon is None:
+        return 1
+    rank = weapon.rank
+    return 0 if rank < 2 else 1 if rank < 3 else 2 if rank < 4 else 3
 
 
 def start(weapon_id: str) -> tuple[Model, Part]:

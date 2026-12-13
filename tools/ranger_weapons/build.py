@@ -24,8 +24,8 @@ from tools.summoner_armor.geometry import Model
 
 from . import animations, display, projectiles
 from .kit import Built
-from .paint import paint
-from .palette import WeaponPalette, palette
+from .materials import paint
+from .palette import WeaponPalette, palette_for
 from .roster import REPO, WEAPONS, Weapon
 from .weapons import builder
 
@@ -48,9 +48,10 @@ def layer_config(colours: WeaponPalette) -> dict:
     """How a weapon's bones are drawn, by the layer prefixes ``parts.Part`` gives them: plain parts cut-out, then
     pearl, crystal and soap film (iridescent), channels, glowing lamps, eyes and membranes (emissive), liquids and
     phantom bodies (translucent); ``orb_*`` bones are soap-film spheres in the palette's bubble colour and
-    ``orb_core_*`` ones energy cores; ``fine_*`` detail drops out with distance."""
+    ``orb_core_*`` ones energy cores in its energy colour; ``fine_*`` detail drops out with distance."""
     bubble = {"tint": f"#{colours.orb_tint & 0xFFFFFFFF:08X}", "film": colours.film}
-    core = {"tint": f"#{colours.core_tint & 0xFFFFFFFF:08X}", "film": round(colours.film * 0.8, 1)}
+    red, green, blue = colours.energy
+    core = {"tint": f"#C0{red:02X}{green:02X}{blue:02X}", "film": round(colours.film * 0.8, 1)}
     return {
         "bones": {
             "*": "cutout",
@@ -100,7 +101,7 @@ def write_model(built: Built, name: str, colours: WeaponPalette, assets: Path, b
 
 def build_weapon(weapon: Weapon, assets: Path, blockbench: Path) -> str:
     """Writes one weapon's assets; returns a report line."""
-    colours = palette(weapon.id)
+    colours = palette_for(weapon.id)
     built = builder(weapon.id)(colours)
     width, height, density = write_model(built, weapon.id, colours, assets, blockbench, geo_folder="ranger",
                                          texture_folder="item/ranger", identifier=f"geometry.ranger.{weapon.id}")
@@ -114,7 +115,7 @@ def build_weapon(weapon: Weapon, assets: Path, blockbench: Path) -> str:
 
 def build_projectile(name: str, assets: Path, blockbench: Path) -> str:
     """Writes one projectile's or creature's assets; returns a report line."""
-    colours = palette(name)
+    colours = projectiles.palette_of(name)
     built = projectiles.BUILDERS[name](colours)
     width, height, density = write_model(built, name, colours, assets, blockbench, geo_folder="ranger/projectile",
                                          texture_folder="entity/ranger",
