@@ -650,3 +650,111 @@ def _draconic_cataclysm(weapon: Weapon, built: Built, clips: dict[str, Clip]) ->
         clips["charge"].scale(f"chamber_{index}", [(0.0, ONE), ((index + 1) / 3.0, uniform(1.25)), (1.0, uniform(1.2))])
         _idle(clips).scale(f"chamber_{index}", wave(IDLE_LENGTH, 1.5, (0.04, 0.04, 0.04), phase=index * 2.0,
                                                     rest=ONE))
+
+
+@_register("serpent_longbow")
+def _serpent_longbow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The energy arc between head and tail springs out only at full draw and snaps away on the release; the
+    serpent's coils tighten round the grip as it draws."""
+    hidden = uniform(0.0)
+    clips["draw"].scale("arc", [(0.0, hidden, "linear"), (0.86, hidden, "linear"), (0.95, uniform(1.1)),
+                                (1.0, ONE)])
+    for name in ("fire", "fire_charged"):
+        start = ONE if name == "fire_charged" else hidden
+        clips[name].scale("arc", [(0.0, start, "linear"), (0.08, hidden, "linear"), (clips[name].length, hidden)])
+    _idle(clips).scale("arc", [(0.0, hidden), (IDLE_LENGTH, hidden)])
+    for name in ("equip", "unequip", "reload", "inspect", "critical"):
+        clips[name].scale("arc", [(0.0, hidden), (clips[name].length, hidden)])
+    _idle(clips).rot("head", wave(IDLE_LENGTH, 3.0, (4.0, 8.0, 0.0)))
+    clips["inspect"].rot("head", [(0.0, ZERO), (1.8, ZERO), (2.0, (-12.0, 20.0, 0.0)), (2.4, (-8.0, -16.0, 0.0)),
+                                  (2.6, ZERO)])
+
+
+@_register("rainbow_recurve")
+def _rainbow_recurve(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The bubbles at the tips swell as it is drawn and pop out of step as it is loosed."""
+    for tag in ("top", "bottom"):
+        for index in range(3):
+            bone = f"orb_tip_{tag}_{index}"
+            clips["draw"].scale(bone, [(0.0, ONE), (1.0, uniform(1.25 + index * 0.05))])
+            clips["fire_charged"].scale(bone, [(0.0, uniform(1.3), "linear"), (0.05 + index * 0.04, uniform(0.6),
+                                                                                 "linear"),
+                                               (0.5, ONE)])
+
+
+@_register("frostfoam_bow")
+def _frostfoam_bow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Frost grows on the limbs as it is drawn; the frozen bubbles shiver on the release."""
+    for tag in ("top", "bottom"):
+        for index in range(3):
+            bone = f"crystal_{tag}_{index}"
+            clips["draw"].scale(bone, [(0.0, uniform(0.85)), (1.0, uniform(1.15))])
+            clips["fire_charged"].scale(bone, kick((0.0, 0.05, 0.5), (0.2, 0.2, 0.2), rest=ONE))
+    for index in range(2):
+        clips["fire"].scale(f"orb_frozen_{index}", pulse(0.0, 0.05, 0.3, 1.15))
+
+
+@_register("ember_bubble_bow")
+def _ember_bubble_bow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """Embers churn in the limb chambers; the chambers flare as the string comes to full draw."""
+    for bone in ("glow_limb_top", "glow_limb_bottom"):
+        clips["draw"].scale(bone, [(0.0, ONE), (0.8, ONE), (1.0, (1.08, 1.0, 1.08))])
+    for bone in ("liquid_limb_top", "liquid_limb_bottom"):
+        if built.model.has(bone):
+            _idle(clips).scale(bone, wave(IDLE_LENGTH, 2.0, (0.02, 0.0, 0.02), rest=ONE))
+
+
+@_register("hydra_splitter")
+def _hydra_splitter(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The three heads rear back as it draws and strike forwards on the release; the core beats."""
+    for bone, sign in (("head_top", 1.0), ("head_bottom", -1.0), ("head_middle", 0.0)):
+        rear = (-14.0 * sign, 0.0, 0.0) if sign else (0.0, 0.0, 0.0)
+        strike = (10.0 * sign, 0.0, 0.0) if sign else (0.0, 0.0, 0.0)
+        if bone == "head_middle":
+            clips["draw"].pos(bone, [(0.0, ZERO), (1.0, (0.0, 0.0, 0.8))])
+            clips["fire_charged"].pos(bone, kick((0.0, 0.05, 0.5), (0.0, 0.0, -1.0)))
+            continue
+        clips["draw"].rot(bone, [(0.0, ZERO), (1.0, rear)])
+        clips["fire_charged"].rot(bone, [(0.0, rear, "linear"), (0.06, strike, "linear"), (0.5, ZERO)])
+        _idle(clips).rot(bone, wave(IDLE_LENGTH, 3.0, (3.0, 6.0, 0.0), phase=sign))
+
+
+@_register("abyssal_eclipse_bow")
+def _abyssal_eclipse_bow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The eclipse disc spins faster as it draws and flares on the release."""
+    clips["draw"].rot("ring_0", [(0.0, ZERO), (1.0, axis_value(0, 540.0))])
+    clips["fire_charged"].scale("ring_0", pulse(0.0, 0.05, 0.5, 1.3))
+    clips["fire"].scale("ring_0", pulse(0.0, 0.05, 0.4, 1.12))
+
+
+@_register("celestial_starbow")
+def _celestial_starbow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The star at the riser turns as it draws and the floating stars gather at the tips; on the release they
+    scatter and drift back."""
+    clips["draw"].rot("core", [(0.0, ZERO), (1.0, axis_value(0, 180.0))])
+    clips["fire_charged"].rot("core", [(0.0, axis_value(0, 180.0), "linear"), (0.65, axis_value(0, 360.0))])
+    _idle(clips).rot("core", spin(IDLE_LENGTH, 0.5, 0))
+
+
+@_register("draconic_annihilator")
+def _draconic_annihilator(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The dragon's jaw opens as the string is drawn and roars the arrow out; the special holds it open with
+    the core blazing."""
+    open_jaw = (20.0, 0.0, 0.0)
+    clips["draw"].rot("jaw", [(0.0, ZERO), (0.6, (6.0, 0.0, 0.0)), (1.0, open_jaw)])
+    clips["fire_charged"].rot("jaw", [(0.0, open_jaw, "linear"), (0.06, (32.0, 0.0, 0.0), "linear"),
+                                      (0.65, ZERO)])
+    clips["fire"].rot("jaw", kick((0.0, 0.05, 0.5), (14.0, 0.0, 0.0)))
+    clips["special"].rot("jaw", [(0.0, ZERO), (0.3, (34.0, 0.0, 0.0)), (0.9, (30.0, 0.0, 0.0)), (1.2, ZERO)])
+    clips["special"].rot("head", [(0.0, ZERO), (0.3, (-8.0, 0.0, 0.0)), (0.9, (-6.0, 0.0, 0.0)), (1.2, ZERO)])
+    _idle(clips).rot("jaw", [(0.0, ZERO), (3.5, ZERO), (3.8, (8.0, 0.0, 0.0)), (4.2, ZERO), (IDLE_LENGTH, ZERO)])
+
+
+@_register("bubble_singularity_bow")
+def _bubble_singularity_bow(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The rings close in on the core as it draws, the core swells; the special flings them wide."""
+    for index in range(3):
+        clips["draw"].scale(f"ring_{index}", [(0.0, ONE), (1.0, uniform(0.8 - index * 0.05))])
+        clips["fire_charged"].scale(f"ring_{index}", [(0.0, uniform(0.8), "linear"), (0.06, uniform(1.3),
+                                                                                       "linear"),
+                                                      (0.65, ONE)])

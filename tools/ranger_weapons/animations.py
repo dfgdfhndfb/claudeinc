@@ -177,6 +177,25 @@ def mechanics_bow(weapon: Weapon, built: Built) -> dict[str, Clip]:
     _apply_poses(critical, poses([(0.0, 0.0, 0.0, "linear"), (0.06, -bend * 0.18, -0.6, "linear"),
                                   (0.16, bend * 0.1, 0.3, "catmullrom"), (0.5, 0.0, 0.0, "catmullrom")]))
     clips["critical"] = critical
+
+    if weapon.switches_modes:
+        switch = Clip(0.45)
+        _apply_poses(switch, poses([(0.0, 0.0, 0.0, "catmullrom"), (0.12, bend * 0.15, draw * 0.12, "linear"),
+                                    (0.16, -bend * 0.06, -0.25, "linear"), (0.26, bend * 0.03, 0.1, "catmullrom"),
+                                    (0.45, 0.0, 0.0, "catmullrom")]))
+        clips["mode_switch"] = switch
+    if weapon.special:
+        # The special is drawn and held at the full, shaking with power, then loosed.
+        special = Clip(1.2)
+        held = [(0.0, 0.0, 0.0, "catmullrom"), (0.3, bend, draw, "catmullrom"), (0.5, bend * 1.05, draw * 1.02,
+                                                                                  "catmullrom"),
+                (0.7, bend, draw, "catmullrom"), (0.85, bend * 1.05, draw * 1.02, "linear"),
+                (0.9, -bend * 0.22, -0.9, "linear"), (1.0, bend * 0.1, 0.4, "catmullrom"),
+                (1.2, 0.0, 0.0, "catmullrom")]
+        _apply_poses(special, poses(held))
+        special.scale("arrow", [(0.0, uniform(0.0), "linear"), (0.06, uniform(0.0), "linear"), (0.2, ONE),
+                                (0.86, ONE, "linear"), (0.88, uniform(0.0), "linear"), (1.2, uniform(0.0))])
+        clips["special"] = special
     return clips
 
 

@@ -156,13 +156,16 @@ def framed(data: dict, direction: tuple[float, float, float], fov: float = 24.0,
 SIDE = (-1.0, 0.08, 0.0)
 HIGH_SIDE = (-0.75, 0.9, 0.15)
 THREE_QUARTER = (0.8, 0.55, 0.95)
+#: Bows are thin: their second view looks at their left side from in front, not along them.
+BOW_THREE_QUARTER = (0.85, 0.3, -0.55)
 
 
 def weapon_tiles(harness: Harness, model: str, pose: str = "-", category: str = "") -> list[Image.Image]:
     """The two views of one model (see ``SIDE``, ``HIGH_SIDE`` and ``THREE_QUARTER``)."""
     data = harness.dump([f"{model}|{pose}|0,0,0"], model.replace("/", "_"))
     first = HIGH_SIDE if category == "CROSSBOW" else SIDE
-    views = [framed(data, first), framed(data, THREE_QUARTER)]
+    second = BOW_THREE_QUARTER if category == "BOW" else THREE_QUARTER
+    views = [framed(data, first), framed(data, second)]
     return harness.render(data, {model: texture_of(model)}, views)
 
 
