@@ -364,7 +364,7 @@ ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — irid
 Выстрел, перезарядку и прочие звуки оружия играет клиент по событиям; сервер играет попадания, криты, взрывы, поля
 и существ. Поиск события: `RangerSounds.weapon(weaponId, kind)`.
 
-**Ресурсы:** иконки боеприпасов — `textures/item/ranger/ammo/<ammo>.png`; брони — `textures/item/ranger/armor/
+**Ресурсы:** иконки боеприпасов — `textures/item/<ammo>.png`; брони — `textures/item/ranger/armor/
 <set>_<piece>.png`, слои надетой брони — `textures/models/armor/<set>_layer_1.png`/`_layer_2.png`; новые материалы —
 `textures/item/<id>.png`. JSON-модели этих предметов и переводы делает `tools/generate_ranger_data.py`.
 Комплекты брони: `bubble_ranger`, `serpent_marksman`, `frostfoam_ranger`, `abyssal_sniper`, `draconic_ranger`,
