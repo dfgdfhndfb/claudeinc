@@ -1,12 +1,14 @@
 package com.example.bubblegun.client.ranger.logic;
 
 import com.example.bubblegun.client.anim.Spring;
+import com.example.bubblegun.ranger.core.RecoilProfile;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 
 /**
  * The recoil of the weapon in hand and of the camera: damped springs kicked by each shot and stepped once per tick.
- * Each kind of weapon has its own {@link Feel}: bows are springy (they swing past rest and settle), pistols sharp
- * and quick, rifles steady enough to fire in rhythm, sniper rifles heavy and slow to come back. The camera's kick
+ * Each weapon has its own {@link Feel}, made from its {@link RecoilProfile}: bows are springy (they swing past rest
+ * and settle), pistols sharp and quick, rifles steady enough to fire in rhythm, sniper rifles heavy and slow to come
+ * back. The camera's kick
  * is small and always returns by itself: the aim is never taken from the player.
  *
  * <p>A kick's size is exactly its peak: each spring is tuned once (by simulating one kick) so that a kick of
@@ -17,8 +19,8 @@ public final class RecoilSprings {
 
     /** No spring goes past this many single kicks, however fast the shots come. */
     public static final float STACK_LIMIT = 2.5f;
-    /** The camera never kicks further than this, degrees. */
-    public static final float MAX_CAMERA_DEGREES = 3.0f;
+    /** The camera never kicks further than this, degrees (the comfortable limit of every recoil profile). */
+    public static final float MAX_CAMERA_DEGREES = RecoilProfile.MAX_PITCH_KICK;
     /** Below this every spring counts as at rest. */
     private static final float REST = 1.0e-4f;
     private static final int TUNING_TICKS = 60;
@@ -43,31 +45,46 @@ public final class RecoilSprings {
     public record Feel(float back, float up, float side, float pitch, float yaw, float roll, float cameraPitch,
                        float cameraYaw, float stiffness, float damping, float cameraStiffness, float cameraDamping) {
 
-        /** Springy: thrown forward as the string snaps, swinging past rest. */
-        public static final Feel BOW = new Feel(-0.03f, 0.01f, 0.006f, 4.0f * DEGREES, 1.5f * DEGREES,
-                5.0f * DEGREES, 0.3f, 0.1f, 0.32f, 0.78f, 0.4f, 0.6f);
-        /** Mechanical: a hard thump into the shoulder. */
-        public static final Feel CROSSBOW = new Feel(0.07f, 0.02f, 0.004f, 7.0f * DEGREES, 1.5f * DEGREES,
-                3.0f * DEGREES, 1.0f, 0.3f, 0.3f, 0.62f, 0.35f, 0.6f);
-        /** Sharp and quick: a big flip of the muzzle, back at once. */
-        public static final Feel PISTOL = new Feel(0.06f, 0.015f, 0.004f, 9.0f * DEGREES, 2.5f * DEGREES,
-                4.0f * DEGREES, 0.8f, 0.3f, 0.55f, 0.5f, 0.5f, 0.5f);
-        /** Rhythmic: small, quick kicks that allow steady automatic fire. */
-        public static final Feel RIFLE = new Feel(0.035f, 0.008f, 0.003f, 3.5f * DEGREES, 1.5f * DEGREES,
-                2.0f * DEGREES, 0.35f, 0.2f, 0.45f, 0.58f, 0.45f, 0.55f);
-        /** Heavy: a big, slow shove that takes its time to settle. */
-        public static final Feel SNIPER = new Feel(0.12f, 0.03f, 0.006f, 14.0f * DEGREES, 2.0f * DEGREES,
-                6.0f * DEGREES, 2.5f, 0.4f, 0.16f, 0.72f, 0.2f, 0.68f);
+        /** One tick, seconds: the profile's springs are per second, these per tick. */
+        private static final float TICK = 0.05f;
+        /** The model's muzzle lifts this many times as far as the camera climbs. */
+        private static final float MODEL_LIFT_PER_CAMERA = 5.0f;
+        /** The muzzle's sideways throw per degree of the camera's wander. */
+        private static final float MODEL_YAW_PER_CAMERA = 3.0f;
+        /** The model's upward push and sideways push per block of its push back. */
+        private static final float UP_PER_BACK = 0.25f;
+        private static final float SIDE_PER_BACK = 0.06f;
+        /** The camera's spring is a little softer than the weapon's. */
+        private static final float CAMERA_SOFTNESS = 0.8f;
+        /** Per-tick spring limits that keep the stepping stable and the motion visible. */
+        private static final float MIN_STIFFNESS = 0.02f;
+        private static final float MAX_STIFFNESS = 1.8f;
+        private static final float MIN_DAMPING = 0.05f;
+        private static final float MAX_DAMPING = 0.98f;
 
-        /** The feel of a kind of weapon. */
+        /**
+         * The feel of a weapon from its recoil profile: the profile's spring (stiffness and damping per second)
+         * stepped per tick, the camera's climb and wander as given, and the model's motion grown from them. A bow
+         * is thrown forward as its string snaps rather than back.
+         */
+        public static Feel of(RecoilProfile profile, WeaponCategory category) {
+            float stiffness = clamp(profile.stiffness() * TICK * TICK, MIN_STIFFNESS, MAX_STIFFNESS);
+            float damping = clamp((float) Math.exp(-profile.damping() * TICK), MIN_DAMPING, MAX_DAMPING);
+            float back = category == WeaponCategory.BOW ? -profile.kickBack() : profile.kickBack();
+            return new Feel(back, profile.kickBack() * UP_PER_BACK, profile.kickBack() * SIDE_PER_BACK,
+                    profile.pitchKick() * MODEL_LIFT_PER_CAMERA * DEGREES,
+                    profile.yawKick() * MODEL_YAW_PER_CAMERA * DEGREES, profile.roll() * DEGREES,
+                    profile.pitchKick(), profile.yawKick(), stiffness, damping,
+                    clamp(stiffness * CAMERA_SOFTNESS, MIN_STIFFNESS, MAX_STIFFNESS), damping);
+        }
+
+        /** The usual feel of a kind of weapon (its category's recoil profile). */
         public static Feel of(WeaponCategory category) {
-            return switch (category) {
-                case BOW -> BOW;
-                case CROSSBOW -> CROSSBOW;
-                case PISTOL -> PISTOL;
-                case RIFLE -> RIFLE;
-                case SNIPER -> SNIPER;
-            };
+            return of(RecoilProfile.of(category), category);
+        }
+
+        private static float clamp(float value, float min, float max) {
+            return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : min;
         }
 
         /** This feel with every amplitude multiplied (the springs' character kept). */

@@ -3,6 +3,8 @@ package com.example.bubblegun.client.ranger;
 import com.example.bubblegun.client.ranger.logic.RecoilSprings;
 import com.example.bubblegun.client.ranger.logic.Smoothed;
 import com.example.bubblegun.client.ranger.logic.ZoomMath;
+import com.example.bubblegun.ranger.core.RangerSpecs;
+import com.example.bubblegun.ranger.core.RangerWeaponSpec;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,18 +47,18 @@ class RecoilAndZoomTest {
 
     @Test
     void eachKindHasItsOwnCharacter() {
-        float[] bow = kickOnce(RecoilSprings.Feel.BOW);
-        float[] pistol = kickOnce(RecoilSprings.Feel.PISTOL);
-        float[] sniper = kickOnce(RecoilSprings.Feel.SNIPER);
-        assertTrue(bow[2] < -RecoilSprings.Feel.BOW.pitch() * 0.1f, "a bow swings past rest");
+        float[] bow = kickOnce(RecoilSprings.Feel.of(WeaponCategory.BOW));
+        float[] pistol = kickOnce(RecoilSprings.Feel.of(WeaponCategory.PISTOL));
+        float[] sniper = kickOnce(RecoilSprings.Feel.of(WeaponCategory.SNIPER));
+        assertTrue(bow[2] < -RecoilSprings.Feel.of(WeaponCategory.BOW).pitch() * 0.1f, "a bow swings past rest");
         assertTrue(sniper[1] > pistol[1], "a sniper rifle takes longer to come back than a pistol");
-        assertTrue(RecoilSprings.Feel.SNIPER.pitch() > RecoilSprings.Feel.RIFLE.pitch(), "and kicks harder");
-        assertTrue(RecoilSprings.Feel.BOW.back() < 0.0f, "a bow is thrown forward");
+        assertTrue(RecoilSprings.Feel.of(WeaponCategory.SNIPER).pitch() > RecoilSprings.Feel.of(WeaponCategory.RIFLE).pitch(), "and kicks harder");
+        assertTrue(RecoilSprings.Feel.of(WeaponCategory.BOW).back() < 0.0f, "a bow is thrown forward");
     }
 
     @Test
     void rapidKicksStackButStayWithinTheirLimit() {
-        RecoilSprings springs = new RecoilSprings(RecoilSprings.Feel.RIFLE);
+        RecoilSprings springs = new RecoilSprings(RecoilSprings.Feel.of(WeaponCategory.RIFLE));
         float highest = 0.0f;
         float camera = 0.0f;
         for (int tick = 0; tick < 60; tick++) {
@@ -65,9 +67,9 @@ class RecoilAndZoomTest {
             highest = Math.max(highest, springs.weapon(1.0f).pitch());
             camera = Math.max(camera, springs.cameraPitch(1.0f));
         }
-        assertTrue(highest <= RecoilSprings.Feel.RIFLE.pitch() * RecoilSprings.STACK_LIMIT + EPSILON, "held");
+        assertTrue(highest <= RecoilSprings.Feel.of(WeaponCategory.RIFLE).pitch() * RecoilSprings.STACK_LIMIT + EPSILON, "held");
         assertTrue(camera <= RecoilSprings.MAX_CAMERA_DEGREES + EPSILON, "the camera stays within its limit");
-        RecoilSprings heavy = new RecoilSprings(RecoilSprings.Feel.SNIPER.scaled(5.0f));
+        RecoilSprings heavy = new RecoilSprings(RecoilSprings.Feel.of(WeaponCategory.SNIPER).scaled(5.0f));
         heavy.kick(1.0f, 0.0f);
         heavy.step();
         assertTrue(heavy.cameraPitch(1.0f) <= RecoilSprings.MAX_CAMERA_DEGREES + EPSILON, "even a huge kick");
@@ -75,7 +77,7 @@ class RecoilAndZoomTest {
 
     @Test
     void badKicksDoNothingAndAnotherFeelStartsAtRest() {
-        RecoilSprings springs = new RecoilSprings(RecoilSprings.Feel.PISTOL);
+        RecoilSprings springs = new RecoilSprings(RecoilSprings.Feel.of(WeaponCategory.PISTOL));
         springs.kick(Float.NaN, 0.0f);
         springs.kick(-1.0f, 0.0f);
         springs.step();
@@ -84,9 +86,9 @@ class RecoilAndZoomTest {
         springs.step();
         assertFalse(springs.resting());
         assertEquals(0.0f, springs.weapon(1.0f).yaw(), EPSILON);
-        springs.configure(RecoilSprings.Feel.PISTOL);
+        springs.configure(RecoilSprings.Feel.of(WeaponCategory.PISTOL));
         assertFalse(springs.resting(), "the same feel keeps swinging");
-        springs.configure(RecoilSprings.Feel.SNIPER);
+        springs.configure(RecoilSprings.Feel.of(WeaponCategory.SNIPER));
         assertTrue(springs.resting(), "another feel starts at rest");
         springs.kick(1.0f, 1.0f);
         springs.step();
@@ -123,5 +125,16 @@ class RecoilAndZoomTest {
         assertTrue(ZoomMath.zoomed(170.0, 1000.0f, 1.0f) >= ZoomMath.MIN_FOV);
         assertEquals(0.25f, ZoomMath.sensitivity(4.0f, 1.0f), EPSILON);
         assertEquals(1.0f, ZoomMath.sensitivity(4.0f, 0.0f), EPSILON);
+    }
+
+    @Test
+    void everyWeaponsRecoilKicksAndSettles() {
+        for (RangerWeaponSpec spec : RangerSpecs.ALL) {
+            RecoilSprings.Feel feel = RecoilSprings.Feel.of(spec.recoil(), spec.category());
+            float[] result = kickOnce(feel);
+            assertTrue(Float.isFinite(result[0]) && result[0] > 0.0f, spec.id() + " kicks");
+            assertTrue(result[1] > 0, spec.id() + " settles");
+            assertTrue(feel.cameraPitch() <= RecoilSprings.MAX_CAMERA_DEGREES, spec.id() + " camera within limits");
+        }
     }
 }
