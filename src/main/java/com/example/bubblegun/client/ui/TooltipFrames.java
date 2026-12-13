@@ -2,6 +2,7 @@ package com.example.bubblegun.client.ui;
 
 import com.example.bubblegun.accessory.AccessoryRarity;
 import com.example.bubblegun.client.accessory.BubbleGui;
+import com.example.bubblegun.client.ranger.RangerTooltips;
 import com.example.bubblegun.visual.RarityVisuals;
 import com.example.bubblegun.visual.VisualConfig;
 import net.fabricmc.api.EnvType;
@@ -14,7 +15,8 @@ import net.minecraft.util.math.MathHelper;
  * Tooltips and slots of the mod's items in every inventory, in the mod's panel style. The tooltip of a mod item
  * gets a deep blue-grey glass background and a frame in its rarity's colour (fading downwards; running through
  * the rainbow for mythic ones, with sparkles at the corners for legendary and mythic). In inventories, slots
- * holding rare-or-better mod items glow faintly in their rarity's colour, legendary ones breathing.
+ * holding rare-or-better mod items glow faintly in their rarity's colour, legendary ones breathing. Ranger weapons
+ * use their own rarity's colour and frame ({@link RangerTooltips}).
  *
  * <p>The screen marks which stack's tooltip it is drawing ({@link #begin}/{@link #end}); the tooltip
  * background then asks {@link #current()}.
@@ -64,7 +66,9 @@ public final class TooltipFrames {
         }
         float time = BubbleGui.seconds();
         AccessoryRarity rarity = RarityVisuals.of(current);
-        int rgb = RarityVisuals.color(rarity, time * 20.0f);
+        int ranger = RangerTooltips.frameColor(current);
+        int rgb = ranger >= 0 ? ranger : RarityVisuals.color(rarity, time * 20.0f);
+        boolean sparkles = ranger >= 0 ? RangerTooltips.sparkles(current) : rarity.glows();
         int left = x - 3;
         int top = y - 3;
         int right = x + width + 3;
@@ -80,9 +84,10 @@ public final class TooltipFrames {
         context.fillGradient(right - 1, top + 1, right, bottom - 1, z, topColor, bottomColor);
         // A faint glint under the top edge, like light on glass.
         context.fill(left + 2, top + 1, left + 6, top + 2, z, 0x50FFFFFF);
-        if (rarity.glows() && VisualConfig.get().uiAnimations()) {
+        if (sparkles && VisualConfig.get().uiAnimations()) {
             corners(context, left, top, right, bottom, z, rgb, time);
         }
+        RangerTooltips.drawCorners(context, current, left, top, right, bottom, z);
     }
 
     /** Blinking sparkles on the four corners of a precious item's frame. */

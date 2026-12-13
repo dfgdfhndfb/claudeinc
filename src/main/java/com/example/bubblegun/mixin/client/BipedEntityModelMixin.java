@@ -2,6 +2,7 @@ package com.example.bubblegun.mixin.client;
 
 import com.example.bubblegun.client.blower.BlowerPoses;
 import com.example.bubblegun.client.mop.MopPoses;
+import com.example.bubblegun.client.ranger.RangerPoses;
 import com.example.bubblegun.client.warrior.WarriorPoses;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.entity.LivingEntity;
@@ -12,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Third person poses applied after the vanilla ones (and before the player model copies the arms onto the
- * sleeves): the two-handed mop ({@link MopPoses}), the warrior weapons ({@link WarriorPoses}) and blowing a bubble
- * ({@link BlowerPoses}).
+ * sleeves): the two-handed mop ({@link MopPoses}), the warrior weapons ({@link WarriorPoses}), the ranger weapons
+ * ({@link RangerPoses}) and blowing a bubble ({@link BlowerPoses}).
  */
 @Mixin(BipedEntityModel.class)
 public abstract class BipedEntityModelMixin {
@@ -24,6 +25,7 @@ public abstract class BipedEntityModelMixin {
         BipedEntityModel<?> model = (BipedEntityModel<?>) (Object) this;
         MopPoses.apply(model, entity, limbAngle, limbDistance);
         WarriorPoses.apply(model, entity, limbAngle, limbDistance);
+        RangerPoses.apply(model, entity);
         BlowerPoses.apply(model, entity);
     }
 }

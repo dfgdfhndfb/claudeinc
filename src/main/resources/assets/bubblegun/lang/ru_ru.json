@@ -189,7 +189,7 @@
   "tooltip.bubblegun.mop_slam": "Дальность больше меча, сильное отбрасывание",
   "tooltip.bubblegun.mop_special": "R: нажать — «Пузырьковый вихрь», держать — «Мыльный удар»",
   "tooltip.bubblegun.mop_worn": "Изношена: бьёт слабее. Почини белой шерстью или слизью",
-  "key.bubblegun.mop_ability": "Способность оружия (швабра, оружие воина)",
+  "key.bubblegun.mop_ability": "Способность оружия (швабра, оружие воина); перезарядка стрелка",
   "key.categories.bubblegun": "Bubble Gun",
   "attribute.name.bubblegun.soap_saving": "Экономия мыла",
   "attribute.name.bubblegun.thrust_reach": "Дальность выпада",
@@ -906,5 +906,18 @@
   "subtitles.bubblegun.ranger.sniper.mode": "Снайперская винтовка: смена режима",
   "subtitles.bubblegun.ranger.sniper.inspect": "Снайперская винтовка: осмотр",
   "subtitles.bubblegun.ranger.sniper.bolt": "Затвор винтовки",
-  "subtitles.bubblegun.ranger.sniper.flyby": "Пролёт снаряда"
+  "subtitles.bubblegun.ranger.sniper.flyby": "Пролёт снаряда",
+  "key.bubblegun.ranger_mode": "Стрелок: режим огня",
+  "key.bubblegun.ranger_ammo": "Стрелок: следующие патроны",
+  "key.bubblegun.ranger_inspect": "Стрелок: осмотр оружия",
+  "key.bubblegun.ranger_special": "Стрелок: особая атака",
+  "hud.bubblegun.ranger.mode.single": "Одиночный",
+  "hud.bubblegun.ranger.mode.burst": "Очередь",
+  "hud.bubblegun.ranger.mode.auto": "Автомат",
+  "hud.bubblegun.ranger.mode.charged": "Заряд",
+  "hud.bubblegun.ranger.mode.spread": "Веер",
+  "hud.bubblegun.ranger.mode.explosive": "Взрывной",
+  "hud.bubblegun.ranger.reloading": "Перезарядка",
+  "hud.bubblegun.ranger.jammed": "Заклинило! %s — перезарядить",
+  "hud.bubblegun.ranger.no_ammo": "Нет патронов"
 }

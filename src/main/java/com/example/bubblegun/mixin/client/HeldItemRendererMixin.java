@@ -7,6 +7,8 @@ import com.example.bubblegun.client.GunSway;
 import com.example.bubblegun.client.blower.BlowerHandAnimation;
 import com.example.bubblegun.client.mop.MopFirstPerson;
 import com.example.bubblegun.client.mop.MopItemRenderer;
+import com.example.bubblegun.client.ranger.RangerFirstPerson;
+import com.example.bubblegun.client.ranger.RangerHeld;
 import com.example.bubblegun.client.warrior.WarriorFirstPerson;
 import com.example.bubblegun.client.warrior.WarriorWeaponRenderer;
 import com.example.bubblegun.warrior.WarriorWeaponItem;
@@ -44,6 +46,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   <li>Warrior weapons: their own first person animations too (see {@link WarriorFirstPerson}); the holder is
  *       remembered for their charge, flare and trail. A paired weapon (twin blades, gauntlets) in the main hand
  *       takes the off hand too: its second half is drawn there instead of the off hand's item.</li>
+ *   <li>Ranger weapons: drawn by code with the player's arms holding them (see {@link RangerFirstPerson}); the
+ *       off hand's item is not drawn while one is in the main hand (the off arm holds the weapon), and the weapon
+ *       stays raised while its stack changes with every shot.</li>
  * </ul>
  */
 @Mixin(HeldItemRenderer.class)
@@ -80,6 +85,9 @@ public abstract class HeldItemRendererMixin {
     @Unique
     private boolean bubblegun$offHandSteady;
 
+    @Unique
+    private boolean bubblegun$rangerSteady;
+
     @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
     private void bubblegun$renderCustomItems(AbstractClientPlayerEntity player, float tickDelta, float pitch,
                                              Hand hand, float swingProgress, ItemStack item, float equipProgress,
@@ -90,7 +98,16 @@ public abstract class HeldItemRendererMixin {
         }
         HeldItemRenderer renderer = (HeldItemRenderer) (Object) this;
         ItemStack main = player.getMainHandStack();
-        if (hand == Hand.OFF_HAND && main.getItem() instanceof WarriorWeaponItem weapon && weapon.spec().paired()) {
+        // The shown item (not the held one) is drawn, so a ranger weapon being put away lowers out of view.
+        RangerHeld.Weapon ranger = hand == Hand.MAIN_HAND ? RangerHeld.of(item) : null;
+        if (ranger != null) {
+            RangerFirstPerson.render(player, tickDelta, item, ranger, equipProgress, matrices, vertexConsumers,
+                    light);
+            ci.cancel();
+        } else if (hand == Hand.OFF_HAND && RangerHeld.of(main) != null) {
+            ci.cancel();
+        } else if (hand == Hand.OFF_HAND && main.getItem() instanceof WarriorWeaponItem weapon
+                && weapon.spec().paired()) {
             WarriorFirstPerson.render(renderer, player, tickDelta, hand, main, equipProgress, matrices,
                     vertexConsumers, light);
             ci.cancel();
@@ -140,6 +157,7 @@ public abstract class HeldItemRendererMixin {
 
     @Inject(method = "updateHeldItems", at = @At("HEAD"))
     private void bubblegun$rememberRaisedGun(CallbackInfo ci) {
+        bubblegun$rangerSteady = RangerHeld.of(mainHand) != null && equipProgressMainHand >= BUBBLEGUN$RAISED;
         bubblegun$mainHandSteady = mainHand.isOf(ModItems.BUBBLE_GUN) && equipProgressMainHand >= BUBBLEGUN$RAISED;
         bubblegun$offHandSteady = offHand.isOf(ModItems.BUBBLE_GUN) && equipProgressOffHand >= BUBBLEGUN$RAISED;
     }
@@ -158,6 +176,12 @@ public abstract class HeldItemRendererMixin {
         if (bubblegun$offHandSteady && offHand.isOf(ModItems.BUBBLE_GUN)
                 && player.getOffHandStack().isOf(ModItems.BUBBLE_GUN)) {
             equipProgressOffHand = 1.0f;
+        }
+        // A ranger weapon's stack is rewritten as its magazine changes: the same weapon stays up (and is shown with
+        // its current stack).
+        if (bubblegun$rangerSteady && RangerFirstPerson.steady(mainHand, player.getMainHandStack())) {
+            equipProgressMainHand = 1.0f;
+            mainHand = player.getMainHandStack();
         }
     }
 }

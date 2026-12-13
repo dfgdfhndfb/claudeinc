@@ -52,7 +52,8 @@ class RecoilAndZoomTest {
         float[] sniper = kickOnce(RecoilSprings.Feel.of(WeaponCategory.SNIPER));
         assertTrue(bow[2] < -RecoilSprings.Feel.of(WeaponCategory.BOW).pitch() * 0.1f, "a bow swings past rest");
         assertTrue(sniper[1] > pistol[1], "a sniper rifle takes longer to come back than a pistol");
-        assertTrue(RecoilSprings.Feel.of(WeaponCategory.SNIPER).pitch() > RecoilSprings.Feel.of(WeaponCategory.RIFLE).pitch(), "and kicks harder");
+        assertTrue(RecoilSprings.Feel.of(WeaponCategory.SNIPER).pitch()
+                > RecoilSprings.Feel.of(WeaponCategory.RIFLE).pitch(), "and kicks harder");
         assertTrue(RecoilSprings.Feel.of(WeaponCategory.BOW).back() < 0.0f, "a bow is thrown forward");
     }
 
@@ -67,7 +68,8 @@ class RecoilAndZoomTest {
             highest = Math.max(highest, springs.weapon(1.0f).pitch());
             camera = Math.max(camera, springs.cameraPitch(1.0f));
         }
-        assertTrue(highest <= RecoilSprings.Feel.of(WeaponCategory.RIFLE).pitch() * RecoilSprings.STACK_LIMIT + EPSILON, "held");
+        float limit = RecoilSprings.Feel.of(WeaponCategory.RIFLE).pitch() * RecoilSprings.STACK_LIMIT;
+        assertTrue(highest <= limit + EPSILON, "held");
         assertTrue(camera <= RecoilSprings.MAX_CAMERA_DEGREES + EPSILON, "the camera stays within its limit");
         RecoilSprings heavy = new RecoilSprings(RecoilSprings.Feel.of(WeaponCategory.SNIPER).scaled(5.0f));
         heavy.kick(1.0f, 0.0f);

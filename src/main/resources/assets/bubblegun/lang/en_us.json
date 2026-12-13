@@ -189,7 +189,7 @@
   "tooltip.bubblegun.mop_slam": "Longer reach than a sword, strong knockback",
   "tooltip.bubblegun.mop_special": "R: tap for Bubble Sweep, hold for Soap Strike",
   "tooltip.bubblegun.mop_worn": "Worn: hits softer. Repair with white wool or slime balls",
-  "key.bubblegun.mop_ability": "Weapon ability (mop, warrior weapons)",
+  "key.bubblegun.mop_ability": "Weapon ability (mop, warrior weapons); ranger reload",
   "key.categories.bubblegun": "Bubble Gun",
   "attribute.name.bubblegun.soap_saving": "Soap Saving",
   "attribute.name.bubblegun.thrust_reach": "Thrust Reach",
@@ -906,5 +906,18 @@
   "subtitles.bubblegun.ranger.sniper.mode": "Sniper rifle switches mode",
   "subtitles.bubblegun.ranger.sniper.inspect": "Sniper rifle inspected",
   "subtitles.bubblegun.ranger.sniper.bolt": "Rifle bolt worked",
-  "subtitles.bubblegun.ranger.sniper.flyby": "Round flies by"
+  "subtitles.bubblegun.ranger.sniper.flyby": "Round flies by",
+  "key.bubblegun.ranger_mode": "Ranger: fire mode",
+  "key.bubblegun.ranger_ammo": "Ranger: next ammunition",
+  "key.bubblegun.ranger_inspect": "Ranger: inspect weapon",
+  "key.bubblegun.ranger_special": "Ranger: special attack",
+  "hud.bubblegun.ranger.mode.single": "Single",
+  "hud.bubblegun.ranger.mode.burst": "Burst",
+  "hud.bubblegun.ranger.mode.auto": "Auto",
+  "hud.bubblegun.ranger.mode.charged": "Charged",
+  "hud.bubblegun.ranger.mode.spread": "Spread",
+  "hud.bubblegun.ranger.mode.explosive": "Explosive",
+  "hud.bubblegun.ranger.reloading": "Reloading",
+  "hud.bubblegun.ranger.jammed": "Jammed! %s to clear",
+  "hud.bubblegun.ranger.no_ammo": "No ammunition"
 }
