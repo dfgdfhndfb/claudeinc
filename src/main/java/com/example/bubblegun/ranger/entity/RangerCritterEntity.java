@@ -87,10 +87,15 @@ public class RangerCritterEntity extends ProjectileEntity implements RangerSummo
      * @param velocity   its starting velocity (the shot's)
      * @param shotDamage damage of the shot that made it (its attacks are shares of this)
      * @param index      which of several made at once (they spread out a little)
+     * @return the critter, or {@code null} if its owner already made as many as they may this second
      */
+    @Nullable
     public static RangerCritterEntity spawn(ServerWorld world, ServerPlayerEntity owner, CritterKind kind, Vec3d at,
                                             Vec3d velocity, float shotDamage, Element element, String weapon,
                                             int index) {
+        if (!RangerSummons.allowCritter(owner.getUuid(), world.getServer().getTicks())) {
+            return null;
+        }
         RangerCritterEntity critter = new RangerCritterEntity(RangerEntities.CRITTER, world);
         critter.setOwner(owner);
         critter.shotDamage = Float.isFinite(shotDamage) ? Math.max(0.0f, shotDamage) : 0.0f;
@@ -202,12 +207,13 @@ public class RangerCritterEntity extends ProjectileEntity implements RangerSummo
     @Nullable
     private LivingEntity target(ServerWorld world, ServerPlayerEntity owner) {
         Entity current = targetId() >= 0 ? world.getEntityById(targetId()) : null;
-        if (current instanceof LivingEntity living && RangerHits.canHurt(owner, living)
-                && (age % RETARGET_TICKS != 0 || attached())
-                && living.squaredDistanceTo(this) < SEEK_RANGE * SEEK_RANGE * 4) {
-            return living;
+        boolean valid = current instanceof LivingEntity living && RangerHits.isFoe(owner, living)
+                && living.squaredDistanceTo(this) < SEEK_RANGE * SEEK_RANGE * 4;
+        if (age % RETARGET_TICKS != 0 || attached() && valid) {
+            // Between searches it keeps its target, or waits without one.
+            return valid ? (LivingEntity) current : null;
         }
-        List<LivingEntity> near = RangerHits.around(world, owner, getPos(), SEEK_RANGE);
+        List<LivingEntity> near = RangerHits.targets(world, owner, getPos(), SEEK_RANGE);
         LivingEntity best = near.isEmpty() ? null : near.get(0);
         dataTracker.set(TARGET, best == null ? -1 : best.getId());
         return best;

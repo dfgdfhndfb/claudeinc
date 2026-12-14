@@ -108,7 +108,7 @@ public class RangerFieldEntity extends ProjectileEntity implements RangerSummons
         field.dataTracker.set(ATTACHED, attach == null ? -1 : attach.getId());
         field.setPosition(attach != null ? attach.getPos().add(0.0, attach.getHeight() * 0.5, 0.0) : at);
         world.spawnEntity(field);
-        RangerSummons.add(owner.getUuid(), RangerSummons.Kind.FIELD, field);
+        RangerSummons.add(owner.getUuid(), RangerSummons.fieldKind(spawn.ticks()), field);
         RangerHits.play(world, at, RangerSounds.field(spawn.kind()), 0.8f);
         return field;
     }
@@ -260,7 +260,7 @@ public class RangerFieldEntity extends ProjectileEntity implements RangerSummons
         if (age != PORTAL_SHOT_TICK || pulseDamage <= 0.0f) {
             return;
         }
-        List<LivingEntity> targets = RangerHits.around(world, owner, getPos(), PORTAL_SEEK_RANGE);
+        List<LivingEntity> targets = RangerHits.targets(world, owner, getPos(), PORTAL_SEEK_RANGE);
         if (targets.isEmpty()) {
             return;
         }

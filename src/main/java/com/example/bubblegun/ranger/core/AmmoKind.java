@@ -69,7 +69,8 @@ public enum AmmoKind {
     GUNSHOT_BUBBLE_AMMO(null, set(PISTOL, RIFLE), fx().damage(0.8f).miniBubbles(4, 0.25f).build()),
     SOAPWORM_AMMO(null, set(CROSSBOW, RIFLE, SNIPER), fx().damage(0.8f)
             .critter(new CritterSpawn(CritterKind.WORM, 1, 0)).build()),
-    RECURSIVE_BUBBLE_AMMO(null, set(BOW, PISTOL, RIFLE), fx().damage(0.8f).hitSplit(2, 0.5f, 2).build()),
+    RECURSIVE_BUBBLE_AMMO(null, set(BOW, PISTOL, RIFLE), fx().damage(0.8f).hitSplit(2, 0.5f, 2)
+            .shotCap(RangerLimits.RECURSIVE_SHOT_CAP).build()),
     BUBBLE_BARRAGE_AMMO(null, set(PISTOL, RIFLE, CROSSBOW), fx().barrage(8, 0.18f).build()),
     MIMIC_PROJECTILE_AMMO(null, set(PISTOL, CROSSBOW), fx().damage(0.8f)
             .critter(new CritterSpawn(CritterKind.MIMIC, 1, 4)).build()),

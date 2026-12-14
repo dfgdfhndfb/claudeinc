@@ -484,9 +484,12 @@ GENERAL = {
     "entity.bubblegun.ranger_projectile": ("Ranger Projectile", "Снаряд стрелка"),
     "entity.bubblegun.ranger_field": ("Ranger Field", "Поле стрелка"),
     "entity.bubblegun.ranger_critter": ("Bubble Critter", "Пузырьковое существо"),
-    "death.attack.bubblegun.ranger_shot": ("%1$s was shot full of bubbles", "%1$s изрешечён пузырями"),
-    "death.attack.bubblegun.ranger_shot.player": ("%1$s was shot full of bubbles by %2$s",
-                                                  "%1$s изрешечён пузырями: стрелял %2$s"),
+    # Vanilla passes (victim, shooter) to the plain key, and (victim, the foe they fought) to ".player" when the
+    # shot came from nowhere (a field outliving its shooter).
+    "death.attack.bubblegun.ranger_shot": ("%1$s was shot full of bubbles by %2$s",
+                                           "%1$s изрешечён пузырями: стрелял %2$s"),
+    "death.attack.bubblegun.ranger_shot.player": ("%1$s was shot full of bubbles while fighting %2$s",
+                                                  "%1$s изрешечён пузырями в бою с %2$s"),
     "death.attack.bubblegun.ranger_shot.item": ("%1$s was shot by %2$s using %3$s",
                                                 "%1$s подстрелен игроком %2$s из оружия %3$s"),
 }

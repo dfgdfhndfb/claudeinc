@@ -67,6 +67,13 @@ public final class FireController {
     private float bloom;
     private int quietTicks;
     private int barrel;
+    /** Whether {@link #tick} is running (shots fired inside it already count this tick). */
+    private boolean insideTick;
+    /**
+     * A shot was fired between two ticks (by a press or release, which the server handles at the start of a tick):
+     * the next tick must not count down its cooldown or burst, or the weapon would fire a tick early.
+     */
+    private boolean holdNextTick;
 
     /**
      * A weapon just drawn: it cannot fire for its {@link RangerWeaponSpec#equipTicks()}.
@@ -139,7 +146,7 @@ public final class FireController {
             return;
         }
         fire(power >= RangerWeaponSpec.FULL_CHARGE ? 1.0f : power, true, random, out);
-        cooldown = spec.intervalFor(mode());
+        armCooldown(spec.intervalFor(mode()));
     }
 
     /** The player switches to the next fire mode (not in the middle of a burst). */
@@ -201,10 +208,21 @@ public final class FireController {
      */
     public void tick(int reserve, RangerStats stats, RandomGenerator random, List<Output> out) {
         this.reserve = Math.max(0, reserve);
+        insideTick = true;
+        try {
+            tickInside(stats, random, out);
+        } finally {
+            insideTick = false;
+        }
+    }
+
+    private void tickInside(RangerStats stats, RandomGenerator random, List<Output> out) {
+        boolean held = holdNextTick;
+        holdNextTick = false;
         if (specialLeft > 0) {
             specialLeft--;
         }
-        if (cooldown > 0) {
+        if (cooldown > 0 && !held) {
             cooldown--;
         }
         quietTicks++;
@@ -227,10 +245,12 @@ public final class FireController {
             tickCharge(stats, out);
         }
         if (burstLeft > 0) {
-            tickBurst(random, out);
+            if (!held) {
+                tickBurst(random, out);
+            }
         } else if (mode() == RangerFireMode.AUTO && triggerHeld && ready() && hasRound()) {
             fire(1.0f, false, random, out);
-            cooldown = spec.intervalFor(RangerFireMode.AUTO);
+            armCooldown(spec.intervalFor(RangerFireMode.AUTO));
         }
         if (bufferedPress > 0) {
             bufferedPress--;
@@ -276,7 +296,7 @@ public final class FireController {
         }
         if (burstLeft == 0 || jammed) {
             burstLeft = 0;
-            cooldown = spec.fireIntervalTicks();
+            armCooldown(spec.fireIntervalTicks());
         }
     }
 
@@ -293,7 +313,32 @@ public final class FireController {
             return;
         }
         fire(1.0f, false, random, out);
-        cooldown = spec.intervalFor(mode());
+        armCooldown(spec.intervalFor(mode()));
+    }
+
+    /** Starts the wait after a shot; fired between ticks, the next tick does not count yet. */
+    private void armCooldown(int ticks) {
+        cooldown = ticks;
+        if (!insideTick) {
+            holdNextTick = true;
+        }
+    }
+
+    /**
+     * Restores what the weapon carried when it was last put away, so drawing it again (or switching slots) never
+     * skips a wait: the time left before it may fire, its special attack's cooldown, and a jam. Call right after
+     * constructing; the equip time still applies if it is longer.
+     *
+     * @param cooldownLeft ticks before it may fire
+     * @param specialLeft  ticks before the special attack is ready
+     * @param specialTotal the special attack's full cooldown, ticks
+     * @param jammed       whether it was jammed
+     */
+    public void restore(int cooldownLeft, int specialLeft, int specialTotal, boolean jammed) {
+        this.cooldown = Math.max(this.cooldown, Math.max(0, cooldownLeft));
+        this.specialTotal = Math.max(1, specialTotal);
+        this.specialLeft = Math.max(0, Math.min(this.specialTotal, specialLeft));
+        this.jammed = jammed;
     }
 
     private void startCharge(List<Output> out) {
