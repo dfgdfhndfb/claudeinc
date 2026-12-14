@@ -1,17 +1,31 @@
 #!/usr/bin/env python3
 """The ranger class's BubbleFX effects (``assets/bubblegun/fx/ranger/*.json``).
 
-Every shot is several layers played together by the client (``RangerFx``): the weapon kind's muzzle effect (flash,
-glow, a burst of bubble energy, pixel sparks fanned along the line of fire, a puff where the projectile leaves),
-the energy pulse of energy weapons, the charged-shot blast and the critical flare on top. Projectiles carry a trail
-per ammunition or weapon style, and burst with a hit effect of the same style. Charging builds up in three stages
-round the weapon (glow, then bubbles circling it, then sparks and a crackling field) and flashes when full. Fields
-(frost zones, rifts, singularities, portals...) are looping auras attached to their entity.
+Every weapon writes its shots in its own hand: ``muzzle_<weapon>``, ``trail_<weapon>`` and ``hit_<weapon>`` for
+each of the fifty weapons of ``RangerRoster`` (colours from the server's ``RangerLooks``, read from the Java
+sources so there is one source of truth). Each is its kind's base (the kind's muzzle in the weapon's colours; a
+ribbon as wide and long as the kind's; a burst sized to it), then the layers of its rarity, then its signature:
 
-Colours: the muzzle, charge and utility effects are near white, and the game tints them with the weapon's colours
-(``FxParams.withTint``); trails, hits and fields have their element's own colours. Sparks and bubbles of the
-muzzle effects use ``"direction": "aim"`` so they fan out along the line of fire. Counts are as designed for the
-highest quality: the engine thins them for lower quality settings and distance.
+* rarity: Common a short flash and a plain trail; Uncommon sparks; Rare a glow and rings; Epic bubbles spiralling
+  round the line, bloom and air ripples at the muzzle; Legendary a second ribbon, a shockwave where it lands and a
+  slight shake for the shooter; Mythic a long trail with motes left hanging and a chromatic kick on powerful shots;
+  Supreme rainbow ribbons and rings, a screen pulse and a big explosion where it lands;
+* signature (``SIGNATURES``): a serpent's double spiral, a rainbow band, frost shards and rime, flame tongues and
+  embers, the hydra's three coloured wakes, an abyssal tear, stars and gold sparks, a dragon's ribbon with scale
+  sparks, a singularity's lensing and rings pulling motes in, portal rings, a jellyfish's electric threads, bee
+  sparks, a clock's rings with an echo of the trail, chaos's ever-changing colours...
+
+Over these the client plays the projectile's element or ammunition as a second layer (``trail_<style>``,
+``hit_<style>``), a full charge's ``trail_charged`` (and, for Supreme weapons, ``charged_flash``), and a critical
+hit's ``crit_<rarity>``. Besides the shots there are the shared effects: the charged blast, the energy pulse,
+the critical flare, ejected bubbles, charging in three stages round the weapon, and fields (frost zones, rifts,
+singularities, portals...) as looping auras attached to their entity.
+
+Colours: the weapon effects carry their weapon's colours and are played untinted; the shared muzzle, charge and
+utility effects are near white and tinted by the game (``FxParams.withTint``); trails, hits and fields of a style
+have their element's own colours. Screen effects (shake, chromatic pulse, ripples) are scaled by the shot's
+strength, full only for a full charge. Counts are as designed for the highest quality: the engine thins them for
+lower quality settings and distance, and at low quality the client leaves the second layers out.
 
 Usage:
     python3 tools/ranger_fx.py [--resources DIR] [--check]
@@ -23,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -1251,6 +1266,628 @@ def critter_pop() -> Effect:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Every weapon's shot signature: its muzzle flash, trail and hit, growing with its rarity
+# ---------------------------------------------------------------------------------------------------------------
+
+RARITIES = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "SUPREME"]
+"""Rarities in order; a weapon's rank is its index (0 Common .. 6 Supreme)."""
+
+JAVA = Path(__file__).resolve().parents[1] / "src/main/java/com/example/bubblegun/ranger"
+
+
+@dataclass(frozen=True)
+class Weapon:
+    """One ranger weapon as its effects need it (read from the Java sources, the single source of truth)."""
+
+    id: str
+    category: str
+    rank: int
+    accent: str
+    secondary: str
+    signature: str
+
+
+SIGNATURES: dict[str, str] = {
+    "bubblewood_bow": "bubble", "serpent_longbow": "serpent", "rainbow_recurve": "rainbow",
+    "frostfoam_bow": "frost", "ember_bubble_bow": "fire", "hydra_splitter": "hydra",
+    "abyssal_eclipse_bow": "abyss", "celestial_starbow": "celestial", "draconic_annihilator": "draconic",
+    "bubble_singularity_bow": "singularity",
+    "foam_repeater": "foam", "twinshot_crossbow": "twin", "hydra_crossbow": "hydra", "bubble_harpoon": "harpoon",
+    "frostbite_launcher": "frost", "explosive_foam_crossbow": "explosive", "chain_reaper": "chain",
+    "phantom_bolt": "phantom", "bubble_beast_launcher": "beast", "draconic_cataclysm": "draconic",
+    "soapshot": "bubble", "bubble_revolver": "revolver", "double_trouble": "twin", "foamstorm": "foam",
+    "venom_popper": "venom", "magma_pop": "fire", "portal_pistol": "portal", "jellyfish_blaster": "jelly",
+    "mimic_maw": "beast", "sovereign_handcannon": "sovereign",
+    "bubble_carbine": "bubble", "foamstorm_ar": "foam", "serpent_assault_rifle": "serpent", "frostline": "frost",
+    "emberstorm": "fire", "tri_bubble_rifle": "hydra", "arc_jelly_rifle": "jelly", "hivebreaker": "hive",
+    "draconic_assault": "draconic", "chaotic_bubble_rifle": "chaos",
+    "pearlshot": "pearl", "frostbite_sniper": "frost", "venom_longshot": "venom", "bubble_rail": "rail",
+    "portal_piercer": "portal", "celestial_longbow_rifle": "celestial", "abyssal_executioner": "abyss",
+    "draconic_obliterator": "draconic", "timebreaker": "time", "bubble_singularity_cannon": "singularity",
+}
+"""The signature each weapon's shots carry (its theme from DESIGN.md section 2)."""
+
+
+def load_weapons() -> list[Weapon]:
+    """Every weapon of ``RangerRoster`` with its colours from the server's ``RangerLooks``.
+
+    Raises:
+        EffectError: if the sources cannot be read or disagree (a weapon without colours or a signature).
+    """
+    try:
+        roster = (JAVA / "core/RangerRoster.java").read_text(encoding="utf-8")
+        looks = (JAVA / "RangerLooks.java").read_text(encoding="utf-8")
+    except OSError as exc:
+        raise EffectError(f"cannot read the weapon sources: {exc}") from exc
+    colours = {match[0]: (f"#{match[1]}", f"#{match[2]}") for match in re.findall(
+        r'Map\.entry\("(\w+)", new int\[\] \{0x([0-9A-Fa-f]{6}), 0x([0-9A-Fa-f]{6})\}\)', looks)}
+    weapons = []
+    for weapon_id, category, rarity in re.findall(
+            r'new Entry\("(\w+)", WeaponCategory\.(\w+), RangerRarity\.(\w+)', roster):
+        if weapon_id not in colours or weapon_id not in SIGNATURES:
+            raise EffectError(f"{weapon_id} has no colours in RangerLooks or no signature here")
+        weapons.append(Weapon(weapon_id, category.lower(), RARITIES.index(rarity), colours[weapon_id][0],
+                              colours[weapon_id][1], SIGNATURES[weapon_id]))
+    if len(weapons) != 50:
+        raise EffectError(f"expected 50 weapons in RangerRoster, found {len(weapons)}")
+    return weapons
+
+
+@dataclass(frozen=True)
+class Kind:
+    """How a kind of weapon's shots look before rarity and signature: trail width and length, how far its muzzle
+    sparks fly, how big its flash and hit are, and whether it fires so fast its muzzle must stay lean."""
+
+    width: float
+    length: int
+    spark_speed: tuple[float, float]
+    flash: float
+    hit: float
+    rapid: bool
+
+
+WEAPON_KINDS: dict[str, Kind] = {
+    "bow": Kind(0.10, 16, (5.0, 9.0), 0.55, 1.0, False),
+    "crossbow": Kind(0.12, 14, (6.0, 11.0), 0.7, 1.1, False),
+    "pistol": Kind(0.09, 10, (8.0, 14.0), 0.6, 0.9, False),
+    "rifle": Kind(0.07, 9, (9.0, 15.0), 0.5, 0.8, True),
+    "sniper": Kind(0.07, 24, (12.0, 22.0), 1.0, 1.4, False),
+}
+
+SHOOTER_RADIUS = 2
+"""Blocks round a muzzle in which its shake and pulse reach a camera: the shooter's own, not a bystander's."""
+
+CHAOS = [[0, "#FF3A6A"], [0.17, "#FFB13B"], [0.33, "#7AF07A"], [0.5, "#3AD8FF"], [0.67, "#9A4BE0"],
+         [0.83, "#FF7AE0"], [1, "#FFFFFF"]]
+"""Chaos's colours: a different colour every few hundredths of a second."""
+
+
+def _orbit_stream(colour, radius: float, speed: float, rate: float, *, size: float = 0.06,
+                  life: tuple[float, float] = (0.3, 0.5), texture: str = "spark") -> Emitter:
+    """Motes circling the projectile's line as it flies (spirals, swarms)."""
+    return {"mode": "stream", "rate": rate, "particle": {
+        "type": "sprite", "texture": texture, "material": "emissive", "glow": 1.8, "lifetime": list(life),
+        "size": [[0, size], [1, size * 0.3]], "color": colour, "orbit": {"radius": radius, "speed": speed},
+        "follow": True}}
+
+
+def _linger(colour, rate: float, life: tuple[float, float], *, size: float = 0.07,
+            texture: str = "spark") -> Emitter:
+    """Motes left hanging where the projectile passed (they do not follow it): a long trail."""
+    return {"mode": "stream", "rate": rate, "particle": {
+        "type": "sprite", "texture": texture, "material": "emissive", "glow": 1.5, "lifetime": list(life),
+        "size": [[0, size], [1, 0]], "color": colour, "speed": [0.02, 0.12], "direction": "random", "drag": 1.0,
+        "alpha": [[0, 0.9], [1, 0]]}}
+
+
+def signature(weapon: Weapon, part: str) -> list[Emitter]:
+    """The emitters of a weapon's signature for one part of its shot (``trail``, ``muzzle`` or ``hit``)."""
+    a, b, sig = weapon.accent, weapon.secondary, weapon.signature
+    big = 1.0 + 0.08 * weapon.rank
+    if sig == "bubble":
+        return {
+            "trail": [bubbles(0, (0.05, 0.25), size=0.05, life=(0.5, 0.9), direction="random", spread=0,
+                              colour=a, mode="stream", rate=10)],
+            "muzzle": [bubbles(6, (1.0, 2.5), size=0.05, spread=40, colour=a)],
+            "hit": [bubbles(10, (1.0, 3.0), size=0.07, direction="random", spread=0, colour=a)],
+        }[part]
+    if sig == "foam":
+        return {
+            "trail": [stream(puff(1, "#F4F8FC", size=0.16, life=(0.4, 0.7), speed=(0.05, 0.2), direction="random",
+                                  spread=0, alpha=0.35), 16, follow=False)],
+            "muzzle": [puff(4, "#F4F8FC", size=0.25, life=(0.3, 0.6), speed=(0.6, 1.6), spread=35, alpha=0.35)],
+            "hit": [puff(10, "#F4F8FC", size=0.4 * big, life=(0.5, 0.9), speed=(1.0, 2.5), direction="random",
+                         spread=0, alpha=0.4), wave_emitter(b, 1.6 * big)],
+        }[part]
+    if sig == "serpent":
+        return {
+            "trail": [_orbit_stream(a, 0.16, 720, 24), _orbit_stream(b, 0.16, -720, 24)],
+            "muzzle": [_orbit_burst(a, 0.2, 600, 8), _orbit_burst(b, 0.2, -600, 8)],
+            "hit": [_orbit_burst(a, 0.5, 400, 14), _orbit_burst(b, 0.5, -400, 14),
+                    droplets(8, (1.5, 3.0), "#7CE05A", spread=70)],
+        }[part]
+    if sig in ("rainbow", "sovereign"):
+        extra = [ring(1.2 * big, "#FFD45A", life=0.3)] if sig == "sovereign" and part != "trail" else []
+        return {
+            "trail": [ribbon(RAINBOW, 0.12, 22, alpha=0.7, glow_power=1.6),
+                      stream(sparks(1, (0.1, 0.4), RAINBOW, size=0.06, direction="random", spread=0,
+                                    life=(0.3, 0.6)), 14, follow=False)],
+            "muzzle": [sparks(12, (4.0, 8.0), RAINBOW, size=0.08, spread=35, life=(0.15, 0.35))] + extra,
+            "hit": [ring(2.2 * big, RAINBOW, life=0.4, start=0.05),
+                    sparks(20, (3.0, 7.0), RAINBOW, size=0.09, direction="random", spread=0)] + extra,
+        }[part]
+    if sig == "frost":
+        shards = {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 1.4,
+                  "size": [[0, 0.1], [1, 0.02]], "color": [[0, "#F4FDFF"], [1, a]], "direction": "random",
+                  "gravity": 4.0, "drag": 1.5, "spin": [-200, 200]}
+        return {
+            "trail": [{"mode": "stream", "rate": 16, "particle": {**shards, "lifetime": [0.5, 0.9],
+                                                                  "speed": [0.2, 0.6]}},
+                      stream(puff(1, "#E8FBFF", size=0.14, life=(0.5, 0.8), speed=(0.05, 0.15),
+                                  direction="random", spread=0, alpha=0.25, gravity=0.6), 6, follow=False)],
+            "muzzle": [{"count": 10, "particle": {**shards, "lifetime": [0.3, 0.6], "speed": [1.5, 3.5]}},
+                       puff(3, "#E8FBFF", size=0.2, life=(0.4, 0.7), speed=(0.4, 1.0), spread=40, alpha=0.3)],
+            "hit": [{"count": 18, "particle": {**shards, "lifetime": [0.5, 1.0], "speed": [2.0, 5.0],
+                                               "collide": True, "bounce": 0.3}},
+                    puff(8, "#E8FBFF", size=0.45 * big, life=(0.7, 1.2), speed=(0.5, 1.5), direction="random",
+                         spread=0, alpha=0.35, gravity=0.3)],
+        }[part]
+    if sig == "fire":
+        flames = {"type": "sprite", "texture": "soft", "material": "emissive", "glow": 2.0,
+                  "size": [[0, 0.16], [0.4, 0.2], [1, 0.04]], "color": [[0, "#FFF0A0"], [0.4, a], [1, "#8A1A10"]],
+                  "direction": [0, 1, 0], "spread": 25, "turbulence": 1.4, "gravity": -1.5}
+        embers = sparks(0, (0.3, 1.2), [[0, "#FFE070"], [1, a]], size=0.06, direction="random", spread=0,
+                        life=(0.5, 0.9), gravity=-1.0, drag=1.5, mode="stream", rate=14)
+        return {
+            "trail": [{"mode": "stream", "rate": 22, "particle": {**flames, "lifetime": [0.25, 0.45],
+                                                                  "speed": [0.2, 0.6]}}, embers],
+            "muzzle": [{"count": 8, "particle": {**flames, "lifetime": [0.2, 0.4], "speed": [0.8, 2.0],
+                                                 "direction": "aim"}}],
+            "hit": [{"count": 16, "particle": {**flames, "lifetime": [0.4, 0.8], "speed": [1.0, 3.0],
+                                               "direction": "random", "spread": 0}},
+                    sparks(14, (2.0, 5.0), [[0, "#FFE070"], [1, a]], size=0.08, direction="random", spread=0,
+                           life=(0.4, 0.8), gravity=-1.0)],
+        }[part]
+    if sig == "hydra":
+        heads = ["#5AF5B0", "#3AD8E8", "#3A5AE8"]
+        return {
+            "trail": [_orbit_stream(colour, 0.14 + 0.05 * index, 360 + 180 * index, 14)
+                      for index, colour in enumerate(heads)],
+            "muzzle": [sparks(5, (5.0, 9.0), colour, size=0.08, spread=30) for colour in heads],
+            "hit": [sparks(8, (2.0, 5.0), colour, size=0.09, direction="random", spread=0) for colour in heads],
+        }[part]
+    if sig == "abyss":
+        dark = {"type": "sprite", "texture": "soft", "material": "translucent", "color": "#12081E",
+                "size": [[0, 0.18], [1, 0.32]], "alpha": [[0, 0.6], [1, 0]], "direction": "random"}
+        return {
+            "trail": [{"mode": "stream", "rate": 14, "particle": {**dark, "lifetime": [0.5, 0.9],
+                                                                  "speed": [0.02, 0.1]}},
+                      _orbit_stream("#40E8D8", 0.12, 900, 12, size=0.05)],
+            "muzzle": [{"count": 5, "particle": {**dark, "lifetime": [0.4, 0.7], "speed": [0.3, 0.9]}},
+                       sparks(8, (3.0, 6.0), "#40E8D8", size=0.07, spread=40)],
+            "hit": [{"count": 10, "particle": {**dark, "lifetime": [0.6, 1.0], "speed": [0.5, 1.5],
+                                               "size": [[0, 0.3], [1, 0.6]]}},
+                    ring(1.6 * big, "#40E8D8", life=0.35)],
+        }[part]
+    if sig == "celestial":
+        stars = {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 2.2,
+                 "size": [[0, 0.0], [0.2, 0.14], [1, 0]], "color": [[0, "#FFFFF0"], [1, "#FFD45A"]],
+                 "direction": "random", "spin": [-160, 160]}
+        return {
+            "trail": [{"mode": "stream", "rate": 16, "particle": {**stars, "lifetime": [0.6, 1.1],
+                                                                  "speed": [0.05, 0.3], "gravity": 0.5}}],
+            "muzzle": [{"count": 2, "particle": {**stars, "lifetime": 0.2, "size": [[0, 0.1], [0.3, 0.6], [1, 0]]}},
+                       sparks(10, (4.0, 8.0), "#FFD45A", size=0.07, spread=30)],
+            "hit": [{"count": 14, "particle": {**stars, "lifetime": [0.5, 0.9], "speed": [1.5, 4.0]}},
+                    sparks(12, (2.0, 5.0), "#FFD45A", size=0.08, direction="random", spread=0)],
+        }[part]
+    if sig == "draconic":
+        scales = {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 2.2,
+                  "size": [[0, 0.12], [1, 0]], "color": [[0, "#FFD45A"], [0.5, a], [1, "#5A0A10"]],
+                  "direction": "random", "spin": [-400, 400], "drag": 2.0}
+        return {
+            "trail": [ribbon([[0, "#FFE070"], [0.5, a], [1, "#5A0A10"]], 0.2, 22, alpha=0.85, glow_power=2.0),
+                      {"mode": "stream", "rate": 26, "particle": {**scales, "lifetime": [0.4, 0.8],
+                                                                  "speed": [0.3, 1.2], "gravity": -1.0}}],
+            "muzzle": [{"count": 16, "particle": {**scales, "lifetime": [0.3, 0.6], "speed": [2.0, 5.0],
+                                                  "direction": "aim", "spread": 35}},
+                       glow(0.8 * big, a, life=0.2, glow_power=2.4)],
+            "hit": [{"count": 30, "particle": {**scales, "lifetime": [0.5, 1.0], "speed": [3.0, 8.0],
+                                               "gravity": -1.0}},
+                    glow(2.4 * big, a, life=0.3, glow_power=2.6)],
+        }[part]
+    if sig == "singularity":
+        pulled = {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 2.0,
+                  "size": [[0, 0.03], [1, 0.1]], "color": RAINBOW, "direction": "outward",
+                  "speed_over_life": [[0, -1], [1, -1]]}
+        return {
+            "trail": [{"mode": "stream", "rate": 24, "shape": {"type": "sphere", "radius": 0.6, "surface": True},
+                       "particle": {**pulled, "lifetime": 0.3, "speed": [1.9, 2.1], "follow": True}},
+                      _orbit_stream(RAINBOW, 0.3, 540, 10, texture="ring", size=0.12)],
+            "muzzle": [{"count": 16, "shape": {"type": "sphere", "radius": 0.9, "surface": True},
+                        "particle": {**pulled, "lifetime": 0.3, "speed": [2.9, 3.1]}},
+                       ring(1.0 * big, b, life=0.3, start=1.0)],
+            "hit": [{"count": 30, "shape": {"type": "sphere", "radius": 2.5 * big, "surface": True},
+                     "particle": {**pulled, "lifetime": 0.4, "speed": [6.0 * big, 6.5 * big]}},
+                    ring(3.0 * big, RAINBOW, life=0.5, start=1.0)],
+        }[part]
+    if sig == "portal":
+        return {
+            "trail": [{"mode": "stream", "rate": 8, "particle": {
+                "type": "sprite", "texture": "ring", "material": "emissive", "glow": 1.8, "lifetime": 0.3,
+                "size": [[0, 0.15], [1, 0.35]], "color": [[0, a], [1, b]], "alpha": [[0, 0.8], [1, 0]]}}],
+            "muzzle": [ring(0.8, a, life=0.25, start=0.1),
+                       {"count": 1, "delay": 0.06, "particle": {
+                           "type": "sprite", "texture": "ring", "material": "emissive", "glow": 1.8,
+                           "lifetime": 0.25, "size": [[0, 0.1], [1, 1.1]], "color": b,
+                           "alpha": [[0, 0.8], [1, 0]]}}],
+            "hit": [ring(1.6 * big, a, life=0.35, start=1.0), ring(1.6 * big, b, life=0.35, start=0.05)],
+        }[part]
+    if sig == "jelly":
+        threads = {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 2.4,
+                   "size": [[0, 0.16], [1, 0.03]], "color": [[0, "#FFFFFF"], [1, a]], "direction": "random",
+                   "drag": 9.0, "spin": [-900, 900]}
+        return {
+            "trail": [{"mode": "stream", "rate": 26, "shape": {"type": "sphere", "radius": 0.12},
+                       "particle": {**threads, "lifetime": [0.05, 0.12], "speed": [2.0, 4.0]}}],
+            "muzzle": [{"count": 10, "particle": {**threads, "lifetime": [0.06, 0.14], "speed": [3.0, 7.0]}}],
+            "hit": [{"count": 18, "particle": {**threads, "lifetime": [0.08, 0.18], "speed": [4.0, 9.0]}},
+                    glow(1.0 * big, a, life=0.15, glow_power=2.6)],
+        }[part]
+    if sig == "hive":
+        bees = {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 1.8,
+                "size": [[0, 0.07], [1, 0.03]], "color": [[0, "#FFE070"], [1, "#FFB13B"]], "turbulence": 3.0,
+                "direction": "random"}
+        return {
+            "trail": [{"mode": "stream", "rate": 12, "particle": {**bees, "lifetime": [0.6, 1.0],
+                                                                  "speed": [0.3, 0.8],
+                                                                  "orbit": {"radius": 0.22, "speed": 300},
+                                                                  "follow": True}}],
+            "muzzle": [{"count": 6, "particle": {**bees, "lifetime": [0.4, 0.7], "speed": [1.0, 2.5]}}],
+            "hit": [{"count": 14, "particle": {**bees, "lifetime": [0.6, 1.1], "speed": [1.5, 3.5]}}],
+        }[part]
+    if sig == "time":
+        clock = {"type": "sprite", "texture": "ring", "material": "emissive", "glow": 1.8,
+                 "color": [[0, "#FFE48A"], [1, b]], "alpha": [[0, 0.9], [1, 0]]}
+        return {
+            "trail": [{"mode": "stream", "rate": 6, "particle": {**clock, "lifetime": 0.5,
+                                                                 "size": [[0, 0.35], [1, 0.05]]}},
+                      # The echo: a fainter copy of the ribbon trailing a moment behind.
+                      {"count": 1, "delay": 0.08, "particle": {
+                          "type": "ribbon", "texture": "trail", "material": "emissive", "glow": 1.0,
+                          "lifetime": 30.0, "follow": True, "ribbon": {"length": 20, "width": 0.16},
+                          "color": "#FFE48A", "alpha": 0.3}},
+                      sparks(0, (0.1, 0.3), "#FFE48A", size=0.05, direction="random", spread=0,
+                             life=(0.3, 0.5), mode="stream", rate=8, spin=(-720, 720))],
+            "muzzle": [{"count": 1, "particle": {**clock, "lifetime": 0.4, "size": [[0, 1.0], [1, 0.1]]}}],
+            "hit": [{"count": 1, "particle": {**clock, "lifetime": 0.5, "size": [[0, 2.0 * big], [1, 0.1]]}},
+                    {"count": 1, "delay": 0.25, "particle": {**clock, "lifetime": 0.5,
+                                                             "size": [[0, 2.0 * big], [1, 0.1]]}}],
+        }[part]
+    if sig == "chaos":
+        return {
+            "trail": [ribbon(CHAOS, 0.12, 18, alpha=0.7, glow_power=1.6),
+                      stream(sparks(1, (0.2, 0.8), CHAOS, size=0.07, direction="random", spread=0,
+                                    life=(0.2, 0.5)), 20, follow=False)],
+            "muzzle": [sparks(14, (4.0, 9.0), CHAOS, size=0.09, spread=45, life=(0.1, 0.3))],
+            "hit": [sparks(24, (3.0, 8.0), CHAOS, size=0.1, direction="random", spread=0, life=(0.2, 0.5)),
+                    ring(2.0 * big, CHAOS, life=0.35)],
+        }[part]
+    if sig == "venom":
+        return {
+            "trail": [stream(droplets(1, (0.1, 0.4), a, size=0.05, life=(0.4, 0.7), direction="random", spread=0,
+                                      gravity=8.0), 10, follow=False),
+                      bubbles(0, (0.05, 0.2), size=0.05, life=(0.5, 0.9), direction="random", spread=0, colour=a,
+                              mode="stream", rate=8, gravity=0.8)],
+            "muzzle": [droplets(6, (1.5, 3.0), a, spread=40)],
+            "hit": [puff(8, a, size=0.4 * big, life=(0.8, 1.4), speed=(0.3, 1.0), direction="random", spread=0,
+                         alpha=0.3, gravity=0.0), droplets(10, (1.5, 3.5), a, spread=80)],
+        }[part]
+    if sig in ("chain", "harpoon"):
+        links = {"type": "sprite", "texture": "ring", "material": "emissive", "glow": 1.6,
+                 "color": [[0, b if sig == "chain" else "#C4CEDE"], [1, a]], "alpha": [[0, 0.9], [1, 0]]}
+        return {
+            "trail": [{"mode": "stream", "rate": 20, "particle": {**links, "lifetime": 0.4,
+                                                                  "size": [[0, 0.1], [1, 0.07]]}}],
+            "muzzle": [sparks(8, (3.0, 6.0), b, size=0.07, spread=30)],
+            "hit": [{"count": 6, "particle": {**links, "lifetime": 0.4, "size": [[0, 0.2], [1, 0.1]],
+                                              "speed": [1.0, 3.0], "direction": "random"}},
+                    sparks(10, (2.0, 5.0), a, size=0.07, direction="random", spread=0)],
+        }[part]
+    if sig == "phantom":
+        ghost = {"type": "sprite", "texture": "soft", "material": "emissive", "glow": 1.2, "color": a,
+                 "alpha": [[0, 0.3], [1, 0]], "direction": "random"}
+        return {
+            "trail": [{"mode": "stream", "rate": 16, "particle": {**ghost, "lifetime": [0.5, 0.8],
+                                                                  "size": [[0, 0.15], [1, 0.3]],
+                                                                  "speed": [0.02, 0.08]}}],
+            "muzzle": [{"count": 4, "particle": {**ghost, "lifetime": 0.4, "size": [[0, 0.2], [1, 0.5]],
+                                                 "speed": [0.5, 1.2], "direction": "aim", "spread": 30}}],
+            "hit": [{"count": 8, "particle": {**ghost, "lifetime": 0.6, "size": [[0, 0.3], [1, 0.7]],
+                                              "speed": [0.6, 1.6]}}],
+        }[part]
+    if sig == "explosive":
+        return {
+            "trail": [stream(puff(1, "#4A4038", size=0.14, life=(0.4, 0.7), speed=(0.05, 0.2), direction="random",
+                                  spread=0, alpha=0.3), 10, follow=False),
+                      sparks(0, (0.2, 0.8), [[0, "#FFF4C0"], [1, a]], size=0.06, direction="random", spread=0,
+                             life=(0.2, 0.4), mode="stream", rate=16)],
+            "muzzle": [puff(5, "#F0ECE8", size=0.3, life=(0.4, 0.8), speed=(0.6, 1.6), spread=35, alpha=0.35)],
+            "hit": [puff(10, "#F0ECE8", size=0.6 * big, life=(0.8, 1.3), speed=(1.0, 2.5), direction="random",
+                         spread=0, alpha=0.4), glow(2.0 * big, a, life=0.25, glow_power=2.4)],
+        }[part]
+    if sig == "beast":
+        return {
+            "trail": [bubbles(0, (0.1, 0.4), size=0.06, life=(0.4, 0.8), direction="random", spread=0, colour=a,
+                              mode="stream", rate=12, turbulence=1.6)],
+            "muzzle": [bubbles(8, (1.5, 3.0), size=0.07, spread=45, colour=a),
+                       droplets(5, (1.0, 2.5), b, spread=50)],
+            "hit": [bubbles(14, (1.5, 4.0), size=0.09, direction="random", spread=0, colour=a),
+                    puff(6, b, size=0.4 * big, life=(0.5, 0.9), speed=(0.8, 2.0), direction="random", spread=0,
+                         alpha=0.35)],
+        }[part]
+    if sig == "pearl":
+        return {
+            "trail": [ribbon("#FFFFFF", 0.04, 30, alpha=0.95, glow_power=2.0),
+                      stream(sparks(1, (0.05, 0.2), "#F4ECFF", size=0.05, direction="random", spread=0,
+                                    life=(0.3, 0.6), drag=1.0), 16, follow=False)],
+            "muzzle": [shell(0.5, "#F4ECFF", life=0.18, alpha=0.5)],
+            "hit": [shell(1.0 * big, "#F4ECFF", life=0.25, alpha=0.6), droplets(10, (2.0, 4.0), "#FFFFFF",
+                                                                                     spread=80)],
+        }[part]
+    if sig == "rail":
+        return {
+            "trail": [ribbon("#FFFFFF", 0.05, 32, alpha=1.0, glow_power=2.4, life=1.2),
+                      {"mode": "stream", "rate": 30, "shape": {"type": "ring", "radius": 0.2, "axis": [0, 0, 1]},
+                       "particle": {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 2.0,
+                                    "lifetime": [0.3, 0.6], "size": [[0, 0.05], [1, 0]], "color": a,
+                                    "speed": [0.1, 0.4], "direction": "outward", "drag": 2.0}}],
+            "muzzle": [ring(0.6, a, life=0.2, start=0.1), ring(1.0, b, life=0.25, start=0.1)],
+            "hit": [sparks(18, (5.0, 10.0), a, size=0.08, direction="aim", spread=40), ring(1.8 * big, b, life=0.3)],
+        }[part]
+    if sig == "twin":
+        return {
+            "trail": [ribbon(b, round(weapon_width(weapon) * 0.7, 3), 12, alpha=0.5),
+                      stream(sparks(2, (0.1, 0.3), a, size=0.06, direction="random", spread=0, life=(0.2, 0.4)),
+                             10, follow=False)],
+            "muzzle": [sparks(6, (4.0, 8.0), a, size=0.08, spread=25), sparks(6, (4.0, 8.0), b, size=0.08,
+                                                                              spread=25)],
+            "hit": [sparks(10, (2.0, 5.0), a, size=0.08, direction="random", spread=0),
+                    sparks(10, (2.0, 5.0), b, size=0.08, direction="random", spread=0)],
+        }[part]
+    if sig == "revolver":
+        chambers = ["#9FE8FF", "#FFB0D8", "#FFA040", "#8FDCFF", "#E8F8FF", "#C8C0FF"]
+        return {
+            "trail": [bubbles(0, (0.05, 0.25), size=0.05, life=(0.5, 0.9), direction="random", spread=0,
+                              colour=a, mode="stream", rate=8)],
+            "muzzle": [sparks(2, (4.0, 7.0), colour, size=0.07, spread=30) for colour in chambers],
+            "hit": [bubbles(10, (1.0, 3.0), size=0.07, direction="random", spread=0, colour=a)],
+        }[part]
+    raise EffectError(f"{weapon.id}: unknown signature {sig!r}")
+
+
+def _orbit_burst(colour, radius: float, speed: float, count: int) -> Emitter:
+    """A ring of motes spinning out round a point (a coil)."""
+    return {"count": count, "particle": {
+        "type": "sprite", "texture": "spark", "material": "emissive", "glow": 1.8, "lifetime": [0.3, 0.5],
+        "size": [[0, 0.08], [1, 0]], "color": colour, "orbit": {"radius": radius, "speed": speed},
+        "speed": [0.5, 1.2], "direction": "aim"}}
+
+
+def wave_emitter(colour, size: float) -> Emitter:
+    """An expanding ring of light (a shock ring as a sprite)."""
+    return ring(size, colour, life=0.35, alpha=0.8, start=0.1)
+
+
+def weapon_width(weapon: Weapon) -> float:
+    """The width of a weapon's trail ribbon: its kind's, a little wider with rarity."""
+    return round(WEAPON_KINDS[weapon.category].width * (1.0 + 0.1 * weapon.rank), 3)
+
+
+def weapon_trail(weapon: Weapon) -> Effect:
+    """A weapon's trail: its kind's ribbon in its colour, then per rarity sparks (Uncommon), a glow and rings
+    (Rare), bubbles spiralling round the line (Epic), a second ribbon (Legendary), motes left hanging along the way
+    (Mythic, a long trail), rainbow ribbons and rings (Supreme); and its signature on top."""
+    kind = WEAPON_KINDS[weapon.category]
+    r = weapon.rank
+    a, b = weapon.accent, weapon.secondary
+    length = min(MAX_RIBBON, kind.length + 2 * r + (8 if r >= 5 else 0))
+    emitters: list[Emitter] = [ribbon([[0, "#FFFFFF"], [0.3, a], [1, b]] if r >= 2 else a, weapon_width(weapon),
+                                      length, alpha=round(0.5 + 0.05 * r, 2), glow_power=round(1.0 + 0.2 * r, 2))]
+    if r >= 1:
+        emitters.append(stream(sparks(1, (0.1, 0.4), b, size=0.05 + 0.005 * r, direction="random", spread=0,
+                                      life=(0.2, 0.4)), 6 + 4 * r, follow=False))
+    if r >= 2:
+        emitters.append({"mode": "stream", "rate": 6, "particle": {
+            "type": "sprite", "texture": "soft", "material": "emissive", "glow": 1.4 + 0.15 * r, "lifetime": 0.3,
+            "size": [[0, 0.25 + 0.04 * r], [1, 0.15]], "color": a, "alpha": [[0, 0.35], [1, 0]], "follow": True}})
+        emitters.append({"mode": "stream", "rate": 3, "particle": {
+            "type": "sprite", "texture": "ring", "material": "emissive", "glow": 1.4, "lifetime": 0.35,
+            "size": [[0, 0.08], [1, 0.4]], "color": a, "alpha": [[0, 0.6], [1, 0]]}})
+    if r >= 3:
+        emitters.append(bubbles(0, (0.0, 0.05), size=0.04 + 0.006 * r, life=(0.4, 0.6), direction="random",
+                                spread=0, drag=1.0, gravity=0.0, turbulence=0.1, follow=True, colour=a,
+                                orbit=(0.14 + 0.02 * r, 540), mode="stream", rate=8 + 2 * r))
+    if r >= 4:
+        emitters.append(ribbon(b, round(weapon_width(weapon) * 2.2, 3), max(2, length - 4), alpha=0.28,
+                               glow_power=1.2))
+    if r >= 5:
+        emitters.append(_linger(a, 10 + 2 * r, (1.4, 2.4)))
+    if r >= 6:
+        emitters.append(ribbon(RAINBOW, round(weapon_width(weapon) * 1.6, 3), MAX_RIBBON, alpha=0.6,
+                               glow_power=1.8))
+        emitters.append(_orbit_stream(RAINBOW, 0.3, -360, 6, texture="ring", size=0.14, life=(0.4, 0.6)))
+    emitters.extend(signature(weapon, "trail"))
+    effect: Effect = {"emitters": emitters}
+    if weapon.signature == "singularity":
+        # Lensing: the air round the core bends the world behind it all the way.
+        effect["distortions"] = [{"shape": "sphere", "radius": 0.7, "strength": 0.25, "duration": 0.5,
+                                  "follow": True, "loop": True}]
+    return effect
+
+
+CATEGORY_MUZZLES = {"bow": muzzle_bow, "crossbow": muzzle_crossbow, "pistol": muzzle_pistol,
+                    "rifle": muzzle_rifle, "sniper": muzzle_sniper}
+"""Each kind of weapon's muzzle, the base every weapon of the kind builds on."""
+
+PALE_BLUES = ("#C8E8FF", "#BFD8FF")
+"""The cool tints in the category muzzles' spark gradients: a weapon's secondary colour takes their place."""
+
+
+def recolour(value, weapon: Weapon):
+    """A category effect in a weapon's colours: near-white becomes its accent (keeping any alpha), the pale blues
+    its secondary colour; white-hot cores and plain soap stay as they are."""
+    if isinstance(value, dict):
+        return {key: recolour(item, weapon) for key, item in value.items()}
+    if isinstance(value, list):
+        return [recolour(item, weapon) for item in value]
+    if isinstance(value, str) and value.startswith("#"):
+        if value.upper() == NEAR_WHITE:
+            return weapon.accent
+        if len(value) == 9 and value[3:].upper() == NEAR_WHITE[1:]:
+            return argb(weapon.accent, int(value[1:3], 16))
+        if value.upper() in PALE_BLUES:
+            return weapon.secondary
+    return value
+
+
+def weapon_muzzle(weapon: Weapon) -> Effect:
+    """A weapon's muzzle: its kind's muzzle in its colours (a bowstring's air ring, a crossbow's foam, a pistol's
+    star, a rifle's lean jet, a sniper's heavy blast), its flash growing with rarity; then per rarity more sparks
+    (Uncommon), a glow and a ring (Rare), bubbles spiralling out, bloom and ripples of air (Epic), a slight shake
+    for the shooter (Legendary), a chromatic kick on powerful shots (Mythic; the game scales it with the shot's
+    power), rainbow rings and a screen pulse (Supreme); and its signature on top."""
+    kind = WEAPON_KINDS[weapon.category]
+    r = weapon.rank
+    a, b = weapon.accent, weapon.secondary
+    lean = 0.6 if kind.rapid else 1.0
+    base = recolour(CATEGORY_MUZZLES[weapon.category](), weapon)
+    emitters: list[Emitter] = base["emitters"]
+    grown = 1.0 + 0.12 * r
+    base_flash = base["flash"]
+    base_flash["size"] = [[time, round(size * grown, 3)] for time, size in base_flash["size"]]
+    base_flash["glow"] = round(base_flash["glow"] + 0.15 * r, 2)
+    effect: Effect = {"emitters": emitters, "flash": base_flash}
+    # The air ripples of a kind's muzzle are a rarity layer: they come in at Epic with the rest of the bloom.
+    category_ripples = base.get("distortions", [])
+    if r >= 1:
+        emitters.append(sparks(max(2, round((4 + 2 * r) * lean)), (kind.spark_speed[0] * 0.6,
+                                                                    kind.spark_speed[1] * 0.6), b, size=0.06,
+                               spread=40, life=(0.12, 0.28)))
+    if r >= 2:
+        emitters.append(ring(round(kind.flash * (0.9 + 0.1 * r), 3), a, life=0.2, alpha=0.8, start=0.15))
+    if r >= 3:
+        emitters.append(bubbles(max(3, round((4 + r) * lean)), (0.6, 1.4), size=0.05, life=(0.3, 0.6),
+                                direction="aim", spread=25, colour=a, orbit=(0.18, 720)))
+        emitters.append(glow(round(kind.flash * 1.4, 3), a, life=0.16, alpha=0.5, glow_power=2.6))
+        bloom_ripple = {"shape": "sphere",
+                        "radius": [[0, round(0.25 * kind.flash, 3)], [1, round(0.6 * kind.flash, 3)]],
+                        "strength": [[0, 0.12], [1, 0]], "duration": 0.18}
+        effect["distortions"] = category_ripples + [bloom_ripple]
+    if r >= 4:
+        effect["shake"] = {"strength": round(0.04 + 0.02 * (r - 4), 3), "radius": SHOOTER_RADIUS, "duration": 0.18}
+    if r >= 5 and not kind.rapid:
+        effect["pulse"] = {"aberration": round(0.2 + 0.1 * (r - 5), 2), "radius": SHOOTER_RADIUS, "duration": 0.22}
+    if r >= 6:
+        emitters.append(ring(round(kind.flash * 1.8, 3), RAINBOW, life=0.3, alpha=0.9, start=0.1))
+        emitters.append({"count": 1, "delay": 0.05, "particle": {
+            "type": "sprite", "texture": "ring", "material": "emissive", "glow": 2.0, "lifetime": 0.3,
+            "size": [[0, 0.1], [1, round(kind.flash * 2.4, 3)]], "color": RAINBOW, "alpha": [[0, 0.7], [1, 0]]}})
+        effect["pulse"] = {"aberration": 0.3, "vignette": 0.12, "radius": SHOOTER_RADIUS, "duration": 0.25}
+    emitters.extend(signature(weapon, "muzzle"))
+    return effect
+
+
+def weapon_hit(weapon: Weapon) -> Effect:
+    """A weapon's hit: a burst of its sparks and bubbles with a flash, then per rarity more sparks (Uncommon), a
+    ring (Rare), a ripple and more bubbles (Epic), a shockwave and a shell of film (Legendary), motes that linger
+    and a chromatic kick (Mythic), a big explosion with rainbow rings and a shake (Supreme); and its signature."""
+    kind = WEAPON_KINDS[weapon.category]
+    r = weapon.rank
+    a, b = weapon.accent, weapon.secondary
+    size = kind.hit * (1.0 + 0.12 * r)
+    emitters: list[Emitter] = [
+        sparks(8 + 3 * r, (2.0 * size, 5.0 * size), [[0, "#FFFFFF"], [1, a]], size=0.08, direction="aim",
+               spread=70, life=(0.12, 0.3)),
+        bubbles(4 + r, (0.8, 2.2), size=0.06, direction="random", spread=0, colour=a),
+    ]
+    effect: Effect = {"emitters": emitters,
+                      "flash": flash([[0, argb("#FFFFFF", 220)], [0.4, argb(a, 180)], [1, argb(a, 0)]],
+                                     [[0, round(0.3 * size, 3)], [1, round(0.8 * size, 3)]],
+                                     duration=round(0.1 + 0.02 * r, 3), glow_power=round(1.8 + 0.15 * r, 2))}
+    if r >= 1:
+        emitters.append(sparks(6 + 2 * r, (1.5 * size, 3.5 * size), b, size=0.07, direction="random", spread=0,
+                               life=(0.2, 0.4)))
+    if r >= 2:
+        emitters.append(ring(round(1.4 * size, 3), a, life=0.3, alpha=0.8, start=0.1))
+    distortions = []
+    if r >= 3:
+        emitters.append(bubbles(6 + r, (1.0, 3.0), size=0.08, direction="random", spread=0, colour=b))
+        distortions.append({"shape": "sphere", "radius": [[0, round(0.8 * size, 3)], [1, round(0.2 * size, 3)]],
+                            "strength": [[0, 0.15], [1, 0]], "duration": 0.3})
+    if r >= 4:
+        distortions.append(wave(round(2.2 * size, 3), 0.2, duration=0.45, width=0.8))
+        emitters.append(shell(round(1.2 * size, 3), a, life=0.25, alpha=0.5))
+    if r >= 5:
+        emitters.append({"count": 10 + 2 * r, "shape": {"type": "sphere", "radius": round(0.6 * size, 3)},
+                         "particle": {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 1.6,
+                                      "lifetime": [1.2, 2.0], "size": [[0, 0.07], [1, 0]], "color": [[0, a], [1, b]],
+                                      "speed": [0.05, 0.25], "direction": "random", "drag": 1.0}})
+        effect["pulse"] = {"aberration": 0.2, "radius": 6, "duration": 0.25}
+    if r >= 6:
+        emitters.append(shell(round(2.6 * size, 3), "#FFFFFF", life=0.35, alpha=0.6, start=0.05))
+        emitters.append(ring(round(3.2 * size, 3), RAINBOW, life=0.5, alpha=0.9, start=0.05))
+        emitters.append(sparks(30, (4.0 * size, 9.0 * size), RAINBOW, size=0.12, direction="random", spread=0,
+                               life=(0.4, 0.8), drag=2.0))
+        distortions.append(wave(round(4.0 * size, 3), 0.35, duration=0.6, width=1.4))
+        effect["shake"] = {"strength": 0.3, "radius": 14, "duration": 0.4}
+        effect["flash"]["size"] = [[0, round(0.8 * size, 3)], [1, round(2.6 * size, 3)]]
+    if weapon.signature in ("abyss", "singularity"):
+        # A tear in the air (abyss) or the pull of a collapsing core (singularity).
+        distortions.append({"shape": "sphere", "radius": [[0, round(1.2 * size, 3)], [1, 0.1]],
+                            "strength": [[0, 0.35], [1, 0]], "duration": 0.4})
+    if distortions:
+        effect["distortions"] = distortions
+    emitters.extend(signature(weapon, "hit"))
+    return effect
+
+
+def trail_charged() -> Effect:
+    """The second trail a fully charged shot draws over its own (tinted by the weapon): a wide bright ribbon and
+    sparks streaming off it."""
+    return {"emitters": [
+        ribbon([[0, "#FFFFFF"], [1, NEAR_WHITE]], 0.28, 24, alpha=0.45, glow_power=2.0),
+        stream(sparks(1, (0.3, 0.9), NEAR_WHITE, size=0.08, direction="random", spread=0, life=(0.3, 0.5)), 24,
+               follow=False),
+    ]}
+
+
+def charged_flash() -> Effect:
+    """The screen flash of a Supreme weapon's charged shot (tinted by the weapon): a blooming flash, a burst of
+    rings and a strong pulse of the screen."""
+    return {
+        "emitters": [ring(3.0, RAINBOW, life=0.4, alpha=0.9, start=0.05), ring(2.0, NEAR_WHITE, life=0.3,
+                                                                              alpha=0.9, start=0.05)],
+        "flash": flash([[0, "#FFFFFFFF"], [0.3, argb(NEAR_WHITE, 220)], [1, argb(NEAR_WHITE, 0)]],
+                       [[0, 1.5], [0.3, 4.0], [1, 5.0]], duration=0.3, glow_power=3.0),
+        "pulse": {"aberration": 0.7, "vignette": 0.35, "radius": 8, "duration": 0.45},
+        "shake": {"strength": 0.25, "radius": 6, "duration": 0.35},
+    }
+
+
+def crit_accent(rank: int) -> Effect:
+    """A critical hit's accent by the weapon's rarity rank (tinted by the weapon): the critical flare grows with
+    the weapon, a rainbow ring from Mythic up."""
+    effect = crit()
+    scale = 1.0 + 0.12 * rank
+    effect["emitters"].append(ring(round(1.6 * scale, 3), RAINBOW if rank >= 5 else NEAR_WHITE, life=0.35,
+                                   alpha=0.9, start=0.05))
+    effect["emitters"].append(sparks(10 + 4 * rank, (3.0 * scale, 7.0 * scale), NEAR_WHITE, size=0.1,
+                                     direction="random", spread=0, life=(0.25, 0.5)))
+    return effect
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # The catalogue and output
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -1258,11 +1895,6 @@ def catalogue() -> dict[str, Effect]:
     """Every effect by its name under ``fx/ranger/``."""
     effects: dict[str, Effect] = {
         "pop": pop(),
-        "muzzle_bow": muzzle_bow(),
-        "muzzle_crossbow": muzzle_crossbow(),
-        "muzzle_pistol": muzzle_pistol(),
-        "muzzle_rifle": muzzle_rifle(),
-        "muzzle_sniper": muzzle_sniper(),
         "muzzle_charged": muzzle_charged(),
         "muzzle_energy": muzzle_energy(),
         "crit": crit(),
@@ -1289,6 +1921,14 @@ def catalogue() -> dict[str, Effect]:
         effects[f"hit_{style}"] = hit(style)
     for kind in FIELD_KINDS:
         effects[f"field_{kind}"] = field(kind)
+    effects["trail_charged"] = trail_charged()
+    effects["charged_flash"] = charged_flash()
+    for rank, rarity in enumerate(RARITIES):
+        effects[f"crit_{rarity.lower()}"] = crit_accent(rank)
+    for weapon in load_weapons():
+        effects[f"muzzle_{weapon.id}"] = weapon_muzzle(weapon)
+        effects[f"trail_{weapon.id}"] = weapon_trail(weapon)
+        effects[f"hit_{weapon.id}"] = weapon_hit(weapon)
     return effects
 
 
@@ -1312,7 +1952,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     folder = args.resources / "assets" / MOD_ID / "fx" / FOLDER
     try:
-        effects = catalogue()
+        effects = catalogue()  # raises EffectError if the weapon sources cannot be read
         known = {f"{FOLDER}/{name}" for name in effects}
         for name, effect in effects.items():
             validate(name, effect, known)

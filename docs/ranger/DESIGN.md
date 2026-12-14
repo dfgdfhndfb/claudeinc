@@ -315,11 +315,26 @@ ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — irid
   `hud_energy_bar`, `hud_reload` (кадр по прогрессу). `rarity_<RangerRarity.id()>.png` — рамка 72×72 под оружием
   в слоте (у Supreme 16 кадров столбиком: обычные GUI-текстуры не анимируются по `.mcmeta`, кадр выбирает код).
   Если файла нет, код рисует замену сам (`Reticles`, трубу, полосы, подсветку слота).
-- **Эффекты.** `assets/bubblegun/fx/ranger/*.json` (`tools/ranger_fx.py`): `muzzle_<category>`,
-  `muzzle_charged`, `muzzle_energy`, `crit`, `eject`, `empty`, `jam`, `mode_switch`, `reload_done`, `special`,
-  `equip`, `charge_1..3`, `charge_full`, `draw_full`, `charge_cancel`, `split`, `trail_<style>`, `hit_<style>`,
-  `field_<kind>`, `critter_trail`, `critter_pop`, `pop`. Стиль следа и попадания выбирает `RangerLooks.style`
-  (по `ProjectileVisual`, `Element` и id особого патрона).
+- **Эффекты.** `assets/bubblegun/fx/ranger/*.json` (`tools/ranger_fx.py`): на каждое из 50 оружий
+  `muzzle_<id>`, `trail_<id>`, `hit_<id>` — база категории (её дульный эффект в цветах оружия из
+  `RangerLooks`) + слои редкости + подпись оружия (таблица `SIGNATURES` в генераторе); общие `muzzle_charged`,
+  `muzzle_energy`, `trail_charged`, `charged_flash`, `crit`, `crit_<rarity>`, `eject`, `empty`, `jam`,
+  `mode_switch`, `reload_done`, `special`, `equip`, `charge_1..3`, `charge_full`, `draw_full`, `charge_cancel`,
+  `split`, `trail_<style>`, `hit_<style>`, `field_<kind>`, `critter_trail`, `critter_pop`, `pop`. Эффекты оружия
+  несут свои цвета и играются без тонировки; стихия или особый патрон (`RangerStyles.layer`) — второй слой
+  `trail_<style>`/`hit_<style>` поверх; на низком качестве вторые слои не играются. Экранные эффекты (тряска,
+  аберрация, рябь) — в полную силу только у полного заряда (`FxParams.strength`).
+- **Почерк выстрела** (`RangerShotLooks`, чистая логика — `ShotLooks`). Снаряд рисуется моделью оружия
+  `ranger/projectile/shot/<id>` с циклом `animation.ranger.shot.<id>.fly`, если файл есть и форма снаряда —
+  своя для оружия (`visual()` или `fullChargeVisual()` спеки); иначе — заменой формы из `ProjectileModels`,
+  тонированной цветом оружия. Размер растёт с редкостью (+3 % за ступень), с Rare — bloom, заменители с Rare
+  пульсируют, с Epic вращаются; у своих моделей с Mythic — лёгкая пульсация (остальное — их анимация). След
+  висит на кости `tail`. Полный заряд лука, арбалета, снайперки и любого Supreme-оружия: снаряд ×1.35, второй
+  след `trail_charged`, `muzzle_charged` крупнее, у Supreme — `charged_flash`. Заряженность клиент узнаёт по
+  событию выстрела стрелка (≤ 10 тиков до появления снаряда) или по форме полного заряда. Крит: событие
+  `CRITICAL` и уничтожение снаряда сводятся (≤ 4 тика в любом порядке) — `crit_<rarity>` в месте попадания.
+  Звук: громкость файла выстрела растёт с редкостью (пик 0.72 у Common до 0.90 у Supreme), с Legendary —
+  низкий рокочущий хвост; дальность слышимости — `ShotLooks.volume`.
 - **Сущности** (рендеры — coder-client). Снаряд рисуется по `visual()`, `element()`, `scale()`, `weaponId()`,
   `ammoId()`; поле — по `kind()`, `radius()`, `duration()`, `element()`; существо — по `kind()`, `element()`,
   `targetId()`, `attached()`. Модели — от model-3d-designer под его именами:

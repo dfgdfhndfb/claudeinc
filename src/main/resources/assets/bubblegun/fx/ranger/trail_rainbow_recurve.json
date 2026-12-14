@@ -1,0 +1,158 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.2,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 18,
+          "width": 0.11
+        },
+        "color": "#FF9FE0",
+        "alpha": 0.55
+      }
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.2,
+          0.4
+        ],
+        "size": [
+          [
+            0,
+            0.055
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#9FDCFF",
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      },
+      "mode": "stream",
+      "rate": 10
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.6,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 22,
+          "width": 0.12
+        },
+        "color": [
+          [
+            0,
+            "#FF7A9A"
+          ],
+          [
+            0.2,
+            "#FFC46A"
+          ],
+          [
+            0.4,
+            "#F4F47A"
+          ],
+          [
+            0.6,
+            "#7AF0A0"
+          ],
+          [
+            0.8,
+            "#7AB8FF"
+          ],
+          [
+            1,
+            "#C88CFF"
+          ]
+        ],
+        "alpha": 0.7
+      }
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.3,
+          0.6
+        ],
+        "size": [
+          [
+            0,
+            0.06
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FF7A9A"
+          ],
+          [
+            0.2,
+            "#FFC46A"
+          ],
+          [
+            0.4,
+            "#F4F47A"
+          ],
+          [
+            0.6,
+            "#7AF0A0"
+          ],
+          [
+            0.8,
+            "#7AB8FF"
+          ],
+          [
+            1,
+            "#C88CFF"
+          ]
+        ],
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      },
+      "mode": "stream",
+      "rate": 14
+    }
+  ]
+}

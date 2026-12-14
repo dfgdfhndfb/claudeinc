@@ -4,16 +4,15 @@ import com.example.bubblegun.ranger.core.Element;
 import com.example.bubblegun.ranger.core.FieldKind;
 import com.example.bubblegun.ranger.core.ProjectileVisual;
 import com.example.bubblegun.ranger.core.ScopeType;
-import com.example.bubblegun.ranger.core.WeaponCategory;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
 /**
  * Which textures the scopes use, and which BubbleFX effects ranger shots use (the files written by
- * {@code tools/ranger_fx.py}): the muzzle effect of each kind of weapon, the trail and hit style a projectile takes
- * from its shape, element and ammunition, each
- * field's looping effect and the stage of a charge. The weapons' colours, which tint these, are the server's
+ * {@code tools/ranger_fx.py}) beyond each weapon's own ({@link ShotLooks}): the trail and hit style a projectile
+ * takes from its shape, element and ammunition, the second layer its element or ammunition adds over its weapon's,
+ * each field's looping effect and the stage of a charge. The weapons' colours, which tint these, are the server's
  * {@code ranger.RangerLooks} (shared with the combat effects through {@code WeaponVisuals}).
  */
 public final class RangerStyles {
@@ -37,11 +36,6 @@ public final class RangerStyles {
             Map.entry("bubble_arsenal_ammo", "rainbow"));
 
     private RangerStyles() {
-    }
-
-    /** The muzzle effect of a kind of weapon ({@code muzzle_<category>} under {@code fx/ranger/}). */
-    public static String muzzleEffect(WeaponCategory category) {
-        return "muzzle_" + category.id();
     }
 
     /**
@@ -79,6 +73,32 @@ public final class RangerStyles {
         }
         return switch (element) {
             case NONE -> shape;
+            case FROST -> "frost";
+            case EMBER -> "ember";
+            case VENOM -> "venom";
+            case ELECTRIC -> "electric";
+            case ABYSSAL -> "abyssal";
+            case CELESTIAL -> "celestial";
+            case RAINBOW -> "rainbow";
+        };
+    }
+
+    /**
+     * The element or ammunition layer a projectile's trail and hit carry over its weapon's own: its special
+     * ammunition's look if that has one, else its element's, else none (a plain round shows only its weapon).
+     *
+     * @param ammoId the id of its special ammunition, or null for a basic round
+     */
+    @Nullable
+    public static String layer(Element element, @Nullable String ammoId) {
+        if (ammoId != null) {
+            String ammo = AMMO_STYLES.get(ammoId);
+            if (ammo != null) {
+                return ammo;
+            }
+        }
+        return switch (element) {
+            case NONE -> null;
             case FROST -> "frost";
             case EMBER -> "ember";
             case VENOM -> "venom";

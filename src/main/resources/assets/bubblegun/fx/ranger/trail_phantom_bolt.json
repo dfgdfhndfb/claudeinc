@@ -1,0 +1,244 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 22,
+          "width": 0.168
+        },
+        "color": [
+          [
+            0,
+            "#FFFFFF"
+          ],
+          [
+            0.3,
+            "#C8F0FF"
+          ],
+          [
+            1,
+            "#9AB8FF"
+          ]
+        ],
+        "alpha": 0.7
+      }
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.2,
+          0.4
+        ],
+        "size": [
+          [
+            0,
+            0.07
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#9AB8FF",
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      },
+      "mode": "stream",
+      "rate": 22
+    },
+    {
+      "mode": "stream",
+      "rate": 6,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "emissive",
+        "glow": 2.0,
+        "lifetime": 0.3,
+        "size": [
+          [
+            0,
+            0.41000000000000003
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "color": "#C8F0FF",
+        "alpha": [
+          [
+            0,
+            0.35
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "follow": true
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 3,
+      "particle": {
+        "type": "sprite",
+        "texture": "ring",
+        "material": "emissive",
+        "glow": 1.4,
+        "lifetime": 0.35,
+        "size": [
+          [
+            0,
+            0.08
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "color": "#C8F0FF",
+        "alpha": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.4,
+          0.6
+        ],
+        "size": [
+          [
+            0,
+            0.0256
+          ],
+          [
+            0.25,
+            0.064
+          ],
+          [
+            1,
+            0.0544
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.0,
+          0.05
+        ],
+        "direction": "random",
+        "drag": 1.0,
+        "turbulence": 0.1,
+        "color": "#C8F0FF",
+        "on_death": "ranger/pop",
+        "follow": true,
+        "orbit": {
+          "radius": 0.22000000000000003,
+          "speed": 540
+        }
+      },
+      "mode": "stream",
+      "rate": 16
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.2,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 18,
+          "width": 0.37
+        },
+        "color": "#9AB8FF",
+        "alpha": 0.28
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 16,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "emissive",
+        "glow": 1.2,
+        "color": "#C8F0FF",
+        "alpha": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "direction": "random",
+        "lifetime": [
+          0.5,
+          0.8
+        ],
+        "size": [
+          [
+            0,
+            0.15
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "speed": [
+          0.02,
+          0.08
+        ]
+      }
+    }
+  ]
+}

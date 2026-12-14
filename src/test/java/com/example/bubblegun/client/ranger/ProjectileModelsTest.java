@@ -1,14 +1,17 @@
 package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.client.ranger.logic.ProjectileModels;
+import com.example.bubblegun.client.ranger.logic.ShotLooks;
 import com.example.bubblegun.ranger.core.CritterKind;
 import com.example.bubblegun.ranger.core.FieldKind;
 import com.example.bubblegun.ranger.core.ProjectileVisual;
+import com.example.bubblegun.ranger.core.RangerRoster;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -64,6 +67,22 @@ class ProjectileModelsTest {
             assertTrue(Files.isRegularFile(assets.resolve("textures/entity/ranger/" + model + ".png")), model);
             assertTrue(Files.isRegularFile(assets.resolve("animations/ranger/projectile/" + model
                     + ".animation.json")), model);
+        }
+    }
+
+    @Test
+    void everyWeaponHasItsOwnShotModelWithItsFlyLoop() throws IOException {
+        Path assets = Path.of("src/main/resources/assets/bubblegun");
+        for (RangerRoster.Entry weapon : RangerRoster.ALL) {
+            String model = ShotLooks.model(weapon.id());
+            assertTrue(Files.isRegularFile(assets.resolve("geo/ranger/projectile/" + model + ".geo.json")), model);
+            assertTrue(Files.isRegularFile(assets.resolve("textures/entity/ranger/" + model + ".png")), model);
+            Path animation = assets.resolve("animations/ranger/projectile/" + model + ".animation.json");
+            assertTrue(Files.isRegularFile(animation), model);
+            assertTrue(Files.readString(animation).contains("\"" + ShotLooks.flyAnimation(weapon.id()) + "\""),
+                    model + " has the loop the client plays");
+            String geo = Files.readString(assets.resolve("geo/ranger/projectile/" + model + ".geo.json"));
+            assertTrue(geo.contains("\"tail\"") && geo.contains("\"core\""), model + " has its tail and core");
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.client.ranger.logic.ShotLooks;
 import com.example.bubblegun.ranger.core.RangerEvent;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import com.example.bubblegun.visual.VisualConfig;
@@ -33,7 +34,10 @@ import java.util.Map;
 @Environment(EnvType.CLIENT)
 public final class RangerAudio {
 
-    /** Shots are heard this far, blocks (the volume sets the range: 16 blocks per 1.0). */
+    /**
+     * Shots are heard this far, blocks (the volume sets the range: 16 blocks per 1.0); rarer weapons louder and
+     * further ({@link ShotLooks#volume}).
+     */
     private static final float SHOT_VOLUME = 2.0f;
     private static final float HANDLING_VOLUME = 0.7f;
     private static final float PITCH_SPREAD = 0.04f;
@@ -61,18 +65,19 @@ public final class RangerAudio {
      */
     public static void play(Entity shooter, RangerHeld.Weapon weapon, RangerEvent event, float power) {
         WeaponCategory category = weapon.entry().category();
+        float shot = SHOT_VOLUME * ShotLooks.volume(ShotLooks.rank(weapon.entry().rarity()));
         switch (event) {
             case FIRE -> {
-                sound(shooter, weapon, "fire", SHOT_VOLUME, 1.0f);
+                sound(shooter, weapon, "fire", shot, 1.0f);
                 if (category == WeaponCategory.SNIPER) {
                     later(shooter, weapon, "bolt", HANDLING_VOLUME, BOLT_DELAY_TICKS);
                 }
             }
             case FIRE_CHARGED -> {
                 if (category == WeaponCategory.BOW && power < 0.999f) {
-                    sound(shooter, weapon, "fire", SHOT_VOLUME * (0.6f + 0.4f * power), 1.1f - 0.1f * power);
+                    sound(shooter, weapon, "fire", shot * (0.6f + 0.4f * power), 1.1f - 0.1f * power);
                 } else {
-                    sound(shooter, weapon, "fire_charged", SHOT_VOLUME * 1.2f, 1.0f);
+                    sound(shooter, weapon, "fire_charged", shot * 1.2f, 1.0f);
                 }
                 if (category == WeaponCategory.SNIPER) {
                     later(shooter, weapon, "bolt", HANDLING_VOLUME, BOLT_DELAY_TICKS);
@@ -104,7 +109,7 @@ public final class RangerAudio {
             case MODE_SWITCH -> sound(shooter, weapon, "mode", HANDLING_VOLUME, 1.0f);
             case AMMO_SWITCH -> sound(shooter, weapon, "mode", HANDLING_VOLUME, 1.25f);
             case INSPECT -> sound(shooter, weapon, "inspect", HANDLING_VOLUME, 1.0f);
-            case SPECIAL -> sound(shooter, weapon, "fire_charged", SHOT_VOLUME * 1.3f, 0.85f);
+            case SPECIAL -> sound(shooter, weapon, "fire_charged", shot * 1.3f, 0.85f);
             case EQUIP -> sound(shooter, weapon, "equip", HANDLING_VOLUME, 1.0f);
             case CRITICAL, UNEQUIP, CHARGE_CANCEL -> {
                 // A critical hit is heard where it lands (the server plays it); putting a weapon away or easing a

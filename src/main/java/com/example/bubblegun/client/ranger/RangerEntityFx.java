@@ -3,7 +3,10 @@ package com.example.bubblegun.client.ranger;
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.client.fx.BubbleFX;
 import com.example.bubblegun.client.fx.FxParams;
+import com.example.bubblegun.client.fx.FxQuality;
+import com.example.bubblegun.client.fx.game.FxEngine;
 import com.example.bubblegun.client.ranger.logic.RangerStyles;
+import com.example.bubblegun.client.ranger.logic.ShotLooks;
 import com.example.bubblegun.ranger.RangerLooks;
 import com.example.bubblegun.ranger.core.AmmoKind;
 import com.example.bubblegun.ranger.core.Element;
@@ -30,10 +33,11 @@ import java.util.WeakHashMap;
 
 /**
  * The effects of ranger projectiles, fields and critters over their lives, played as the client sees them come
- * and go (no packets): a projectile's trail in its style ({@link RangerStyles#style}) and, for special ammunition,
- * its flight sound; its burst where it ends (plus bubbles splitting off for splitting ammunition); a field's looping
- * effect sized to its radius; a critter's wake and its foamy pop. Colours are the element's, or the firing
- * weapon's for plain shots. A sniper round passing close by whistles past the player.
+ * and go (no packets): a projectile's trail, its weapon's own with its element or ammunition as a second layer
+ * ({@link ShotLooks}, {@link RangerStyles#layer}) and, for special ammunition, its flight sound; its burst where it
+ * ends, the same way (plus bubbles splitting off for splitting ammunition, and the weapon's critical accent); a
+ * field's looping effect sized to its radius; a critter's wake and its foamy pop. Colours are the element's, or the
+ * firing weapon's for plain shots. A sniper round passing close by whistles past the player.
  *
  * <p>An entity that leaves the client because it went out of range or its chunk unloaded makes no burst; only
  * destroyed ones within sight do.
@@ -47,6 +51,9 @@ public final class RangerEntityFx {
     private static final double FLYBY_RANGE = 5.0;
     private static final float FLYBY_VOLUME = 0.9f;
     private static final float FLIGHT_VOLUME = 0.5f;
+    /** The smallest scale a projectile's trail and burst are played at. */
+    private static final float MIN_TRAIL_SCALE = 0.2f;
+    private static final float MIN_HIT_SCALE = 0.3f;
     /** Ammunition that bursts into more bubbles where it ends. */
     private static final Set<String> SPLITTING = Set.of("splitter_bubble_ammo", "recursive_bubble_ammo",
             "bubbleception_ammo", "gunshot_bubble_ammo", "bubble_barrage_ammo");
@@ -73,10 +80,7 @@ public final class RangerEntityFx {
     /** Starts the effects of an entity that came in, now that its tracked data is there. */
     private static void start(Entity entity) {
         if (entity instanceof RangerProjectileEntity projectile) {
-            String style = style(projectile);
-            BubbleFX.attachAura(projectile, RangerFx.id("trail_" + style), FxParams.DEFAULT
-                    .withTint(tint(projectile.element(), projectile.weaponId()))
-                    .withScale(Math.max(0.2f, projectile.scale())));
+            trail(projectile);
             AmmoKind ammo = AmmoKind.byId(projectile.ammoId()).orElse(null);
             if (ammo != null && ammo.isSpecial()) {
                 RangerAudio.at(projectile, Identifier.of(BubbleGunMod.MOD_ID, "ranger.ammo." + ammo.id() + ".fly"),
@@ -107,14 +111,7 @@ public final class RangerEntityFx {
         }
         Vec3d at = entity.getPos().add(0.0, entity.getHeight() * 0.5, 0.0);
         if (entity instanceof RangerProjectileEntity projectile) {
-            Vec3d back = projectile.getVelocity().multiply(-1.0);
-            int tint = tint(projectile.element(), projectile.weaponId());
-            BubbleFX.spawn(RangerFx.id("hit_" + style(projectile)), at, FxParams.DEFAULT.withTint(tint)
-                    .withScale(Math.max(0.3f, projectile.scale()))
-                    .withDirection((float) back.x, (float) back.y, (float) back.z));
-            if (SPLITTING.contains(projectile.ammoId())) {
-                BubbleFX.spawn(RangerFx.id("split"), at, FxParams.DEFAULT.withTint(tint));
-            }
+            burst(projectile, at);
         } else if (entity instanceof RangerCritterEntity critter) {
             BubbleFX.spawn(RangerFx.id("critter_pop"), at, FxParams.DEFAULT
                     .withTint(tint(critter.element(), critter.weaponId())));
@@ -154,6 +151,105 @@ public final class RangerEntityFx {
         ARRIVED.clear();
     }
 
+    /**
+     * Hangs a projectile's trail on it: its weapon's own (from the tail of the weapon's shot model) with its
+     * element or ammunition on top and, for an emphasised full charge, the charged streak; a projectile of no known
+     * weapon trails in its style. Low effect quality leaves the extra layers out.
+     */
+    private static void trail(RangerProjectileEntity projectile) {
+        boolean full = RangerShotLooks.settleCharge(projectile);
+        RangerRoster.Entry weapon = RangerShotLooks.weapon(projectile.weaponId());
+        int tint = tint(projectile.element(), projectile.weaponId());
+        if (weapon == null) {
+            BubbleFX.attachAura(projectile, RangerFx.id("trail_" + style(projectile)), FxParams.DEFAULT.withTint(tint)
+                    .withScale(Math.max(MIN_TRAIL_SCALE, projectile.scale())));
+            return;
+        }
+        float scale = size(projectile, weapon, full, MIN_TRAIL_SCALE);
+        BubbleFX.attachAura(projectile, RangerFx.id(ShotLooks.trail(weapon.id())), FxParams.DEFAULT.withScale(scale),
+                RangerProjectileRenderer.TAIL);
+        if (!fullLayers()) {
+            return;
+        }
+        String layer = layer(projectile);
+        if (layer != null) {
+            BubbleFX.attachAura(projectile, RangerFx.id("trail_" + layer), FxParams.DEFAULT.withTint(tint)
+                    .withScale(scale), RangerProjectileRenderer.TAIL);
+        }
+        if (emphasised(weapon, full)) {
+            BubbleFX.attachAura(projectile, RangerFx.id(ShotLooks.CHARGED_TRAIL), FxParams.DEFAULT
+                    .withTint(accent(weapon)).withScale(scale), RangerProjectileRenderer.TAIL);
+        }
+    }
+
+    /**
+     * A destroyed projectile's burst: its weapon's own hit (its screen effects full only for a full charge) with its
+     * element or ammunition on top, splitting bubbles for splitting ammunition, and the weapon's critical accent if
+     * the hit was critical; a projectile of no known weapon bursts in its style.
+     */
+    private static void burst(RangerProjectileEntity projectile, Vec3d at) {
+        Vec3d back = projectile.getVelocity().multiply(-1.0);
+        int tint = tint(projectile.element(), projectile.weaponId());
+        RangerRoster.Entry weapon = RangerShotLooks.weapon(projectile.weaponId());
+        if (weapon == null) {
+            BubbleFX.spawn(RangerFx.id("hit_" + style(projectile)), at, FxParams.DEFAULT.withTint(tint)
+                    .withScale(Math.max(MIN_HIT_SCALE, projectile.scale()))
+                    .withDirection((float) back.x, (float) back.y, (float) back.z));
+        } else {
+            boolean full = RangerShotLooks.fullCharge(projectile);
+            float scale = size(projectile, weapon, full, MIN_HIT_SCALE);
+            BubbleFX.spawn(RangerFx.id(ShotLooks.hit(weapon.id())), at, FxParams.DEFAULT.withScale(scale)
+                    .withStrength(ShotLooks.screenStrength(full))
+                    .withDirection((float) back.x, (float) back.y, (float) back.z));
+            String layer = layer(projectile);
+            if (layer != null && fullLayers()) {
+                BubbleFX.spawn(RangerFx.id("hit_" + layer), at, FxParams.DEFAULT.withTint(tint).withScale(scale)
+                        .withStrength(ShotLooks.screenStrength(full))
+                        .withDirection((float) back.x, (float) back.y, (float) back.z));
+            }
+            if (RangerShotLooks.recordImpact(projectile.getOwner(), at)) {
+                critAccent(weapon, at);
+            }
+        }
+        if (SPLITTING.contains(projectile.ammoId())) {
+            BubbleFX.spawn(RangerFx.id("split"), at, FxParams.DEFAULT.withTint(tint));
+        }
+    }
+
+    /** The critical accent of a weapon's rarity where its projectile landed, in the weapon's colour. */
+    public static void critAccent(RangerRoster.Entry weapon, Vec3d at) {
+        int rank = ShotLooks.rank(weapon.rarity());
+        BubbleFX.spawn(RangerFx.id(ShotLooks.crit(weapon.rarity())), at, FxParams.DEFAULT
+                .withTint(accent(weapon)).withScale(ShotLooks.critScale(rank)));
+    }
+
+    /** A projectile's effect size: its own scale, larger for an emphasised full charge. */
+    private static float size(RangerProjectileEntity projectile, RangerRoster.Entry weapon, boolean full,
+                              float smallest) {
+        float scale = Math.max(smallest, projectile.scale());
+        return emphasised(weapon, full) ? scale * ShotLooks.CHARGED_SCALE : scale;
+    }
+
+    private static boolean emphasised(RangerRoster.Entry weapon, boolean full) {
+        return full && ShotLooks.emphasisesCharge(weapon.category(), ShotLooks.rank(weapon.rarity()));
+    }
+
+    /** Whether the effect quality has room for the layers over a weapon's own trail and hit. */
+    private static boolean fullLayers() {
+        return FxEngine.get().settings().quality() != FxQuality.LOW;
+    }
+
+    @Nullable
+    private static String layer(RangerProjectileEntity projectile) {
+        String ammo = projectile.ammoId();
+        return RangerStyles.layer(projectile.element(), ammo.isEmpty() ? null : ammo);
+    }
+
+    private static int accent(RangerRoster.Entry weapon) {
+        WeaponVisuals.Look look = RangerLooks.of(weapon.id());
+        return RangerStyles.opaque(look == null ? Element.NONE.color() : look.accent());
+    }
+
     private static String style(RangerProjectileEntity projectile) {
         String ammo = projectile.ammoId();
         return RangerStyles.style(projectile.visual(), projectile.element(), ammo.isEmpty() ? null : ammo);
@@ -161,11 +257,7 @@ public final class RangerEntityFx {
 
     /** The element's colour, or the firing weapon's glow for plain soap. */
     private static int tint(Element element, String weaponId) {
-        if (element != Element.NONE) {
-            return RangerStyles.opaque(element.color());
-        }
-        WeaponVisuals.Look look = RangerLooks.of(weaponId);
-        return RangerStyles.opaque(look == null ? Element.NONE.color() : look.accent());
+        return RangerStyles.opaque(RangerShotLooks.colour(element, weaponId));
     }
 
     @Nullable
