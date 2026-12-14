@@ -97,7 +97,8 @@ public final class RangerSpecs {
                     .build(),
             RangerWeaponSpec.builder("double_trouble").damage(6.65f).magazine(2, 26).fireInterval(4)
                     .pattern(ShotPattern.TWIN, 1.5f).recoil(1.4f).build(),
-            RangerWeaponSpec.builder("foamstorm").damage(2.0f).magazine(24, 34).fireInterval(8).autoInterval(3).modes(BURST, AUTO)
+            RangerWeaponSpec.builder("foamstorm").damage(2.0f).magazine(24, 34).fireInterval(8).autoInterval(3)
+                    .modes(BURST, AUTO)
                     .burst(4, 2).jam(0.006f).recoil(0.7f).modeTraits(AUTO, t().damage(0.85f).build()).build(),
             RangerWeaponSpec.builder("venom_popper").damage(4.3f).magazine(10, 28).fireInterval(6)
                     .traits(t().element(Element.VENOM)
@@ -123,14 +124,16 @@ public final class RangerSpecs {
 
             // --------------------------------------------------- Rifles: steady streams, magazines, fire modes.
             RangerWeaponSpec.builder("bubble_carbine").damage(1.6f).modes(AUTO, SINGLE).build(),
-            RangerWeaponSpec.builder("foamstorm_ar").damage(1.45f).magazine(30, 44).fireInterval(6).autoInterval(3).modes(BURST, AUTO)
+            RangerWeaponSpec.builder("foamstorm_ar").damage(1.45f).magazine(30, 44).fireInterval(6).autoInterval(3)
+                    .modes(BURST, AUTO)
                     .burst(3, 2).spread(1.3f, 0.5f).jam(0.004f).modeTraits(AUTO, t().damage(0.9f).build()).build(),
             RangerWeaponSpec.builder("serpent_assault_rifle").damage(2.1f).modes(SINGLE, BURST, AUTO)
                     .modeTraits(BURST, t().damage(0.75f).build())
                     .traits(t().element(Element.VENOM).build()).build(),
             RangerWeaponSpec.builder("frostline").damage(2.1f).magazine(36, 44)
                     .traits(t().element(Element.FROST).build()).build(),
-            RangerWeaponSpec.builder("emberstorm").damage(2.4f).magazine(30, 44).fireInterval(6).autoInterval(4).modes(BURST, AUTO)
+            RangerWeaponSpec.builder("emberstorm").damage(2.4f).magazine(30, 44).fireInterval(6).autoInterval(4)
+                    .modes(BURST, AUTO)
                     .burst(3, 2).jam(0.004f).modeTraits(AUTO, t().damage(1.2f).build())
                     .traits(t().element(Element.EMBER).build()).build(),
             RangerWeaponSpec.builder("tri_bubble_rifle").damage(5.55f).magazine(12, 40).fireInterval(8)

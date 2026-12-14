@@ -9,6 +9,7 @@ import net.minecraft.recipe.Ingredient;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
@@ -47,8 +48,9 @@ public final class RangerArmor {
 
     private static RegistryEntry<ArmorMaterial> registerMaterial(RangerArmorTier tier) {
         Identifier id = Identifier.of(BubbleGunMod.MOD_ID, tier.id());
+        SoundEvent equipSound = tier.heavy() ? ModSounds.ARMOR_EQUIP_PLATE : ModSounds.ARMOR_EQUIP_FOAM;
         ArmorMaterial material = new ArmorMaterial(tier.defenseMap(), tier.enchantability(),
-                Registries.SOUND_EVENT.getEntry(tier.heavy() ? ModSounds.ARMOR_EQUIP_PLATE : ModSounds.ARMOR_EQUIP_FOAM),
+                Registries.SOUND_EVENT.getEntry(equipSound),
                 () -> Ingredient.ofItems(tier.repairItem()), List.of(new ArmorMaterial.Layer(id)), tier.toughness(),
                 KNOCKBACK_RESISTANCE);
         return Registry.registerReference(Registries.ARMOR_MATERIAL, id, material);
