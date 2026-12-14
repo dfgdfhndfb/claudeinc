@@ -239,6 +239,54 @@ class RangerWeaponModelsTest {
     }
 
     @Test
+    void everyWeaponHasItsOwnShot() throws IOException {
+        float[] sample = new float[3];
+        for (RangerRoster.Entry entry : RangerRoster.ALL) {
+            String id = entry.id();
+            List<String> warnings = new ArrayList<>();
+            GeoModel model = load("ranger/projectile/shot/", id, warnings);
+            assertTrue(warnings.isEmpty(), "shot " + id + ": " + warnings);
+            for (String anchor : List.of("tail", "core")) {
+                assertTrue(model.hasBone(anchor) && model.bone(model.boneIndex(anchor)).quads().isEmpty(),
+                        "shot " + id + " has the empty " + anchor + " anchor");
+            }
+            assertTrue(model.bone(model.boneIndex("tail")).pivotZ() > 0.0f, "shot " + id + " trails behind (+z)");
+            assertTrue(Files.exists(ASSETS.resolve("textures/entity/ranger/shot/" + id + ".png")),
+                    "shot " + id + " has a texture");
+            float length = extent(model, 2);
+            float[] range = switch (entry.category()) {
+                case BOW -> new float[] {8.0f, 15.0f};
+                case CROSSBOW -> new float[] {5.0f, 15.0f};
+                case PISTOL, RIFLE -> new float[] {2.0f, 7.0f};
+                case SNIPER -> new float[] {5.0f, 10.0f};
+            };
+            assertTrue(length >= range[0] - 0.5f && length <= range[1] + 0.5f,
+                    "shot " + id + " is " + length + " pixels long");
+            Map<String, GeoAnimation> animations = animations("ranger/projectile/shot/" + id, warnings);
+            assertTrue(warnings.isEmpty(), "shot " + id + ": " + warnings);
+            GeoAnimation fly = animations.get("animation.ranger.shot." + id + ".fly");
+            assertNotNull(fly, "shot " + id + " flies");
+            assertTrue(AnimationController.missingBones(model, fly).isEmpty(), "shot " + id + " moves its own bones");
+            for (BoneAnimation track : fly.bones()) {
+                if (track.scale() != null) {
+                    for (int step = 0; step <= 20; step++) {
+                        track.scale().sample(fly.length() * step / 20.0f, sample);
+                        for (float value : sample) {
+                            assertTrue(value > 0.1f && value < 1.6f, fly.name() + " scales " + track.bone());
+                        }
+                    }
+                }
+            }
+        }
+        // The higher the rarity, the richer the shot: the supreme ones have rings and a core sphere.
+        GeoModel first = load("ranger/projectile/shot/", "bubblewood_bow", new ArrayList<>());
+        GeoModel last = load("ranger/projectile/shot/", "bubble_singularity_bow", new ArrayList<>());
+        assertTrue(last.boneCount() > first.boneCount() * 2, "the supreme arrow is far richer than the first");
+        assertTrue(last.hasBone("ring_0") && last.hasBone("float_0"), "the supreme arrow has rings and floats");
+        assertNotNull(last.bone(last.boneIndex("orb_core_singularity")).sphere(), "its core is a sphere");
+    }
+
+    @Test
     void projectilesAndCreaturesLoadAndMove() throws IOException {
         for (String name : PROJECTILES) {
             List<String> warnings = new ArrayList<>();

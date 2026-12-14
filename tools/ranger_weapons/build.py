@@ -8,6 +8,9 @@ Outputs (under ``src/main/resources/assets/bubblegun/``):
   ``animations/ranger/<id>.animation.json``, ``models/item/<id>.json``;
 * ``geo/ranger/projectile/<name>.geo.json`` (and layers), ``textures/entity/ranger/<name>.png``,
   ``animations/ranger/projectile/<name>.animation.json``;
+* every weapon's own shot: ``geo/ranger/projectile/shot/<id>.geo.json`` (and layers),
+  ``textures/entity/ranger/shot/<id>.png``, ``animations/ranger/projectile/shot/<id>.animation.json``
+  (``animation.ranger.shot.<id>.fly``);
 * ``blockbench/ranger/<id>.bbmodel`` and ``blockbench/ranger/projectile/<name>.bbmodel`` at the repository root.
 """
 
@@ -22,7 +25,7 @@ from tools.summoner_armor import build as armor_build
 from tools.summoner_armor.atlas import layout
 from tools.summoner_armor.geometry import Model
 
-from . import animations, display, projectiles
+from . import animations, display, projectiles, shots
 from .kit import Built
 from .materials import paint
 from .palette import WeaponPalette, palette_for
@@ -126,6 +129,19 @@ def build_projectile(name: str, assets: Path, blockbench: Path) -> str:
             f"{width}x{height} at {density} texels a pixel")
 
 
+def build_shot(weapon: Weapon, assets: Path, blockbench: Path) -> str:
+    """Writes one weapon's own shot (``geo/ranger/projectile/shot/<id>``); returns a report line."""
+    colours = palette_for(weapon.id)
+    built = shots.BUILDERS[weapon.id](colours)
+    width, height, density = write_model(built, weapon.id, colours, assets, blockbench,
+                                         geo_folder="ranger/projectile/shot", texture_folder="entity/ranger/shot",
+                                         identifier=f"geometry.ranger.shot.{weapon.id}")
+    armor_build.write_json(assets / "animations" / "ranger" / "projectile" / "shot" / f"{weapon.id}.animation.json",
+                           shots.animations_for(weapon.id, built), compact=True)
+    return (f"shot/{weapon.id}: {built.model.cube_count()} cubes, {len(built.model.bones)} bones, "
+            f"{width}x{height} at {density} texels a pixel")
+
+
 def build(resources: Path, blockbench: Path, only: set[str] | None = None) -> list[str]:
     """Writes every weapon's and projectile's assets (or only those named); returns a line per model.
 
@@ -139,6 +155,7 @@ def build(resources: Path, blockbench: Path, only: set[str] | None = None) -> li
     for weapon in WEAPONS:
         if not only or weapon.id in only:
             report.append(build_weapon(weapon, assets, blockbench))
+            report.append(build_shot(weapon, assets, blockbench))
     for name in projectiles.BUILDERS:
         if not only or name in only:
             report.append(build_projectile(name, assets, blockbench))

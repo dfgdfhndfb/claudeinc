@@ -265,6 +265,15 @@ ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — irid
 `portal_ring.open`; `foam_hound` и `bubble_beast` — `idle`, `run`, `jump`, `burst`; `soapworm_head` —
 `crawl`, `bite`; `soapworm_segment` — `crawl`; `mimic` — `hop`, `bite`.
 
+**Свой снаряд у каждого оружия** (`tools/ranger_weapons/shots.py`): модель `ranger/projectile/shot/<id>`
+(`geo/ranger/projectile/shot/<id>.geo.json` + `.layers.json`), текстура `textures/entity/ranger/shot/<id>.png`,
+анимация `animation.ranger.shot.<id>.fly` (цикл 1 с, файл `animations/ranger/projectile/shot/<id>.animation.json`).
+Летит к −z, центр в начале координат; якоря `tail` (откуда шлейф, позади) и `core` (центр). Сложность растёт с
+редкостью: Common — простой силуэт без свечения; Uncommon/Rare — светящиеся вставки; Epic — сфера `orb_*` и
+кристаллы; Legendary/Mythic — кольца `ring_*`, парящие части `orbit`/`float_*`, `channel`; Supreme — несколько
+слоёв колец, ядро `orb_core_*`, парящие кристаллы. Кости анимации: `body` (вращение по оси полёта), `ring_*`,
+`orbit`, `float_*`, `heart`, `flare`, `orb_*`, `wing_*`, `jaw`, `tentacle_*_*`, `eye_*`, `head`, `crown`.
+
 **Предмет.** `display` считается по габаритам модели: в слоте — по диагонали стволом вверх-вправо с наклоном к
 зрителю, на всю клетку; в рамке — та же картинка со стороны рамки; на земле — горизонтально, ~0.6 блока; в
 третьем лице — поворот 180° по y: ствол вдоль поднятой руки, рукоять (`grip_r`) в кулаке; в первом лице — та же

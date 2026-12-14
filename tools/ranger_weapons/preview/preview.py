@@ -169,6 +169,22 @@ def weapon_tiles(harness: Harness, model: str, pose: str = "-", category: str = 
     return harness.render(data, {model: texture_of(model)}, views)
 
 
+SHOT_TILE = (260, 190)
+#: Shots are seen from above, a little ahead and to the left, so their heads and rings read.
+SHOT_VIEW = (-0.75, 0.55, -0.6)
+
+
+def shot_tiles(harness: Harness, weapon: Weapon, pose: str = "") -> list[Image.Image]:
+    """One view of a weapon's own shot, posed a quarter of the way through its flight loop (rings and floats
+    turned, as they are seen in flight)."""
+    model = f"projectile/shot/{weapon.id}"
+    spec = pose or f"animation.ranger.shot.{weapon.id}.fly@0.25"
+    data = harness.dump([f"{model}|{spec}|0,0,0"], f"shot_{weapon.id}")
+    view = framed(data, SHOT_VIEW, fov=26, fill=0.8, aspect=SHOT_TILE[0] / SHOT_TILE[1])
+    return harness.render(data, {model: RESOURCES / "assets/bubblegun/textures/entity/ranger/shot"
+                                 / f"{weapon.id}.png"}, [view], size=SHOT_TILE)
+
+
 def _font(size: int) -> ImageFont.ImageFont:
     for path in FONT_PATHS:
         if Path(path).exists():
@@ -302,6 +318,8 @@ def main() -> None:
                                                      "short names expand to the weapon's own")
     parser.add_argument("--sheets", action="store_true", help="also write the category contact sheets")
     parser.add_argument("--hands", action="store_true", help="check the display transforms instead")
+    parser.add_argument("--shots", action="store_true", help="preview every weapon's own shot instead "
+                                                              "(docs/ranger/previews/shots.png with --sheets)")
     parser.add_argument("--out", type=Path, default=REPO / "build/ranger_preview")
     parser.add_argument("--gson", default=DEFAULT_GSON)
     args = parser.parse_args()
@@ -322,6 +340,14 @@ def main() -> None:
                     REPO / "docs/ranger/previews/projectiles.png", optimize=True)
             return
         weapons = [weapon for weapon in WEAPONS if not args.only or weapon.id in args.only]
+        if args.shots:
+            entries = [labelled(shot_tiles(harness, weapon), f"{weapon.order}. {weapon.id}") for weapon in weapons]
+            for weapon, entry in zip(weapons, entries):
+                entry.save(args.out / f"shot_{weapon.id}.png")
+            if args.sheets:
+                sheet(entries, 10, "Ranger shots: each weapon's own, by category (rows) and rarity (columns)").save(
+                    REPO / "docs/ranger/previews/shots.png", optimize=True)
+            return
         if args.hands:
             skin = _skin(Path(temporary) / "skin.png")
             entries = [labelled(hands_tiles(harness, weapon, skin), f"{weapon.id}: slot, frame, ground, third person")
