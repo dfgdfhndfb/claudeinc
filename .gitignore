@@ -8,3 +8,6 @@ out/
 .DS_Store
 __pycache__/
 *.pyc
+
+# Working copies of Claude Code agents (temporary git worktrees)
+.claude/worktrees/
