@@ -88,6 +88,8 @@ public final class RangerCombat {
     private static final float SET_BUBBLE_DAMAGE = 0.5f;
     private static final double SET_BUBBLE_SPEED = 1.0;
     private static final int SET_BUBBLE_LIFETIME = 40;
+    /** With no target around, the set looks again after this long, ticks. */
+    private static final int SET_BUBBLE_RETRY_TICKS = 10;
     private static final int PRUNE_TICKS = 200;
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -116,6 +118,22 @@ public final class RangerCombat {
         Vec3d lastPos;
         boolean moving;
         boolean wasAlive = true;
+        /** What each weapon carried when it was last put away, by weapon id (at most one entry per weapon). */
+        final Map<String, WeaponMemory> memory = new HashMap<>();
+        /** Fall damage is cancelled until this tick or until landing (after a harpoon pull). */
+        long fallSafeUntil = Long.MIN_VALUE;
+    }
+
+    /**
+     * What a weapon carried when it was put away, in absolute server ticks, so switching slots or weapons never
+     * skips a wait.
+     *
+     * @param readyAt        tick from which it may fire again
+     * @param specialReadyAt tick from which its special attack is ready
+     * @param specialTotal   its special attack's full cooldown
+     * @param jammed         whether it was jammed
+     */
+    private record WeaponMemory(long readyAt, long specialReadyAt, int specialTotal, boolean jammed) {
     }
 
     /** What the player has to fire right now. */
@@ -142,6 +160,7 @@ public final class RangerCombat {
     private static void reset(ServerPlayerEntity player) {
         State state = STATES.get(player.getUuid());
         if (state != null) {
+            remember(state, clock(player));
             state.weapon = null;
             state.controller = null;
             state.slot = -1;
@@ -272,6 +291,7 @@ public final class RangerCombat {
                 reset(player);
             }
             state.wasAlive = player.isAlive();
+            keepFallSafe(player, state, now);
             if (weapon == null) {
                 if (state.weapon != null) {
                     putAway(player, state);
@@ -285,7 +305,7 @@ public final class RangerCombat {
             tickWeapon(player, state, weapon, now);
         }
         if (now % PRUNE_TICKS == 0) {
-            RangerSummons.prune();
+            RangerSummons.prune(now);
         }
     }
 
@@ -312,8 +332,13 @@ public final class RangerCombat {
         sync(player, state, now % STATE_REFRESH_TICKS == 0, now);
     }
 
-    /** The weapon was just drawn (or the player switched to another): a fresh controller from the stack. */
+    /**
+     * The weapon was just drawn (or the player switched to another slot): a fresh controller from the stack, with
+     * the waits, special cooldown and jam the weapon was put away with.
+     */
     private static void draw(ServerPlayerEntity player, State state, RangerWeaponItem weapon) {
+        long now = clock(player);
+        remember(state, now);
         if (state.weapon != null && state.weapon != weapon) {
             RangerNetworking.event(player, state.weapon, RangerEvent.UNEQUIP, 1.0f, 0);
         }
@@ -322,13 +347,33 @@ public final class RangerCombat {
         state.slot = player.getInventory().selectedSlot;
         state.controller = new FireController(weapon.spec(), RangerWeaponItem.magazine(stack),
                 RangerWeaponItem.modeIndex(stack));
+        WeaponMemory memory = state.memory.get(weapon.spec().id());
+        if (memory != null) {
+            state.controller.restore(ticksUntil(memory.readyAt(), now), ticksUntil(memory.specialReadyAt(), now),
+                    memory.specialTotal(), memory.jammed());
+        }
         state.ability = new AbilityState();
         state.aiming = false;
         state.lastSent = null;
         RangerNetworking.event(player, weapon, RangerEvent.EQUIP, 1.0f, 0);
     }
 
+    /** Remembers what the weapon in hand carries, before it is put away or replaced. */
+    private static void remember(State state, long now) {
+        FireController controller = state.controller;
+        if (state.weapon == null || controller == null) {
+            return;
+        }
+        state.memory.put(state.weapon.spec().id(), new WeaponMemory(now + controller.cooldownLeft(),
+                now + controller.specialLeft(), controller.specialTotal(), controller.jammed()));
+    }
+
+    private static int ticksUntil(long tick, long now) {
+        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, tick - now));
+    }
+
     private static void putAway(ServerPlayerEntity player, State state) {
+        remember(state, clock(player));
         if (state.weapon != null) {
             RangerNetworking.event(player, state.weapon, RangerEvent.UNEQUIP, 1.0f, 0);
         }
@@ -506,9 +551,11 @@ public final class RangerCombat {
         if (set == null || !set.extraBubbles()) {
             return;
         }
-        List<LivingEntity> targets = RangerHits.around(player.getServerWorld(), player, player.getPos(),
+        List<LivingEntity> targets = RangerHits.targets(player.getServerWorld(), player, player.getPos(),
                 SET_BUBBLE_RANGE);
         if (targets.isEmpty()) {
+            // Nobody to fire at: look again a little later, not every tick.
+            state.nextSetBubbleTick = now + SET_BUBBLE_RETRY_TICKS;
             return;
         }
         state.nextSetBubbleTick = now + SET_BUBBLE_TICKS;
@@ -525,6 +572,32 @@ public final class RangerCombat {
                         spec.damage() * SET_BUBBLE_DAMAGE * stats.rangedDamage(), 0.0f, traits,
                         ProjectileVisual.MINI_BUBBLE, 0.6f, SET_BUBBLE_LIFETIME, 0.05f, 1.0f, SplitBudget.none(), 1),
                 null);
+    }
+
+    /** Ticks after a harpoon pull during which a landing is soft, at most. */
+    private static final int HARPOON_FALL_SAFE_TICKS = 100;
+    /** The pull is not over before this many ticks (the player is still on the ground as it starts). */
+    private static final int HARPOON_LIFT_OFF_TICKS = 3;
+
+    /**
+     * A harpoon pulled the player through the air: until they land (or {@value #HARPOON_FALL_SAFE_TICKS} ticks
+     * pass) they take no fall damage.
+     */
+    public static void protectFromFall(ServerPlayerEntity player) {
+        State state = STATES.computeIfAbsent(player.getUuid(), id -> new State());
+        state.fallSafeUntil = clock(player) + HARPOON_FALL_SAFE_TICKS;
+        player.fallDistance = 0.0f;
+    }
+
+    private static void keepFallSafe(ServerPlayerEntity player, State state, long now) {
+        if (now >= state.fallSafeUntil) {
+            return;
+        }
+        player.fallDistance = 0.0f;
+        boolean liftedOff = state.fallSafeUntil - now < HARPOON_FALL_SAFE_TICKS - HARPOON_LIFT_OFF_TICKS;
+        if (liftedOff && (player.isOnGround() || player.isTouchingWater())) {
+            state.fallSafeUntil = Long.MIN_VALUE;
+        }
     }
 
     /** One of a player's own projectiles struck a creature: the weapon's mechanic hears of it. */

@@ -199,15 +199,35 @@ public record ShotPlan(List<Projectile> projectiles, AmmoKind ammo, boolean char
 
     /**
      * A fresh budget for the extra projectiles this shot's projectiles may make between them (splits, released
-     * shots, mini bubbles, stars), within the global limits.
+     * shots, mini bubbles, stars), shared by all of them, bringing the shot to at most {@link #lifetimeCap()}
+     * projectiles in all. So a recursive bubble makes at most seven projectiles per shot, from a fan too.
      */
     public SplitBudget newBudget() {
         int generations = 0;
-        long extra = 0;
         for (Projectile projectile : projectiles) {
             generations = Math.max(generations, projectile.traits().splitGenerations());
-            extra += projectile.traits().extraProjectileDemand();
         }
-        return new SplitBudget(generations, (int) Math.min(Integer.MAX_VALUE, extra));
+        return new SplitBudget(generations, lifetimeCap() - projectiles.size());
+    }
+
+    /**
+     * How many projectiles the shot may come to in all: never more than one of its projectiles and everything it
+     * alone could make, nor than it fires itself if that is more. A fan of five recursive bubbles therefore comes to
+     * seven, not thirty-five; a single splitting bolt keeps all its splits.
+     */
+    public int lifetimeCap() {
+        int largestDemand = 0;
+        for (Projectile projectile : projectiles) {
+            largestDemand = Math.max(largestDemand, projectile.traits().extraProjectileDemand());
+        }
+        long oneLineage = 1L + Math.min(largestDemand, RangerLimits.MAX_EXTRA_PROJECTILES);
+        int cap = (int) Math.max(projectiles.size(), oneLineage);
+        for (Projectile projectile : projectiles) {
+            int own = projectile.traits().shotCap();
+            if (own > 0) {
+                cap = Math.min(cap, Math.max(projectiles.size(), own));
+            }
+        }
+        return cap;
     }
 }

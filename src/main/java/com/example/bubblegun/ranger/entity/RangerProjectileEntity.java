@@ -1,5 +1,6 @@
 package com.example.bubblegun.ranger.entity;
 
+import com.example.bubblegun.ranger.RangerCombat;
 import com.example.bubblegun.ranger.RangerHits;
 import com.example.bubblegun.ranger.RangerHits.HitSource;
 import com.example.bubblegun.ranger.RangerSounds;
@@ -309,14 +310,15 @@ public class RangerProjectileEntity extends ProjectileEntity {
     @Nullable
     private LivingEntity homingTarget(ServerWorld world, ServerPlayerEntity owner, Vec3d velocity) {
         Entity current = homingTarget >= 0 ? world.getEntityById(homingTarget) : null;
-        if (current instanceof LivingEntity living && RangerHits.canHurt(owner, living)
-                && age % HOMING_RETARGET_TICKS != 0) {
-            return living;
+        boolean valid = current instanceof LivingEntity living && RangerHits.isFoe(owner, living);
+        if (age % HOMING_RETARGET_TICKS != 0) {
+            // Between searches it keeps its target, or flies on without one.
+            return valid ? (LivingEntity) current : null;
         }
         double cos = Math.cos(Math.toRadians(traits.homingCone()));
         Vec3d direction = velocity.lengthSquared() < 1.0e-8 ? owner.getRotationVec(1.0f) : velocity.normalize();
         LivingEntity best = null;
-        for (LivingEntity candidate : RangerHits.around(world, owner, getPos(), traits.homingRange())) {
+        for (LivingEntity candidate : RangerHits.targets(world, owner, getPos(), traits.homingRange())) {
             Vec3d to = candidate.getPos().add(0.0, candidate.getHeight() * 0.5, 0.0).subtract(getPos());
             if (to.lengthSquared() < 1.0e-6 || to.normalize().dotProduct(direction) >= cos) {
                 best = candidate;
@@ -430,7 +432,10 @@ public class RangerProjectileEntity extends ProjectileEntity {
         }
         HitSource source = source(world, owner, at);
         if (RangerHits.strike(source, target, damage, true)) {
-            RangerHits.chain(source, target, damage);
+            for (LivingEntity chained : RangerHits.chain(source, target, damage)) {
+                // Lightning already struck it; flying on, the projectile leaves it for the next ten ticks.
+                lastHit.put(chained.getId(), age);
+            }
         }
         if (traits.harpoon()) {
             reelIn(owner, target);
@@ -525,7 +530,7 @@ public class RangerProjectileEntity extends ProjectileEntity {
         double speed = Math.min(HARPOON_REEL_MAX, distance * 0.25);
         owner.setVelocity(toAnchor.multiply(speed / distance).add(0.0, HARPOON_LIFT, 0.0));
         owner.velocityModified = true;
-        owner.fallDistance = 0.0f;
+        RangerCombat.protectFromFall(owner);
     }
 
     // -------------------------------------------------------------------------------------- Portal dive.
@@ -539,21 +544,23 @@ public class RangerProjectileEntity extends ProjectileEntity {
         Vec3d direction = velocity.normalize();
         LivingEntity best = null;
         double bestCos = PORTAL_CONE_COS;
-        for (LivingEntity candidate : RangerHits.around(world, owner, getPos(), PORTAL_RANGE)) {
+        Vec3d exit = null;
+        for (LivingEntity candidate : RangerHits.targets(world, owner, getPos(), PORTAL_RANGE)) {
             Vec3d to = candidate.getPos().add(0.0, candidate.getHeight() * 0.5, 0.0).subtract(getPos());
             double cos = to.lengthSquared() < 1.0e-6 ? 1.0 : to.normalize().dotProduct(direction);
-            if (cos > bestCos) {
+            if (cos <= bestCos || !owner.canSee(candidate)) {
+                continue;
+            }
+            Vec3d candidateExit = portalExit(world, owner, candidate, direction);
+            if (candidateExit != null) {
                 bestCos = cos;
                 best = candidate;
+                exit = candidateExit;
             }
         }
-        if (best == null) {
+        if (best == null || exit == null) {
             return;
         }
-        Vec3d away = best.getPos().subtract(owner.getPos()).multiply(1.0, 0.0, 1.0);
-        Vec3d behind = away.lengthSquared() < 1.0e-6 ? direction.multiply(1.0, 0.0, 1.0) : away.normalize();
-        Vec3d exit = best.getPos().add(behind.multiply(PORTAL_EXIT_DISTANCE)).add(0.0, best.getHeight() * 0.8 + 0.6,
-                0.0);
         Vec3d center = best.getPos().add(0.0, best.getHeight() * 0.5, 0.0);
         RangerFieldEntity.open(world, owner, new FieldSpawn(FieldKind.PORTAL, 0.8f, PORTAL_VISUAL_TICKS, 0.0f),
                 getPos(), 0.0f, element(), weapon, null);
@@ -563,6 +570,26 @@ public class RangerProjectileEntity extends ProjectileEntity {
         setVelocity(center.subtract(exit).normalize().multiply(velocity.length()));
         faceVelocity();
         damage *= BACKSTAB_DAMAGE;
+    }
+
+    /**
+     * Where the second portal opens behind {@code target}: above and beyond it as seen from the shooter, in open air
+     * with a clear line to the target; {@code null} if there is no such place (the target stands against a wall).
+     */
+    @Nullable
+    private Vec3d portalExit(ServerWorld world, ServerPlayerEntity owner, LivingEntity target, Vec3d direction) {
+        Vec3d away = target.getPos().subtract(owner.getPos()).multiply(1.0, 0.0, 1.0);
+        Vec3d behind = away.lengthSquared() < 1.0e-6 ? direction.multiply(1.0, 0.0, 1.0) : away.normalize();
+        Vec3d exit = target.getPos().add(behind.multiply(PORTAL_EXIT_DISTANCE))
+                .add(0.0, target.getHeight() * 0.8 + 0.6, 0.0);
+        BlockPos block = BlockPos.ofFloored(exit);
+        if (!world.getBlockState(block).getCollisionShape(world, block).isEmpty()) {
+            return null;
+        }
+        Vec3d center = target.getPos().add(0.0, target.getHeight() * 0.5, 0.0);
+        HitResult line = world.raycast(new RaycastContext(exit, center, RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, this));
+        return line.getType() == HitResult.Type.MISS ? exit : null;
     }
 
     // ------------------------------------------------------------------------------- Splits and impacts.
@@ -629,7 +656,8 @@ public class RangerProjectileEntity extends ProjectileEntity {
     private void hatch(ServerWorld world, ServerPlayerEntity owner, Vec3d at, boolean inFlight) {
         for (CritterSpawn critter : traits.critters()) {
             if (!inFlight || critter.delayTicks() > 0) {
-                for (int i = 0; i < critter.count(); i++) {
+                int count = budget.grantCritters(critter.count());
+                for (int i = 0; i < count; i++) {
                     RangerCritterEntity.spawn(world, owner, critter.kind(), at, getVelocity().multiply(0.5), damage,
                             traits.element(), weapon, i);
                 }
@@ -713,7 +741,7 @@ public class RangerProjectileEntity extends ProjectileEntity {
     private static List<LivingEntity> seekTargets(ServerWorld world, ServerPlayerEntity owner, Vec3d at,
                                                   double range, @Nullable LivingEntity except, int count) {
         List<LivingEntity> found = new ArrayList<>();
-        for (LivingEntity candidate : RangerHits.around(world, owner, at, range)) {
+        for (LivingEntity candidate : RangerHits.targets(world, owner, at, range)) {
             if (candidate != except && found.size() < count) {
                 found.add(candidate);
             }

@@ -16,9 +16,15 @@ import com.example.bubblegun.visual.CritFx;
 import com.example.bubblegun.visual.VisualFx;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.Tameable;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.passive.TameableEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.Monster;
+import net.minecraft.entity.passive.IronGolemEntity;
+import net.minecraft.entity.passive.MerchantEntity;
+import net.minecraft.entity.passive.SnowGolemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -86,21 +92,44 @@ public final class RangerHits {
     }
 
     /**
-     * Whether a ranger shot of {@code owner} may hurt {@code entity}: a living, attackable creature that is not the
-     * owner, nor their pet or minion, nor a player they may not hurt.
+     * Whether a ranger shot of {@code owner} may hurt {@code entity} when it strikes it: a living, attackable
+     * creature that is not the owner, nor what they ride or what rides them, nor their pet, mount or minion, nor a
+     * player they may not hurt (or one in creative mode).
      */
     public static boolean canHurt(PlayerEntity owner, @Nullable Entity entity) {
         if (!(entity instanceof LivingEntity living) || entity == owner || !living.isAlive()
                 || !living.isAttackable() || living.isInvulnerable() || living.isSpectator()) {
             return false;
         }
+        if (living == owner.getVehicle() || living.hasPassenger(owner) || owner.hasPassenger(living)) {
+            return false;
+        }
         if (living instanceof MinionEntity minion && minion.isOwnedBy(owner)) {
             return false;
         }
-        if (living instanceof PlayerEntity other && !owner.shouldDamagePlayer(other)) {
+        if (living instanceof PlayerEntity other && (!owner.shouldDamagePlayer(other) || other.isCreative())) {
             return false;
         }
-        return !(living instanceof TameableEntity pet && pet.isOwner(owner));
+        return !(living instanceof Tameable pet && owner.getUuid().equals(pet.getOwnerUuid()));
+    }
+
+    /**
+     * Whether {@code entity} is an enemy the owner's shots go after by themselves and their blasts, fields and
+     * chains reach: a creature they may hurt ({@link #canHurt}) that is not an armour stand, anyone's tamed animal
+     * or mount, a villager or trader, or a golem a player made. The owner can still shoot those on purpose.
+     */
+    public static boolean isFoe(PlayerEntity owner, @Nullable Entity entity) {
+        if (!canHurt(owner, entity)) {
+            return false;
+        }
+        if (entity instanceof ArmorStandEntity || entity instanceof MerchantEntity
+                || entity instanceof SnowGolemEntity) {
+            return false;
+        }
+        if (entity instanceof IronGolemEntity golem && golem.isPlayerCreated()) {
+            return false;
+        }
+        return !(entity instanceof Tameable pet && pet.getOwnerUuid() != null);
     }
 
     /**
@@ -136,8 +165,11 @@ public final class RangerHits {
         }
         // Each projectile keeps its own pace (and its own once-per-ten-ticks rule); a fast rifle must not bounce
         // off the target's brief invulnerability after the previous round.
+        int invulnerability = target.timeUntilRegen;
         target.timeUntilRegen = 0;
         if (!target.damage(RangerDamage.shot(source.world(), source.entity(), owner), amount)) {
+            // The blow did not land (a shield, a totem-less immunity): the target keeps its invulnerability.
+            target.timeUntilRegen = invulnerability;
             return false;
         }
         knockAway(target, source.origin(), source.knockback() + traits.knockback());
@@ -238,12 +270,15 @@ public final class RangerHits {
      * not yet struck within {@link ProjectileTraits#chainRange()} of the last.
      *
      * @param damage the damage of the hit the chain starts from
+     * @return the creatures the chain struck (not {@code first}), so a piercing projectile does not strike them
+     *         again as it flies on
      */
-    public static void chain(HitSource source, LivingEntity first, float damage) {
+    public static List<LivingEntity> chain(HitSource source, LivingEntity first, float damage) {
         ProjectileTraits traits = source.traits();
         if (traits.chain() <= 0) {
-            return;
+            return List.of();
         }
+        List<LivingEntity> chained = new ArrayList<>();
         Set<LivingEntity> struck = new HashSet<>();
         struck.add(first);
         LivingEntity current = first;
@@ -257,14 +292,17 @@ public final class RangerHits {
                 }
             }
             if (next == null) {
-                return;
+                return chained;
             }
             Vec3d to = next.getPos().add(0.0, next.getHeight() * 0.5, 0.0);
             VisualFx.line(source.world(), from, to, ParticleTypes.ELECTRIC_SPARK, 6);
-            strike(source.at(from), next, damage * traits.chainShare(), false);
+            if (strike(source.at(from), next, damage * traits.chainShare(), false)) {
+                chained.add(next);
+            }
             struck.add(next);
             current = next;
         }
+        return chained;
     }
 
     /** Pulls a creature towards a point by {@code strength} blocks per tick at most. */
@@ -293,18 +331,37 @@ public final class RangerHits {
     }
 
     /**
-     * Creatures the owner may hurt within {@code radius} of a point (to the nearest point of their box), nearest
-     * first.
+     * The owner's foes ({@link #isFoe}) within {@code radius} of a point (to the nearest point of their box), nearest
+     * first: what blasts, fields and chains reach.
      */
     public static List<LivingEntity> around(ServerWorld world, PlayerEntity owner, Vec3d center, double radius) {
         if (!(radius > 0.0)) {
             return List.of();
         }
         List<LivingEntity> found = new ArrayList<>(world.getEntitiesByClass(LivingEntity.class,
-                Box.of(center, radius * 2, radius * 2, radius * 2), entity -> canHurt(owner, entity)
+                Box.of(center, radius * 2, radius * 2, radius * 2), entity -> isFoe(owner, entity)
                         && closestPoint(entity.getBoundingBox(), center).squaredDistanceTo(center) <= radius * radius));
         found.sort(Comparator.comparingDouble(entity -> entity.squaredDistanceTo(center)));
         return found;
+    }
+
+    /**
+     * The owner's foes within {@code radius} of a point, best target first: creatures going for the owner, then
+     * monsters, then the rest, each group nearest first. What homing shots, critters and portals pick from.
+     */
+    public static List<LivingEntity> targets(ServerWorld world, PlayerEntity owner, Vec3d center, double radius) {
+        List<LivingEntity> found = new ArrayList<>(around(world, owner, center, radius));
+        found.sort(Comparator.<LivingEntity>comparingInt(entity -> threat(owner, entity))
+                .thenComparingDouble(entity -> entity.squaredDistanceTo(center)));
+        return found;
+    }
+
+    /** 0 for a creature going for the owner, 1 for another monster, 2 for anything else. */
+    private static int threat(PlayerEntity owner, LivingEntity entity) {
+        if (entity instanceof MobEntity mob && mob.getTarget() == owner) {
+            return 0;
+        }
+        return entity instanceof Monster ? 1 : 2;
     }
 
     /** The point of a box nearest to another point. */

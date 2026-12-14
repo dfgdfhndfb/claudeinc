@@ -80,6 +80,8 @@ class FireControllerTest {
         controller.press(NEVER, out);
         assertEquals(2, shots(), "too soon after the last shot");
         ticks(controller, 2, PLENTY);
+        assertEquals(2, shots(), "a press fires at the start of a tick, which does not count towards the wait");
+        ticks(controller, 1, PLENTY);
         assertEquals(3, shots(), "the early press fires as soon as the weapon is ready");
     }
 
@@ -160,7 +162,10 @@ class FireControllerTest {
         RangerWeaponSpec spec = RangerSpecs.get("bubble_carbine");
         FireController controller = ready(spec, spec.magazine(), 0);
         controller.press(NEVER, out);
+        // The press fires at once, at the start of a tick; that tick does not count towards the interval.
         ticks(controller, spec.autoIntervalTicks() * 4, PLENTY);
+        assertEquals(4, shots());
+        ticks(controller, 1, PLENTY);
         assertEquals(5, shots());
         controller.release(0, NEVER, out);
         ticks(controller, 20, PLENTY);
@@ -297,6 +302,46 @@ class FireControllerTest {
         controller.release(0, NEVER, out);
         ticks(controller, 200, PLENTY);
         assertEquals(0.0f, controller.bloom(), 1.0e-6f);
+    }
+
+    @Test
+    void pressedShotsKeepTheFullInterval() {
+        RangerWeaponSpec spec = RangerSpecs.get("pearlshot");
+        FireController controller = ready(spec, spec.magazine(), 0);
+        int firstShotTick = -1;
+        int secondShotTick = -1;
+        for (int tick = 0; tick < 100 && secondShotTick < 0; tick++) {
+            // As on the server: input at the start of a tick, the weapon at its end.
+            controller.release(0, NEVER, out);
+            controller.press(NEVER, out);
+            controller.tick(PLENTY, RangerStats.DEFAULT, NEVER, out);
+            if (shots() == 1 && firstShotTick < 0) {
+                firstShotTick = tick;
+            } else if (shots() == 2) {
+                secondShotTick = tick;
+            }
+        }
+        assertEquals(spec.fireIntervalTicks(), secondShotTick - firstShotTick);
+    }
+
+    @Test
+    void restoredStateSurvivesDrawingAgain() {
+        RangerWeaponSpec spec = RangerSpecs.get("chaotic_bubble_rifle");
+        FireController first = ready(spec, spec.magazine(), 0);
+        assertTrue(first.trySpecial(1.0f, out));
+        ticks(first, 100, PLENTY);
+        FireController drawn = new FireController(spec, first.magazine(), first.modeIndex());
+        drawn.restore(40, first.specialLeft(), first.specialTotal(), true);
+        assertEquals(first.specialLeft(), drawn.specialLeft(), "switching slots does not reset the special");
+        assertTrue(drawn.jammed(), "nor clear a jam");
+        assertEquals(40, drawn.cooldownLeft(), "nor skip the wait before the next shot");
+        out.clear();
+        assertFalse(drawn.trySpecial(1.0f, out));
+        FireController quick = new FireController(spec, spec.magazine(), 0);
+        quick.restore(1, -5, 0, false);
+        assertEquals(spec.equipTicks(), quick.cooldownLeft(), "the equip time still applies when longer");
+        assertEquals(0, quick.specialLeft());
+        assertEquals(1, quick.specialTotal());
     }
 
     @Test

@@ -133,6 +133,7 @@ public final class ProjectileTraits {
     private final float miniShare;
     private final int barrage;
     private final float barrageShare;
+    private final int shotCap;
     private final List<FieldSpawn> fields;
     private final List<CritterSpawn> critters;
 
@@ -174,6 +175,7 @@ public final class ProjectileTraits {
         this.miniShare = b.miniShare;
         this.barrage = b.barrage;
         this.barrageShare = b.barrageShare;
+        this.shotCap = b.shotCap;
         this.fields = List.copyOf(b.fields);
         this.critters = List.copyOf(b.critters);
     }
@@ -239,6 +241,7 @@ public final class ProjectileTraits {
         b.miniShare = Math.max(miniShare, other.miniShare);
         b.barrage = Math.max(barrage, other.barrage);
         b.barrageShare = Math.max(barrageShare, other.barrageShare);
+        b.shotCap = shotCap == 0 ? other.shotCap : other.shotCap == 0 ? shotCap : Math.min(shotCap, other.shotCap);
         b.fields.clear();
         b.fields.addAll(mergeFields(fields, other.fields));
         b.critters.clear();
@@ -513,6 +516,14 @@ public final class ProjectileTraits {
         return barrageShare;
     }
 
+    /**
+     * The most projectiles a shot with these traits may come to in all, splits included, whatever the weapon does
+     * (the recursive bubble's seven); 0 for no cap of its own.
+     */
+    public int shotCap() {
+        return shotCap;
+    }
+
     /** Fields it leaves where it lands. */
     public List<FieldSpawn> fields() {
         return fields;
@@ -624,6 +635,7 @@ public final class ProjectileTraits {
         private float miniShare;
         private int barrage;
         private float barrageShare;
+        private int shotCap;
         private final List<FieldSpawn> fields = new ArrayList<>();
         private final List<CritterSpawn> critters = new ArrayList<>();
 
@@ -668,6 +680,7 @@ public final class ProjectileTraits {
             this.miniShare = t.miniShare;
             this.barrage = t.barrage;
             this.barrageShare = t.barrageShare;
+            this.shotCap = t.shotCap;
             this.fields.addAll(t.fields);
             this.critters.addAll(t.critters);
         }
@@ -875,6 +888,15 @@ public final class ProjectileTraits {
             requireShare(share, "barrage share");
             this.barrage = bubbles;
             this.barrageShare = share;
+            return this;
+        }
+
+        /** Caps the projectiles a shot may come to in all, splits included. */
+        public Builder shotCap(int projectiles) {
+            if (projectiles <= 0) {
+                throw new IllegalArgumentException("a shot cap must be positive, was " + projectiles);
+            }
+            this.shotCap = projectiles;
             return this;
         }
 

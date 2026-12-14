@@ -10,6 +10,7 @@ public final class SplitBudget {
 
     private final int maxGeneration;
     private int remaining;
+    private int crittersLeft = RangerLimits.MAX_CRITTERS_PER_SHOT;
 
     /**
      * @param maxGeneration deepest generation of children (the shot's own projectiles are generation 0), at most
@@ -59,6 +60,26 @@ public final class SplitBudget {
         int granted = Math.min(wanted, remaining);
         remaining -= granted;
         return granted;
+    }
+
+    /**
+     * Asks to make {@code wanted} critters from this shot; at most {@link RangerLimits#MAX_CRITTERS_PER_SHOT} in
+     * all, whatever the shot's projectiles add up to.
+     *
+     * @return how many may be made, 0..wanted
+     */
+    public int grantCritters(int wanted) {
+        if (wanted <= 0) {
+            return 0;
+        }
+        int granted = Math.min(wanted, crittersLeft);
+        crittersLeft -= granted;
+        return granted;
+    }
+
+    /** Critters it may still make. */
+    public int crittersLeft() {
+        return crittersLeft;
     }
 
     /** Projectiles it may still make. */

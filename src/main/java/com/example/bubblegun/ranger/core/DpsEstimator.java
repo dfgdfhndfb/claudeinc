@@ -34,7 +34,7 @@ public final class DpsEstimator {
         List<FireController.Output> out = new ArrayList<>();
         double damage = 0.0;
         for (int tick = 0; tick < SIMULATED_TICKS; tick++) {
-            controller.tick(RESERVE, RangerStats.DEFAULT, random, out);
+            // As on the server: the player's input arrives at the start of a tick, the weapon ticks at its end.
             if (mode.charges()) {
                 if (controller.charging() && controller.charge() >= 1.0f) {
                     controller.release(0, random, out);
@@ -49,6 +49,7 @@ public final class DpsEstimator {
                 controller.release(0, random, out);
                 controller.press(random, out);
             }
+            controller.tick(RESERVE, RangerStats.DEFAULT, random, out);
             boolean jammed = false;
             for (FireController.Output output : out) {
                 if (output.isShot()) {

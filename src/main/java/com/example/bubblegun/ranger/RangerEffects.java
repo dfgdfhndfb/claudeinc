@@ -1,6 +1,7 @@
 package com.example.bubblegun.ranger;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.visual.VisualConfig;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
@@ -60,9 +61,10 @@ public final class RangerEffects {
 
         @Override
         public boolean applyUpdateEffect(LivingEntity entity, int amplifier) {
-            if (entity.getWorld() instanceof ServerWorld world) {
+            int count = VisualConfig.get().count(1 + amplifier);
+            if (count > 0 && entity.getWorld() instanceof ServerWorld world) {
                 world.spawnParticles(ParticleTypes.GLOW, entity.getX(), entity.getBodyY(0.8), entity.getZ(),
-                        1 + amplifier, entity.getWidth() / 3, entity.getHeight() / 4, entity.getWidth() / 3, 0.0);
+                        count, entity.getWidth() / 3, entity.getHeight() / 4, entity.getWidth() / 3, 0.0);
             }
             return true;
         }
