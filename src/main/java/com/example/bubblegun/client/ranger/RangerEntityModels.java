@@ -60,11 +60,23 @@ public final class RangerEntityModels {
      */
     public static void draw(Entity entity, String name, @Nullable String loop, float tickDelta,
                             MatrixStack matrices, VertexConsumerProvider consumers, int light) {
+        draw(entity, name, loop == null ? null : animation(name, loop), tickDelta, matrices, consumers, light,
+                0xFFFFFFFF, GeoRenderer.Detail.FULL);
+    }
+
+    /**
+     * Draws a model with a looping animation found by the caller, a tint and a level of detail (bloom, anchors).
+     *
+     * @param looping the looping animation, or null for none
+     * @param tint    ARGB tint
+     */
+    public static void draw(Entity entity, String name, @Nullable GeoAnimation looping, float tickDelta,
+                            MatrixStack matrices, VertexConsumerProvider consumers, int light, int tint,
+                            GeoRenderer.Detail detail) {
         Identifier id = model(name);
         GeoModel model = GeoResources.model(id);
         GeoStates.State state = GeoStates.of(entity, model);
         AnimationController controller = state.controller();
-        GeoAnimation looping = loop == null ? null : animation(name, loop);
         if (looping != null) {
             controller.play(looping, LOOP_FADE);
         }
@@ -72,7 +84,7 @@ public final class RangerEntityModels {
         matrices.push();
         RangerModels.toWeaponSpace(matrices);
         GeoRenderer.render(model, state.pose(tickDelta), skin, null, matrices, consumers, light,
-                OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+                OverlayTexture.DEFAULT_UV, tint, detail);
         matrices.pop();
     }
 

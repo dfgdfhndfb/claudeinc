@@ -1,0 +1,116 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.2,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 11,
+          "width": 0.077
+        },
+        "color": "#40E8D8",
+        "alpha": 0.55
+      }
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.2,
+          0.4
+        ],
+        "size": [
+          [
+            0,
+            0.055
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#7CE05A",
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      },
+      "mode": "stream",
+      "rate": 10
+    },
+    {
+      "mode": "stream",
+      "rate": 24,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.3,
+          0.5
+        ],
+        "size": [
+          [
+            0,
+            0.06
+          ],
+          [
+            1,
+            0.018
+          ]
+        ],
+        "color": "#40E8D8",
+        "orbit": {
+          "radius": 0.16,
+          "speed": 720
+        },
+        "follow": true
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 24,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.3,
+          0.5
+        ],
+        "size": [
+          [
+            0,
+            0.06
+          ],
+          [
+            1,
+            0.018
+          ]
+        ],
+        "color": "#7CE05A",
+        "orbit": {
+          "radius": 0.16,
+          "speed": -720
+        },
+        "follow": true
+      }
+    }
+  ]
+}

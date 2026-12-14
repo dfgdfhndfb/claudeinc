@@ -5,9 +5,9 @@ import com.example.bubblegun.ranger.core.Element;
 import com.example.bubblegun.ranger.core.FieldKind;
 import com.example.bubblegun.ranger.core.ProjectileVisual;
 import com.example.bubblegun.ranger.core.ScopeType;
-import com.example.bubblegun.ranger.core.WeaponCategory;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -38,12 +38,21 @@ class RangerStylesTest {
         for (FieldKind kind : FieldKind.values()) {
             assertTrue(effect(RangerStyles.fieldEffect(kind)), kind + " has its field effect");
         }
-        for (WeaponCategory category : WeaponCategory.values()) {
-            assertTrue(effect(RangerStyles.muzzleEffect(category)), category + " has its muzzle effect");
-        }
         assertEquals("ember", RangerStyles.style(ProjectileVisual.ARROW, Element.EMBER, null));
         assertEquals("draconic", RangerStyles.style(ProjectileVisual.DRAGON_BOLT, Element.EMBER, null));
         assertEquals("frost", RangerStyles.style(ProjectileVisual.PEARL, Element.NONE, "frost_bubble_ammo"));
+    }
+
+    @Test
+    void theElementOrAmmunitionIsASecondLayerOnlyWhenThereIsOne() {
+        assertNull(RangerStyles.layer(Element.NONE, null), "a plain round shows only its weapon");
+        assertNull(RangerStyles.layer(Element.NONE, "piercing_bubble_ammo"), "ammunition without a look of its own");
+        assertEquals("frost", RangerStyles.layer(Element.FROST, null));
+        assertEquals("homing", RangerStyles.layer(Element.FROST, "homing_bubble_ammo"), "the ammunition's look wins");
+        for (Element element : Element.values()) {
+            String layer = RangerStyles.layer(element, null);
+            assertTrue(layer == null || effect("trail_" + layer) && effect("hit_" + layer), element + " -> " + layer);
+        }
     }
 
     @Test

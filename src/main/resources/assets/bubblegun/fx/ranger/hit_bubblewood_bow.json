@@ -1,84 +1,68 @@
 {
   "emitters": [
     {
-      "count": 1,
+      "count": 8,
       "particle": {
         "type": "sprite",
         "texture": "spark",
         "material": "emissive",
-        "glow": 2.2,
-        "lifetime": 0.06,
-        "size": [
-          [
-            0,
-            0.42
-          ],
-          [
-            1,
-            0.15
-          ]
-        ],
-        "color": "#FFFFFF",
-        "spin": [
-          -120,
-          120
-        ]
-      }
-    },
-    {
-      "count": 1,
-      "particle": {
-        "type": "sprite",
-        "texture": "soft",
-        "material": "emissive",
         "glow": 1.8,
-        "lifetime": 0.08,
+        "lifetime": [
+          0.12,
+          0.3
+        ],
         "size": [
           [
             0,
-            0.192
-          ],
-          [
-            0.3,
-            0.32
-          ],
-          [
-            1,
-            0.44799999999999995
-          ]
-        ],
-        "color": "#F2FAFF",
-        "alpha": [
-          [
-            0,
-            0.95
+            0.08
           ],
           [
             1,
             0
           ]
-        ]
+        ],
+        "color": [
+          [
+            0,
+            "#FFFFFF"
+          ],
+          [
+            1,
+            "#9FE8FF"
+          ]
+        ],
+        "speed": [
+          2.0,
+          5.0
+        ],
+        "direction": "aim",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ],
+        "spread": 70
       }
     },
     {
       "particle": {
         "type": "bubble",
         "lifetime": [
-          0.2,
-          0.5
+          0.4,
+          0.9
         ],
         "size": [
           [
             0,
-            0.020000000000000004
+            0.024
           ],
           [
             0.25,
-            0.05
+            0.06
           ],
           [
             1,
-            0.0425
+            0.051
           ]
         ],
         "alpha": [
@@ -96,61 +80,65 @@
           ]
         ],
         "speed": [
-          2.5,
-          5.0
+          0.8,
+          2.2
         ],
-        "direction": "aim",
-        "drag": 5.5,
+        "direction": "random",
+        "drag": 3.0,
         "turbulence": 0.8,
-        "spread": 16,
         "gravity": -0.4,
+        "color": "#9FE8FF",
         "on_death": "ranger/pop"
       },
-      "count": 5
+      "count": 4
     },
     {
-      "count": 10,
       "particle": {
-        "type": "sprite",
-        "texture": "spark",
-        "material": "emissive",
-        "glow": 1.8,
+        "type": "bubble",
         "lifetime": [
-          0.06,
-          0.16
+          0.4,
+          0.9
         ],
         "size": [
           [
             0,
+            0.028000000000000004
+          ],
+          [
+            0.25,
             0.07
+          ],
+          [
+            1,
+            0.059500000000000004
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
           ],
           [
             1,
             0
           ]
         ],
-        "color": [
-          [
-            0,
-            "#FFFFFF"
-          ],
-          [
-            1,
-            "#F2FAFF"
-          ]
-        ],
         "speed": [
-          9.0,
-          15.0
+          1.0,
+          3.0
         ],
-        "direction": "aim",
-        "drag": 8.0,
-        "spin": [
-          -540,
-          540
-        ],
-        "spread": 12
-      }
+        "direction": "random",
+        "drag": 3.0,
+        "turbulence": 0.8,
+        "gravity": -0.4,
+        "color": "#9FE8FF",
+        "on_death": "ranger/pop"
+      },
+      "count": 10
     }
   ],
   "flash": {
@@ -160,21 +148,25 @@
         "#DCFFFFFF"
       ],
       [
+        0.4,
+        "#B49FE8FF"
+      ],
+      [
         1,
-        "#00F2FAFF"
+        "#009FE8FF"
       ]
     ],
     "size": [
       [
         0,
-        0.35
+        0.3
       ],
       [
         1,
-        0.6
+        0.8
       ]
     ],
     "glow": 1.8,
-    "duration": 0.06
+    "duration": 0.1
   }
 }

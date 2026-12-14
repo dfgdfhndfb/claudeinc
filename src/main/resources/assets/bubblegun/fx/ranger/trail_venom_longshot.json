@@ -1,0 +1,153 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.2,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 26,
+          "width": 0.077
+        },
+        "color": "#7CE05A",
+        "alpha": 0.55
+      }
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.2,
+          0.4
+        ],
+        "size": [
+          [
+            0,
+            0.055
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#9A4BE0",
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      },
+      "mode": "stream",
+      "rate": 10
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "droplet",
+        "material": "translucent",
+        "lifetime": [
+          0.4,
+          0.7
+        ],
+        "size": [
+          [
+            0,
+            0.05
+          ],
+          [
+            1,
+            0.025
+          ]
+        ],
+        "color": "#7CE05A",
+        "alpha": [
+          [
+            0,
+            0.95
+          ],
+          [
+            0.8,
+            0.8
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": "random",
+        "spread": 0,
+        "gravity": 8.0,
+        "drag": 1.0,
+        "collide": true,
+        "bounce": 0.3
+      },
+      "mode": "stream",
+      "rate": 10
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.5,
+          0.9
+        ],
+        "size": [
+          [
+            0,
+            0.020000000000000004
+          ],
+          [
+            0.25,
+            0.05
+          ],
+          [
+            1,
+            0.0425
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.05,
+          0.2
+        ],
+        "direction": "random",
+        "drag": 3.0,
+        "turbulence": 0.8,
+        "gravity": 0.8,
+        "color": "#7CE05A",
+        "on_death": "ranger/pop"
+      },
+      "mode": "stream",
+      "rate": 8
+    }
+  ]
+}

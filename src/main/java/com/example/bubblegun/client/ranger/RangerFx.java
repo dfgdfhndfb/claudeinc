@@ -4,6 +4,7 @@ import com.example.bubblegun.client.fx.BubbleFX;
 import com.example.bubblegun.client.fx.FxParams;
 import com.example.bubblegun.client.fx.game.FxAnchors;
 import com.example.bubblegun.client.ranger.logic.RangerStyles;
+import com.example.bubblegun.client.ranger.logic.ShotLooks;
 import com.example.bubblegun.ranger.core.RangerEvent;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import net.fabricmc.api.EnvType;
@@ -22,8 +23,10 @@ import java.util.Map;
 
 /**
  * The BubbleFX side of ranger weapons ({@code fx/ranger/*.json}, from {@code tools/ranger_fx.py}). Every shot plays
- * several layers at the muzzle, aimed along the line of fire and tinted with the weapon's colours: the weapon kind's
- * muzzle effect, the blast of a charged shot, the impulse of energy weapons and a critical flare. Charging builds up
+ * several layers at the muzzle, aimed along the line of fire: the weapon's own muzzle effect ({@link ShotLooks},
+ * its colours, rarity layers and signature; its screen effects full only on a full charge), the blast of a charged
+ * shot (larger for bows, crossbows, sniper rifles and Supreme weapons, which also flash the screen), the impulse of
+ * energy weapons and a critical flare. Charging builds up
  * round the muzzle in three stages that replace each other as the charge grows; the rest (ejected bubbles, a jam's
  * foam, a mode click, a finished reload, a special's activation, drawing the weapon) is played where it happens.
  *
@@ -64,11 +67,19 @@ public final class RangerFx {
             case FIRE, FIRE_CHARGED -> shot(shooter, weapon, event == RangerEvent.FIRE_CHARGED && power >= FULL,
                     accent, secondary, aim);
             case SPECIAL -> {
+                spawn(ShotLooks.muzzle(weapon.id()), muzzle(shooter), aimed(aim, 1.0f, 1.0f));
                 spawn("special", muzzle(shooter), accented(accent, aim, 1.0f));
                 spawn("muzzle_charged", muzzle(shooter), accented(secondary, aim, 1.2f));
             }
-            case CRITICAL -> spawn("crit", muzzle(shooter), FxParams.DEFAULT.withDirection((float) aim.x,
-                    (float) aim.y, (float) aim.z));
+            case CRITICAL -> {
+                // The shooter's weapon flares; the accent of the weapon's rarity plays where the projectile lands.
+                spawn("crit", muzzle(shooter), FxParams.DEFAULT.withDirection((float) aim.x, (float) aim.y,
+                        (float) aim.z));
+                Vec3d landed = RangerShotLooks.recordCrit(shooter);
+                if (landed != null) {
+                    RangerEntityFx.critAccent(weapon.entry(), landed);
+                }
+            }
             case CHARGE_FULL -> {
                 spawn("charge_full", muzzle(shooter), accented(accent, aim, 1.0f));
                 if (category == WeaponCategory.BOW) {
@@ -95,10 +106,18 @@ public final class RangerFx {
     private static void shot(Entity shooter, RangerHeld.Weapon weapon, boolean charged, int accent, int secondary,
                              Vec3d aim) {
         WeaponCategory category = weapon.entry().category();
+        int rank = ShotLooks.rank(weapon.entry().rarity());
+        boolean emphasised = charged && ShotLooks.emphasisesCharge(category, rank);
         Vec3d muzzle = muzzle(shooter);
-        spawn(RangerStyles.muzzleEffect(category), muzzle, accented(accent, aim, 1.0f));
+        RangerShotLooks.recordShot(shooter, charged);
+        // The weapon's own muzzle carries its colours; its screen effects are full only on a full charge.
+        spawn(ShotLooks.muzzle(weapon.id()), muzzle, aimed(aim, emphasised ? ShotLooks.CHARGED_MUZZLE_SCALE : 1.0f,
+                ShotLooks.screenStrength(charged)));
         if (charged) {
-            spawn("muzzle_charged", muzzle, accented(secondary, aim, 1.0f));
+            spawn("muzzle_charged", muzzle, accented(secondary, aim, emphasised ? ShotLooks.CHARGED_SCALE : 1.0f));
+        }
+        if (emphasised && ShotLooks.flashesScreen(rank)) {
+            spawn(ShotLooks.CHARGED_FLASH, muzzle, accented(accent, aim, 1.0f));
         }
         float pulse = weapon.spec().recoil().energyPulse();
         if (pulse > 0.0f) {
@@ -194,6 +213,12 @@ public final class RangerFx {
 
     private static void spawn(String name, Vec3d at, FxParams params) {
         BubbleFX.spawn(id(name), at, params);
+    }
+
+    /** Untinted (the effect carries the weapon's colours), aimed along the shot. */
+    private static FxParams aimed(Vec3d aim, float scale, float strength) {
+        return FxParams.DEFAULT.withScale(scale).withStrength(strength)
+                .withDirection((float) aim.x, (float) aim.y, (float) aim.z);
     }
 
     private static FxParams accented(int tint, Vec3d aim, float scale) {

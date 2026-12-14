@@ -87,6 +87,7 @@ public final class RangerClient {
         RangerAnimations.tick(client);
         RangerAudio.tick(client);
         RangerFx.tick(client);
+        RangerShotLooks.tick(client);
         RangerEntityFx.tick(client);
         if (client.world == null || client.isPaused()) {
             return;
@@ -131,5 +132,6 @@ public final class RangerClient {
         RangerAudio.clear();
         RangerFx.clear();
         RangerEntityFx.clear();
+        RangerShotLooks.clear();
     }
 }

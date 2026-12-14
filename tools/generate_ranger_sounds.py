@@ -17,7 +17,7 @@ The synthesis primitives come from ``generate_sounds.py``; the filters here are 
 are made in seconds. Needs numpy and ffmpeg (with libvorbis) on the path.
 
 Usage:
-    python3 tools/generate_ranger_sounds.py [--resources DIR] [--only WEAPON_OR_AMMO] [--force]
+    python3 tools/generate_ranger_sounds.py [--resources DIR] [--only WEAPON_AMMO_OR_KIND] [--force]
 
 Only missing files are written unless ``--force`` is given (or ``--only`` names them): Vorbis files are not
 byte-identical between encodings, so rewriting unchanged sounds would only churn the repository.
@@ -29,13 +29,14 @@ import argparse
 import json
 import sys
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
 import numpy as np
 
 from generate_sounds import RATE, Signal, at, bell, envelope, finish, noise, sweep, timeline, write_ogg
+from ranger_fx import RARITIES, load_weapons
 
 MOD_ID = "bubblegun"
 DEFAULT_RESOURCES = Path("src/main/resources")
@@ -169,6 +170,8 @@ class Voice:
     material: the body: wood, metal, crystal, organic, energy, dragon
     element:  the element layer on shots and charges (see ``ELEMENTS``)
     shine:    0..1, how much rarity sparkle goes on drawing and inspecting
+    rank:     the weapon's rarity, 0 (Common) .. 6 (Supreme), from ``RangerRoster``: shots get louder with it, and
+              from Legendary up roll on in a low rumble
     """
 
     pitch: float
@@ -176,6 +179,7 @@ class Voice:
     material: str
     element: str
     shine: float
+    rank: int = 0
 
 
 WEAPONS: dict[str, tuple[str, Voice]] = {
@@ -272,6 +276,54 @@ CRITTERS: dict[str, tuple[str, float]] = {
     "arsenal_gun": ("arsenal", 1.0),
 }
 """Critters (``ranger.critter.<critter>``, a critter attacking): the character of each and its pitch."""
+
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Rarity weight
+# ---------------------------------------------------------------------------------------------------------------
+
+LEGENDARY = RARITIES.index("LEGENDARY")
+TAIL_SECONDS = 0.8
+"""A Legendary shot's rumble, seconds (longer with each rank above)."""
+CHARGED_TAIL_SECONDS = 1.3
+SNIPER_TAIL_SECONDS = 1.1
+RIFLE_TAIL_SECONDS = 0.3
+TAIL_PER_RANK = 0.25
+"""Each rank above Legendary lengthens the rumble by this share."""
+PEAK_COMMON = 0.72
+PEAK_PER_RANK = 0.03
+PEAK_CHARGED = 0.03
+PEAK_MAX = 0.95
+"""Shot peaks: Common 0.72 up to Supreme 0.90 (charged shots a little more, never above 0.95). The game cannot play
+a sound louder than its file (volumes above 1 only carry it further), so a rarer weapon's weight is in the file."""
+
+
+def shot_peak(voice: Voice, charged: bool = False) -> float:
+    """How loud a weapon's shot peaks: louder with its rarity, a charged one a little louder still."""
+    return min(PEAK_MAX, PEAK_COMMON + PEAK_PER_RANK * voice.rank + (PEAK_CHARGED if charged else 0.0))
+
+
+def rumble(voice: Voice, rng: np.random.Generator, seconds: float) -> Signal:
+    """A Legendary or rarer shot's low rolling tail: a sub sweeping down under filtered thunder, longer and louder
+    with each rank; nothing below Legendary."""
+    level = voice.rank - LEGENDARY + 1
+    if level <= 0:
+        return np.zeros(0)
+    length = seconds * (1.0 + TAIL_PER_RANK * (level - 1))
+    t = timeline(length)
+    sub = sweep(t, 62.0 * voice.pitch, 34.0 * voice.pitch, 0.6) * envelope(t, 0.03, length * 0.35)
+    thunder = lowpass(noise(t, rng), 260.0) * envelope(t, 0.06, length * 0.4) * 2.5
+    return (sub * 0.6 + thunder) * (0.3 + 0.12 * level)
+
+
+def with_rumble(out: Signal, voice: Voice, rng: np.random.Generator, start: float, seconds: float) -> Signal:
+    """The shot with its rumble (if its rarity has one) rolling in at ``start`` seconds, lengthened to hold it."""
+    tail = rumble(voice, rng, seconds)
+    if len(tail) == 0:
+        return out
+    total = max(len(out), int(start * RATE) + len(tail))
+    return fit(out, total) + at(tail, start, total)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -582,19 +634,21 @@ def bow_fire(voice: Voice, rng: np.random.Generator) -> Signal:
     out = fit(bow_release(voice, rng), total)
     out += at(bow_whistle(voice, rng), 0.04, total) * 0.45
     out += at(element(voice.element, 0.5, rng, voice.pitch, 0.35), 0.02, total)
-    return finish(out, 0.85)
+    out = with_rumble(out, voice, rng, 0.03, TAIL_SECONDS)
+    return finish(out, shot_peak(voice))
 
 
 def bow_fire_charged(voice: Voice, rng: np.random.Generator) -> Signal:
     """A full-power shot: a lower, heavier release, a roaring rush and the element unleashed."""
-    heavy = Voice(voice.pitch * 0.8, min(1.0, voice.weight + 0.3), voice.material, voice.element, voice.shine)
+    heavy = replace(voice, pitch=voice.pitch * 0.8, weight=min(1.0, voice.weight + 0.3))
     seconds = 1.2 + 0.3 * voice.weight
     total = int(seconds * RATE)
     out = fit(bow_release(heavy, rng), total)
     out += at(whoosh(rng, 0.9, 300.0, 3000.0, 0.03, 0.4), 0.02, total) * 0.6
     out += at(thump(0.35, 90.0 * voice.pitch, 35.0, 0.12), 0.0, total) * 0.7
     out += at(element(voice.element, 0.9, rng, voice.pitch, 0.9), 0.03, total)
-    return finish(out, 0.9)
+    out = with_rumble(out, voice, rng, 0.03, CHARGED_TAIL_SECONDS)
+    return finish(out, shot_peak(voice, charged=True))
 
 
 def bow_reload(voice: Voice, rng: np.random.Generator) -> Signal:
@@ -655,8 +709,8 @@ def crossbow_fire(voice: Voice, rng: np.random.Generator) -> Signal:
     thunk = fit(thump(0.15, 200.0 * voice.pitch, 70.0, 0.04), total) * (0.7 + 0.3 * voice.weight)
     latch = at(click(rng, 1600.0 * voice.pitch, 0.02), 0.0, total) * 0.7
     hiss = at(whoosh(rng, 0.4, 1200.0, 5000.0, 0.02, 0.6), 0.02, total) * 0.4
-    return finish(twang + thunk + latch + hiss + at(element(voice.element, 0.45, rng, voice.pitch, 0.35), 0.02,
-                                                     total), 0.85)
+    out = twang + thunk + latch + hiss + at(element(voice.element, 0.45, rng, voice.pitch, 0.35), 0.02, total)
+    return finish(with_rumble(out, voice, rng, 0.02, TAIL_SECONDS), shot_peak(voice))
 
 
 def crossbow_fire_charged(voice: Voice, rng: np.random.Generator) -> Signal:
@@ -665,7 +719,8 @@ def crossbow_fire_charged(voice: Voice, rng: np.random.Generator) -> Signal:
     out = fit(crossbow_fire(voice, rng), total)
     out += at(thump(0.5, 120.0 * voice.pitch, 30.0, 0.18), 0.0, total) * 0.8
     out += at(element(voice.element, 0.9, rng, voice.pitch, 0.9), 0.03, total)
-    return finish(out, 0.9)
+    out = with_rumble(out, voice, rng, 0.03, CHARGED_TAIL_SECONDS)
+    return finish(out, shot_peak(voice, charged=True))
 
 
 def crossbow_reload(voice: Voice, rng: np.random.Generator) -> Signal:
@@ -694,7 +749,9 @@ def gun_fire(voice: Voice, rng: np.random.Generator, rifle: bool) -> Signal:
     low = fit(thump(0.2, 160.0 * pitch, 60.0, 0.04 + 0.04 * voice.weight), total) * (0.4 + 0.6 * voice.weight)
     tail = pops(total, rng, 2 if rifle else 3, 600.0 * pitch, 1300.0 * pitch, 0.03, seconds * 0.4, 0.25)
     out = crack + body + low + tail + element(voice.element, seconds, rng, pitch, 0.3)
-    return finish(reverb(out, 0.25, rng, 0.15), 0.85)
+    # Rifles fire many times a second: a short rumble, or the tails would blur into a drone.
+    out = with_rumble(out, voice, rng, 0.01, RIFLE_TAIL_SECONDS if rifle else TAIL_SECONDS)
+    return finish(reverb(out, 0.25, rng, 0.15), shot_peak(voice))
 
 
 def gun_fire_charged(voice: Voice, rng: np.random.Generator, rifle: bool) -> Signal:
@@ -704,10 +761,11 @@ def gun_fire_charged(voice: Voice, rng: np.random.Generator, rifle: bool) -> Sig
     whine = sweep(timeline(0.25), 600.0 * voice.pitch, 1800.0 * voice.pitch) * np.linspace(0.0, 1.0,
                                                                                            int(0.25 * RATE))
     out = fit(whine * 0.3, total)
-    out += at(gun_fire(Voice(voice.pitch * 0.75, min(1.0, voice.weight + 0.4), voice.material, voice.element,
-                             voice.shine), rng, rifle), 0.2, total)
+    heavy = replace(voice, pitch=voice.pitch * 0.75, weight=min(1.0, voice.weight + 0.4))
+    out += at(gun_fire(heavy, rng, rifle), 0.2, total)
     out += at(element(voice.element, 0.8, rng, voice.pitch, 0.9), 0.21, total)
-    return finish(out, 0.9)
+    out = with_rumble(out, voice, rng, 0.22, CHARGED_TAIL_SECONDS)
+    return finish(out, shot_peak(voice, charged=True))
 
 
 def gun_slide(voice: Voice, rng: np.random.Generator) -> Signal:
@@ -767,7 +825,8 @@ def sniper_fire(voice: Voice, rng: np.random.Generator) -> Signal:
     crack = highpass(noise(t, rng), 1800.0) * envelope(t, 0.0005, 0.01) * 1.6
     roll = lowpass(noise(t, rng), 700.0) * envelope(t, 0.01, 0.35 + 0.2 * voice.weight) * 0.6
     out = boom + crack + roll + fit(element(voice.element, seconds * 0.7, rng, voice.pitch, 0.35), total)
-    return finish(reverb(out, 0.6, rng, 0.3), 0.9)
+    out = with_rumble(out, voice, rng, 0.05, SNIPER_TAIL_SECONDS)
+    return finish(reverb(out, 0.6, rng, 0.3), shot_peak(voice))
 
 
 def sniper_fire_charged(voice: Voice, rng: np.random.Generator) -> Signal:
@@ -780,7 +839,8 @@ def sniper_fire_charged(voice: Voice, rng: np.random.Generator) -> Signal:
     out += at(sniper_fire(voice, rng), 0.25, total)
     out += at(thump(0.8, 100.0 * voice.pitch, 25.0, 0.3), 0.25, total) * 0.9
     out += at(element(voice.element, 1.2, rng, voice.pitch, 0.9), 0.26, total)
-    return finish(out, 0.92)
+    out = with_rumble(out, voice, rng, 0.3, CHARGED_TAIL_SECONDS)
+    return finish(out, shot_peak(voice, charged=True))
 
 
 def sniper_bolt(voice: Voice, rng: np.random.Generator) -> Signal:
@@ -947,7 +1007,11 @@ def weapon_sounds(weapon: str, category: str, voice: Voice) -> dict[str, Builder
 def catalogue() -> dict[str, tuple[Builder, str]]:
     """Every ranger sound event (without the namespace) with its builder and its subtitle key's suffix."""
     sounds: dict[str, tuple[Builder, str]] = {}
+    ranks = {weapon.id: weapon.rank for weapon in load_weapons()}
+    if set(ranks) != set(WEAPONS):
+        raise ValueError(f"the voices do not match RangerRoster: {sorted(set(ranks) ^ set(WEAPONS))}")
     for weapon, (category, voice) in WEAPONS.items():
+        voice = replace(voice, rank=ranks[weapon])
         for kind, build in weapon_sounds(weapon, category, voice).items():
             sounds[f"ranger.{weapon}.{kind}"] = (build, f"ranger.{category}.{kind}")
     for ammo, character in SPECIAL_AMMO.items():
@@ -1052,7 +1116,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Synthesize the ranger class's sounds.")
     parser.add_argument("--resources", type=Path, default=DEFAULT_RESOURCES,
                         help="src/main/resources directory (default: %(default)s)")
-    parser.add_argument("--only", help="only (re)write the sounds of this weapon or ammunition id")
+    parser.add_argument("--only", help="only (re)write the sounds of this weapon or ammunition id, or of this kind "
+                        "(fire, fire_charged...) for every weapon")
     parser.add_argument("--force", action="store_true", help="rewrite every sound, even those already there")
     return parser.parse_args(argv)
 

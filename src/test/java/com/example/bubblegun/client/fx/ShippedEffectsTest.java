@@ -1,5 +1,8 @@
 package com.example.bubblegun.client.fx;
 
+import com.example.bubblegun.ranger.core.RangerRarity;
+import com.example.bubblegun.ranger.core.RangerRoster;
+import com.example.bubblegun.ranger.core.WeaponCategory;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -12,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -102,10 +106,9 @@ class ShippedEffectsTest {
     }
 
     /** The ranger effects the client plays by name ({@code RangerFx}); written by {@code tools/ranger_fx.py}. */
-    private static final List<String> RANGER_EFFECTS = List.of("pop", "muzzle_bow", "muzzle_crossbow",
-            "muzzle_pistol", "muzzle_rifle", "muzzle_sniper", "muzzle_charged", "muzzle_energy", "crit", "eject",
-            "empty", "jam", "mode_switch", "reload_done", "special", "equip", "charge_1", "charge_2", "charge_3",
-            "charge_full", "draw_full", "charge_cancel", "split", "critter_trail", "critter_pop");
+    private static final List<String> RANGER_EFFECTS = List.of("pop", "muzzle_charged", "muzzle_energy", "crit",
+            "eject", "empty", "jam", "mode_switch", "reload_done", "special", "equip", "charge_1", "charge_2",
+            "charge_3", "charge_full", "draw_full", "charge_cancel", "split", "critter_trail", "critter_pop");
     private static final List<String> RANGER_STYLES = List.of("foam", "bolt", "bubble", "pearl", "frost", "ember",
             "venom", "electric", "abyssal", "celestial", "rainbow", "draconic", "chain", "phantom", "gravity",
             "homing", "sticky", "explosive", "rail", "singularity", "time");
@@ -130,12 +133,9 @@ class ShippedEffectsTest {
     @Test
     void rangerShotsHaveSeveralLayersAndFanAlongTheAim() throws IOException {
         Map<String, FxEffect> effects = load();
-        for (String kind : List.of("bow", "crossbow", "pistol", "rifle", "sniper")) {
-            FxEffect muzzle = effects.get("bubblegun:ranger/muzzle_" + kind);
-            assertTrue(muzzle.emitters().size() >= 4, kind + " has at least four layers");
-            assertTrue(muzzle.flash() != null, kind + " flashes");
-            assertTrue(muzzle.emitters().stream().anyMatch(emitter ->
-                    emitter.particle().motion().direction() == FxEffect.Direction.AIM), kind + " fans along the aim");
+        for (RangerRoster.Entry weapon : RangerRoster.ALL) {
+            FxEffect muzzle = effects.get("bubblegun:ranger/muzzle_" + weapon.id());
+            assertTrue(muzzle.emitters().size() >= 4, weapon.id() + " has at least four layers");
         }
     }
 
@@ -151,6 +151,59 @@ class ShippedEffectsTest {
             FxEffect zone = effects.get("bubblegun:ranger/field_" + field);
             assertTrue(zone.emitters().stream().allMatch(emitter -> emitter.mode() == FxEffect.Mode.STREAM),
                     field + " keeps going while its field lasts");
+        }
+    }
+
+    @Test
+    void everyRangerWeaponHasItsOwnMuzzleTrailAndHit() throws IOException {
+        Map<String, FxEffect> effects = load();
+        assertEquals(50, RangerRoster.ALL.size(), "the roster has its fifty weapons");
+        for (RangerRoster.Entry weapon : RangerRoster.ALL) {
+            for (String part : List.of("muzzle_", "trail_", "hit_")) {
+                assertTrue(effects.containsKey("bubblegun:ranger/" + part + weapon.id()),
+                        "missing ranger/" + part + weapon.id());
+            }
+        }
+        for (String name : List.of("trail_charged", "charged_flash")) {
+            assertTrue(effects.containsKey("bubblegun:ranger/" + name), "missing ranger/" + name);
+        }
+        for (RangerRarity rarity : RangerRarity.values()) {
+            String name = "crit_" + rarity.name().toLowerCase(Locale.ROOT);
+            assertTrue(effects.containsKey("bubblegun:ranger/" + name), "missing ranger/" + name);
+        }
+    }
+
+    @Test
+    void weaponShotsGainTheirRarityLayers() throws IOException {
+        Map<String, FxEffect> effects = load();
+        for (RangerRoster.Entry weapon : RangerRoster.ALL) {
+            int rank = weapon.rarity().ordinal();
+            String id = weapon.id();
+            FxEffect muzzle = effects.get("bubblegun:ranger/muzzle_" + id);
+            FxEffect trail = effects.get("bubblegun:ranger/trail_" + id);
+            FxEffect hit = effects.get("bubblegun:ranger/hit_" + id);
+            assertTrue(muzzle.flash() != null && hit.flash() != null, id + " flashes at the muzzle and the hit");
+            assertTrue(muzzle.emitters().stream().anyMatch(emitter ->
+                    emitter.particle().motion().direction() == FxEffect.Direction.AIM), id + " fans along the aim");
+            assertTrue(trail.emitters().stream().anyMatch(emitter -> emitter.particle().follow()),
+                    id + " trail follows its projectile");
+            // The rarity layers (base ribbon; sparks; glow and rings; spiral bubbles; second ribbon; lingering
+            // motes; rainbow ribbon and rings) and at least one emitter of the weapon's signature.
+            int layers = 1 + (rank >= 1 ? 1 : 0) + (rank >= 2 ? 2 : 0) + (rank >= 3 ? 1 : 0) + (rank >= 4 ? 1 : 0)
+                    + (rank >= 5 ? 1 : 0) + (rank >= 6 ? 2 : 0);
+            assertTrue(trail.emitters().size() >= layers + 1, id + " trail has its rarity's layers");
+            assertEquals(rank >= RangerRarity.EPIC.ordinal(), !muzzle.distortions().isEmpty(),
+                    id + ": air ripples at the muzzle from Epic up");
+            assertEquals(rank >= RangerRarity.LEGENDARY.ordinal(), muzzle.shake() != null,
+                    id + ": the shooter's camera shakes from Legendary up");
+            boolean pulses = rank == RangerRarity.SUPREME.ordinal()
+                    || rank >= RangerRarity.MYTHIC.ordinal() && weapon.category() != WeaponCategory.RIFLE;
+            assertEquals(pulses, muzzle.pulse() != null, id + ": chromatic kick from Mythic up (not rapid rifles)");
+            assertEquals(rank >= RangerRarity.LEGENDARY.ordinal(), hit.distortions().stream().anyMatch(
+                    distortion -> distortion.shape() == FxEffect.DistortionShape.RING_WAVE),
+                    id + ": a shockwave where it lands from Legendary up");
+            assertEquals(rank == RangerRarity.SUPREME.ordinal(), hit.shake() != null,
+                    id + ": only Supreme hits explode hard enough to shake");
         }
     }
 }

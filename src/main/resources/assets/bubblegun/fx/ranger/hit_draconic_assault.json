@@ -1,0 +1,461 @@
+{
+  "emitters": [
+    {
+      "count": 23,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.12,
+          0.3
+        ],
+        "size": [
+          [
+            0,
+            0.08
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FFFFFF"
+          ],
+          [
+            1,
+            "#FF4A2E"
+          ]
+        ],
+        "speed": [
+          2.5600000000000005,
+          6.400000000000001
+        ],
+        "direction": "aim",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ],
+        "spread": 70
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.4,
+          0.9
+        ],
+        "size": [
+          [
+            0,
+            0.024
+          ],
+          [
+            0.25,
+            0.06
+          ],
+          [
+            1,
+            0.051
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.8,
+          2.2
+        ],
+        "direction": "random",
+        "drag": 3.0,
+        "turbulence": 0.8,
+        "gravity": -0.4,
+        "color": "#FF4A2E",
+        "on_death": "ranger/pop"
+      },
+      "count": 9
+    },
+    {
+      "count": 16,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.2,
+          0.4
+        ],
+        "size": [
+          [
+            0,
+            0.07
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#3C3C4A",
+        "speed": [
+          1.9200000000000004,
+          4.48
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      }
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "sprite",
+        "texture": "ring",
+        "material": "emissive",
+        "glow": 1.4,
+        "lifetime": 0.3,
+        "size": [
+          [
+            0,
+            0.17920000000000003
+          ],
+          [
+            1,
+            1.792
+          ]
+        ],
+        "color": "#FF4A2E",
+        "alpha": [
+          [
+            0,
+            0.8
+          ],
+          [
+            0.6,
+            0.4
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.4,
+          0.9
+        ],
+        "size": [
+          [
+            0,
+            0.032
+          ],
+          [
+            0.25,
+            0.08
+          ],
+          [
+            1,
+            0.068
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          1.0,
+          3.0
+        ],
+        "direction": "random",
+        "drag": 3.0,
+        "turbulence": 0.8,
+        "gravity": -0.4,
+        "color": "#3C3C4A",
+        "on_death": "ranger/pop"
+      },
+      "count": 11
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "shell",
+        "lifetime": 0.25,
+        "size": [
+          [
+            0,
+            0.4608
+          ],
+          [
+            1,
+            1.536
+          ]
+        ],
+        "color": "#FF4A2E",
+        "alpha": [
+          [
+            0,
+            0.5
+          ],
+          [
+            0.6,
+            0.3
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "thickness": 380,
+        "pattern": "plain"
+      }
+    },
+    {
+      "count": 20,
+      "shape": {
+        "type": "sphere",
+        "radius": 0.768
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.6,
+        "lifetime": [
+          1.2,
+          2.0
+        ],
+        "size": [
+          [
+            0,
+            0.07
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FF4A2E"
+          ],
+          [
+            1,
+            "#3C3C4A"
+          ]
+        ],
+        "speed": [
+          0.05,
+          0.25
+        ],
+        "direction": "random",
+        "drag": 1.0
+      }
+    },
+    {
+      "count": 30,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 2.2,
+        "size": [
+          [
+            0,
+            0.12
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FFD45A"
+          ],
+          [
+            0.5,
+            "#FF4A2E"
+          ],
+          [
+            1,
+            "#5A0A10"
+          ]
+        ],
+        "direction": "random",
+        "spin": [
+          -400,
+          400
+        ],
+        "drag": 2.0,
+        "lifetime": [
+          0.5,
+          1.0
+        ],
+        "speed": [
+          3.0,
+          8.0
+        ],
+        "gravity": -1.0
+      }
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "emissive",
+        "glow": 2.6,
+        "lifetime": 0.3,
+        "size": [
+          [
+            0,
+            2.016
+          ],
+          [
+            0.3,
+            3.36
+          ],
+          [
+            1,
+            4.704
+          ]
+        ],
+        "color": "#FF4A2E",
+        "alpha": [
+          [
+            0,
+            0.9
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  ],
+  "flash": {
+    "color": [
+      [
+        0,
+        "#DCFFFFFF"
+      ],
+      [
+        0.4,
+        "#B4FF4A2E"
+      ],
+      [
+        1,
+        "#00FF4A2E"
+      ]
+    ],
+    "size": [
+      [
+        0,
+        0.384
+      ],
+      [
+        1,
+        1.024
+      ]
+    ],
+    "glow": 2.55,
+    "duration": 0.2
+  },
+  "pulse": {
+    "aberration": 0.2,
+    "radius": 6,
+    "duration": 0.25
+  },
+  "distortions": [
+    {
+      "shape": "sphere",
+      "radius": [
+        [
+          0,
+          1.024
+        ],
+        [
+          1,
+          0.256
+        ]
+      ],
+      "strength": [
+        [
+          0,
+          0.15
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "duration": 0.3
+    },
+    {
+      "shape": "ring_wave",
+      "radius": [
+        [
+          0,
+          0.2816
+        ],
+        [
+          1,
+          2.816
+        ]
+      ],
+      "strength": [
+        [
+          0,
+          0.2
+        ],
+        [
+          0.4,
+          0.12
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "width": 0.8,
+      "duration": 0.45
+    }
+  ]
+}
