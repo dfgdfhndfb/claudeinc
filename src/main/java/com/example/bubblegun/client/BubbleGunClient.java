@@ -63,6 +63,7 @@ public final class BubbleGunClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        SmokeTest.register();
         // Bubbles and blobs are drawn as their item sprite (bubble_shot, soap_blob), like a snowball.
         EntityRendererRegistry.register(ModEntities.BUBBLE_PROJECTILE, FlyingItemEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.BIG_BUBBLE,

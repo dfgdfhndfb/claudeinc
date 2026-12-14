@@ -97,9 +97,7 @@ public final class WarriorArmorGeo implements GeoArmorRenderer.Animator {
         WarriorArmorGeo animator = new WarriorArmorGeo();
         GeoArmorRenderer renderer = new GeoArmorRenderer(WarriorArmorGeo::model, WarriorArmorGeo::texture,
                 animator, false);
-        ItemConvertible[] pieces = ModArmor.all().stream().filter(item -> item instanceof WarriorArmorItem)
-                .toArray(ItemConvertible[]::new);
-        ArmorRenderer.register(renderer, pieces);
+        ArmorRenderer.register(renderer, ModArmor.warrior().toArray(ItemConvertible[]::new));
     }
 
     private static Identifier model(ItemStack stack) {
