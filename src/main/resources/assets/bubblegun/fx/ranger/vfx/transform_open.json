@@ -1,0 +1,17 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [0.4, 0.6], "texture": "vfx/segment", "material": "translucent", "glow": 1.6, "size": [[0, 0.3], [1, 0.12]], "color": "#F2FAFF", "speed": [2.0, 3.5], "direction": "random", "gravity": 3.0, "drag": 2.0, "spin": [-360, 360]},
+      "count": 6
+    },
+    {
+      "count": 12,
+      "particle": {"type": "sprite", "texture": "droplet", "material": "translucent", "lifetime": [0.3, 0.6], "size": [[0, 0.06], [1, 0.03]], "color": "#F4F8FC", "alpha": [[0, 0.95], [0.8, 0.8], [1, 0]], "speed": [1.5, 3.5], "direction": "random", "spread": 0, "gravity": 9.0, "drag": 1.0, "collide": true, "bounce": 0.3}
+    },
+    {"particle": {"type": "shell", "lifetime": 0.2, "size": [[0, 0.3], [1, 1.2]], "color": "#F2FAFF", "alpha": [[0, 0.5], [1, 0]]}, "count": 1},
+    {
+      "count": 3,
+      "particle": {"type": "sprite", "texture": "soft", "material": "translucent", "lifetime": [0.3, 0.6], "size": [[0, 0.1], [0.4, 0.25], [1, 0.375]], "color": "#F2FAFF", "alpha": [[0, 0.3], [1, 0]], "speed": [0.4, 1.0], "direction": "random", "spread": 0, "drag": 2.5, "gravity": -0.3, "turbulence": 0.5, "spin": [-60, 60]}
+    }
+  ]
+}

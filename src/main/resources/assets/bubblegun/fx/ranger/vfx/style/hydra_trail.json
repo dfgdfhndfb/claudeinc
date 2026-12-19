@@ -1,0 +1,40 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [0.5, 0.9], "texture": "vfx/scale", "material": "emissive", "glow": 2.0, "size": [[0, 0.1], [0.6, 0.08], [1, 0]], "color": [[0, "#E0FFF0"], [0.4, "#5AF5B0"], [1, "#0E4A30"]], "alpha": [[0, 0.95], [0.8, 0.8], [1, 0]], "speed": [0.0, 0.1], "direction": "random", "drag": 2.5, "spin": [-240, 240], "orbit": {"radius": 0.18, "speed": 520}, "follow": true},
+      "mode": "stream",
+      "rate": 14,
+      "duration": 0.0
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.3, 0.5], "texture": "spark", "material": "emissive", "glow": 1.8, "size": [[0, 0.05], [1, 0]], "color": "#E0FFF0", "speed": [0.05, 0.25], "direction": "random"},
+      "mode": "stream",
+      "rate": 18,
+      "duration": 0.0
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.8, 1.3], "texture": "vfx/smoke", "material": "translucent", "glow": 1.6, "size": [[0, 0.15], [1, 0.45]], "color": "#0E4A30", "alpha": [[0, 0.3], [1, 0]], "speed": [0.1, 0.4], "direction": [0, 1, 0], "spread": 40, "gravity": -0.3},
+      "mode": "stream",
+      "rate": 6,
+      "duration": 0.0
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.4, 0.6], "texture": "spark", "material": "emissive", "glow": 2.0, "size": [[0, 0.06], [1, 0]], "color": "#5AF5B0", "orbit": {"radius": 0.15, "speed": 600}, "follow": true},
+      "mode": "stream",
+      "rate": 8,
+      "duration": 0.0
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.4, 0.6], "texture": "spark", "material": "emissive", "glow": 2.0, "size": [[0, 0.06], [1, 0]], "color": "#3A5AE8", "orbit": {"radius": 0.15, "speed": 600}, "follow": true},
+      "mode": "stream",
+      "rate": 8,
+      "duration": 0.0
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.4, 0.6], "texture": "spark", "material": "emissive", "glow": 2.0, "size": [[0, 0.06], [1, 0]], "color": "#FFD45A", "orbit": {"radius": 0.15, "speed": 600}, "follow": true},
+      "mode": "stream",
+      "rate": 8,
+      "duration": 0.0
+    }
+  ]
+}

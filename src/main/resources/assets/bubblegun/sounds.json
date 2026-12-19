@@ -9075,5 +9075,743 @@
         "stream": false
       }
     ]
+  },
+  "ranger.vfx.bubble.prepare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.prepare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/prepare",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.bubble.charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.bubble.charge_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/charge_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.bubble.form": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.form",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/form",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.bubble.release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.bubble.flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.bubble.impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/bubble/impact_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.bubble.explode": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/explode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.bubble.residue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.residue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/bubble/residue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.prepare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.prepare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/prepare",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.charge_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/charge_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.form": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.form",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/form",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/frost/impact_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.explode": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/explode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.frost.residue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.residue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/frost/residue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.prepare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.prepare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/prepare",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.charge_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/charge_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.form": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.form",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/form",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/fire/impact_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.explode": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/explode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.fire.residue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.residue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/fire/residue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.prepare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.prepare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/prepare",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.charge_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/charge_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.form": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.form",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/form",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/space/impact_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.explode": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/explode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.space.residue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.residue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/space/residue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.prepare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.prepare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/prepare",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.charge_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/charge_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.form": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.form",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/form",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/portal/impact_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/portal/impact_3",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.explode": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/explode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.portal.residue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.residue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/portal/residue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.prepare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.prepare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/prepare",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.charge_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/charge_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.form": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.form",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/form",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/electric/impact_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.explode": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/explode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.electric.residue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.residue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/electric/residue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.prepare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.prepare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/prepare",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.charge_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/charge_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.form": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.form",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/form",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/living/impact_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.explode": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/explode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.living.residue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.residue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/living/residue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.prepare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.prepare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/prepare",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.charge_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.charge_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/charge_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.form": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.form",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/form",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/radiant/impact_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.explode": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/explode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.radiant.residue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.residue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/radiant/residue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.lock": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.lock",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/lock",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.pierce": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.pierce",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/pierce",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.ricochet": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.ricochet",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/ricochet",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.split": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.split",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/split",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.transform": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.transform",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/transform",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.squeeze": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.squeeze",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/squeeze",
+        "stream": false
+      }
+    ]
   }
 }

@@ -1,0 +1,10 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [0.5, 0.7], "texture": "soft", "material": "emissive", "glow": 1.6, "size": [[0, 0.07], [1, 0.02]], "color": "#F2FAFF", "alpha": [[0, 0.7], [1, 0]]},
+      "mode": "stream",
+      "rate": 30,
+      "duration": 0.3
+    }
+  ]
+}

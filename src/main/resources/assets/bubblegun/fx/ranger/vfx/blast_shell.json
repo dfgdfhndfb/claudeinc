@@ -1,0 +1,9 @@
+{
+  "emitters": [
+    {"particle": {"type": "shell", "lifetime": 0.3, "size": [[0, 0.4], [1, 3.0]], "color": "#F2FAFF", "alpha": [[0, 0.55], [1, 0]]}, "count": 1},
+    {
+      "particle": {"type": "sprite", "lifetime": 0.3, "texture": "soft", "material": "emissive", "glow": 1.8, "size": [[0, 0.6], [1, 2.6]], "color": "#F2FAFF", "alpha": [[0, 0.4], [1, 0]]},
+      "count": 1
+    }
+  ]
+}

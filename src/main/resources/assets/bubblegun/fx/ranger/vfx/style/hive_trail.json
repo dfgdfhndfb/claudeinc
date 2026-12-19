@@ -1,0 +1,16 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [0.5, 0.9], "texture": "vfx/hex", "material": "emissive", "glow": 2.0, "size": [[0, 0.1], [0.6, 0.08], [1, 0]], "color": [[0, "#FFF2B8"], [0.4, "#FFB02A"], [1, "#8A5010"]], "alpha": [[0, 0.95], [0.8, 0.8], [1, 0]], "speed": [0.2, 1.0], "direction": "random", "drag": 3.0, "turbulence": 5.0, "spin": [-240, 240]},
+      "mode": "stream",
+      "rate": 14,
+      "duration": 0.0
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.3, 0.5], "texture": "spark", "material": "emissive", "glow": 1.8, "size": [[0, 0.05], [1, 0]], "color": "#FFF2B8", "speed": [0.05, 0.25], "direction": "random"},
+      "mode": "stream",
+      "rate": 18,
+      "duration": 0.0
+    }
+  ]
+}
