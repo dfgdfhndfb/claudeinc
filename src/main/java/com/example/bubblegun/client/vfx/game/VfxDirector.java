@@ -127,6 +127,7 @@ public final class VfxDirector {
                 pool.release(timeline);
             }
         }
+        ProjectileTrailRenderer.get().frame(now, tickDelta);
         performance.recordFrame(System.nanoTime() - begin);
     }
 
@@ -136,6 +137,7 @@ public final class VfxDirector {
             pool.release(timeline);
         }
         active.clear();
+        ProjectileTrailRenderer.get().clear();
         sounds.clear();
         started = 0L;
         now = 0.0f;
@@ -151,6 +153,11 @@ public final class VfxDirector {
         return pool;
     }
 
+    /** The clock phases and trails run on, seconds since the world was joined (pauses with the game). */
+    public float now() {
+        return now;
+    }
+
     /** Phases playing now. */
     public int activeCount() {
         return active.size();
@@ -164,9 +171,12 @@ public final class VfxDirector {
     /** One line for the stats command and the profiling log. */
     public String describe() {
         return String.format(Locale.ROOT,
-                "profiles %d, phases %d (pool: %d lent, %d free, %d made, %d reused), refused %d, evicted %d, "
-                        + "sounds %d played %d merged %d dropped, %.3f ms avg %.3f ms worst",
+                "profiles %d, phases %d (pool: %d lent, %d free, %d made, %d reused), trails %d (paths: %d lent, "
+                        + "%d free), refused %d, evicted %d, sounds %d played %d merged %d dropped, "
+                        + "%.3f ms avg %.3f ms worst",
                 profiles.size(), active.size(), pool.inUse(), pool.free(), pool.created(), pool.reused(),
+                ProjectileTrailRenderer.get().count(), ProjectileTrailRenderer.get().paths().inUse(),
+                ProjectileTrailRenderer.get().paths().free(),
                 performance.refused(), performance.evicted(), sounds.played(), sounds.merged(), sounds.dropped(),
                 performance.averageMillis(), performance.worstMillis());
     }

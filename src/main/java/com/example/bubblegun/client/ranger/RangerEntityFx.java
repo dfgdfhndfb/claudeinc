@@ -80,7 +80,9 @@ public final class RangerEntityFx {
     /** Starts the effects of an entity that came in, now that its tracked data is there. */
     private static void start(Entity entity) {
         if (entity instanceof RangerProjectileEntity projectile) {
-            trail(projectile);
+            if (!RangerProjectileVfx.start(projectile, drawnScale(projectile))) {
+                trail(projectile);
+            }
             AmmoKind ammo = AmmoKind.byId(projectile.ammoId()).orElse(null);
             if (ammo != null && ammo.isSpecial()) {
                 RangerAudio.at(projectile, Identifier.of(BubbleGunMod.MOD_ID, "ranger.ammo." + ammo.id() + ".fly"),
@@ -111,7 +113,9 @@ public final class RangerEntityFx {
         }
         Vec3d at = entity.getPos().add(0.0, entity.getHeight() * 0.5, 0.0);
         if (entity instanceof RangerProjectileEntity projectile) {
-            burst(projectile, at);
+            if (!RangerProjectileVfx.dressed(projectile)) {
+                burst(projectile, at);
+            }
         } else if (entity instanceof RangerCritterEntity critter) {
             BubbleFX.spawn(RangerFx.id("critter_pop"), at, FxParams.DEFAULT
                     .withTint(tint(critter.element(), critter.weaponId())));
@@ -149,6 +153,16 @@ public final class RangerEntityFx {
     public static void clear() {
         FLYING.clear();
         ARRIVED.clear();
+        RangerProjectileVfx.clear();
+    }
+
+    /** A projectile's drawn size: its weapon's look and charge on top of its own scale. */
+    private static float drawnScale(RangerProjectileEntity projectile) {
+        RangerRoster.Entry weapon = RangerShotLooks.weapon(projectile.weaponId());
+        if (weapon == null) {
+            return Math.max(MIN_TRAIL_SCALE, projectile.scale());
+        }
+        return size(projectile, weapon, RangerShotLooks.settleCharge(projectile), MIN_TRAIL_SCALE);
     }
 
     /**

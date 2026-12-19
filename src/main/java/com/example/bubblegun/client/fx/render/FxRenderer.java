@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 
 /**
@@ -80,7 +81,11 @@ public final class FxRenderer {
         GLOW
     }
 
+    /** Geometry sources drawn with the particles ({@link #addGeometry}). */
+    private static final List<FxGeometry> GEOMETRY = new CopyOnWriteArrayList<>();
+
     private final FxPostProcessor post = new FxPostProcessor();
+    private final GeometryWriter geometryWriter = new GeometryWriter();
     private final Map<String, Identifier> textures = new HashMap<>();
     private final List<Identifier> batch = new ArrayList<>();
     private final Vector3f right = new Vector3f();
@@ -105,6 +110,13 @@ public final class FxRenderer {
     private @Nullable ClientWorld world;
 
     /** Hands the post-processing to model surfaces' glow layer. */
+    /** Adds geometry drawn with the effects from now on (once per source, at start-up). */
+    public static void addGeometry(FxGeometry source) {
+        if (source != null && !GEOMETRY.contains(source)) {
+            GEOMETRY.add(source);
+        }
+    }
+
     public FxRenderer() {
         FxFrame.bind(post);
     }
@@ -164,7 +176,7 @@ public final class FxRenderer {
         }
         boolean pulse = aberration > 0.0f || vignette > 0.0f;
         boolean particles = settings.particles() && pool.size() > 0;
-        if (!particles && instances.isEmpty() && !pulse && !post.glowWaiting()) {
+        if (!particles && instances.isEmpty() && !pulse && !post.glowWaiting() && !anyGeometry()) {
             post.cancelFrame();
             return;
         }
@@ -299,6 +311,105 @@ public final class FxRenderer {
                 }
             }
             draw(buffer, texture, custom ? particleShader : plainShader);
+        }
+        drawGeometry(group);
+    }
+
+    private static boolean anyGeometry() {
+        for (FxGeometry source : GEOMETRY) {
+            if (source.hasGeometry()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Draws the registered geometry of this pass's materials with the soft texture. */
+    private void drawGeometry(Group group) {
+        if (!anyGeometry()) {
+            return;
+        }
+        BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, format());
+        geometryWriter.begin(group, buffer);
+        for (FxGeometry source : GEOMETRY) {
+            if (source.hasGeometry()) {
+                source.emit(geometryWriter);
+            }
+        }
+        geometryWriter.end();
+        draw(buffer, SOFT, custom ? particleShader : plainShader);
+    }
+
+    /** Writes geometry pieces of one pass into its buffer, camera-relative, beyond the range left out. */
+    private final class GeometryWriter implements FxGeometry.Writer {
+        private Group group = Group.LIGHT;
+        private @Nullable BufferBuilder buffer;
+
+        void begin(Group pass, BufferBuilder target) {
+            group = pass;
+            buffer = target;
+        }
+
+        void end() {
+            buffer = null;
+        }
+
+        @Override
+        public boolean accepts(FxEffect.Material material) {
+            return buffer != null && in(group, material);
+        }
+
+        @Override
+        public void segment(double ax, double ay, double az, float widthA, int colorA, double bx, double by,
+                            double bz, float widthB, int colorB, FxEffect.Material material, float glow) {
+            BufferBuilder target = buffer;
+            if (target == null || !in(group, material)) {
+                return;
+            }
+            float x0 = (float) (ax - cameraX);
+            float y0 = (float) (ay - cameraY);
+            float z0 = (float) (az - cameraZ);
+            float x1 = (float) (bx - cameraX);
+            float y1 = (float) (by - cameraY);
+            float z1 = (float) (bz - cameraZ);
+            if (x0 * x0 + y0 * y0 + z0 * z0 > rangeSquared) {
+                return;
+            }
+            float dx = x1 - x0;
+            float dy = y1 - y0;
+            float dz = z1 - z0;
+            float sx = dy * z0 - dz * y0;
+            float sy = dz * x0 - dx * z0;
+            float sz = dx * y0 - dy * x0;
+            float length = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+            if (!(length > 1.0e-6f)) {
+                return;
+            }
+            float wa = Math.max(0.0f, widthA) * 0.5f / length;
+            float wb = Math.max(0.0f, widthB) * 0.5f / length;
+            int kind = material(material);
+            int strength = parameter(glow * 100.0f);
+            vertex(target, x0 - sx * wa, y0 - sy * wa, z0 - sz * wa, 0.0f, 0.5f, colorA, kind, strength, 0, 0, 0.0f);
+            vertex(target, x0 + sx * wa, y0 + sy * wa, z0 + sz * wa, 1.0f, 0.5f, colorA, kind, strength, 0, 0, 0.0f);
+            vertex(target, x1 + sx * wb, y1 + sy * wb, z1 + sz * wb, 1.0f, 0.5f, colorB, kind, strength, 0, 0, 0.0f);
+            vertex(target, x1 - sx * wb, y1 - sy * wb, z1 - sz * wb, 0.0f, 0.5f, colorB, kind, strength, 0, 0, 0.0f);
+        }
+
+        @Override
+        public void glow(double x, double y, double z, float size, int color, FxEffect.Material material,
+                         float glow) {
+            BufferBuilder target = buffer;
+            if (target == null || !in(group, material)) {
+                return;
+            }
+            float rx = (float) (x - cameraX);
+            float ry = (float) (y - cameraY);
+            float rz = (float) (z - cameraZ);
+            if (rx * rx + ry * ry + rz * rz > rangeSquared) {
+                return;
+            }
+            quad(target, rx, ry, rz, Math.max(0.0f, size) * 0.5f, color, material(material),
+                    parameter(glow * 100.0f));
         }
     }
 

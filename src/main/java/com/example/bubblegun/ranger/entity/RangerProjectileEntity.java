@@ -3,10 +3,12 @@ package com.example.bubblegun.ranger.entity;
 import com.example.bubblegun.ranger.RangerCombat;
 import com.example.bubblegun.ranger.RangerHits;
 import com.example.bubblegun.ranger.RangerHits.HitSource;
+import com.example.bubblegun.ranger.RangerNetworking;
 import com.example.bubblegun.ranger.RangerSounds;
 import com.example.bubblegun.ranger.core.AmmoKind;
 import com.example.bubblegun.ranger.core.Element;
 import com.example.bubblegun.ranger.core.FieldKind;
+import com.example.bubblegun.ranger.core.ImpactKind;
 import com.example.bubblegun.ranger.core.ProjectileTraits;
 import com.example.bubblegun.ranger.core.ProjectileTraits.CritterSpawn;
 import com.example.bubblegun.ranger.core.ProjectileTraits.FieldSpawn;
@@ -14,11 +16,14 @@ import com.example.bubblegun.ranger.core.ProjectileVisual;
 import com.example.bubblegun.ranger.core.RangerLimits;
 import com.example.bubblegun.ranger.core.SplitBudget;
 import com.example.bubblegun.ranger.core.SpreadModel;
+import com.example.bubblegun.ranger.net.RangerImpactPayload;
 import com.example.bubblegun.visual.BubbleParticles;
 import com.example.bubblegun.visual.VisualFx;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.boss.WitherEntity;
+import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
@@ -88,6 +93,8 @@ public class RangerProjectileEntity extends ProjectileEntity {
     private static final double CONVERGE_MAX_DISTANCE = 40.0;
     private static final int MAX_PHANTOM_WALLS = 2;
     private static final double BOUNCE_KEEP = 0.8;
+    /** A struck body this many blocks wide or tall looks struck like a boss to clients. */
+    private static final float BIG_BODY = 2.5f;
     private static final double SPLIT_SPEED = 1.2;
     private static final int SPLIT_LIFETIME = 24;
     private static final double SPLIT_SEEK_RANGE = 10.0;
@@ -252,6 +259,7 @@ public class RangerProjectileEntity extends ProjectileEntity {
             return;
         }
         if (age >= lifetime) {
+            RangerNetworking.impact(this, ImpactKind.EXPIRE, getPos(), getVelocity(), null, 0);
             pop(world);
             return;
         }
@@ -262,6 +270,7 @@ public class RangerProjectileEntity extends ProjectileEntity {
         }
         if (traits.turnsIntoCritters() && age >= critterDelay()) {
             hatch(world, owner, getPos(), true);
+            RangerNetworking.impact(this, ImpactKind.TRANSFORM, getPos(), getVelocity(), null, 0);
             discard();
             return;
         }
@@ -445,6 +454,7 @@ public class RangerProjectileEntity extends ProjectileEntity {
         if (pierceLeft > 0) {
             pierceLeft--;
             damage *= 1.0f - traits.pierceFalloff();
+            RangerNetworking.impact(this, ImpactKind.PIERCE, at, getVelocity(), target, 0);
             return false;
         }
         impact(world, owner, at, target);
@@ -467,6 +477,7 @@ public class RangerProjectileEntity extends ProjectileEntity {
             setPosition(block.getPos().add(normal.multiply(0.05)));
             setVelocity(reflected);
             faceVelocity();
+            RangerNetworking.impact(this, ImpactKind.RICOCHET, block.getPos(), normal, null, 0);
             VisualFx.burst(world, block.getPos(), BubbleParticles.TINY_BUBBLE, 4, 0.1, 0.05);
             RangerHits.play(world, block.getPos(), RangerSounds.HIT, 0.3f);
             return;
@@ -616,6 +627,7 @@ public class RangerProjectileEntity extends ProjectileEntity {
             child.lastHit.putAll(lastHit);
         }
         VisualFx.burst(world, getPos(), BubbleParticles.IRIDESCENT_BUBBLE, 8, 0.2, 0.1);
+        RangerNetworking.impact(this, ImpactKind.SPLIT, getPos(), velocity, null, 0);
         discard();
     }
 
@@ -628,6 +640,9 @@ public class RangerProjectileEntity extends ProjectileEntity {
             return;
         }
         impacted = true;
+        int flags = (traits.explosionRadius() > 0.0f ? RangerImpactPayload.EXPLODED : 0)
+                | (traits.hitSplit() != null ? RangerImpactPayload.SPLIT : 0);
+        RangerNetworking.impact(this, impactKind(world, at, struck), at, getVelocity(), struck, flags);
         HitSource source = source(world, owner, at);
         if (traits.explosionRadius() > 0.0f) {
             // A sticky charge did no damage on contact, so its blast spares no one.
@@ -647,6 +662,19 @@ public class RangerProjectileEntity extends ProjectileEntity {
         miniBubbles(world, owner, at, struck);
         innerShots(world, owner, at, struck);
         pop(world);
+    }
+
+    /**
+     * What a landing looks like to clients: a creature (a big one counts as a boss: a boss, or any body of
+     * {@link #BIG_BODY} blocks or more), water or lava, or a block.
+     */
+    private static ImpactKind impactKind(ServerWorld world, Vec3d at, @Nullable LivingEntity struck) {
+        if (struck != null) {
+            boolean boss = struck instanceof EnderDragonEntity || struck instanceof WitherEntity
+                    || Math.max(struck.getWidth(), struck.getHeight()) >= BIG_BODY;
+            return boss ? ImpactKind.BOSS : ImpactKind.ENTITY;
+        }
+        return world.getFluidState(BlockPos.ofFloored(at)).isEmpty() ? ImpactKind.BLOCK : ImpactKind.LIQUID;
     }
 
     /**

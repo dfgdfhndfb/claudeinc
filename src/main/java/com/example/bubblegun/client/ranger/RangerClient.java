@@ -6,6 +6,7 @@ import com.example.bubblegun.ranger.core.RangerEvent;
 import com.example.bubblegun.ranger.core.RangerRoster;
 import com.example.bubblegun.ranger.entity.RangerEntities;
 import com.example.bubblegun.ranger.net.RangerEventPayload;
+import com.example.bubblegun.ranger.net.RangerImpactPayload;
 import com.example.bubblegun.ranger.net.RangerStatePayload;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -59,6 +60,8 @@ public final class RangerClient {
                 (payload, context) -> RangerInput.update(payload));
         ClientPlayNetworking.registerGlobalReceiver(RangerEventPayload.ID,
                 (payload, context) -> onEvent(context.client(), payload));
+        ClientPlayNetworking.registerGlobalReceiver(RangerImpactPayload.ID,
+                (payload, context) -> RangerProjectileVfx.onImpact(context.client(), payload));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> reset());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
     }
