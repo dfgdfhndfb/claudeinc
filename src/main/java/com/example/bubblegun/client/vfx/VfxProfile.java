@@ -6,6 +6,7 @@ import com.example.bubblegun.client.fx.FxQuality;
 
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -21,13 +22,15 @@ import java.util.Map;
  * @param shells    shells drawn round the model, innermost last
  * @param trail     its trail
  * @param phases    what plays in each phase it dresses
+ * @param stages    what plays in each named stage (special attacks' moments: {@code pillar}, {@code portal_open})
  */
 public record VfxProfile(String id, String archetype, Map<String, Integer> palette, ModelMotion model,
-                         List<Shell> shells, Trail trail, Map<VfxPhase, List<VfxCue>> phases) {
+                         List<Shell> shells, Trail trail, Map<VfxPhase, List<VfxCue>> phases,
+                         Map<String, List<VfxCue>> stages) {
 
     /** A profile with nothing in it: the model as made, no trail, nothing played. */
     public static final VfxProfile EMPTY = new VfxProfile("empty", "none", Map.of(), ModelMotion.STILL, List.of(),
-            Trail.NONE, Map.of());
+            Trail.NONE, Map.of(), Map.of());
 
     /** Copies everything so the profile cannot change. */
     public VfxProfile {
@@ -36,6 +39,14 @@ public record VfxProfile(String id, String archetype, Map<String, Integer> palet
         EnumMap<VfxPhase, List<VfxCue>> copy = new EnumMap<>(VfxPhase.class);
         phases.forEach((phase, cues) -> copy.put(phase, List.copyOf(cues)));
         phases = copy.isEmpty() ? Map.of() : Collections.unmodifiableMap(copy);
+        Map<String, List<VfxCue>> named = new LinkedHashMap<>();
+        stages.forEach((name, cues) -> named.put(name, List.copyOf(cues)));
+        stages = Collections.unmodifiableMap(named);
+    }
+
+    /** What plays in a named stage, or nothing. */
+    public List<VfxCue> stage(String name) {
+        return stages.getOrDefault(name, List.of());
     }
 
     /**

@@ -91,18 +91,42 @@ public final class VfxDirector {
         if (profile.cues(phase).isEmpty()) {
             return;
         }
-        FxQuality quality = FxEngine.get().settings().quality();
-        performance.setQuality(quality);
+        VfxTimeline<VfxSubject> timeline = admit(subject);
+        if (timeline != null) {
+            timeline.start(profile, phase, subject, now, subject.power(), FxEngine.get().settings().quality());
+            run(timeline);
+        }
+    }
+
+    /** Starts a named stage of a profile ({@link VfxProfile#stage}) for a subject, like {@link #start}. */
+    public void startStage(VfxProfile profile, String stage, VfxSubject subject) {
+        if (profile.stage(stage).isEmpty()) {
+            return;
+        }
+        VfxTimeline<VfxSubject> timeline = admit(subject);
+        if (timeline != null) {
+            timeline.startStage(profile, stage, subject, now, subject.power(), FxEngine.get().settings().quality());
+            run(timeline);
+        }
+    }
+
+    /** A pooled timeline for a new phase within the budget (making room if it may), or null if refused. */
+    @Nullable
+    private VfxTimeline<VfxSubject> admit(VfxSubject subject) {
+        performance.setQuality(FxEngine.get().settings().quality());
         PerformanceManager.Admission admission = performance.admit(subject.priority(), active.size(),
                 performance.budget().timelines(), lowestPriority());
         if (admission == PerformanceManager.Admission.REFUSE) {
-            return;
+            return null;
         }
         if (admission == PerformanceManager.Admission.EVICT_LOWEST) {
             evictLowest();
         }
-        VfxTimeline<VfxSubject> timeline = pool.acquire();
-        timeline.start(profile, phase, subject, now, subject.power(), quality);
+        return pool.acquire();
+    }
+
+    /** Plays what is due at once and keeps the timeline running if anything is left. */
+    private void run(VfxTimeline<VfxSubject> timeline) {
         active.add(timeline);
         if (timeline.advance(now, sink)) {
             active.remove(active.size() - 1);

@@ -33,7 +33,7 @@ public final class VfxProfileParser {
     public static final int MAX_EXTENDS = 4;
 
     private static final Set<String> PROFILE_KEYS = Set.of("extends", "archetype", "palette", "model", "shells",
-            "trail", "phases");
+            "trail", "phases", "stages");
     private static final Set<String> MODEL_KEYS = Set.of("scale", "wobble", "wobble_hertz", "spin");
     private static final Set<String> SHELL_KEYS = Set.of("radius", "material", "color", "alpha", "wobble", "hertz",
             "pulse", "spin");
@@ -67,7 +67,8 @@ public final class VfxProfileParser {
         return new VfxProfile(id, archetype, palette, model(object(resolved, "model", report), report),
                 shells(array(resolved, "shells", report), palette, report),
                 trail(object(resolved, "trail", report), palette, report),
-                phases(object(resolved, "phases", report), palette, report));
+                phases(object(resolved, "phases", report), palette, report),
+                stages(object(resolved, "stages", report), palette, report));
     }
 
     /** Deep-merges {@code overlay} onto {@code base}: objects key by key, anything else replaced. */
@@ -220,6 +221,16 @@ public final class VfxProfileParser {
             phases.put(phase, cues(asArray(entry.getValue(), report), palette, report, phase.key()));
         }
         return phases;
+    }
+
+    private static Map<String, List<VfxCue>> stages(JsonObject json, Map<String, Integer> palette,
+                                                    Consumer<String> report) {
+        Map<String, List<VfxCue>> stages = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+            stages.put(entry.getKey(), cues(asArray(entry.getValue(), report), palette, report,
+                    "stage " + entry.getKey()));
+        }
+        return stages;
     }
 
     private static List<VfxCue> cues(JsonArray array, Map<String, Integer> palette, Consumer<String> report,

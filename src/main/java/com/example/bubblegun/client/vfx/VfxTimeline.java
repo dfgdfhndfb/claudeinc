@@ -38,7 +38,10 @@ public final class VfxTimeline<S> {
     }
 
     private VfxProfile profile = VfxProfile.EMPTY;
-    private VfxPhase phase = VfxPhase.FADE;
+    @Nullable
+    private VfxPhase phase;
+    @Nullable
+    private String stage;
     private List<VfxCue> cues = List.of();
     @Nullable
     private S subject;
@@ -59,9 +62,20 @@ public final class VfxTimeline<S> {
      * @param quality the quality setting: cues above it are skipped
      */
     public void start(VfxProfile profile, VfxPhase phase, S subject, float now, float power, FxQuality quality) {
+        start(profile, phase, null, profile.cues(phase), subject, now, power, quality);
+    }
+
+    /** Readies the timeline for a named stage of a profile ({@link VfxProfile#stage}); its phase is null. */
+    public void startStage(VfxProfile profile, String stage, S subject, float now, float power, FxQuality quality) {
+        start(profile, null, stage, profile.stage(stage), subject, now, power, quality);
+    }
+
+    private void start(VfxProfile profile, @Nullable VfxPhase phase, @Nullable String stage, List<VfxCue> playing,
+                       S subject, float now, float power, FxQuality quality) {
         this.profile = profile;
         this.phase = phase;
-        this.cues = profile.cues(phase);
+        this.stage = stage;
+        this.cues = playing;
         this.subject = subject;
         this.startTime = Float.isFinite(now) ? now : 0.0f;
         this.power = Float.isFinite(power) ? Math.max(0.0f, power) : 0.0f;
@@ -115,7 +129,8 @@ public final class VfxTimeline<S> {
     /** Lets go of everything it held, for reuse. */
     public void clear() {
         profile = VfxProfile.EMPTY;
-        phase = VfxPhase.FADE;
+        phase = null;
+        stage = null;
         cues = List.of();
         subject = null;
         finished = true;
@@ -133,9 +148,16 @@ public final class VfxTimeline<S> {
         return profile;
     }
 
-    /** The phase it plays. */
+    /** The phase it plays, or null for a named stage. */
+    @Nullable
     public VfxPhase phase() {
         return phase;
+    }
+
+    /** The named stage it plays, or null for a phase. */
+    @Nullable
+    public String stage() {
+        return stage;
     }
 
     /** What it plays for, or null once cleared. */
