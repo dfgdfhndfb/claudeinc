@@ -78,9 +78,10 @@ public final class RangerFx {
         switch (event) {
             case FIRE, FIRE_CHARGED -> {
                 boolean charged = event == RangerEvent.FIRE_CHARGED && power >= FULL;
-                boolean released = profile != null && profile.dresses(VfxPhase.RELEASE);
+                VfxProfile shot = charged ? chargedProfile(weapon, profile) : profile;
+                boolean released = shot != null && shot.dresses(VfxPhase.RELEASE);
                 if (released) {
-                    VfxDirector.get().start(profile, VfxPhase.RELEASE, VfxSubject.muzzle(shooter,
+                    VfxDirector.get().start(shot, VfxPhase.RELEASE, VfxSubject.muzzle(shooter,
                             () -> muzzle(shooter), charged ? 1.0f : power, priority(shooter), null));
                 }
                 shot(shooter, weapon, charged, accent, secondary, aim, released);
@@ -261,6 +262,13 @@ public final class RangerFx {
     private static VfxProfile profile(RangerHeld.Weapon weapon) {
         VfxDirector director = VfxDirector.get();
         return director.has(weapon.id()) ? director.profile(weapon.id()) : null;
+    }
+
+    /** A weapon's full-charge profile ({@code <weapon>_charged}) if it has one, else its own. */
+    @Nullable
+    private static VfxProfile chargedProfile(RangerHeld.Weapon weapon, @Nullable VfxProfile own) {
+        String id = weapon.id() + RangerProjectileVfx.CHARGED;
+        return VfxDirector.get().has(id) ? VfxDirector.get().profile(id) : own;
     }
 
     /** Whose a shot is, for the effects budget. */

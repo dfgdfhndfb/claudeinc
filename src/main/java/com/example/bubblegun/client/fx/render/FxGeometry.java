@@ -26,5 +26,12 @@ public interface FxGeometry {
 
         /** A soft round glow {@code size} across, facing the camera. */
         void glow(double x, double y, double z, float size, int color, FxEffect.Material material, float glow);
+
+        /**
+         * A soap film ball {@code size} across, facing the camera, drawn like the engine's bubbles (iridescent,
+         * shifting with the view and time). {@code seed} varies its shimmer.
+         */
+        default void bubble(double x, double y, double z, float size, int color, float seed) {
+        }
     }
 }

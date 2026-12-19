@@ -76,6 +76,11 @@ public record VfxProfile(String id, String archetype, Map<String, Integer> palet
         return tint.resolve(palette);
     }
 
+    /** A colour of this profile's palette at a moment (the rainbow moves with time). */
+    public int color(VfxTint tint, double time) {
+        return tint.resolve(palette, time);
+    }
+
     /**
      * How the projectile's model moves in flight, on top of its flight.
      *

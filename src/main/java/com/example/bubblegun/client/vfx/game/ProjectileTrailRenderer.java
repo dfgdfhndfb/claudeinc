@@ -21,10 +21,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Draws projectile trails from their profiles' layers ({@link TrailGeometry}) in the effects engine's passes, so
- * they glow and blend like its particles. Each trail keeps its projectile's path in a pooled {@link TrailPath}; once
- * the projectile is gone its layers fade out at their own pace and the path goes back to the pool. How many trails
- * draw at once, how smooth they are and how much detail far ones keep come from the quality setting's budget.
+ * Draws projectile trails from their profiles' layers ({@link TrailGeometry}), and the shells round flying
+ * projectiles, in the effects engine's passes, so they glow and blend like its particles. Each trail keeps its
+ * projectile's path in a pooled {@link TrailPath}; once the projectile is gone its layers fade out at their own pace
+ * and the path goes back to the pool. How many trails draw at once, how smooth they are and how much detail far ones
+ * keep come from the quality setting's budget.
  */
 @Environment(EnvType.CLIENT)
 public final class ProjectileTrailRenderer implements FxGeometry {
@@ -174,8 +175,35 @@ public final class ProjectileTrailRenderer implements FxGeometry {
                     : new TrailGeometry.Frame(now, Double.NaN, Double.NaN, Double.NaN, trail.scale, detail, quality,
                     performance.budget().afterimages());
             TrailGeometry.draw(path, trail.profile, frame, adapter);
+            if (trail.alive && detail != PerformanceManager.Detail.MINIMAL) {
+                shells(writer, trail);
+            }
         }
         adapter.target = null;
+    }
+
+    /**
+     * The profile's shells round a flying projectile: films shimmer like the engine's bubbles, the rest glow; each
+     * swells with its pulse and wobbles at its own rate, so layered shells never move as one.
+     */
+    private void shells(FxGeometry.Writer writer, Trail trail) {
+        List<VfxProfile.Shell> shells = trail.profile.shells();
+        for (int index = 0; index < shells.size(); index++) {
+            VfxProfile.Shell shell = shells.get(index);
+            if (!writer.accepts(shell.material())) {
+                continue;
+            }
+            double phase = Math.PI * 2.0 * shell.hertz() * now;
+            double swell = 1.0 + shell.pulse() * Math.sin(phase) + shell.wobble() * Math.sin(phase * 1.7 + index);
+            float size = (float) (shell.radius() * 2.0 * trail.scale * Math.max(0.2, swell));
+            int color = TrailGeometry.fadeColor(trail.profile.color(shell.tint(), now), shell.alpha());
+            if (shell.material() == FxEffect.Material.IRIDESCENT) {
+                writer.bubble(trail.headX, trail.headY, trail.headZ, size, color, (index * 0.37f + 0.1f) % 1.0f);
+            } else {
+                writer.glow(trail.headX, trail.headY, trail.headZ, size, color, shell.material(),
+                        TrailGeometry.GLOW);
+            }
+        }
     }
 
     /** Stops every trail (a world change); every path goes back to the pool. */

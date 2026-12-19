@@ -290,7 +290,7 @@ public final class VfxProfileParser {
             }
             return new VfxTint(null, colour);
         }
-        if (!palette.containsKey(text)) {
+        if (!palette.containsKey(text) && !VfxTint.RAINBOW.equals(text)) {
             report.accept(key + " names " + text + ", which is not in the palette");
         }
         return new VfxTint(text, 0xFFFFFFFF);

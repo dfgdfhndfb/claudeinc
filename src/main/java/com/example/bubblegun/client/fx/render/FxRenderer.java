@@ -67,6 +67,8 @@ public final class FxRenderer {
     private static final int MAX_PARAMETER = 32767;
     private static final float HALO_SIZE = 2.6f;
     private static final float HALO_ALPHA = 0.3f;
+    /** Soap film thickness of geometry bubbles (projectile shells), nanometres: the engine's bubbles' default. */
+    private static final float FILM_THICKNESS = 380.0f;
     private static final Vector3f UP = new Vector3f(0.0f, 1.0f, 0.0f);
     private static final Vector3f EAST = new Vector3f(1.0f, 0.0f, 0.0f);
     private static final Vector3f SOUTH = new Vector3f(0.0f, 0.0f, 1.0f);
@@ -329,25 +331,33 @@ public final class FxRenderer {
         if (!anyGeometry()) {
             return;
         }
-        BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, format());
-        geometryWriter.begin(group, buffer);
-        for (FxGeometry source : GEOMETRY) {
-            if (source.hasGeometry()) {
-                source.emit(geometryWriter);
+        for (boolean films : new boolean[] {false, true}) {
+            if (films && !in(group, FxEffect.Material.IRIDESCENT)) {
+                continue;
             }
+            BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, format());
+            geometryWriter.begin(group, buffer, films);
+            for (FxGeometry source : GEOMETRY) {
+                if (source.hasGeometry()) {
+                    source.emit(geometryWriter);
+                }
+            }
+            geometryWriter.end();
+            draw(buffer, films ? BUBBLE : SOFT, custom ? particleShader : plainShader);
         }
-        geometryWriter.end();
-        draw(buffer, SOFT, custom ? particleShader : plainShader);
     }
 
     /** Writes geometry pieces of one pass into its buffer, camera-relative, beyond the range left out. */
     private final class GeometryWriter implements FxGeometry.Writer {
         private Group group = Group.LIGHT;
         private @Nullable BufferBuilder buffer;
+        /** Whether this pass writes soap films (bubble texture) rather than soft shapes. */
+        private boolean films;
 
-        void begin(Group pass, BufferBuilder target) {
+        void begin(Group pass, BufferBuilder target, boolean filmPass) {
             group = pass;
             buffer = target;
+            films = filmPass;
         }
 
         void end() {
@@ -356,14 +366,14 @@ public final class FxRenderer {
 
         @Override
         public boolean accepts(FxEffect.Material material) {
-            return buffer != null && in(group, material);
+            return buffer != null && in(group, material) && (!films || material == FxEffect.Material.IRIDESCENT);
         }
 
         @Override
         public void segment(double ax, double ay, double az, float widthA, int colorA, double bx, double by,
                             double bz, float widthB, int colorB, FxEffect.Material material, float glow) {
             BufferBuilder target = buffer;
-            if (target == null || !in(group, material)) {
+            if (target == null || films || !in(group, material)) {
                 return;
             }
             float x0 = (float) (ax - cameraX);
@@ -399,7 +409,7 @@ public final class FxRenderer {
         public void glow(double x, double y, double z, float size, int color, FxEffect.Material material,
                          float glow) {
             BufferBuilder target = buffer;
-            if (target == null || !in(group, material)) {
+            if (target == null || films || !in(group, material)) {
                 return;
             }
             float rx = (float) (x - cameraX);
@@ -410,6 +420,40 @@ public final class FxRenderer {
             }
             quad(target, rx, ry, rz, Math.max(0.0f, size) * 0.5f, color, material(material),
                     parameter(glow * 100.0f));
+        }
+
+        @Override
+        public void bubble(double x, double y, double z, float size, int color, float seed) {
+            BufferBuilder target = buffer;
+            if (target == null || !films || !in(group, FxEffect.Material.IRIDESCENT) || !(size > 0.0f)
+                    || (color >>> 24) == 0) {
+                return;
+            }
+            float rx = (float) (x - cameraX);
+            float ry = (float) (y - cameraY);
+            float rz = (float) (z - cameraZ);
+            if (rx * rx + ry * ry + rz * rz > rangeSquared) {
+                return;
+            }
+            float half = size * 0.5f;
+            int kind = material(FxEffect.Material.IRIDESCENT);
+            int thickness = parameter(FILM_THICKNESS);
+            int shimmer = parameter(100.0f);
+            float tilt = Float.isFinite(seed) ? seed * 2.0f - 1.0f : 0.0f;
+            float ux = right.x * half;
+            float uy = right.y * half;
+            float uz = right.z * half;
+            float vx = up.x * half;
+            float vy = up.y * half;
+            float vz = up.z * half;
+            vertex(target, rx - ux - vx, ry - uy - vy, rz - uz - vz, 0.0f, 1.0f, color, kind, 0, thickness, shimmer,
+                    tilt, 0.0f, 0.0f);
+            vertex(target, rx + ux - vx, ry + uy - vy, rz + uz - vz, 1.0f, 1.0f, color, kind, 0, thickness, shimmer,
+                    tilt, 0.0f, 0.0f);
+            vertex(target, rx + ux + vx, ry + uy + vy, rz + uz + vz, 1.0f, 0.0f, color, kind, 0, thickness, shimmer,
+                    tilt, 0.0f, 0.0f);
+            vertex(target, rx - ux + vx, ry - uy + vy, rz - uz + vz, 0.0f, 0.0f, color, kind, 0, thickness, shimmer,
+                    tilt, 0.0f, 0.0f);
         }
     }
 

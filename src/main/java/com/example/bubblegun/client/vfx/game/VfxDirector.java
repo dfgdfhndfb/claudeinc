@@ -39,8 +39,18 @@ public final class VfxDirector {
 
     /** A struck creature never makes an impact bigger than this (so a boss is not hidden by its own hit). */
     public static final float IMPACT_MAX_SCALE = 2.5f;
+    /** Each repeat of a rainbow cue moves this far round the rainbow, seconds of its turning. */
+    private static final float RAINBOW_STEP = 0.28f;
     /** Timelines kept for reuse. */
     private static final int POOL_CAPACITY = 256;
+    /** How long an effect that follows a projectile or a creature rides on it, seconds. */
+    public static final float FOLLOW_SECONDS = 1.5f;
+    /** The most effects riding on things at once. */
+    private static final int MAX_FOLLOWERS = 256;
+
+    /** An effect riding on an entity until a moment. */
+    private record Follower(Entity entity, Identifier effect, float until) {
+    }
 
     private static final VfxDirector INSTANCE = new VfxDirector();
 
@@ -52,6 +62,8 @@ public final class VfxDirector {
     private final Map<Identifier, SoundEvent> soundEvents = new HashMap<>();
     private final VfxTimeline.Sink<VfxSubject> sink = this::play;
     private Map<String, VfxProfile> profiles = Map.of();
+    /** Effects riding on a projectile or a struck creature, let go of after {@link #FOLLOW_SECONDS}. */
+    private final List<Follower> followers = new ArrayList<>();
     private long started;
     private float now;
 
@@ -153,6 +165,13 @@ public final class VfxDirector {
                 pool.release(timeline);
             }
         }
+        for (int index = followers.size() - 1; index >= 0; index--) {
+            Follower follower = followers.get(index);
+            if (now >= follower.until() || follower.entity().isRemoved()) {
+                FxEngine.get().detach(follower.entity(), follower.effect());
+                followers.remove(index);
+            }
+        }
         ProjectileTrailRenderer.get().frame(now, tickDelta);
         performance.recordFrame(System.nanoTime() - begin);
     }
@@ -175,6 +194,7 @@ public final class VfxDirector {
             pool.release(timeline);
         }
         active.clear();
+        followers.clear();
         ProjectileTrailRenderer.get().clear();
         sounds.clear();
         started = 0L;
@@ -234,12 +254,19 @@ public final class VfxDirector {
             Identifier id = Identifier.tryParse(cue.fx());
             if (id != null) {
                 FxParams params = FxParams.DEFAULT.withScale(cue.scale() * sizeFactor(cue, subject, timeline))
-                        .withTint(profile.color(cue.tint())).withStrength(cue.strength());
+                        .withTint(profile.color(cue.tint(), now + occurrence * RAINBOW_STEP))
+                        .withStrength(cue.strength());
                 Vec3d facing = subject.direction();
                 if (facing.lengthSquared() > 1.0e-6) {
                     params = params.withDirection((float) facing.x, (float) facing.y, (float) facing.z);
                 }
-                BubbleFX.spawn(id, at, params);
+                Entity carrier = carrier(cue.follow(), subject);
+                if (carrier != null && followers.size() < MAX_FOLLOWERS
+                        && FxEngine.get().attach(carrier, id, params) != null) {
+                    followers.add(new Follower(carrier, id, now + FOLLOW_SECONDS));
+                } else {
+                    BubbleFX.spawn(id, at, params);
+                }
             }
         }
         if (cue.sound() != null) {
@@ -261,6 +288,17 @@ public final class VfxDirector {
         }
         world.playSound(at.x, at.y, at.z, soundEvents.computeIfAbsent(id, SoundEvent::of), SoundCategory.PLAYERS,
                 cue.volume() * decision.volume(), cue.pitch(), false);
+    }
+
+    /** The entity an effect rides on: the live projectile or struck creature it follows, or null to stay put. */
+    @Nullable
+    private static Entity carrier(VfxCue.Follow follow, VfxSubject subject) {
+        Entity entity = switch (follow) {
+            case PROJECTILE -> subject.projectile();
+            case TARGET -> subject.target();
+            case MUZZLE, NONE -> null;
+        };
+        return entity != null && !entity.isRemoved() ? entity : null;
     }
 
     private static float sizeFactor(VfxCue cue, VfxSubject subject, VfxTimeline<VfxSubject> timeline) {

@@ -170,8 +170,10 @@ public final class TrailGeometry {
         float fractionB = ageB / layer.fade();
         float widthA = layer.width().at(fractionA) * frame.scale();
         float widthB = layer.width().at(fractionB) * frame.scale();
-        int colorA = fadeColor(color, layer.alpha() * (1.0f - fractionA));
-        int colorB = fadeColor(color, layer.alpha() * (1.0f - fractionB));
+        int baseA = layer.tint().rainbow() ? rainbowAt(color, frame.now() - ageA) : color;
+        int baseB = layer.tint().rainbow() ? rainbowAt(color, frame.now() - ageB) : color;
+        int colorA = fadeColor(baseA, layer.alpha() * (1.0f - fractionA));
+        int colorB = fadeColor(baseB, layer.alpha() * (1.0f - fractionB));
         if ((colorA >>> 24) == 0 && (colorB >>> 24) == 0) {
             return;
         }
@@ -222,7 +224,8 @@ public final class TrailGeometry {
                 continue;
             }
             float fraction = age / layer.fade();
-            int faded = fadeColor(color, layer.alpha() * (1.0f - fraction));
+            int base = layer.tint().rainbow() ? rainbowAt(color, moment) : color;
+            int faded = fadeColor(base, layer.alpha() * (1.0f - fraction));
             writer.glow(at[0], at[1], at[2], layer.width().at(fraction) * frame.scale(), faded, layer.material(),
                     GLOW);
         }
@@ -296,6 +299,11 @@ public final class TrailGeometry {
         vector[1] /= length;
         vector[2] /= length;
         return vector;
+    }
+
+    /** The rainbow's hue for the moment a point was passed, keeping the layer colour's alpha. */
+    static int rainbowAt(int color, float moment) {
+        return (color & 0xFF000000) | (SpecialShapes.rainbow(moment * VfxTint.RAINBOW_TURNS) & 0x00FFFFFF);
     }
 
     /** A colour with its alpha multiplied by {@code share} (0..1). */

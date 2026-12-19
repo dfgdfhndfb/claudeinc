@@ -39,6 +39,9 @@ public final class RangerProjectileVfx {
     /** Projectiles dressed from a profile (their bursts come from the server's reports, not their removal). */
     private static final Set<RangerProjectileEntity> DRESSED = Collections.newSetFromMap(new WeakHashMap<>());
 
+    /** The suffix of a weapon's full-charge profile. */
+    public static final String CHARGED = "_charged";
+
     private RangerProjectileVfx() {
     }
 
@@ -55,7 +58,8 @@ public final class RangerProjectileVfx {
 
     /**
      * A projectile's profile: its weapon's for its look ({@code <weapon>/<look>}: a split's mini bubbles, a portal's
-     * spear), else its weapon's, else its look's base, else null.
+     * spear), else its weapon's full charge's ({@code <weapon>_charged}) for a full charge, else its weapon's, else
+     * its look's base, else null.
      */
     @Nullable
     public static VfxProfile profileOf(RangerProjectileEntity projectile) {
@@ -63,6 +67,10 @@ public final class RangerProjectileVfx {
         String forLook = projectile.weaponId() + "/" + projectile.visual().name().toLowerCase(Locale.ROOT);
         if (director.has(forLook)) {
             return director.profile(forLook);
+        }
+        String charged = projectile.weaponId() + CHARGED;
+        if (RangerShotLooks.fullCharge(projectile) && director.has(charged)) {
+            return director.profile(charged);
         }
         if (director.has(projectile.weaponId())) {
             return director.profile(projectile.weaponId());

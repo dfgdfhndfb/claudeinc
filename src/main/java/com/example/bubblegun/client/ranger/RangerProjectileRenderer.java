@@ -3,6 +3,7 @@ package com.example.bubblegun.client.ranger;
 import com.example.bubblegun.client.fx.game.FxAnchors;
 import com.example.bubblegun.client.fx.render.FxFrame;
 import com.example.bubblegun.client.geo.GeoRenderer;
+import com.example.bubblegun.client.vfx.VfxProfile;
 import com.example.bubblegun.ranger.entity.RangerProjectileEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -63,12 +64,18 @@ public final class RangerProjectileRenderer extends EntityRenderer<RangerProject
             float tilt = MathHelper.lerp(tickDelta, projectile.prevPitch, projectile.getPitch());
             RangerEntityModels.face(matrices, Vec3d.fromPolar(tilt, facing));
         }
-        float spin = look.motion().spinAt(seconds);
+        VfxProfile profile = RangerProjectileVfx.profileOf(projectile);
+        VfxProfile.ModelMotion motion = profile == null ? VfxProfile.ModelMotion.STILL : profile.model();
+        float spin = look.motion().spinAt(seconds) + motion.spin() * seconds;
         if (spin != 0.0f) {
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin % 360.0f));
         }
-        float size = Math.max(MIN_SIZE, projectile.scale() * look.ownScale() * look.motion().sizeAt(seconds));
-        matrices.scale(size, size, size * look.stretch());
+        // The profile's wobble squashes and stretches it along its flight, keeping its volume about the same.
+        float wobble = motion.wobble() * (float) Math.sin(Math.PI * 2.0 * motion.wobbleHertz() * seconds);
+        float size = Math.max(MIN_SIZE, projectile.scale() * look.ownScale() * look.motion().sizeAt(seconds)
+                * motion.scale());
+        float across = size * (1.0f - wobble * 0.5f);
+        matrices.scale(across, across, size * (1.0f + wobble) * look.stretch());
         GeoRenderer.Detail detail = new GeoRenderer.Detail(0.0f, false, look.motion().bloom(),
                 look.own() && FxFrame.inWorld() ? sink.start(projectile) : null);
         RangerEntityModels.draw(projectile, look.model(), look.animation(), tickDelta, matrices, consumers,
