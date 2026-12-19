@@ -1,0 +1,20 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.45, "texture": "vfx/shock", "material": "emissive", "glow": 2.0, "size": [[0, 0.3], [1, 5.0]], "color": "#F2FAFF", "alpha": [[0, 1], [1, 0]]},
+      "count": 1
+    },
+    {
+      "count": 40,
+      "particle": {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 1.8, "lifetime": [0.2, 0.45], "size": [[0, 0.08], [1, 0]], "color": "#FFFFFF", "speed": [8.0, 18.0], "direction": "random", "drag": 2.0, "spin": [-540, 540]}
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.25, "texture": "soft", "material": "emissive", "glow": 3.0, "size": [[0, 0.5], [1, 2.4]], "color": "#FFFFFF", "alpha": [[0, 1], [1, 0]]},
+      "count": 1
+    }
+  ],
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 0.3], [1, 6.0]], "strength": [[0, 0.35], [1, 0]], "duration": 0.5, "width": 1.0}],
+  "flash": {"color": [[0, "#E6FFFFFF"], [1, "#00FFFFFF"]], "size": [[0, 1.0], [1, 3.0]], "glow": 3.0, "duration": 0.2},
+  "shake": {"strength": 0.3, "radius": 12, "duration": 0.4},
+  "pulse": {"aberration": 0.3, "vignette": 0.12, "radius": 12, "duration": 0.4}
+}

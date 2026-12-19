@@ -1228,5 +1228,20 @@
   "hud.bubblegun.ranger.no_ammo": "Нет патронов",
   "subtitles.bubblegun.ranger.explosion": "Взрыв пены",
   "subtitles.bubblegun.ranger.field": "Открывается поле",
-  "subtitles.bubblegun.ranger.critter": "Пузырьковое существо атакует"
+  "subtitles.bubblegun.ranger.critter": "Пузырьковое существо атакует",
+  "subtitles.bubblegun.ranger.vfx.prepare": "Оружие набирает энергию",
+  "subtitles.bubblegun.ranger.vfx.charge": "Заряд нарастает",
+  "subtitles.bubblegun.ranger.vfx.charge_full": "Полный заряд",
+  "subtitles.bubblegun.ranger.vfx.form": "Снаряд формируется",
+  "subtitles.bubblegun.ranger.vfx.release": "Выброс энергии",
+  "subtitles.bubblegun.ranger.vfx.flight": "Гул снаряда в полёте",
+  "subtitles.bubblegun.ranger.vfx.impact": "Удар снаряда",
+  "subtitles.bubblegun.ranger.vfx.explode": "Взрыв энергии",
+  "subtitles.bubblegun.ranger.vfx.residue": "Остаточная энергия затухает",
+  "subtitles.bubblegun.ranger.vfx.lock": "Цель захвачена",
+  "subtitles.bubblegun.ranger.vfx.pierce": "Снаряд пробивает цель",
+  "subtitles.bubblegun.ranger.vfx.ricochet": "Снаряд рикошетит",
+  "subtitles.bubblegun.ranger.vfx.split": "Снаряд разделяется",
+  "subtitles.bubblegun.ranger.vfx.transform": "Снаряд оживает",
+  "subtitles.bubblegun.ranger.vfx.squeeze": "Оболочка пузыря сжимается"
 }

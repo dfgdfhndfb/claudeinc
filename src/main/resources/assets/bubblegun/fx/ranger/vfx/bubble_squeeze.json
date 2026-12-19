@@ -1,0 +1,14 @@
+{
+  "emitters": [
+    {"particle": {"type": "shell", "lifetime": 0.09, "size": [[0, 0.75], [1, 0.32]], "color": "#F2FAFF", "alpha": [[0, 0.35], [1, 0.75]]}, "count": 1},
+    {
+      "particle": {"type": "sprite", "lifetime": 0.09, "texture": "spark", "material": "emissive", "glow": 1.8, "size": [[0, 0.02], [0.6, 0.05], [1, 0]], "color": "#FFFFFF", "speed": [6.0, 6.6667], "direction": "outward", "speed_over_life": [[0, -1], [1, -1]]},
+      "shape": {"type": "sphere", "radius": 0.6, "surface": true},
+      "count": 10
+    },
+    {
+      "count": 1,
+      "particle": {"type": "sprite", "texture": "soft", "material": "emissive", "glow": 1.6, "lifetime": 0.09, "size": [[0, 0.132], [0.3, 0.22], [1, 0.308]], "color": "#F2FAFF", "alpha": [[0, 0.6], [1, 0]]}
+    }
+  ]
+}

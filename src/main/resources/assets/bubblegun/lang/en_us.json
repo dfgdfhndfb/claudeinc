@@ -1228,5 +1228,20 @@
   "hud.bubblegun.ranger.no_ammo": "No ammunition",
   "subtitles.bubblegun.ranger.explosion": "Foam explodes",
   "subtitles.bubblegun.ranger.field": "Field opens",
-  "subtitles.bubblegun.ranger.critter": "Bubble critter attacks"
+  "subtitles.bubblegun.ranger.critter": "Bubble critter attacks",
+  "subtitles.bubblegun.ranger.vfx.prepare": "Weapon gathers energy",
+  "subtitles.bubblegun.ranger.vfx.charge": "Charge builds",
+  "subtitles.bubblegun.ranger.vfx.charge_full": "Fully charged",
+  "subtitles.bubblegun.ranger.vfx.form": "Projectile forms",
+  "subtitles.bubblegun.ranger.vfx.release": "Energy released",
+  "subtitles.bubblegun.ranger.vfx.flight": "Projectile hums past",
+  "subtitles.bubblegun.ranger.vfx.impact": "Projectile strikes",
+  "subtitles.bubblegun.ranger.vfx.explode": "Energy bursts",
+  "subtitles.bubblegun.ranger.vfx.residue": "Residual energy fades",
+  "subtitles.bubblegun.ranger.vfx.lock": "Target locked",
+  "subtitles.bubblegun.ranger.vfx.pierce": "Projectile pierces",
+  "subtitles.bubblegun.ranger.vfx.ricochet": "Projectile ricochets",
+  "subtitles.bubblegun.ranger.vfx.split": "Projectile splits",
+  "subtitles.bubblegun.ranger.vfx.transform": "Projectile comes alive",
+  "subtitles.bubblegun.ranger.vfx.squeeze": "Bubble shell squeezes"
 }

@@ -1,0 +1,8 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "bubble", "lifetime": [0.4, 0.6], "size": [[0, 0.012], [0.25, 0.03], [1, 0.0255]], "alpha": [[0, 1], [0.85, 1], [1, 0]], "speed": [0.0, 0.1], "direction": "random", "drag": 1.0, "turbulence": 0.4, "orbit": {"radius": 0.08, "speed": 420}},
+      "count": 4
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.16, "texture": "ring", "material": "emissive", "glow": 1.6, "size": [[0, 0.15], [1, 0.6]], "color": "#F2FAFF", "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1
+    },
+    {
+      "count": 6,
+      "particle": {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 1.8, "lifetime": [0.1, 0.2], "size": [[0, 0.05], [1, 0]], "color": "#FFFFFF", "speed": [1.5, 3.0], "direction": "random", "drag": 5.0, "spin": [-540, 540]}
+    }
+  ],
+  "flash": {"color": [[0, "#E6FFFFFF"], [1, "#00FFFFFF"]], "size": [[0, 0.2], [1, 0.5]], "glow": 2.0, "duration": 0.08}
+}
