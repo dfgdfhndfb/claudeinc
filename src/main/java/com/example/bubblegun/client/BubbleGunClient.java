@@ -12,6 +12,7 @@ import com.example.bubblegun.client.armor.WarriorArmorGeo;
 import com.example.bubblegun.client.blower.BlownBubbleEntityRenderer;
 import com.example.bubblegun.client.blower.HeldBubbleRenderer;
 import com.example.bubblegun.client.fx.game.FxClient;
+import com.example.bubblegun.client.vfx.game.VfxClient;
 import com.example.bubblegun.client.geo.GeoResources;
 import com.example.bubblegun.client.geo.GeoStates;
 import com.example.bubblegun.client.mop.MopBackFeatureRenderer;
@@ -77,6 +78,7 @@ public final class BubbleGunClient implements ClientModInitializer {
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOAP_PUDDLE, RenderLayer.getTranslucent());
         BubbleParticleStyles.register();
         FxClient.register();
+        VfxClient.register();
         CritMarkerHud.register();
         EquipFx.register();
         DropFx.register();

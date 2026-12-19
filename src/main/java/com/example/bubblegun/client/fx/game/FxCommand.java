@@ -4,6 +4,7 @@ import com.example.bubblegun.client.fx.FxParams;
 import com.example.bubblegun.client.fx.FxQuality;
 import com.example.bubblegun.client.fx.FxSettings;
 import com.example.bubblegun.client.fx.render.FxCompat;
+import com.example.bubblegun.client.vfx.game.VfxDirector;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -169,6 +170,8 @@ public final class FxCommand {
                 FxClient.postProcessingState()));
         context.getSource().sendFeedback(Text.translatable("command.bubblegun.fx.settings",
                 describe(engine.settings())));
+        context.getSource().sendFeedback(Text.translatable("command.bubblegun.fx.vfx_stats",
+                VfxDirector.get().describe()));
         return 1;
     }
 

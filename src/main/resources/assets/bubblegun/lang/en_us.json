@@ -853,6 +853,7 @@
   "command.bubblegun.fx.settings": "Effects: %s",
   "command.bubblegun.fx.list": "%s effect(s): %s",
   "command.bubblegun.fx.stats": "Particles %s/%s, effects playing %s, effect files %s; %s; post-processing %s",
+  "command.bubblegun.fx.vfx_stats": "Projectile VFX: %s",
   "item.bubblegun.bubblewood_bow": "Bubblewood Bow",
   "item.bubblegun.bubblewood_bow.role": "Starter bow: a steady draw, soap inlays.",
   "item.bubblegun.bubblewood_bow.special": "Hits leave a soap mark: marked foes take more ranged damage.",
