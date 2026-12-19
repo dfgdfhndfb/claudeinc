@@ -31,7 +31,7 @@ public final class WeaponPoseSolver {
      * Everything one frame's pose depends on.
      *
      * @param style         how this kind of weapon is held
-     * @param eye           the sight point in the weapon's space, blocks ({@code scope_eye}, or the style's default)
+     * @param eye           the sight point in the weapon's space, blocks ({@link WeaponShape#sight})
      * @param center        the weapon's middle in its space, blocks (inspecting turns it about this)
      * @param mirrored      whether it is held in the left hand (mirrors the hold across the view)
      * @param aim           how far it is raised to the eye, 0..1 (already eased)
@@ -61,13 +61,15 @@ public final class WeaponPoseSolver {
         float aim = clamp01(input.aim());
         float scale = style.scale();
 
-        // Hip and aim: at the hip the grip sits at the style's spot, turned; aimed, the sight is on the crosshair.
+        // Hip and aim: at the hip the grip sits at the style's spot, turned; aimed, the sight is on the crosshair
+        // (or beside it, for a bow), canted about it.
         Vec3 hip = mirror(style.hip(), side);
         Rotation hipTurn = Rotation.yawPitchRoll(style.hipYaw() * side, style.hipPitch(), style.hipRoll() * side);
-        Vec3 aimSpot = new Vec3(0.0f, -style.eyeHeight(), -style.eyeDistance());
-        Vec3 aimed = aimSpot.subtract(input.eye().scale(scale));
+        Vec3 aimSpot = new Vec3(style.aimSide() * side, -style.eyeHeight(), -style.eyeDistance());
+        Rotation aimTurn = Rotation.aboutZ(-style.aimRoll() * side);
+        Vec3 aimed = aimSpot.subtract(aimTurn.rotate(input.eye().scale(scale)));
         Vec3 translation = hip.lerp(aimed, aim);
-        Rotation rotation = hipTurn.slerp(Rotation.IDENTITY, aim);
+        Rotation rotation = hipTurn.slerp(aimTurn, aim);
 
         // Sprinting carries it low and across, less the more it is aimed.
         float sprint = clamp01(input.sprint()) * (1.0f - aim);

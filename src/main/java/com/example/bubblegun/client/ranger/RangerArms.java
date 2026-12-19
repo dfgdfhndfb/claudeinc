@@ -1,6 +1,7 @@
 package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.client.ranger.logic.ArmReach;
+import com.example.bubblegun.client.ranger.logic.ArmRig;
 import com.example.bubblegun.client.ranger.logic.Vec3;
 import com.example.bubblegun.visual.VisualConfig;
 import net.fabricmc.api.EnvType;
@@ -35,20 +36,8 @@ import org.joml.Quaternionf;
 @Environment(EnvType.CLIENT)
 public final class RangerArms {
 
-    /** Shoulders in view space for a right-handed holder, blocks (mirrored for the left hand). */
-    private static final Vec3 MAIN_SHOULDER = new Vec3(0.44f, -0.72f, 0.14f);
-    private static final Vec3 OFF_SHOULDER = new Vec3(-0.46f, -0.74f, 0.12f);
-    /** Where the off hand rests, out of view, before it joins a one-handed weapon. */
-    private static final Vec3 OFF_REST = new Vec3(-0.5f, -1.1f, -0.25f);
-    /** Where the hands hold, in each arm part's own space (pixels from its pivot), as the game's held items. */
-    private static final Vec3 RIGHT_HAND = new Vec3(-1.0f, 10.0f, -2.0f);
-    private static final Vec3 LEFT_HAND = new Vec3(1.0f, 10.0f, -2.0f);
-    /** Arms are drawn at this share of the game's size so they frame the weapon rather than hide it. */
-    private static final float ARM_SIZE = 0.8f;
     /** Half the size of the debug markers at grips and hands, blocks. */
     private static final double MARKER = 0.012;
-    /** The off arm is not drawn while it is less than this far in. */
-    private static final float OFF_HAND_SHOWN = 0.05f;
 
     private RangerArms() {
     }
@@ -73,22 +62,19 @@ public final class RangerArms {
             return;
         }
         Identifier skin = player.getSkinTextures().texture();
-        float side = mirrored ? -1.0f : 1.0f;
-        boolean mainIsRight = !mirrored;
-        arm(player, model, skin, mainIsRight, mirror(MAIN_SHOULDER, side), mainGrip, matrices, consumers, light);
-        if (offGrip != null && offAmount > OFF_HAND_SHOWN) {
-            Vec3 grip = mirror(OFF_REST, side).lerp(offGrip, Math.min(1.0f, offAmount));
-            arm(player, model, skin, !mainIsRight, mirror(OFF_SHOULDER, side), grip, matrices, consumers, light);
+        ArmRig.Arms arms = ArmRig.place(mirrored, mainGrip, offGrip, offAmount);
+        arm(player, model, skin, arms.mainRight(), arms.main(), mainGrip, matrices, consumers, light);
+        if (arms.off() != null && arms.offTarget() != null) {
+            arm(player, model, skin, !arms.mainRight(), arms.off(), arms.offTarget(), matrices, consumers, light);
         }
     }
 
-    /** Draws one arm and its sleeve reaching from the shoulder to the grip. */
+    /** Draws one placed arm and its sleeve; {@code grip} is only marked in the debug view. */
     private static void arm(AbstractClientPlayerEntity player, PlayerEntityModel<AbstractClientPlayerEntity> model,
-                            Identifier skin, boolean right, Vec3 shoulder, Vec3 grip, MatrixStack matrices,
+                            Identifier skin, boolean right, ArmReach.Arm placed, Vec3 grip, MatrixStack matrices,
                             VertexConsumerProvider consumers, int light) {
         ModelPart arm = right ? model.rightArm : model.leftArm;
         ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
-        ArmReach.Arm placed = ArmReach.reach(shoulder, grip, right ? RIGHT_HAND : LEFT_HAND, ARM_SIZE, Vec3.UP);
         ModelTransform armTransform = arm.getTransform();
         ModelTransform sleeveTransform = sleeve.getTransform();
         boolean sleeveVisible = sleeve.visible;
@@ -109,7 +95,7 @@ public final class RangerArms {
             // The grip (green) and the hand's end (red) must be one point.
             VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
             marker(matrices, lines, grip, 0.0f, 1.0f, 0.2f);
-            marker(matrices, lines, placed.apply(right ? RIGHT_HAND : LEFT_HAND), 1.0f, 0.15f, 0.15f);
+            marker(matrices, lines, placed.apply(ArmRig.hand(right)), 1.0f, 0.15f, 0.15f);
         }
         arm.setTransform(armTransform);
         sleeve.setTransform(sleeveTransform);
@@ -129,9 +115,5 @@ public final class RangerArms {
         EntityRenderer<? super AbstractClientPlayerEntity> renderer = MinecraftClient.getInstance()
                 .getEntityRenderDispatcher().getRenderer(player);
         return renderer instanceof PlayerEntityRenderer playerRenderer ? playerRenderer.getModel() : null;
-    }
-
-    private static Vec3 mirror(Vec3 point, float side) {
-        return new Vec3(point.x() * side, point.y(), point.z());
     }
 }

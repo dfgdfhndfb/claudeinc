@@ -10,6 +10,7 @@ import com.example.bubblegun.client.ranger.logic.HoldStyle;
 import com.example.bubblegun.client.ranger.logic.Placement;
 import com.example.bubblegun.client.ranger.logic.Vec3;
 import com.example.bubblegun.client.ranger.logic.WeaponPoseSolver;
+import com.example.bubblegun.client.ranger.logic.WeaponShape;
 import com.example.bubblegun.ranger.core.RangerEvent;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
@@ -54,7 +55,6 @@ public final class RangerFirstPerson {
     private static final float SCOPE_HIDES = 0.98f;
     /** The hand projection's fixed field of view, degrees (the game draws held items at 70 whatever the setting). */
     private static final double HAND_FOV_DEGREES = 70.0;
-    private static final float PIXEL = 1.0f / 16.0f;
 
     private static final RangerWeaponAnimator ANIMATOR = new RangerWeaponAnimator();
 
@@ -95,12 +95,11 @@ public final class RangerFirstPerson {
             return;
         }
         HoldStyle style = HoldStyle.of(weapon.entry().category());
-        RangerModels.Anchors anchors = RangerModels.anchors(weapon.id());
+        WeaponShape shape = RangerModels.shape(weapon.id());
         boolean mirrored = player.getMainArm() == Arm.LEFT;
-        Vec3 eye = anchors.eye() != null ? anchors.eye() : style.defaultEye().scale(PIXEL);
         RangerAnimations.Played inspect = RangerAnimations.action(player, RangerEvent.INSPECT, tickDelta);
         float[] sway = RangerView.sway(tickDelta);
-        WeaponPoseSolver.Input input = new WeaponPoseSolver.Input(style, eye, anchors.center(), mirrored,
+        WeaponPoseSolver.Input input = new WeaponPoseSolver.Input(style, shape.sight(style), shape.center(), mirrored,
                 RangerView.aim(tickDelta), RangerView.sprint(tickDelta), equipProgress, player.age + tickDelta,
                 player.limbAnimator.getPos(tickDelta), Math.min(1.0f, player.limbAnimator.getSpeed(tickDelta)),
                 sway[0], sway[1], sway[2], RangerView.recoil(tickDelta),
@@ -130,9 +129,9 @@ public final class RangerFirstPerson {
         matrices.pop();
 
         Vec3 gripRight = drawn("grip_r", toLocal, placement.apply(Vec3.ZERO));
-        Vec3 gripLeft = anchors.gripLeft() == null ? null
-                : drawn("grip_l", toLocal, placement.apply(anchors.gripLeft()));
-        float offHand = style.twoHanded() ? 1.0f : RangerView.aim(tickDelta);
+        Vec3 gripLeft = shape.gripLeft() == null ? null
+                : drawn("grip_l", toLocal, placement.apply(shape.gripLeft()));
+        float offHand = style.offHand().amount(RangerView.aim(tickDelta));
         RangerArms.draw(player, matrices, consumers, light, mirrored, gripRight, gripLeft, offHand);
         recordInWorld(player, tickDelta);
     }

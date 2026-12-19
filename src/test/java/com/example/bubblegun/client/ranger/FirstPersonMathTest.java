@@ -59,7 +59,7 @@ class FirstPersonMathTest {
             WeaponPoseSolver.Input aimed = input(style, 1.0f, false);
             Placement placement = WeaponPoseSolver.solve(aimed);
             Vec3 sight = placement.apply(aimed.eye());
-            assertNear(new Vec3(0.0f, -style.eyeHeight(), -style.eyeDistance()), sight, 1.0e-3f,
+            assertNear(new Vec3(style.aimSide(), -style.eyeHeight(), -style.eyeDistance()), sight, 1.0e-3f,
                     category + " sight on the crosshair");
             assertNear(new Vec3(0.0f, 0.0f, -1.0f), placement.rotation().rotate(new Vec3(0.0f, 0.0f, -1.0f)),
                     1.0e-3f, category + " barrel straight ahead");

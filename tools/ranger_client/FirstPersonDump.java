@@ -10,12 +10,14 @@ import com.example.bubblegun.client.geo.GeoParameter;
 import com.example.bubblegun.client.geo.GeoPose;
 import com.example.bubblegun.client.geo.GeoQuad;
 import com.example.bubblegun.client.ranger.logic.ArmReach;
+import com.example.bubblegun.client.ranger.logic.ArmRig;
 import com.example.bubblegun.client.ranger.logic.HoldStyle;
 import com.example.bubblegun.client.ranger.logic.Placement;
 import com.example.bubblegun.client.ranger.logic.RecoilSprings;
 import com.example.bubblegun.client.ranger.logic.Rotation;
 import com.example.bubblegun.client.ranger.logic.Vec3;
 import com.example.bubblegun.client.ranger.logic.WeaponPoseSolver;
+import com.example.bubblegun.client.ranger.logic.WeaponShape;
 import com.example.bubblegun.ranger.core.RangerRoster;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import com.google.gson.JsonArray;
@@ -32,10 +34,11 @@ import java.util.Map;
 
 /**
  * Builds one first person frame of a ranger weapon the way {@code RangerFirstPerson} does, with the mod's own pure
- * code: the model baked by {@code GeoModelParser}, its pose from an {@code AnimationController} (a bow's
- * {@code draw} scrubbed by the draw, as {@code RangerWeaponAnimator} binds it), the weapon placed by
- * {@code WeaponPoseSolver} and turned into the model's space as {@code RangerModels.toWeaponSpace} does, the bones
- * placed as {@code GeoRenderer} places them, and the arms reaching with {@code ArmReach} for the grips.
+ * code: the model baked by {@code GeoModelParser}, its pose from an {@code AnimationController} (a bow's {@code draw}
+ * scrubbed by the draw, as {@code RangerWeaponAnimator} binds it), the weapon placed by {@code WeaponPoseSolver}
+ * (sight line from {@code WeaponShape}) and turned into the model's space as {@code RangerModels.toWeaponSpace} does,
+ * the bones placed as {@code GeoRenderer} places them, and the arms reaching for the grips as {@code ArmRig} places
+ * them.
  *
  * <p>The game's hand pass starts its matrix stack with the inverse camera rotation; the anchors read out of it are
  * brought back with the inverse of that base (the fix) or, with {@code --old}, taken as they are (the bug), so both
@@ -48,13 +51,6 @@ public final class FirstPersonDump {
 
     private static final float PIXEL = 1.0f / 16.0f;
     private static final float GROUND = 24.0f;
-    private static final Vec3 MAIN_SHOULDER = new Vec3(0.44f, -0.72f, 0.14f);
-    private static final Vec3 OFF_SHOULDER = new Vec3(-0.46f, -0.74f, 0.12f);
-    private static final Vec3 OFF_REST = new Vec3(-0.5f, -1.1f, -0.25f);
-    private static final Vec3 RIGHT_HAND = new Vec3(-1.0f, 10.0f, -2.0f);
-    private static final Vec3 LEFT_HAND = new Vec3(1.0f, 10.0f, -2.0f);
-    private static final float ARM_SIZE = 0.8f;
-
     private FirstPersonDump() {
     }
 
@@ -74,12 +70,10 @@ public final class FirstPersonDump {
         Map<String, GeoAnimation> animations = animations(resources, id);
         GeoPose pose = pose(model, animations, id, category, draw);
 
-        // The weapon's placement (RangerFirstPerson): eye and centre from the model's rest anchors.
-        Vec3 muzzle = rest(model, "muzzle", new Vec3(0, 0, -0.75f));
-        Vec3 eye = rest(model, "scope_eye", style.defaultEye().scale(PIXEL));
-        Vec3 restLeft = rest(model, "grip_l", null);
-        Placement placement = WeaponPoseSolver.solve(new WeaponPoseSolver.Input(style, eye,
-                Vec3.ZERO.lerp(muzzle, 0.5f), mirrored, aim, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+        // The weapon's placement (RangerFirstPerson): sight line and centre from the model's shape at rest.
+        WeaponShape shape = WeaponShape.of(model);
+        Placement placement = WeaponPoseSolver.solve(new WeaponPoseSolver.Input(style, shape.sight(style),
+                shape.center(), mirrored, aim, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
                 RecoilSprings.Offset.NONE, -1.0f));
 
         // The hand pass's base: inverse camera rotation plus the view bob.
@@ -113,14 +107,12 @@ public final class FirstPersonDump {
         }
 
         // Arms (RangerArms): the anchors read back with the base's inverse (fixed) or as they are (old).
-        float side = mirrored ? -1.0f : 1.0f;
         Vec3 mainGrip = read(base, recorded.getOrDefault("grip_r", base.apply(placement.apply(Vec3.ZERO))), old);
-        armBox(quads, mirror(MAIN_SHOULDER, side), mainGrip, !mirrored, "arm");
-        Vec3 offGrip = restLeft == null ? null : read(base, recorded.get("grip_l"), old);
-        float offAmount = style.twoHanded() ? 1.0f : aim;
-        if (offGrip != null && offAmount > 0.05f) {
-            Vec3 grip = mirror(OFF_REST, side).lerp(offGrip, Math.min(1.0f, offAmount));
-            armBox(quads, mirror(OFF_SHOULDER, side), grip, mirrored, "arm_off");
+        Vec3 offGrip = shape.gripLeft() == null ? null : read(base, recorded.get("grip_l"), old);
+        ArmRig.Arms arms = ArmRig.place(mirrored, mainGrip, offGrip, style.offHand().amount(aim));
+        armBox(quads, arms.main(), arms.mainRight(), "arm");
+        if (arms.off() != null) {
+            armBox(quads, arms.off(), !arms.mainRight(), "arm_off");
         }
         // Markers: where the grips really are on screen (base cancels against the model-view in the game).
         for (Map.Entry<String, Vec3> entry : recorded.entrySet()) {
@@ -142,15 +134,6 @@ public final class FirstPersonDump {
         // translate(0, 24/16, 0); scale(-1, -1, 1) with points in pixels.
         Vec3 weapon = new Vec3(-model[0] * PIXEL, (GROUND - model[1]) * PIXEL, model[2] * PIXEL);
         return placement.apply(weapon);
-    }
-
-    private static Vec3 rest(GeoModel model, String name, Vec3 fallback) {
-        int index = model.boneIndex(name);
-        if (index < 0) {
-            return fallback;
-        }
-        GeoBone bone = model.bone(index);
-        return new Vec3(-bone.pivotX() * PIXEL, (GROUND - bone.pivotY()) * PIXEL, bone.pivotZ() * PIXEL);
     }
 
     private static GeoPose pose(GeoModel model, Map<String, GeoAnimation> animations, String id,
@@ -194,12 +177,11 @@ public final class FirstPersonDump {
         return matrices;
     }
 
-    /** The game's arm cuboid (and its sleeve, 0.25 larger) placed by ArmReach. */
-    private static void armBox(JsonArray quads, Vec3 shoulder, Vec3 grip, boolean right, String kind) {
-        ArmReach.Arm arm = ArmReach.reach(shoulder, grip, right ? RIGHT_HAND : LEFT_HAND, ARM_SIZE, Vec3.UP);
+    /** The game's arm cuboid placed by ArmRig, and a marker where its hand ends. */
+    private static void armBox(JsonArray quads, ArmReach.Arm arm, boolean right, String kind) {
         float x0 = right ? -3.0f : -1.0f;
         box(quads, arm, x0, -2.0f, -2.0f, x0 + 4.0f, 10.0f, 2.0f, kind);
-        marker(quads, arm.apply(right ? RIGHT_HAND : LEFT_HAND), "hand");
+        marker(quads, arm.apply(ArmRig.hand(right)), "hand");
     }
 
     private static void box(JsonArray quads, ArmReach.Arm arm, float x0, float y0, float z0, float x1, float y1,
@@ -241,10 +223,6 @@ public final class FirstPersonDump {
         coordinates.add(point.y());
         coordinates.add(point.z());
         polygon.add(coordinates);
-    }
-
-    private static Vec3 mirror(Vec3 point, float side) {
-        return new Vec3(point.x() * side, point.y(), point.z());
     }
 
     private static GeoModel load(Path resources, String id) throws IOException {
