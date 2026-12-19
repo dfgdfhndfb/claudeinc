@@ -16,10 +16,12 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -131,6 +133,18 @@ public final class VfxDirector {
         performance.recordFrame(System.nanoTime() - begin);
     }
 
+    /** Stops the phases a source started (a cancelled charge, a shooter who left), all of them or one phase. */
+    public void stop(Entity source, @Nullable VfxPhase phase) {
+        for (int index = active.size() - 1; index >= 0; index--) {
+            VfxTimeline<VfxSubject> timeline = active.get(index);
+            VfxSubject subject = timeline.subject();
+            if (subject != null && subject.source() == source && (phase == null || timeline.phase() == phase)) {
+                active.remove(index);
+                pool.release(timeline);
+            }
+        }
+    }
+
     /** Stops everything (a world change or disconnect); every timeline goes back to the pool. */
     public void clear() {
         for (VfxTimeline<VfxSubject> timeline : active) {
@@ -228,7 +242,7 @@ public final class VfxDirector {
     private static float sizeFactor(VfxCue cue, VfxSubject subject, VfxTimeline<VfxSubject> timeline) {
         return switch (cue.scaleBy()) {
             case NONE -> 1.0f;
-            case CHARGE, POWER -> 0.45f + 0.55f * Math.min(2.0f, timeline.power());
+            case CHARGE, POWER -> 0.45f + 0.55f * Math.min(2.0f, subject.strength());
             case TARGET_SIZE -> Math.max(0.6f, Math.min(IMPACT_MAX_SCALE, subject.targetSize()));
         };
     }

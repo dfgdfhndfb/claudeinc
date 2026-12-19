@@ -5,6 +5,12 @@ import com.example.bubblegun.client.fx.FxParams;
 import com.example.bubblegun.client.fx.game.FxAnchors;
 import com.example.bubblegun.client.ranger.logic.RangerStyles;
 import com.example.bubblegun.client.ranger.logic.ShotLooks;
+import com.example.bubblegun.client.vfx.PerformanceManager;
+import com.example.bubblegun.client.vfx.VfxPhase;
+import com.example.bubblegun.client.vfx.VfxProfile;
+import com.example.bubblegun.client.vfx.game.ProjectileTrailRenderer;
+import com.example.bubblegun.client.vfx.game.VfxDirector;
+import com.example.bubblegun.client.vfx.game.VfxSubject;
 import com.example.bubblegun.ranger.core.RangerEvent;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import net.fabricmc.api.EnvType;
@@ -30,6 +36,9 @@ import java.util.Map;
  * round the muzzle in three stages that replace each other as the charge grows; the rest (ejected bubbles, a jam's
  * foam, a mode click, a finished reload, a special's activation, drawing the weapon) is played where it happens.
  *
+ * <p>A weapon with a visual profile (docs/ranger/VFX.md) plays its profile's preparation, charge, full charge and
+ * release phases at the muzzle instead of the matching layers here (ejection and camera shake stay).
+ *
  * <p>The muzzle is where the weapon's {@code muzzle} bone was last drawn (first or third person, recorded with
  * {@link FxAnchors}); before it has been drawn, a point in front of the shooter's eyes stands in.
  */
@@ -51,6 +60,8 @@ public final class RangerFx {
 
     /** The charge stage shown on each charging player (by entity), so it changes only when it must. */
     private static final Map<Entity, Integer> CHARGE_STAGES = new HashMap<>();
+    /** How far each charging player has charged, read live by their weapon profile's charge phase. */
+    private static final Map<Entity, Float> CHARGE_LEVELS = new HashMap<>();
     @Nullable
     private static ClientWorld world;
 
@@ -63,9 +74,17 @@ public final class RangerFx {
         int secondary = weapon.secondary();
         WeaponCategory category = weapon.entry().category();
         Vec3d aim = shooter.getRotationVec(1.0f);
+        VfxProfile profile = profile(weapon);
         switch (event) {
-            case FIRE, FIRE_CHARGED -> shot(shooter, weapon, event == RangerEvent.FIRE_CHARGED && power >= FULL,
-                    accent, secondary, aim);
+            case FIRE, FIRE_CHARGED -> {
+                boolean charged = event == RangerEvent.FIRE_CHARGED && power >= FULL;
+                boolean released = profile != null && profile.dresses(VfxPhase.RELEASE);
+                if (released) {
+                    VfxDirector.get().start(profile, VfxPhase.RELEASE, VfxSubject.muzzle(shooter,
+                            () -> muzzle(shooter), charged ? 1.0f : power, priority(shooter), null));
+                }
+                shot(shooter, weapon, charged, accent, secondary, aim, released);
+            }
             case SPECIAL -> {
                 spawn(ShotLooks.muzzle(weapon.id()), muzzle(shooter), aimed(aim, 1.0f, 1.0f));
                 spawn("special", muzzle(shooter), accented(accent, aim, 1.0f));
@@ -81,14 +100,25 @@ public final class RangerFx {
                 }
             }
             case CHARGE_FULL -> {
-                spawn("charge_full", muzzle(shooter), accented(accent, aim, 1.0f));
-                if (category == WeaponCategory.BOW) {
-                    BubbleFX.attachAura(shooter, id("draw_full"), FxParams.DEFAULT.withTint(accent), MUZZLE);
+                if (profile != null && profile.dresses(VfxPhase.CHARGE_FULL)) {
+                    VfxDirector.get().start(profile, VfxPhase.CHARGE_FULL, VfxSubject.muzzle(shooter,
+                            () -> muzzle(shooter), 1.0f, priority(shooter), null));
+                } else {
+                    spawn("charge_full", muzzle(shooter), accented(accent, aim, 1.0f));
+                    if (category == WeaponCategory.BOW) {
+                        BubbleFX.attachAura(shooter, id("draw_full"), FxParams.DEFAULT.withTint(accent), MUZZLE);
+                    }
                 }
             }
             case CHARGE_CANCEL -> {
                 spawn("charge_cancel", muzzle(shooter), FxParams.DEFAULT.withTint(accent));
                 stopCharge(shooter);
+            }
+            case DRAW_START -> {
+                if (profile != null && profile.dresses(VfxPhase.PREPARE)) {
+                    VfxDirector.get().start(profile, VfxPhase.PREPARE, VfxSubject.muzzle(shooter,
+                            () -> muzzle(shooter), 0.0f, priority(shooter), null));
+                }
             }
             case EMPTY -> spawn("empty", muzzle(shooter), FxParams.DEFAULT);
             case JAM -> spawn("jam", bone(shooter, EJECT), FxParams.DEFAULT);
@@ -96,32 +126,35 @@ public final class RangerFx {
             case RELOAD_END -> spawn("reload_done", bone(shooter, EJECT), accented(accent, aim, 1.0f));
             case EQUIP -> spawn("equip", bone(shooter, "grip_r"), FxParams.DEFAULT.withTint(
                     RangerStyles.opaque(weapon.entry().rarity().color())));
-            case DRAW_START, RELOAD_START, INSPECT, UNEQUIP -> {
-                // Drawing builds up through the charge stages; the others show in the weapon's own animation.
+            case RELOAD_START, INSPECT, UNEQUIP -> {
+                // These show in the weapon's own animation.
             }
         }
     }
 
     /** The layers of one shot. */
     private static void shot(Entity shooter, RangerHeld.Weapon weapon, boolean charged, int accent, int secondary,
-                             Vec3d aim) {
+                             Vec3d aim, boolean released) {
         WeaponCategory category = weapon.entry().category();
         int rank = ShotLooks.rank(weapon.entry().rarity());
         boolean emphasised = charged && ShotLooks.emphasisesCharge(category, rank);
         Vec3d muzzle = muzzle(shooter);
         RangerShotLooks.recordShot(shooter, charged);
-        // The weapon's own muzzle carries its colours; its screen effects are full only on a full charge.
-        spawn(ShotLooks.muzzle(weapon.id()), muzzle, aimed(aim, emphasised ? ShotLooks.CHARGED_MUZZLE_SCALE : 1.0f,
-                ShotLooks.screenStrength(charged)));
-        if (charged) {
-            spawn("muzzle_charged", muzzle, accented(secondary, aim, emphasised ? ShotLooks.CHARGED_SCALE : 1.0f));
-        }
-        if (emphasised && ShotLooks.flashesScreen(rank)) {
-            spawn(ShotLooks.CHARGED_FLASH, muzzle, accented(accent, aim, 1.0f));
-        }
-        float pulse = weapon.spec().recoil().energyPulse();
-        if (pulse > 0.0f) {
-            spawn("muzzle_energy", muzzle, accented(accent, aim, 0.8f + 0.4f * pulse).withStrength(pulse));
+        if (!released) {
+            // The weapon's own muzzle carries its colours; its screen effects are full only on a full charge.
+            spawn(ShotLooks.muzzle(weapon.id()), muzzle, aimed(aim,
+                    emphasised ? ShotLooks.CHARGED_MUZZLE_SCALE : 1.0f, ShotLooks.screenStrength(charged)));
+            if (charged) {
+                spawn("muzzle_charged", muzzle, accented(secondary, aim,
+                        emphasised ? ShotLooks.CHARGED_SCALE : 1.0f));
+            }
+            if (emphasised && ShotLooks.flashesScreen(rank)) {
+                spawn(ShotLooks.CHARGED_FLASH, muzzle, accented(accent, aim, 1.0f));
+            }
+            float pulse = weapon.spec().recoil().energyPulse();
+            if (pulse > 0.0f) {
+                spawn("muzzle_energy", muzzle, accented(accent, aim, 0.8f + 0.4f * pulse).withStrength(pulse));
+            }
         }
         if (category == WeaponCategory.PISTOL || category == WeaponCategory.RIFLE
                 || category == WeaponCategory.SNIPER) {
@@ -141,6 +174,11 @@ public final class RangerFx {
      * off when it stops charging. Call every client tick for every player holding a ranger weapon.
      */
     public static void updateCharge(Entity shooter, RangerHeld.Weapon weapon, float charge) {
+        VfxProfile profile = profile(weapon);
+        if (profile != null && profile.dresses(VfxPhase.CHARGE)) {
+            chargeFromProfile(shooter, profile, charge);
+            return;
+        }
         int stage = RangerStyles.chargeStage(charge);
         Integer shown = CHARGE_STAGES.get(shooter);
         if (shown != null && shown == stage) {
@@ -159,8 +197,34 @@ public final class RangerFx {
         }
     }
 
+    /**
+     * The charge phase of a weapon's profile: starts as the charge begins, its cues sized by the charge as it grows,
+     * and stops when the charge drops back to nothing.
+     */
+    private static void chargeFromProfile(Entity shooter, VfxProfile profile, float charge) {
+        boolean charging = Float.isFinite(charge) && charge > 0.0f;
+        Float shown = CHARGE_LEVELS.get(shooter);
+        if (!charging) {
+            if (shown != null) {
+                CHARGE_LEVELS.remove(shooter);
+                VfxDirector.get().stop(shooter, VfxPhase.CHARGE);
+            }
+            return;
+        }
+        CHARGE_LEVELS.put(shooter, Math.min(1.0f, charge));
+        if (shown == null) {
+            VfxDirector.get().start(profile, VfxPhase.CHARGE, VfxSubject.muzzle(shooter, () -> muzzle(shooter),
+                    charge, priority(shooter), () -> CHARGE_LEVELS.getOrDefault(shooter, 0.0f)));
+        }
+    }
+
     /** Takes a player's charge effects off (a shot, a cancel, the weapon put away). */
     public static void stopCharge(Entity shooter) {
+        if (CHARGE_LEVELS.remove(shooter) != null) {
+            VfxDirector.get().stop(shooter, VfxPhase.CHARGE);
+        }
+        VfxDirector.get().stop(shooter, VfxPhase.PREPARE);
+        VfxDirector.get().stop(shooter, VfxPhase.CHARGE_FULL);
         Integer shown = CHARGE_STAGES.remove(shooter);
         if (shown != null && shown > 0) {
             BubbleFX.detachAura(shooter, id("charge_" + shown), MUZZLE);
@@ -173,7 +237,9 @@ public final class RangerFx {
         if (client.world != world) {
             world = client.world;
             CHARGE_STAGES.clear();
+            CHARGE_LEVELS.clear();
         }
+        CHARGE_LEVELS.keySet().removeIf(entity -> entity.isRemoved() || RangerHeld.held(entity) == null);
         Iterator<Map.Entry<Entity, Integer>> stages = CHARGE_STAGES.entrySet().iterator();
         while (stages.hasNext()) {
             Entity entity = stages.next().getKey();
@@ -187,6 +253,23 @@ public final class RangerFx {
     /** Forgets everything (joining a world). */
     public static void clear() {
         CHARGE_STAGES.clear();
+        CHARGE_LEVELS.clear();
+    }
+
+    /** The weapon's visual profile, or null if it has none (its older effects play). */
+    @Nullable
+    private static VfxProfile profile(RangerHeld.Weapon weapon) {
+        VfxDirector director = VfxDirector.get();
+        return director.has(weapon.id()) ? director.profile(weapon.id()) : null;
+    }
+
+    /** Whose a shot is, for the effects budget. */
+    private static PerformanceManager.Priority priority(Entity shooter) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (shooter == client.player) {
+            return PerformanceManager.Priority.OWN;
+        }
+        return ProjectileTrailRenderer.priorityOf(shooter);
     }
 
     /** Where the shooter's weapon's muzzle is. */

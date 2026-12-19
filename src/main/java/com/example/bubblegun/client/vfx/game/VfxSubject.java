@@ -8,6 +8,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -22,21 +23,34 @@ import java.util.function.Supplier;
  * @param targetSize  the struck creature's size (its larger bounding box side, blocks; 1 when none)
  * @param power       the shot's power: draw or charge 0..1, 1 for a full charge, more for a special's variants
  * @param priority    whose it is
+ * @param source      who caused it (the shooter), so it can be stopped with them; or null
+ * @param charge      how far the weapon is charged now (cues sized by charge grow with it), or null to use power
  */
 @Environment(EnvType.CLIENT)
 public record VfxSubject(@Nullable Entity projectile, Vec3d at, @Nullable Entity target,
                          @Nullable Supplier<Vec3d> muzzle, Vec3d direction, float targetSize, float power,
-                         PerformanceManager.Priority priority) {
+                         PerformanceManager.Priority priority, @Nullable Entity source,
+                         @Nullable DoubleSupplier charge) {
 
     /** A phase at a point, facing a way. */
     public static VfxSubject at(Vec3d at, Vec3d direction, float power, PerformanceManager.Priority priority) {
-        return new VfxSubject(null, at, null, null, direction, 1.0f, power, priority);
+        return new VfxSubject(null, at, null, null, direction, 1.0f, power, priority, null, null);
     }
 
-    /** A phase following a projectile. */
-    public static VfxSubject following(Entity projectile, float power, PerformanceManager.Priority priority) {
-        return new VfxSubject(projectile, projectile.getPos(), null, null, projectile.getVelocity(), 1.0f, power,
-                priority);
+    /** A phase at a shooter's muzzle, facing where they aim. */
+    public static VfxSubject muzzle(Entity shooter, Supplier<Vec3d> muzzle, float power,
+                                    PerformanceManager.Priority priority, @Nullable DoubleSupplier charge) {
+        return new VfxSubject(null, muzzle.get(), null, muzzle, shooter.getRotationVec(1.0f), 1.0f, power, priority,
+                shooter, charge);
+    }
+
+    /** How strong the shot is now: the live charge if there is one, else its power. */
+    public float strength() {
+        if (charge != null) {
+            double now = charge.getAsDouble();
+            return Double.isFinite(now) ? (float) Math.max(0.0, now) : power;
+        }
+        return power;
     }
 
     /** Where an effect following {@code what} plays now. */

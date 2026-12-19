@@ -54,6 +54,12 @@ public record VfxProfile(String id, String archetype, Map<String, Integer> palet
         return List.of();
     }
 
+    /** Whether the profile dresses this phase itself (not through a stand-in). */
+    public boolean dresses(VfxPhase phase) {
+        List<VfxCue> cues = phases.get(phase);
+        return cues != null && !cues.isEmpty();
+    }
+
     /** A colour of this profile's palette. */
     public int color(VfxTint tint) {
         return tint.resolve(palette);

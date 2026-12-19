@@ -85,7 +85,7 @@ public final class RangerProjectileVfx {
             }
         }
         VfxDirector.get().start(profile, VfxPhase.FLIGHT, new VfxSubject(projectile, projectile.getPos(), null,
-                null, projectile.getVelocity(), 1.0f, projectile.power(), priority));
+                null, projectile.getVelocity(), 1.0f, projectile.power(), priority, projectile.getOwner(), null));
         DRESSED.add(projectile);
         return true;
     }
@@ -114,7 +114,8 @@ public final class RangerProjectileVfx {
         Vec3d direction = new Vec3d(payload.dirX(), payload.dirY(), payload.dirZ());
         PerformanceManager.Priority priority = ProjectileTrailRenderer.priorityOf(projectile);
         VfxSubject subject = new VfxSubject(kind.fliesOn() ? projectile : null, at, target, null, direction,
-                payload.targetSize() > 0.0f ? payload.targetSize() : 1.0f, projectile.power(), priority);
+                payload.targetSize() > 0.0f ? payload.targetSize() : 1.0f, projectile.power(), priority,
+                projectile.getOwner(), null);
         VfxDirector director = VfxDirector.get();
         director.start(profile, VfxPhase.of(kind), subject);
         if (payload.has(RangerImpactPayload.EXPLODED) && kind != ImpactKind.EXPLODE) {
