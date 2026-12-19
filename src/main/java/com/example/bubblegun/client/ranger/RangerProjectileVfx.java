@@ -53,10 +53,17 @@ public final class RangerProjectileVfx {
         };
     }
 
-    /** A projectile's profile: its weapon's, else its look's base, else null. */
+    /**
+     * A projectile's profile: its weapon's for its look ({@code <weapon>/<look>}: a split's mini bubbles, a portal's
+     * spear), else its weapon's, else its look's base, else null.
+     */
     @Nullable
     public static VfxProfile profileOf(RangerProjectileEntity projectile) {
         VfxDirector director = VfxDirector.get();
+        String forLook = projectile.weaponId() + "/" + projectile.visual().name().toLowerCase(Locale.ROOT);
+        if (director.has(forLook)) {
+            return director.profile(forLook);
+        }
         if (director.has(projectile.weaponId())) {
             return director.profile(projectile.weaponId());
         }

@@ -1,4 +1,10 @@
 {
+  "ranger.bubblegun.gate_mode": "Врата пузырей: %s",
+  "ranger.bubblegun.gate_mode.single": "Одна цель",
+  "ranger.bubblegun.gate_mode.barrage": "Шквал",
+  "ranger.bubblegun.gate_mode.spiral": "Спираль",
+  "ranger.bubblegun.gate_mode.rain": "Дождь",
+  "ranger.bubblegun.gate_mode.judgment": "Приговор",
   "item.bubblegun.bubble_gun": "Пузырьковый пистолет",
   "item.bubblegun.bubble_shot": "Пузырь",
   "entity.bubblegun.bubble_projectile": "Пузырь",

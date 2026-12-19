@@ -18,6 +18,8 @@ public final class RangerComponents {
     public static final ComponentType<Integer> MAGAZINE = register("ranger_magazine", Codec.INT);
     /** Index of the fire mode in the weapon's {@code RangerWeaponSpec#modes()}. */
     public static final ComponentType<Integer> FIRE_MODE = register("ranger_mode", Codec.INT);
+    /** The mode of a weapon's special attack (Gate of Bubbles' volley), switched with sneak + special. */
+    public static final ComponentType<Integer> SPECIAL_MODE = register("ranger_special_mode", Codec.INT);
     /** Item id (without the namespace) of the ammunition the player picked, e.g. {@code frost_bubble_ammo}. */
     public static final ComponentType<String> AMMO = Registry.register(Registries.DATA_COMPONENT_TYPE,
             Identifier.of(BubbleGunMod.MOD_ID, "ranger_ammo"),

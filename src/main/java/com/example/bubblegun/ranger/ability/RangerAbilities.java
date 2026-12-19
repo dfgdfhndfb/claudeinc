@@ -1,6 +1,7 @@
 package com.example.bubblegun.ranger.ability;
 
 import com.example.bubblegun.ranger.core.ProjectileTraits;
+import com.example.bubblegun.ranger.core.SpecialKind;
 
 import java.util.Map;
 
@@ -19,19 +20,15 @@ public final class RangerAbilities {
             Map.entry("serpent_assault_rifle", new StreakAbilities.SerpentVenom()),
             Map.entry("draconic_assault", new PowerAbilities.DraconicAssault()),
             Map.entry("chaotic_bubble_rifle", new PowerAbilities.ChaoticRifle()),
-            // The specials: the weapon's fully charged shot at once.
-            Map.entry("draconic_annihilator", new PowerAbilities.ChargedSpecial(
-                    ProjectileTraits.NONE, 3, 10.0f, 1.0f)),
-            Map.entry("bubble_singularity_bow", new PowerAbilities.ChargedSpecial(
-                    ProjectileTraits.NONE, 1, 0.0f, 1.0f)),
-            Map.entry("draconic_cataclysm", new PowerAbilities.ChargedSpecial(
-                    ProjectileTraits.NONE, 3, 14.0f, 1.0f)),
-            Map.entry("sovereign_handcannon", new PowerAbilities.ChargedSpecial(
-                    ProjectileTraits.NONE, 1, 0.0f, 1.0f)),
+            // The cinematic specials (docs/ranger/VFX.md section 6).
+            Map.entry("draconic_annihilator", new CinematicSpecial(SpecialKind.PHOENIX_FUGA)),
+            Map.entry("bubble_singularity_bow", new CinematicSpecial(SpecialKind.PURPLE_COLLAPSE)),
+            Map.entry("draconic_cataclysm", new CinematicSpecial(SpecialKind.BUBBLE_ARMAGEDDON)),
+            Map.entry("sovereign_handcannon", new CinematicSpecial(SpecialKind.GATE_OF_BUBBLES)),
+            Map.entry("bubble_singularity_cannon", new CinematicSpecial(SpecialKind.INFINITY_BUBBLE)),
+            // The weapon's fully charged shot at once, piercing everything in its way.
             Map.entry("draconic_obliterator", new PowerAbilities.ChargedSpecial(
-                    ProjectileTraits.builder().pierce(64, 0.0f).build(), 1, 0.0f, 1.5f)),
-            Map.entry("bubble_singularity_cannon", new PowerAbilities.ChargedSpecial(
-                    ProjectileTraits.NONE, 1, 0.0f, 1.0f)));
+                    ProjectileTraits.builder().pierce(64, 0.0f).build(), 1, 0.0f, 1.5f)));
 
     private RangerAbilities() {
     }

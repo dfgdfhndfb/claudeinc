@@ -1,4 +1,10 @@
 {
+  "ranger.bubblegun.gate_mode": "Gate of Bubbles: %s",
+  "ranger.bubblegun.gate_mode.single": "Single Target",
+  "ranger.bubblegun.gate_mode.barrage": "Barrage",
+  "ranger.bubblegun.gate_mode.spiral": "Spiral",
+  "ranger.bubblegun.gate_mode.rain": "Rain",
+  "ranger.bubblegun.gate_mode.judgment": "Judgment",
   "item.bubblegun.bubble_gun": "Bubble Gun",
   "item.bubblegun.bubble_shot": "Bubble",
   "entity.bubblegun.bubble_projectile": "Bubble",

@@ -18,6 +18,7 @@ public final class AbilityState {
     private final HitStreaks<UUID> streaks = new HitStreaks<>(STREAK_WINDOW_TICKS);
     private final DraconicEnergy energy = new DraconicEnergy();
     private long surgeUntil = Long.MIN_VALUE;
+    private float specialDraw;
 
     /** Hits in a row per target. */
     public HitStreaks<UUID> streaks() {
@@ -42,6 +43,16 @@ public final class AbilityState {
     /** Starts a chaos surge lasting until {@code until}. */
     public void surgeUntil(long until) {
         this.surgeUntil = until;
+    }
+
+    /** How far the weapon was drawn or charged when its special was last used, 0..1. */
+    public float specialDraw() {
+        return specialDraw;
+    }
+
+    /** Remembers how far the weapon was drawn or charged as its special is used. */
+    public void recordSpecialDraw(float draw) {
+        this.specialDraw = Float.isFinite(draw) ? Math.max(0.0f, Math.min(1.0f, draw)) : 0.0f;
     }
 
     /** Called every tick while the weapon is held. */

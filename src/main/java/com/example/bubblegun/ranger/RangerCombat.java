@@ -19,10 +19,12 @@ import com.example.bubblegun.ranger.core.RangerLimits;
 import com.example.bubblegun.ranger.core.RangerStats;
 import com.example.bubblegun.ranger.core.RangerWeaponSpec;
 import com.example.bubblegun.ranger.core.ShotPlan;
+import com.example.bubblegun.ranger.core.SpecialKind;
 import com.example.bubblegun.ranger.core.SplitBudget;
 import com.example.bubblegun.ranger.core.SpreadModel;
 import com.example.bubblegun.ranger.entity.RangerProjectileEntity;
 import com.example.bubblegun.ranger.net.RangerStatePayload;
+import com.example.bubblegun.ranger.special.SpecialAttacks;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -233,9 +235,16 @@ public final class RangerCombat {
                 }
             }
             case SPECIAL -> {
+                if (SpecialKind.forWeapon(spec.id()).orElse(null) == SpecialKind.GATE_OF_BUBBLES
+                        && player.isSneaking()) {
+                    SpecialAttacks.cycleGateMode(player, stack);
+                    break;
+                }
                 RangerAbility ability = RangerAbilities.of(spec.id());
                 boolean ammoReady = !ability.specialNeedsAmmo() || ammo.kind() != null;
-                if (spec.hasSpecial() && ammoReady && ability.canUseSpecial(state.ability, now)) {
+                if (spec.hasSpecial() && ammoReady && ability.canUseSpecial(state.ability, now)
+                        && !SpecialAttacks.running(player)) {
+                    state.ability.recordSpecialDraw(controller.charging() ? controller.charge() : 0.0f);
                     RangerArmorTier set = RangerSetBonus.fullSet(player);
                     controller.trySpecial(set != null ? set.specialCooldownScale() : 1.0f, out);
                 }
@@ -504,6 +513,44 @@ public final class RangerCombat {
     }
 
     /**
+     * The round a special attack spends: the weapon's fully charged shot (in its charged mode if it has one) as
+     * planned for this shooter, its first projectile standing for all.
+     *
+     * @param base       the shot's first projectile (damage, look, traits)
+     * @param plan       the whole planned shot
+     * @param ammo       the ammunition spent
+     * @param charged    whether the weapon has a charged mode (the shot is its charged shot)
+     */
+    public record SpecialRound(ShotPlan.Projectile base, ShotPlan plan, AmmoKind ammo, boolean charged) {
+    }
+
+    /**
+     * Spends one round for a special attack and plans the weapon's fully charged shot with it; wears the weapon by
+     * one. Null (and nothing spent) if there is no round or the weapon plans no projectile.
+     */
+    @Nullable
+    public static SpecialRound spendSpecialRound(RangerAbility.ShotContext context) {
+        ServerPlayerEntity player = context.player();
+        RangerWeaponSpec spec = context.spec();
+        RangerStats stats = RangerAttributes.of(player);
+        RandomGenerator random = random(player);
+        Ammo ammo = ammo(player, spec, player.getMainHandStack());
+        AmmoKind kind = ammo.kind();
+        if (kind == null) {
+            return null;
+        }
+        boolean charged = spec.hasMode(RangerFireMode.CHARGED);
+        RangerFireMode mode = charged ? RangerFireMode.CHARGED : spec.mode(0);
+        ShotPlan plan = ShotPlan.plan(new ShotPlan.Request(spec, mode, kind, 1.0f, charged, context.shotIndex(), 0,
+                stats, true, false, false, 0.0f), random);
+        if (plan.projectiles().isEmpty() || !RangerAmmo.spend(player, kind, stats.ammoEfficiency(), random)) {
+            return null;
+        }
+        player.getMainHandStack().damage(1, player, EquipmentSlot.MAINHAND);
+        return new SpecialRound(plan.projectiles().get(0), plan, kind, charged);
+    }
+
+    /**
      * A special attack's shot: the weapon's fully charged shot (in its charged mode if it has one), at once, as a
      * fan of {@code count} {@code fanDegrees} wide, with {@code extra} traits and {@code speedScale} times the
      * speed. Spends one round.
@@ -512,23 +559,11 @@ public final class RangerCombat {
      */
     public static boolean fireSpecialShot(RangerAbility.ShotContext context, ProjectileTraits extra, int count,
                                           float fanDegrees, float speedScale) {
-        ServerPlayerEntity player = context.player();
-        RangerWeaponSpec spec = context.spec();
-        RangerStats stats = RangerAttributes.of(player);
-        RandomGenerator random = random(player);
-        Ammo ammo = ammo(player, spec, player.getMainHandStack());
-        AmmoKind kind = ammo.kind();
-        if (kind == null || !RangerAmmo.spend(player, kind, stats.ammoEfficiency(), random)) {
+        SpecialRound round = spendSpecialRound(context);
+        if (round == null) {
             return false;
         }
-        boolean charged = spec.hasMode(RangerFireMode.CHARGED);
-        RangerFireMode mode = charged ? RangerFireMode.CHARGED : spec.mode(0);
-        ShotPlan plan = ShotPlan.plan(new ShotPlan.Request(spec, mode, kind, 1.0f, charged, context.shotIndex(), 0,
-                stats, true, false, false, 0.0f), random);
-        if (plan.projectiles().isEmpty()) {
-            return false;
-        }
-        ShotPlan.Projectile base = plan.projectiles().get(0);
+        ShotPlan.Projectile base = round.base();
         int safeCount = Math.max(1, Math.min(RangerLimits.MAX_PROJECTILES_PER_SHOT, count));
         List<ShotPlan.Projectile> fan = new ArrayList<>(safeCount);
         for (int i = 0; i < safeCount; i++) {
@@ -536,8 +571,8 @@ public final class RangerCombat {
                     base.pitch(), base.speed(), base.damage(), base.gravity(), base.traits().merge(extra),
                     base.visual(), base.scale(), base.lifetimeTicks(), 0, 0));
         }
-        spawn(player, spec, new ShotPlan(List.copyOf(fan), kind, charged, plan.fullCharge(), 1.0f), speedScale);
-        player.getMainHandStack().damage(1, player, EquipmentSlot.MAINHAND);
+        spawn(context.player(), context.spec(), new ShotPlan(List.copyOf(fan), round.ammo(), round.charged(),
+                round.plan().fullCharge(), 1.0f), speedScale);
         return true;
     }
 

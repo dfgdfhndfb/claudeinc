@@ -6,6 +6,7 @@ import com.example.bubblegun.ranger.core.RangerEvent;
 import com.example.bubblegun.ranger.net.RangerEventPayload;
 import com.example.bubblegun.ranger.net.RangerImpactPayload;
 import com.example.bubblegun.ranger.net.RangerInputPayload;
+import com.example.bubblegun.ranger.net.RangerSpecialPayload;
 import com.example.bubblegun.ranger.net.RangerStatePayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -19,10 +20,11 @@ import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The ranger's messages: registers the four payload types and hands players' inputs to {@link RangerCombat};
+ * The ranger's messages: registers the five payload types and hands players' inputs to {@link RangerCombat};
  * sends weapon events to the players who can see the shooter. Only the shooter's own state goes to the shooter
  * alone; events go to the players tracking them, and to the shooter too only when they could not have predicted
- * it ({@link RangerEvent#corrective()}). Projectile impacts go to the players who can see the projectile.
+ * it ({@link RangerEvent#corrective()}). Projectile impacts go to the players who can see the projectile;
+ * special attack stages to everyone who can see the shooter, the shooter too.
  */
 public final class RangerNetworking {
 
@@ -35,6 +37,7 @@ public final class RangerNetworking {
         PayloadTypeRegistry.playS2C().register(RangerStatePayload.ID, RangerStatePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(RangerEventPayload.ID, RangerEventPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(RangerImpactPayload.ID, RangerImpactPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(RangerSpecialPayload.ID, RangerSpecialPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(RangerInputPayload.ID, (payload, context) -> {
             RangerAction action = RangerAction.byIndex(payload.action());
             if (action != null) {
@@ -82,6 +85,16 @@ public final class RangerNetworking {
         for (ServerPlayerEntity viewer : PlayerLookup.tracking(projectile)) {
             ServerPlayNetworking.send(viewer, payload);
         }
+    }
+
+    /** Sends a stage of a special attack to everyone who can see the shooter, the shooter included. */
+    public static void special(ServerPlayerEntity shooter, RangerSpecialPayload payload) {
+        for (ServerPlayerEntity viewer : PlayerLookup.tracking(shooter)) {
+            if (viewer != shooter) {
+                ServerPlayNetworking.send(viewer, payload);
+            }
+        }
+        ServerPlayNetworking.send(shooter, payload);
     }
 
     /** Sends the shooter their own state. */
