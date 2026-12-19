@@ -15,6 +15,9 @@ Writes, from one description, so that the profiles, effects, sprites and sounds 
   server's ``RangerLooks``), its element's flavour and its rarity's layers - Common modest but complete, every
   rarity above adding shells, trail layers, cues and size, Supreme the full rainbow. Only what differs from the base
   is written; the generator checks that the merged profile is exactly what it described;
+* ``vfx/projectile/special/<attack>.json`` - the five cinematic attacks (docs/ranger/VFX.md section 6): what each
+  stage the server sends plays (``stages``) and their virtual projectiles' trails; and
+  ``vfx/projectile/sovereign_handcannon/<look>.json`` - the four looks of Gate of Bubbles' volley;
 * ``fx/ranger/vfx/**.json`` - the BubbleFX effects the cues play (charge vortices, release flashes, impact cores,
   shock rings, fragments, after-glows, lock marks, shell openings, split segments, transformations, explosion
   stages) and each element style's trail motes, bursts and residue;
@@ -23,7 +26,7 @@ Writes, from one description, so that the profiles, effects, sprites and sounds 
 * ``sounds/ranger/vfx/**.ogg`` and their ``sounds.json`` entries and subtitles - the phase sounds (prepare, charge
   tick, full-charge signal, forming, release, flight, impact, explosion, fading residue) in eight characters (soap,
   frost, fire, space, portal, electric, living, radiant) and the archetype sounds (lock, pierce, ricochet, split,
-  transform, squeeze), synthesized by ``tools/ranger_vfx_sounds.py``.
+  transform, squeeze) and the special attacks' own sounds, synthesized by ``tools/ranger_vfx_sounds.py``.
 
 Everything is deterministic: no randomness without a seed (sounds are seeded by their id, as in
 ``generate_ranger_sounds.py``). Profiles, effects and sprites are rewritten every run (``--check`` compares them
@@ -81,7 +84,7 @@ class VfxError(ValueError):
 # here.
 # ===============================================================================================================
 
-PROFILE_KEYS = {"extends", "archetype", "palette", "model", "shells", "trail", "phases"}
+PROFILE_KEYS = {"extends", "archetype", "palette", "model", "shells", "trail", "phases", "stages"}
 MODEL_KEYS = {"scale", "wobble", "wobble_hertz", "spin"}
 SHELL_KEYS = {"radius", "material", "color", "alpha", "wobble", "hertz", "pulse", "spin"}
 TRAIL_KEYS = {"length", "layers", "emitters"}
@@ -97,6 +100,8 @@ MATERIALS = {"additive", "emissive", "iridescent", "translucent"}
 FOLLOWS = {"none", "projectile", "muzzle", "target"}
 SCALE_BYS = {"none", "charge", "power", "target_size"}
 QUALITIES = ["low", "medium", "high", "ultra"]
+RAINBOW_TINT = "rainbow"
+"""``VfxTint.RAINBOW``: a colour any profile may name, the hue running round with time (or along a trail)."""
 MAX_PHASE_SECONDS = 15.0
 """``VfxTimeline.MAX_PHASE_SECONDS``: no cue may play later than this."""
 MAX_REPEATS = 200
@@ -133,7 +138,7 @@ def _check_tint(where: str, value: object, palette: dict[str, str]) -> None:
     if value.startswith("#"):
         if not re.fullmatch(r"#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})", value):
             raise VfxError(f"{where}: {value} is not #RRGGBB or #AARRGGBB")
-    elif value not in palette:
+    elif value not in palette and value != RAINBOW_TINT:
         raise VfxError(f"{where} names {value!r}, which is not in the palette {sorted(palette)}")
 
 
@@ -231,6 +236,10 @@ def validate_profile(profile_id: str, profile: Json, effects: set[str], sounds: 
                 _check_number(f"{place}.{key}", value, *RANGES["layer"][key])
     for index, emitter in enumerate(trail.get("emitters", [])):
         _check_cue(f"{where}.trail.emitters[{index}]", emitter, palette, effects, sounds)
+    for stage, cues in profile.get("stages", {}).items():
+        if stage not in SPECIAL_STAGES:
+            raise VfxError(f"{where}: unknown stage {stage} (SpecialStage in lower case)")
+        _check_phase(f"{where}.stage {stage}", cues, palette, effects, sounds)
     phases = profile.get("phases", {})
     for phase, cues in phases.items():
         if phase not in PHASES:
@@ -1640,6 +1649,7 @@ def all_effects() -> dict[str, Effect]:
     effects.update(style_effects())
     effects["trail_rainbow"] = rainbow_trail()
     effects["trail_glints"] = glint_trail()
+    effects.update(special_effects())
     return effects
 
 
@@ -2830,7 +2840,7 @@ def rarity_shells(shells: list, ctx: Ctx) -> list:
 def rarity_layers(layers: list, ctx: Ctx) -> list:
     """The archetype's trail layers with its rarity's on top: glints from Uncommon, an outer glow from Rare,
     afterimages from Epic, a second gold or accent line from Legendary, a lingering veil from Mythic and
-    counter-twisting bands of every palette colour at Supreme."""
+    counter-twisting rainbow and core bands at Supreme."""
     result = [dict(item) for item in layers]
     widest = 0.05
     for item in layers:
@@ -2852,7 +2862,7 @@ def rarity_layers(layers: list, ctx: Ctx) -> list:
         result.append(layer("sheath", width=taper(widest * 0.8, widest * 0.4), colour="shell", alpha=0.2,
                             fade=0.9, material="additive", quality="high"))
     if ctx.rank >= 6:
-        result.append(layer("bands", width=0.02, colour="accent", alpha=0.9, fade=0.5, count=3,
+        result.append(layer("bands", width=0.02, colour=RAINBOW_TINT, alpha=0.9, fade=0.5, count=3,
                             radius=r3(widest * 0.9), twist=-900, quality="high"))
         result.append(layer("bands", width=0.015, colour="core", alpha=0.9, fade=0.4, count=2,
                             radius=r3(widest * 1.2), twist=1260, quality="high"))
@@ -3001,7 +3011,8 @@ def weapon_ctx(info: WeaponInfo, archetype: Archetype, *, charged: bool) -> Ctx:
 
 
 def catalogue_profiles(infos: list[WeaponInfo]) -> dict[str, Json]:
-    """Every profile as written to disk (bases, weapons, full charges), by id under ``vfx/projectile``.
+    """Every profile as written to disk (bases, weapons, full charges, special attacks and Gate of Bubbles'
+    volley looks), by id under ``vfx/projectile``.
 
     Raises:
         VfxError: if a written profile would not merge into what was described.
@@ -3022,6 +3033,10 @@ def catalogue_profiles(infos: list[WeaponInfo]) -> dict[str, Json]:
         if info.charged_visual != info.visual:
             charged = ARCHETYPES[VISUAL_ARCHETYPE[info.charged_visual]]
             files[f"{info.id}_charged"] = _weapon_file(charged, weapon_ctx(info, charged, charged=True), full_bases)
+    for attack, build in SPECIAL_PROFILES.items():
+        files[f"special/{attack}"] = build()
+    for form in GATE_FORMS:
+        files[f"{GATE_WEAPON}/{form}"] = gate_form_profile(form, full_bases)
     for profile_id in files:
         resolved = resolve(profile_id, files)
         expected = full_bases.get(profile_id[len("base/"):]) if profile_id.startswith("base/") else None
@@ -3037,6 +3052,600 @@ def _weapon_file(archetype: Archetype, ctx: Ctx, full_bases: dict[str, Json]) ->
     merged = merge(full_bases[archetype.name], {key: value for key, value in written.items() if key != "extends"})
     if merged != full:
         raise VfxError(f"a {archetype.name} weapon profile does not merge into its description")
+    return written
+
+
+# ===============================================================================================================
+# Special attacks (docs/ranger/VFX.md section 6): what each stage the server sends plays (``stages``), the trails of
+# their virtual projectiles, and the four looks of Gate of Bubbles' real projectiles. RangerSpecialVfx draws the
+# frames (rings, portals, pillars, the crown, waves) in code; the particles and sounds of each stage are these.
+# ===============================================================================================================
+
+SPECIAL_STAGES = ["begin", "launch", "impact", "pillar", "wave", "pull", "collapse", "merge", "portal_open", "end"]
+"""``SpecialStage`` in lower case: the stage names a special profile may dress."""
+SPECIAL_ATTACKS = ("phoenix_fuga", "infinity_bubble", "purple_collapse", "gate_of_bubbles", "bubble_armageddon")
+"""``SpecialKind.id()`` of every attack: its profile is ``vfx/projectile/special/<id>.json``."""
+SPECIAL_SOUND = f"{SOUND_PREFIX}.special"
+
+GOLD = "#FFC84A"
+TEAL = "#3DE0D0"
+BLUE = "#3D7BFF"
+RED = "#FF3D6E"
+VIOLET = "#B04DFF"
+GATE_GOLD = [[0, "#FFFFFF"], [0.3, GOLD], [1, "#A87420"]]
+GATE_TEAL = [[0, "#FFFFFF"], [0.3, TEAL], [1, "#1E7A8C"]]
+
+PARK = 0.35
+"""Share of its life a parked mote spends flying out to its place before it stops (``ahead``)."""
+
+
+def ahead(texture: str, count: int, distance: float, life: float, size, colour, *, spread: float = 8.0,
+          orbit: tuple[float, float] | None = None, spin: tuple[float, float] | None = None, alpha: float = 1.0,
+          glow_power: float = 2.0, material: str | None = None, kind: str = "sprite", rate: float = 0.0,
+          duration: float = 0.0, delay: float = 0.0) -> Emitter:
+    """Motes parked ``distance`` blocks ahead along the aim: they fly out unseen from the effect's position (a
+    shooter's eyes) in the first ``PARK`` of their life, stop, and only then show, optionally circling the spot.
+    This is how a forming special gathers in front of the shooter without covering their view."""
+    speed = distance / (life * PARK)
+    return sprite(texture, life, size, colour, count=count, rate=rate, duration=duration, delay=delay,
+                  speed=(speed * 0.97, speed * 1.03), direction="aim", spread=spread,
+                  speed_over_life=[[0, 1], [PARK, 1], [PARK + 0.02, 0], [1, 0]],
+                  alpha=[[0, 0], [PARK * 0.9, 0], [PARK + 0.05, alpha], [0.8, alpha * 0.8], [1, 0]],
+                  orbit=orbit, spin=spin, glow_power=glow_power, material=material, kind=kind)
+
+
+def _fx_fuga() -> dict[str, Effect]:
+    return {
+        "fuga_gather": {"emitters": [
+            ahead(tex("ember"), 8, 1.2, 0.5, [[0, 0.06], [0.45, 0.17], [1, 0.03]], FIRE, spread=4,
+                  orbit=(0.3, 540), spin=(-90, 90)),
+            ahead("spark", 10, 1.2, 0.45, [[0, 0.04], [0.5, 0.08], [1, 0]], "#FFE2A0", spread=18),
+            ahead("soft", 1, 1.2, 0.5, [[0, 0.2], [0.45, 0.5], [1, 0.6]], "#FF9A2A", spread=0, alpha=0.5,
+                  glow_power=2.4),
+        ]},
+        "fuga_rings": {"emitters": [
+            ahead(tex("runering"), 1, 1.2, 0.45, [[0, 0.5], [0.45, 0.8], [1, 0.95]], GOLD, spread=0, alpha=0.8,
+                  spin=(360, 360)),
+            ahead("ring", 1, 1.2, 0.45, [[0, 1.1], [0.45, 0.9], [1, 0.4]], "#FF6A2A", spread=0, alpha=0.7),
+            ahead(tex("ember"), 6, 1.2, 0.45, [[0, 0.05], [0.5, 0.12], [1, 0]], FIRE, spread=2, orbit=(0.55, -420)),
+        ]},
+        "fuga_launch": {"emitters": [
+            sprite(tex("ember"), (0.3, 0.6), [[0, 0.24], [1, 0.04]], FIRE, count=30, speed=(6.0, 14.0),
+                   direction="aim", spread=20, drag=2.5, gravity=-1.0, spin=(-120, 120)),
+            sprite(tex("shock"), 0.3, [[0, 0.3], [1, 2.4]], "#FFC23D", alpha=[[0, 0.9], [1, 0]], glow_power=2.2),
+            sprite(tex("flare"), 0.16, [[0, 0.6], [0.3, 2.2], [1, 1.4]], "#FFF4C8", alpha=[[0, 1], [1, 0]],
+                   glow_power=3.0),
+            puff(5, SMOKE[0][1], size=0.5, life=(0.6, 1.1), speed=(1.0, 3.0), spread=35, alpha=0.4),
+        ], "flash": flash([[0, "#FFFFF0C0"], [0.4, "#C0FF8A2A"], [1, "#00FF3B1F"]], [[0, 1.0], [1, 3.0]],
+                          duration=0.2, glow_power=3.0),
+            "distortions": [distortion("sphere", [[0, 0.4], [1, 1.6]], [[0, 0.12], [1, 0]], 0.4, noise=0.7)]},
+        "fuga_core": {"emitters": [
+            sprite("soft", 0.45, [[0, 0.6], [0.25, 3.0], [1, 1.6]], "#FFB060", alpha=[[0, 1], [0.6, 0.7], [1, 0]],
+                   glow_power=3.2),
+            sprite(tex("ember"), (0.6, 1.1), [[0, 0.3], [1, 0.05]], FIRE, count=40, speed=(4.0, 10.0),
+                   direction="random", drag=2.0, gravity=-1.5, spin=(-90, 90)),
+            puff(8, SMOKE[0][1], size=1.0, life=(1.0, 1.6), speed=(1.0, 3.0), direction="random", spread=0,
+                 alpha=0.45),
+        ], "flash": flash([[0, "#FFFFF4C8"], [0.3, "#E0FFC23D"], [1, "#00FF3B1F"]], [[0, 1.5], [1, 4.5]],
+                          duration=0.3, glow_power=3.2),
+            "distortions": [distortion("sphere", [[0, 1.0], [1, 3.2]], [[0, 0.22], [1, 0]], 0.5, noise=0.7)],
+            "shake": {"strength": 0.35, "radius": 16, "duration": 0.45}},
+        "fuga_pillar_rise": {"emitters": [
+            sprite(tex("ember"), (0.4, 0.6), [[0, 0.3], [1, 0.05]], FIRE, rate=90, duration=0.35,
+                   speed=(10.0, 16.0), direction=[0, 1, 0], spread=6, drag=0.8, shape=disc(1.2)),
+            sprite("spark", (0.3, 0.5), [[0, 0.08], [1, 0]], "#FFE2A0", rate=60, duration=0.35, speed=(3.0, 7.0),
+                   direction="random", shape=disc(1.6), glow_power=2.2),
+            sprite("soft", 0.5, [[0, 0.8], [1, 2.2]], "#FF8A1E", alpha=[[0, 0.6], [1, 0]], glow_power=2.4),
+        ]},
+        "fuga_wave": {"emitters": [
+            sprite(tex("ember"), (0.6, 0.8), [[0, 0.35], [1, 0.08]], FIRE, count=60, speed=(14.0, 18.0),
+                   direction="outward", drag=1.6, shape=disc(0.6), spin=(-90, 90)),
+            sprite(tex("smoke"), (0.9, 1.3), [[0, 0.4], [1, 1.2]], SMOKE, count=16, speed=(8.0, 12.0),
+                   direction="outward", drag=2.0, shape=disc(0.5), material="translucent",
+                   alpha=[[0, 0.5], [1, 0]]),
+        ], "distortions": [distortion("ring_wave", [[0, 0.5], [1, 8.0]], [[0, 0.3], [0.5, 0.15], [1, 0]], 0.7,
+                                      width=1.2)],
+            "shake": {"strength": 0.4, "radius": 18, "duration": 0.5}},
+        "fuga_burning_bubbles": {"emitters": [
+            bubbles(14, (0.5, 2.0), size=0.14, life=(2.0, 3.0), direction="random", spread=0, gravity=-0.3,
+                    colour=[[0, "#FFE2A0"], [0.5, "#FF8A2A"], [1, "#8A2414"]], film=560),
+            sprite(tex("ember"), (0.6, 1.0), [[0, 0.14], [1, 0.03]], FIRE, rate=16, duration=2.5,
+                   speed=(0.3, 0.9), direction=[0, 1, 0], spread=40, gravity=-1.0, shape=sphere(3.0)),
+            sprite(tex("smoke"), (1.2, 1.8), [[0, 0.4], [1, 1.0]], SMOKE, rate=5, duration=2.5, speed=(0.2, 0.5),
+                   direction=[0, 1, 0], spread=30, material="translucent", alpha=[[0, 0.4], [1, 0]],
+                   shape=sphere(3.0)),
+        ]},
+    }
+
+
+def _fx_infinity_and_purple() -> dict[str, Effect]:
+    return {
+        "infinity_form": {"emitters": [
+            ahead("soft", 1, 1.4, 0.5, [[0, 0.2], [0.45, 0.45], [1, 0.5]], NEAR_WHITE, spread=0, alpha=0.6),
+            ahead("ring", 1, 1.4, 0.5, [[0, 1.1], [0.45, 0.9], [1, 0.3]], NEAR_WHITE, spread=0, alpha=0.8),
+            ahead("spark", 14, 1.4, 0.5, [[0, 0.03], [0.5, 0.07], [1, 0]], WHITE_HOT, spread=26,
+                  orbit=(0.45, -600)),
+            ahead(tex("shard"), 6, 1.4, 0.5, [[0, 0.06], [0.5, 0.16], [1, 0]], NEAR_WHITE, spread=30,
+                  spin=(-360, 360)),
+        ]},
+        "infinity_launch": {"emitters": [
+            sprite("ring", 0.3, [[0, 0.2], [1, 1.6 + 0.3 * index]], NEAR_WHITE, alpha=[[0, 0.9], [1, 0]],
+                   delay=0.05 * index, glow_power=1.8) for index in range(3)
+        ] + [
+            sprite(tex("swirl"), 0.35, [[0, 0.3], [1, 1.5]], NEAR_WHITE, alpha=[[0, 0.8], [1, 0]], spin=(720, 720)),
+            sparks(20, (4.0, 9.0), WHITE_HOT, size=0.07, direction="random", spread=0, life=(0.15, 0.35)),
+        ], "distortions": [distortion("sphere", [[0, 0.2], [1, 1.4]], [[0, 0.25], [1, 0]], 0.35, noise=0.2)],
+            "flash": white_flash(0.6, 1.6, 0.14, glow_power=2.6)},
+        "infinity_pull": {"emitters": [
+            inward("spark", 0, 4.5, 0.5, 0.09, WHITE_HOT, rate=60, duration=0.5),
+            inward("soft", 0, 3.5, 0.5, 0.14, NEAR_WHITE, rate=10, duration=0.5, glow_power=1.4),
+            sprite(tex("swirl"), 0.5, [[0, 4.5], [1, 0.6]], NEAR_WHITE, alpha=[[0, 0], [0.4, 0.4], [1, 0]],
+                   spin=(-360, -360), glow_power=1.4),
+        ], "distortions": [distortion("sphere", [[0, 3.5], [1, 2.5]], 0.18, 0.5, noise=0.3)]},
+        "purple_core": {"emitters": [
+            ahead(tex("swirl"), 1, 1.6, 0.4, [[0, 0.3], [0.4, 0.5], [1, 0.4]], NEAR_WHITE, spread=0, alpha=0.8,
+                  spin=(-540, -540)),
+            ahead("spark", 12, 1.6, 0.4, [[0, 0.03], [0.5, 0.08], [1, 0]], WHITE_HOT, spread=0,
+                  orbit=(0.5, 420)),
+            ahead(tex("bolt"), 3, 1.6, 0.3, [[0, 0.1], [0.5, 0.2], [1, 0]], NEAR_WHITE, spread=12,
+                  spin=(-720, 720)),
+        ]},
+        "purple_merge": {"emitters": [
+            sprite(tex("flare"), 0.25, [[0, 0.6], [0.3, 3.2], [1, 2.0]], WHITE_HOT, alpha=[[0, 1], [1, 0]],
+                   glow_power=3.4),
+            sprite("soft", 0.3, [[0, 2.4], [1, 0.4]], NEAR_WHITE, kind="shell", alpha=[[0, 0.6], [1, 0]]),
+            sprite("ring", 0.4, [[0, 0.3], [1, 2.6]], RAINBOW, alpha=[[0, 0.9], [1, 0]], glow_power=2.2),
+            sparks(40, (6.0, 14.0), WHITE_HOT, size=0.08, direction="random", spread=0, life=(0.2, 0.4)),
+        ], "flash": white_flash(1.0, 4.0, 0.3, glow_power=3.4),
+            "distortions": [distortion("ring_wave", [[0, 0.3], [1, 3.0]], [[0, 0.3], [1, 0]], 0.35, width=0.8)],
+            "fov": {"amount": -6, "radius": 8, "duration": 0.5},
+            "pulse": {"aberration": 0.45, "vignette": 0.2, "radius": 8, "duration": 0.5}},
+        "purple_launch": {"emitters": [
+            sparks(20, (20.0, 30.0), WHITE_HOT, size=0.08, spread=4, life=(0.08, 0.18), drag=3.0),
+        ] + [
+            sprite("ring", 0.22, [[0, 0.2], [1, 1.0 + 0.25 * index]], VIOLET, alpha=[[0, 0.9], [1, 0]],
+                   delay=0.03 * index, glow_power=2.0) for index in range(3)
+        ], "distortions": [distortion("sphere", [[0, 0.3], [1, 1.2]], [[0, 0.3], [1, 0]], 0.3, noise=0.3)],
+            "flash": flash([[0, "#FFFFFFFF"], [0.4, "#D0B04DFF"], [1, "#003D7BFF"]], [[0, 0.8], [1, 2.4]],
+                           duration=0.2, glow_power=3.0),
+            "shake": {"strength": 0.3, "radius": 6, "duration": 0.35}},
+        "purple_wave": {"emitters": [
+            sprite(tex("shock"), 0.6, [[0, 0.4], [1, 7.0]], VIOLET, alpha=[[0, 1], [1, 0]], glow_power=2.2),
+            sprite("ring", 0.6, [[0, 0.3], [1, 6.0]], RAINBOW, alpha=[[0, 0.9], [1, 0]], delay=0.06,
+                   glow_power=2.0),
+            sprite("spark", (0.4, 0.7), [[0, 0.12], [1, 0]], [[0, BLUE], [0.5, VIOLET], [1, RED]], count=50,
+                   speed=(12.0, 16.0), direction="outward", drag=2.0, shape=disc(0.5), glow_power=2.4),
+        ], "distortions": [distortion("ring_wave", [[0, 0.4], [1, 7.0]], [[0, 0.35], [1, 0]], 0.6, width=1.2)],
+            "shake": {"strength": 0.4, "radius": 14, "duration": 0.45}},
+    }
+
+
+def _fx_gate_and_armageddon() -> dict[str, Effect]:
+    return {
+        "gate_begin": {"emitters": [
+            sprite(tex("glyph"), (0.6, 0.9), [[0, 0.1], [0.5, 0.22], [1, 0]], GATE_GOLD, count=16,
+                   speed=(0.2, 0.5), direction="outward", shape=sphere(2.0, True), spin=(-90, 90),
+                   alpha=[[0, 0], [0.3, 1], [1, 0]]),
+            sprite("spark", (0.5, 0.8), [[0, 0.06], [1, 0]], GATE_TEAL, count=24, speed=(0.3, 0.8),
+                   direction="outward", shape=sphere(2.2, True), alpha=[[0, 0], [0.3, 1], [1, 0]]),
+        ]},
+        "gate_portal": {"emitters": [
+            sprite(tex("runering"), 0.5, [[0, 0.2], [0.4, 1.5], [1, 1.6]], GOLD, alpha=[[0, 1], [0.7, 0.7], [1, 0]],
+                   spin=(180, 180), glow_power=2.2),
+            sprite("ring", 0.45, [[0, 0.2], [1, 1.1]], TEAL, alpha=[[0, 0.9], [1, 0]], glow_power=2.0),
+            sprite(tex("glyph"), 0.5, [[0, 0.08], [0.4, 0.16], [1, 0]], GATE_GOLD, count=8, orbit=(0.65, 300)),
+            sprite("spark", (0.2, 0.4), [[0, 0.07], [1, 0]], GATE_TEAL, count=10, speed=(3.0, 6.0),
+                   direction="aim", spread=25, drag=3.0),
+        ], "flash": flash([[0, "#C0FFFFFF"], [0.4, "#803DE0D0"], [1, "#00FFC84A"]], [[0, 0.4], [1, 1.4]],
+                          duration=0.18, glow_power=2.4)},
+        "gate_launch": {"emitters": [
+            sprite(tex("flare"), 0.12, [[0, 0.3], [1, 0.9]], GOLD, alpha=[[0, 1], [1, 0]], glow_power=2.6),
+            sprite("ring", 0.2, [[0, 0.2], [1, 0.8]], TEAL, alpha=[[0, 0.9], [1, 0]]),
+            sparks(8, (5.0, 9.0), GATE_GOLD, size=0.06, spread=15, life=(0.1, 0.2)),
+        ]},
+        "armageddon_gather": {"emitters": [
+            sprite("spark", (0.8, 1.2), [[0, 0.05], [0.5, 0.1], [1, 0]], RAINBOW, rate=40, duration=0.25,
+                   speed=(1.5, 3.0), direction=[0, 1, 0], spread=15, drag=0.5, shape=sphere(3.0, True),
+                   alpha=[[0, 0], [0.2, 1], [1, 0]], glow_power=2.2),
+            bubbles(4, (0.8, 1.6), size=0.08, life=(1.0, 1.4), direction=[0, 1, 0], spread=20, gravity=-0.6,
+                    shape=sphere(3.0, True), film=540, pop=False),
+            sprite(tex("star"), (0.5, 0.8), [[0, 0], [0.4, 0.16], [1, 0]], WHITE_HOT, count=3, speed=(1.0, 2.0),
+                   direction=[0, 1, 0], spread=20, shape=sphere(2.6, True), glow_power=2.4),
+        ]},
+        "armageddon_launch": {"emitters": [
+            sprite(tex("flare"), 0.1, [[0, 0.2], [1, 0.6]], RAINBOW, alpha=[[0, 1], [1, 0]], glow_power=2.4),
+            sprite("ring", 0.18, [[0, 0.1], [1, 0.6]], RAINBOW, alpha=[[0, 0.9], [1, 0]]),
+            sparks(6, (4.0, 8.0), WHITE_HOT, size=0.05, spread=20, life=(0.1, 0.2)),
+        ]},
+        "armageddon_impact": {"emitters": [
+            sprite("ring", 0.3, [[0, 0.2], [1, 1.6]], RAINBOW, alpha=[[0, 0.9], [1, 0]], glow_power=2.0),
+            sprite("spark", (0.25, 0.5), [[0, 0.1], [1, 0]], RAINBOW, count=16, speed=(3.0, 7.0),
+                   direction="random", drag=2.5, glow_power=2.4),
+            shell(1.2, NEAR_WHITE, life=0.22, alpha=0.45, film=540, start=0.2),
+        ], "flash": white_flash(0.4, 1.0, 0.1)},
+        "armageddon_wave": {"emitters": [
+            sprite(tex("shock"), 0.8, [[0, 0.5], [1, 11.0]], RAINBOW, alpha=[[0, 1], [1, 0]], glow_power=2.4),
+        ] + [
+            sprite("ring", 0.75, [[0, 0.4], [1, 9.0 - index]], RAINBOW, alpha=[[0, 0.9], [1, 0]],
+                   delay=0.08 * (index + 1), glow_power=2.0) for index in range(3)
+        ] + [
+            sprite("spark", (0.5, 0.8), [[0, 0.14], [1, 0]], RAINBOW, count=60, speed=(15.0, 19.0),
+                   direction="outward", drag=1.5, shape=disc(0.6), glow_power=2.4),
+            bubbles(30, (3.0, 8.0), size=0.12, life=(0.8, 1.4), direction="random", spread=0, film=560),
+        ], "distortions": [distortion("ring_wave", [[0, 0.5], [1, 12.0]], [[0, 0.4], [1, 0]], 0.8, width=1.5)],
+            "flash": flash([[0, "#FFFFFFFF"], [0.4, "#C0C77DFF"], [1, "#007DF9FF"]], [[0, 2.0], [1, 6.0]],
+                           duration=0.35, glow_power=3.2),
+            "shake": {"strength": 0.5, "radius": 24, "duration": 0.6},
+            "pulse": {"aberration": 0.4, "vignette": 0.15, "radius": 20, "duration": 0.5}},
+    }
+
+
+def special_effects() -> dict[str, Effect]:
+    """Every special attack effect by its name under ``fx/ranger/vfx`` (``special/<name>``)."""
+    effects: dict[str, Effect] = {}
+    for part in (_fx_fuga, _fx_infinity_and_purple, _fx_gate_and_armageddon):
+        for name, effect in part().items():
+            effects[f"special/{name}"] = effect
+    return effects
+
+
+SPECIAL_SOUNDS: dict[str, tuple[int, str, str]] = {
+    "fuga_gather": (1, "Fire gathers into an arrow", "Огонь собирается в стрелу"),
+    "fuga_launch": (1, "Phoenix arrow launches", "Огненная стрела срывается"),
+    "fuga_whistle": (1, "Phoenix arrow whistles", "Свист огненной стрелы"),
+    "fuga_impact": (1, "Phoenix core erupts", "Огненное ядро взрывается"),
+    "fuga_pillar": (1, "Pillar of fire falls", "Падает огненный столб"),
+    "fuga_wave": (1, "Fire wave rolls out", "Огненная волна"),
+    "fuga_burn": (1, "Flames die down", "Пламя затихает"),
+    "infinity_hum": (1, "Space hums round a core", "Пространство гудит вокруг ядра"),
+    "infinity_launch": (1, "Space snaps", "Пространство щёлкает"),
+    "infinity_pull": (1, "Space pulls in", "Пространство затягивает"),
+    "infinity_collapse": (1, "Core collapses", "Ядро схлопывается"),
+    "purple_blue": (1, "Blue core pulls", "Синее ядро притягивает"),
+    "purple_red": (1, "Red core pushes", "Красное ядро отталкивает"),
+    "purple_merge": (1, "Cores collide", "Ядра сталкиваются"),
+    "purple_launch": (1, "Purple streak tears away", "Фиолетовый снаряд срывается"),
+    "purple_wave": (1, "Purple wave bursts", "Фиолетовая волна"),
+    "gate_begin": (1, "Gates resonate", "Врата звенят"),
+    "gate_open": (3, "Portal opens", "Открывается портал"),
+    "gate_pulse": (1, "Portal pulses", "Импульс портала"),
+    "armageddon_gather": (1, "Crown of cores gathers", "Собирается корона ядер"),
+    "armageddon_full": (1, "Crown is complete", "Корона собрана"),
+    "armageddon_launch": (1, "Core launches", "Ядро срывается"),
+    "armageddon_impact": (2, "Core strikes", "Удар ядра"),
+    "armageddon_finale": (1, "Rainbow wave", "Радужная волна"),
+}
+"""Every special sound by name (``ranger.vfx.special.<name>``): its number of takes and its English and Russian
+subtitle."""
+
+
+def special_sound(name: str, at: float = 0.0, *, volume: float = 1.0, pitch: float = 1.0,
+                  repeat: tuple[float, int] | None = None, quality: str = "low") -> Cue:
+    """A cue playing a special attack's own sound."""
+    if name not in SPECIAL_SOUNDS:
+        raise VfxError(f"no special sound {name}")
+    return cue(at, sound=f"{SPECIAL_SOUND}.{name}", volume=volume, pitch=pitch, repeat=repeat, quality=quality)
+
+
+def build_up(sound: str, seconds: float, *, base_pitch: float = 1.0) -> list[Cue]:
+    """A charge's ticks over ``seconds``: four steps, each quicker, higher and louder than the last."""
+    cues = []
+    starts = [0.0, 0.3, 0.6, 0.85]
+    for index, start in enumerate(starts):
+        end = starts[index + 1] if index + 1 < len(starts) else 1.0
+        gap = max(0.05, (0.16 - 0.03 * index) * max(0.6, seconds / 1.4))
+        times = max(1, int((end - start) * seconds / gap))
+        cues.append(cue(start * seconds, sound=sound, volume=0.4 + 0.08 * index,
+                        pitch=base_pitch * (0.9 + 0.11 * index), repeat=(gap, times)))
+    return cues
+
+
+def fx_cue(at: float, name: str, **keys) -> Cue:
+    """A cue playing a special effect (``special/<name>``)."""
+    return cue(at, f"special/{name}", **keys)
+
+
+FUGA_FORM_SECONDS = (0.7, 1.0, 1.4)
+"""How long Phoenix Fuga forms for each variant (``PhoenixFuga.FORM_TICKS``)."""
+
+
+def phoenix_fuga() -> Json:
+    """Phoenix Fuga: a fire arrow forms in front of the bow among turning rings with a rising roar, tears away in a
+    flare with a long whistle, erupts as a fire core, pillars slam down and a fire wave rolls out, leaving burning
+    bubble fragments. Its power (1, 1.5, 2 by variant) sizes the big moments."""
+    form = FUGA_FORM_SECONDS[-1]
+    return {
+        "archetype": "special",
+        "palette": {"core": "#FFF4C8", "shell": "#FF8A1E", "accent": "#FF3B1F", "glow": "#FFC23D",
+                    "deep": "#5A0E14"},
+        "trail": {"length": 1.4, "layers": [
+            layer("core", width=taper(0.14, 0.02), colour="core", fade=0.4, material="emissive"),
+            layer("sheath", width=taper(0.5, 0.0, 0.6), colour="shell", alpha=0.7, fade=0.6, material="additive"),
+            layer("bands", width=0.05, colour="glow", alpha=0.9, fade=0.5, count=3, radius=0.22, twist=900),
+            layer("sheath", width=taper(0.3, 1.0), colour="deep", alpha=0.35, fade=1.4, material="translucent",
+                  quality="medium"),
+            layer("afterimage", colour="accent", alpha=0.45, fade=0.3, every=0.04, quality="high")]},
+        "stages": {
+            "begin": [
+                special_sound("fuga_gather", volume=1.0),
+                fx_cue(0.0, "fuga_gather", repeat=(0.2, round(form / 0.2))),
+                fx_cue(0.1, "fuga_rings", repeat=(0.35, round(form / 0.35)), quality="medium"),
+                cue(0.35, "prepare_heat", tint="glow", scale=0.8, repeat=(0.5, 3), quality="high"),
+                cue(0.6, sound=f"{SOUND_PREFIX}.fire.form", volume=0.6, pitch=0.8),
+            ] + build_up(f"{SOUND_PREFIX}.fire.charge", form, base_pitch=0.85),
+            "launch": [
+                cue(0.0, sound=f"{SOUND_PREFIX}.fire.charge_full", volume=0.8, pitch=0.8),
+                fx_cue(0.02, "fuga_launch", scale_by="power"),
+                special_sound("fuga_launch", 0.02, volume=1.4),
+                cue(0.03, "release_impulse", tint="glow", scale=1.4, scale_by="power"),
+                cue(0.03, "release_pulse", tint="glow", strength=1.0, scale_by="power"),
+                cue(0.04, "style/draconic_burst", scale=0.9),
+                special_sound("fuga_whistle", 0.08, volume=0.9),
+            ],
+            "impact": [
+                fx_cue(0.0, "fuga_core", scale_by="power"),
+                special_sound("fuga_impact", volume=1.5),
+                cue(0.02, "impact_fire", scale=1.8, scale_by="power"),
+                cue(0.04, "blast_wave", tint="accent", scale=1.4, strength=1.0),
+                cue(0.06, "blast_fragments", tint="glow", scale=1.3),
+                cue(0.12, "blast_cloud", tint="deep", scale=1.4, quality="medium"),
+            ],
+            "pillar": [
+                special_sound("fuga_pillar", volume=1.4),
+                fx_cue(0.0, "fuga_pillar_rise", scale_by="power"),
+                cue(0.3, "fire_pillar", scale=1.6, scale_by="power"),
+                cue(0.33, "impact_fire", scale=1.5),
+                cue(0.35, "blast_wave", tint="accent", scale=1.2, strength=0.8),
+                cue(0.35, sound=f"{SOUND_PREFIX}.fire.explode", volume=1.1, pitch=0.75),
+                cue(0.6, "residue_embers", scale=1.4, quality="medium"),
+            ],
+            "wave": [
+                fx_cue(0.0, "fuga_wave", scale_by="power"),
+                special_sound("fuga_wave", volume=1.6),
+                cue(0.02, "blast_wave", tint="accent", scale=2.0, strength=1.0, scale_by="power"),
+                cue(0.1, "blast_fragments", tint="glow", scale=1.6),
+                fx_cue(0.3, "fuga_burning_bubbles", scale_by="power"),
+                special_sound("fuga_burn", 0.45, volume=1.0),
+                cue(1.2, "residue_embers", scale=1.6, repeat=(0.8, 3), quality="medium"),
+            ],
+            "end": [
+                cue(0.0, "residue_embers", scale=1.0, quality="medium"),
+                cue(0.0, sound=f"{SOUND_PREFIX}.fire.residue", volume=0.5, pitch=0.85),
+            ],
+        },
+    }
+
+
+def infinity_bubble() -> Json:
+    """Infinity Bubble: a core gathers among concentric rings and lines of space over a low hum, snaps away bending
+    the air, pulls everything round where it struck for two and a half seconds of rising pressure, then collapses
+    and throws it out in one sharp impulse."""
+    form = 0.8
+    return {
+        "archetype": "special",
+        "palette": {"core": "#FFFFFF", "shell": "#4FA8FF", "accent": "#B8E6FF", "glow": "#7DB8FF",
+                    "deep": "#0A0E24"},
+        "trail": {"length": 1.2, "layers": [
+            layer("sheath", width=taper(0.7, 0.1), colour="deep", alpha=0.55, fade=0.8, material="translucent"),
+            layer("core", width=taper(0.1, 0.02), colour="core", fade=0.5, material="emissive"),
+            layer("bands", width=0.04, colour="shell", alpha=0.9, fade=0.6, count=3, radius=0.35, twist=540),
+            layer("bands", width=0.03, colour="accent", alpha=0.8, fade=0.5, count=2, radius=0.5, twist=-380,
+                  quality="medium"),
+            layer("afterimage", colour="shell", alpha=0.35, fade=0.3, every=0.06, quality="high")]},
+        "stages": {
+            "begin": [
+                special_sound("infinity_hum", volume=1.0),
+                fx_cue(0.0, "infinity_form", tint="shell", repeat=(0.2, 4)),
+                fx_cue(0.1, "infinity_form", tint="accent", scale=0.7, repeat=(0.2, 4), quality="medium"),
+                cue(0.55, sound=f"{SOUND_PREFIX}.space.charge_full", volume=0.7),
+            ] + build_up(f"{SOUND_PREFIX}.space.charge", form),
+            "launch": [
+                fx_cue(0.0, "infinity_launch", tint="shell"),
+                special_sound("infinity_launch", volume=1.3),
+                cue(0.02, "release_impulse", tint="accent", scale=1.3),
+                cue(0.03, "release_pulse", tint="shell", strength=1.0),
+            ],
+            "impact": [
+                cue(0.0, "impact_collapse", tint="shell", scale=1.3),
+                cue(0.0, sound=f"{SOUND_PREFIX}.space.impact", volume=1.1),
+                cue(0.2, "impact_core", tint="core", scale=1.2),
+            ],
+            "pull": [
+                special_sound("infinity_pull", volume=1.3),
+                fx_cue(0.0, "infinity_pull", tint="shell", scale=1.8, repeat=(0.5, 5)),
+                cue(0.25, "charge_lens", tint="accent", scale=2.0, repeat=(0.5, 5), quality="medium"),
+                cue(0.4, "residue_motes", tint="accent", scale=2.4, repeat=(0.8, 3), quality="high"),
+            ],
+            "collapse": [
+                cue(0.0, "impact_collapse", tint="shell", scale=2.4),
+                special_sound("infinity_collapse", volume=1.6),
+                cue(0.15, "singularity_impulse", tint="shell", scale=1.2, strength=1.0),
+                cue(0.18, "blast_fragments", tint="accent", scale=1.4),
+                cue(0.4, "residue_motes", tint="shell", scale=1.8, quality="medium"),
+                cue(0.4, sound=f"{SOUND_PREFIX}.space.residue", volume=0.6),
+            ],
+            "end": [cue(0.0, "residue_glow", tint="shell", scale=1.2, quality="medium")],
+        },
+    }
+
+
+def purple_collapse() -> Json:
+    """Purple Collapse: a pulling blue core and a pushing red one circle the shooter, each with its own motes and
+    voice, quickening until they meet in a white flash; the purple streak tears away and its wave bursts in
+    violet and rainbow."""
+    orbit = 1.5
+    return {
+        "archetype": "special",
+        "palette": {"blue": BLUE, "red": RED, "core": "#FFFFFF", "shell": VIOLET, "accent": "#E0C8FF",
+                    "glow": "#D8A8FF"},
+        "trail": {"length": 1.6, "layers": [
+            layer("core", width=taper(0.12, 0.03), colour="core", fade=0.6, material="emissive"),
+            layer("sheath", width=taper(0.55, 0.05), colour="shell", alpha=0.7, fade=0.7, material="additive"),
+            layer("bands", width=0.05, colour="blue", alpha=0.9, fade=0.6, count=1, radius=0.3, twist=1080),
+            layer("bands", width=0.05, colour="red", alpha=0.9, fade=0.6, count=1, radius=0.3, twist=-1080),
+            layer("bands", width=0.03, colour="rainbow", alpha=0.85, fade=0.8, count=2, radius=0.45, twist=600,
+                  quality="medium"),
+            layer("afterimage", colour="shell", alpha=0.4, fade=0.25, every=0.03, quality="high")]},
+        "stages": {
+            "begin": [
+                special_sound("purple_blue", volume=1.0),
+                special_sound("purple_red", 0.05, volume=0.9),
+                fx_cue(0.0, "purple_core", tint="blue", repeat=(0.25, 6)),
+                fx_cue(0.12, "purple_core", tint="red", repeat=(0.25, 6)),
+                cue(0.6, "charge_distort", scale=1.4, repeat=(0.3, 3), quality="high"),
+                cue(1.2, sound=f"{SOUND_PREFIX}.space.charge_full", volume=0.7, pitch=1.1),
+            ] + build_up(f"{SOUND_PREFIX}.space.charge", orbit, base_pitch=1.1),
+            "merge": [
+                fx_cue(0.0, "purple_merge"),
+                special_sound("purple_merge", volume=1.5),
+                cue(0.05, "impact_rainbow", scale=1.4),
+                cue(0.08, "release_impulse", tint="shell", scale=1.6),
+            ],
+            "launch": [
+                fx_cue(0.0, "purple_launch"),
+                special_sound("purple_launch", volume=1.4),
+                cue(0.02, "release_pulse", tint="shell", strength=1.0),
+            ],
+            "impact": [
+                cue(0.0, "pierce_flash", tint="shell", scale=1.6),
+                cue(0.02, "impact_rainbow", scale=0.8),
+                cue(0.0, sound=f"{SOUND_PREFIX}.space.impact", volume=1.1, pitch=1.1),
+            ],
+            "wave": [
+                fx_cue(0.0, "purple_wave"),
+                special_sound("purple_wave", volume=1.6),
+                cue(0.04, "blast_wave", tint="shell", scale=1.4, strength=1.0),
+                cue(0.06, "impact_rainbow", scale=1.8),
+                cue(0.3, "residue_motes", tint="rainbow", scale=1.6, quality="medium"),
+                cue(0.3, sound=f"{SOUND_PREFIX}.space.residue", volume=0.6, pitch=1.1),
+            ],
+            "end": [cue(0.0, "residue_glow", tint="shell", scale=1.2, quality="medium")],
+        },
+    }
+
+
+def gate_of_bubbles() -> Json:
+    """Gate of Bubbles: gold glyphs and turquoise sparks resonate round the shooter, then every portal opens with
+    its own ring of runes, a pulse and one of three metallic-magical takes; the volley itself is the weapon's real
+    projectiles (``sovereign_handcannon/<look>``)."""
+    return {
+        "archetype": "special",
+        "palette": {"gold": GOLD, "teal": TEAL, "core": "#FFFFFF", "shell": GOLD, "accent": TEAL},
+        "trail": {"length": 0.9, "layers": [
+            layer("core", width=taper(0.08, 0.01), colour="core", fade=0.4, material="emissive"),
+            layer("sheath", width=taper(0.3, 0.02), colour="gold", alpha=0.6, fade=0.5, material="additive"),
+            layer("bands", width=0.03, colour="teal", alpha=0.9, fade=0.45, count=2, radius=0.2, twist=720)]},
+        "stages": {
+            "begin": [
+                special_sound("gate_begin", volume=1.1),
+                fx_cue(0.0, "gate_begin", repeat=(0.3, 3)),
+            ],
+            "portal_open": [
+                fx_cue(0.0, "gate_portal"),
+                special_sound("gate_open", volume=0.9),
+                special_sound("gate_pulse", 0.14, volume=0.6),
+                cue(0.1, "style/celestial_burst", scale=0.5, quality="medium"),
+            ],
+            "end": [
+                cue(0.0, "residue_motes", tint="gold", scale=1.2, quality="medium"),
+                cue(0.0, sound=f"{SOUND_PREFIX}.portal.residue", volume=0.5),
+            ],
+        },
+    }
+
+
+def bubble_armageddon() -> Json:
+    """Bubble Armageddon: rainbow motes, bubbles and stars rise round the shooter into the crown for two and a half
+    seconds to a swelling chord, a signal when it is complete; each core leaves with a small rainbow flash and
+    strikes in a rainbow burst; the finale is a huge rainbow wave."""
+    gather = 2.5
+    return {
+        "archetype": "special",
+        "palette": {"core": "#FFFFFF", "shell": "#C77DFF", "glow": "#7DF9FF", "accent": "#FFD45A"},
+        "trail": {"length": 0.8, "layers": [
+            layer("core", width=taper(0.07, 0.01), colour="core", fade=0.3, material="emissive"),
+            layer("sheath", width=taper(0.26, 0.02), colour="rainbow", alpha=0.65, fade=0.45, material="additive"),
+            layer("bands", width=0.025, colour="glow", alpha=0.8, fade=0.35, count=1, radius=0.14, twist=900,
+                  quality="medium")]},
+        "stages": {
+            "begin": [
+                special_sound("armageddon_gather", volume=1.2),
+                fx_cue(0.0, "armageddon_gather", repeat=(0.25, round(gather / 0.25))),
+                cue(0.5, "residue_motes", tint="rainbow", scale=2.0, repeat=(0.7, 3), quality="medium"),
+                special_sound("armageddon_full", 2.4, volume=1.2),
+            ] + build_up(f"{SOUND_PREFIX}.radiant.charge", gather, base_pitch=0.9),
+            "launch": [
+                fx_cue(0.0, "armageddon_launch"),
+                special_sound("armageddon_launch", volume=0.5),
+            ],
+            "impact": [
+                fx_cue(0.0, "armageddon_impact"),
+                special_sound("armageddon_impact", volume=0.8),
+                cue(0.03, "impact_ring", tint="glow", scale=0.9, quality="medium"),
+            ],
+            "wave": [
+                fx_cue(0.0, "armageddon_wave"),
+                special_sound("armageddon_finale", volume=1.8),
+                cue(0.02, "singularity_impulse", tint="shell", scale=2.0, strength=1.0),
+                cue(0.05, "impact_rainbow", scale=3.0),
+                cue(0.1, "blast_fragments", tint="rainbow", scale=2.0),
+                cue(0.3, "residue_motes", tint="rainbow", scale=2.6, quality="medium"),
+                cue(0.5, "blast_cloud", tint="shell", scale=2.0, quality="high"),
+            ],
+            "end": [cue(0.0, "residue_glow", tint="rainbow", scale=1.6, quality="medium")],
+        },
+    }
+
+
+SPECIAL_PROFILES: dict[str, Callable[[], Json]] = {
+    "phoenix_fuga": phoenix_fuga, "infinity_bubble": infinity_bubble, "purple_collapse": purple_collapse,
+    "gate_of_bubbles": gate_of_bubbles, "bubble_armageddon": bubble_armageddon,
+}
+
+GATE_WEAPON = "sovereign_handcannon"
+GATE_PALETTE = {"core": "#FFFFFF", "shell": GOLD, "accent": TEAL, "glow": "#FFE38A", "deep": "#141C40"}
+"""Gate of Bubbles' gold and turquoise."""
+GATE_FORMS = {
+    "arrow": ("arrow", {"scale": 1.1, "wobble": 0.0, "spin": 720}),
+    "harpoon": ("piercing", {"scale": 1.25, "wobble": 0.02, "wobble_hertz": 3.0, "spin": 0}),
+    "rail_bubble": ("rail", {"scale": 1.0, "wobble": 0.0, "spin": 2160}),
+    "foam_glob": ("foam_glob", {"scale": 1.2, "wobble": 0.2, "wobble_hertz": 4.5, "spin": 360}),
+}
+"""Each look of the volley (``ProjectileVisual`` in lower case) with the base it is played as and its own motion:
+a fast spinning arrow, a heavy spear that does not turn and pierces (so it is played as a piercing shot), a blade
+of light spinning fastest, a wobbling bubble rocket that bursts."""
+GATE_RANK = 4
+"""The volley's richness: a Legendary's layers (a volley is up to sixteen at once; the portals carry the show)."""
+
+
+def gate_ctx() -> Ctx:
+    """The volley's context: Gate's colours, celestial gold, the portal voice."""
+    return Ctx(palette=dict(GATE_PALETTE), style=STYLES["celestial"], sound="portal", pitch=0.9, rank=GATE_RANK,
+               size=1.0)
+
+
+def gate_form_profile(form: str, full_bases: dict[str, Json]) -> Json:
+    """One look of the volley: its base's language in Gate's colours, its own motion, released from its portal
+    (not the shooter's muzzle) with a gold flare and a pulse.
+
+    Raises:
+        VfxError: if the written profile would not merge into what was described.
+    """
+    base_name, motion = GATE_FORMS[form]
+    ctx = gate_ctx()
+    full = build_profile(ARCHETYPES[base_name], ctx)
+    full["model"] = dict(motion)
+    full["phases"]["release"] = [
+        fx_cue(0.0, "gate_launch", follow="projectile"),
+        special_sound("gate_pulse", volume=0.5, pitch=1.0 + 0.1 * list(GATE_FORMS).index(form)),
+    ]
+    full["phases"]["charge"] = []
+    full["phases"]["charge_full"] = []
+    full["phases"]["prepare"] = []
+    written = {"extends": f"base/{base_name}", **diff(full, full_bases[base_name])}
+    written["palette"] = dict(ctx.palette)
+    if merge(full_bases[base_name], {key: value for key, value in written.items() if key != "extends"}) != full:
+        raise VfxError(f"{GATE_WEAPON}/{form} does not merge into its description")
     return written
 
 
@@ -3080,7 +3689,17 @@ def sound_events() -> dict[str, tuple[str, int]]:
             events[f"{SOUND_PREFIX}.{character}.{kind}"] = (kind, takes)
     for name in SHARED_SOUNDS:
         events[f"{SOUND_PREFIX}.{name}"] = (name, 1)
+    for name, (takes, _english, _russian) in SPECIAL_SOUNDS.items():
+        events[f"{SPECIAL_SOUND}.{name}"] = (f"special.{name}", takes)
     return events
+
+
+def subtitle_texts() -> dict[str, tuple[str, str]]:
+    """Every subtitle kind (``subtitles.bubblegun.ranger.vfx.<kind>``) with its English and Russian text."""
+    texts = dict(SUBTITLES)
+    for name, (_takes, english, russian) in SPECIAL_SOUNDS.items():
+        texts[f"special.{name}"] = (english, russian)
+    return texts
 
 
 def sound_files(event: str, takes: int) -> list[str]:
@@ -3099,6 +3718,8 @@ def synthesize(event: str, take: int):
     parts = event.split(".")
     if len(parts) == 3:
         return ranger_vfx_sounds.shared(parts[2], rng)
+    if parts[2] == "special":
+        return ranger_vfx_sounds.special(parts[3], rng, take)
     return ranger_vfx_sounds.phase(parts[2], parts[3], rng, take)
 
 
@@ -3147,7 +3768,7 @@ def update_languages(folder: Path) -> None:
     for index, language in enumerate(LANGUAGES):
         path = folder / f"{language}.json"
         data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        for kind, translations in SUBTITLES.items():
+        for kind, translations in subtitle_texts().items():
             data[f"subtitles.{MOD_ID}.{SOUND_PREFIX}.{kind}"] = translations[index]
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -3164,7 +3785,7 @@ def check_sounds(assets: Path) -> list[str]:
                 problems.append(f"missing sounds/{name}.ogg")
     for language in LANGUAGES:
         texts = json.loads((assets / "lang" / f"{language}.json").read_text(encoding="utf-8"))
-        for kind in SUBTITLES:
+        for kind in subtitle_texts():
             if f"subtitles.{MOD_ID}.{SOUND_PREFIX}.{kind}" not in texts:
                 problems.append(f"{language} lacks the subtitle of {kind}")
     return problems

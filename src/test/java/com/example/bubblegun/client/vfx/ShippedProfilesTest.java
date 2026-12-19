@@ -3,8 +3,11 @@ package com.example.bubblegun.client.vfx;
 import com.example.bubblegun.client.fx.FxEffect;
 import com.example.bubblegun.client.fx.FxEffectParser;
 import com.example.bubblegun.client.fx.FxQuality;
+import com.example.bubblegun.ranger.core.GateForm;
 import com.example.bubblegun.ranger.core.RangerRarity;
 import com.example.bubblegun.ranger.core.RangerRoster;
+import com.example.bubblegun.ranger.core.SpecialKind;
+import com.example.bubblegun.ranger.core.SpecialStage;
 import com.example.bubblegun.ranger.core.WeaponCategory;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -20,6 +23,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -27,7 +31,8 @@ import java.util.stream.Stream;
 /**
  * The projectile profiles the mod ships ({@code vfx/projectile/**}, written by {@code tools/ranger_vfx.py}) read
  * without a single warning, cover every archetype and every weapon, play only effects, sprites and sounds that exist,
- * dress every shot from its release to its impact, stay within the timeline's limits and grow richer with rarity.
+ * dress every shot from its release to its impact, stay within the timeline's limits and grow richer with rarity;
+ * every special attack dresses the stages its server sends, and Gate of Bubbles has a look for each of its forms.
  */
 class ShippedProfilesTest {
 
@@ -77,11 +82,41 @@ class ShippedProfilesTest {
         return profiles;
     }
 
-    /** Every cue of a profile: its phases' own (no fallbacks) and its trail's emitters. */
+    /** Every cue of a profile: its phases' own (no fallbacks), its special stages' and its trail's emitters. */
     private static List<VfxCue> allCues(VfxProfile profile) {
         List<VfxCue> cues = new ArrayList<>(profile.trail().emitters());
         profile.phases().values().forEach(cues::addAll);
+        profile.stages().values().forEach(cues::addAll);
         return cues;
+    }
+
+    /** The stages each attack's server sends besides {@code begin} and {@code end} (ranger/special/*). */
+    private static List<SpecialStage> stagesSent(SpecialKind kind) {
+        return switch (kind) {
+            case PHOENIX_FUGA -> List.of(SpecialStage.LAUNCH, SpecialStage.IMPACT, SpecialStage.PILLAR,
+                    SpecialStage.WAVE);
+            case INFINITY_BUBBLE -> List.of(SpecialStage.LAUNCH, SpecialStage.IMPACT, SpecialStage.PULL,
+                    SpecialStage.COLLAPSE);
+            case PURPLE_COLLAPSE -> List.of(SpecialStage.MERGE, SpecialStage.LAUNCH, SpecialStage.IMPACT,
+                    SpecialStage.WAVE);
+            case GATE_OF_BUBBLES -> List.of(SpecialStage.PORTAL_OPEN);
+            case BUBBLE_ARMAGEDDON -> List.of(SpecialStage.LAUNCH, SpecialStage.IMPACT, SpecialStage.WAVE);
+        };
+    }
+
+    /** The palette keys RangerSpecialVfx reads for each attack's frames. */
+    private static List<String> paletteRead(SpecialKind kind) {
+        return switch (kind) {
+            case PHOENIX_FUGA -> List.of("core", "shell", "accent", "glow");
+            case INFINITY_BUBBLE -> List.of("core", "shell", "accent");
+            case PURPLE_COLLAPSE -> List.of("blue", "red", "core", "shell");
+            case GATE_OF_BUBBLES -> List.of("gold", "teal");
+            case BUBBLE_ARMAGEDDON -> List.of("core", "shell", "glow");
+        };
+    }
+
+    private static String key(SpecialStage stage) {
+        return stage.name().toLowerCase(Locale.ROOT);
     }
 
     private static String path(String id) {
@@ -193,7 +228,7 @@ class ShippedProfilesTest {
     }
 
     @Test
-    void noPhaseOutlastsTheTimeline() throws IOException {
+    void noPhaseOrStageOutlastsTheTimeline() throws IOException {
         for (Map.Entry<String, VfxProfile> profile : profiles().entrySet()) {
             for (Map.Entry<VfxPhase, List<VfxCue>> phase : profile.getValue().phases().entrySet()) {
                 for (VfxCue cue : phase.getValue()) {
@@ -201,6 +236,60 @@ class ShippedProfilesTest {
                             .key() + ": a cue plays until " + cue.end() + " s");
                 }
             }
+            for (Map.Entry<String, List<VfxCue>> stage : profile.getValue().stages().entrySet()) {
+                for (VfxCue cue : stage.getValue()) {
+                    assertTrue(cue.end() <= VfxTimeline.MAX_PHASE_SECONDS, profile.getKey() + " stage "
+                            + stage.getKey() + ": a cue plays until " + cue.end() + " s");
+                }
+            }
+        }
+    }
+
+    @Test
+    void everySpecialAttackDressesTheStagesItsServerSends() throws IOException {
+        Map<String, VfxProfile> profiles = profiles();
+        List<String> known = new ArrayList<>();
+        for (SpecialStage stage : SpecialStage.values()) {
+            known.add(key(stage));
+        }
+        for (SpecialKind kind : SpecialKind.values()) {
+            VfxProfile profile = profiles.get("special/" + kind.id());
+            assertTrue(profile != null, "missing the profile of " + kind.id());
+            for (String stage : profile.stages().keySet()) {
+                assertTrue(known.contains(stage), kind.id() + " dresses an unknown stage " + stage);
+            }
+            assertTrue(!profile.stage(key(SpecialStage.BEGIN)).isEmpty(), kind.id() + " dresses its beginning");
+            for (SpecialStage stage : stagesSent(kind)) {
+                List<VfxCue> cues = profile.stage(key(stage));
+                assertTrue(!cues.isEmpty(), kind.id() + " dresses " + key(stage));
+                assertTrue(cues.stream().anyMatch(cue -> cue.sound() != null), kind.id() + " " + key(stage)
+                        + " is heard");
+                assertTrue(cues.stream().anyMatch(cue -> cue.fx() != null && cue.playsAt(FxQuality.LOW)),
+                        kind.id() + " " + key(stage) + " shows something at Low quality");
+            }
+            for (String colour : paletteRead(kind)) {
+                assertTrue(profile.palette().containsKey(colour), kind.id() + " has its " + colour + " colour");
+            }
+            assertTrue(!profile.trail().layers().isEmpty(), kind.id() + " draws its projectiles' trails");
+        }
+    }
+
+    @Test
+    void gateOfBubblesHasALookForEachOfItsForms() throws IOException {
+        Map<String, JsonObject> files = files();
+        Map<String, VfxProfile> profiles = profiles();
+        String weapon = SpecialKind.GATE_OF_BUBBLES.weaponId();
+        List<String> seen = new ArrayList<>();
+        for (GateForm form : GateForm.values()) {
+            String id = weapon + "/" + form.visual().name().toLowerCase(Locale.ROOT);
+            VfxProfile profile = profiles.get(id);
+            assertTrue(profile != null, "missing the volley look " + id);
+            assertTrue(files.get(id).get("extends").getAsString().startsWith("base/"), id + " extends a base");
+            assertTrue(!profile.cues(VfxPhase.RELEASE).isEmpty() && !profile.cues(VfxPhase.IMPACT_ENTITY).isEmpty()
+                    && !profile.trail().layers().isEmpty(), id + " is dressed from its portal to its hit");
+            String look = profile.model() + " " + profile.trail().layers().size() + " " + profile.archetype();
+            assertTrue(!seen.contains(look), id + " looks like another form");
+            seen.add(look);
         }
     }
 

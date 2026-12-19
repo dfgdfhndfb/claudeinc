@@ -1,0 +1,40 @@
+{
+  "archetype": "special",
+  "palette": {"core": "#FFFFFF", "shell": "#C77DFF", "glow": "#7DF9FF", "accent": "#FFD45A"},
+  "trail": {
+    "length": 0.8,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.07], [1, 0.01]], "color": "core", "fade": 0.3, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.26], [1, 0.02]], "color": "rainbow", "alpha": 0.65, "fade": 0.45, "material": "additive"},
+      {"kind": "bands", "width": 0.025, "color": "glow", "alpha": 0.8, "fade": 0.35, "count": 1, "radius": 0.14, "twist": 900, "min_quality": "medium"}
+    ]
+  },
+  "stages": {
+    "begin": [
+      {"at": 0, "sound": "ranger.vfx.special.armageddon_gather", "volume": 1.2, "pitch": 1},
+      {"at": 0, "fx": "ranger/vfx/special/armageddon_gather", "repeat": {"every": 0.25, "times": 10}},
+      {"at": 0.5, "fx": "ranger/vfx/residue_motes", "scale": 2, "tint": "rainbow", "repeat": {"every": 0.7, "times": 3}, "min_quality": "medium"},
+      {"at": 2.4, "sound": "ranger.vfx.special.armageddon_full", "volume": 1.2, "pitch": 1},
+      {"at": 0, "sound": "ranger.vfx.radiant.charge", "volume": 0.4, "pitch": 0.81, "repeat": {"every": 0.286, "times": 2}},
+      {"at": 0.75, "sound": "ranger.vfx.radiant.charge", "volume": 0.48, "pitch": 0.909, "repeat": {"every": 0.232, "times": 3}},
+      {"at": 1.5, "sound": "ranger.vfx.radiant.charge", "volume": 0.56, "pitch": 1.008, "repeat": {"every": 0.179, "times": 3}},
+      {"at": 2.125, "sound": "ranger.vfx.radiant.charge", "volume": 0.64, "pitch": 1.107, "repeat": {"every": 0.125, "times": 3}}
+    ],
+    "launch": [{"at": 0, "fx": "ranger/vfx/special/armageddon_launch"}, {"at": 0, "sound": "ranger.vfx.special.armageddon_launch", "volume": 0.5, "pitch": 1}],
+    "impact": [
+      {"at": 0, "fx": "ranger/vfx/special/armageddon_impact"},
+      {"at": 0, "sound": "ranger.vfx.special.armageddon_impact", "volume": 0.8, "pitch": 1},
+      {"at": 0.03, "fx": "ranger/vfx/impact_ring", "scale": 0.9, "tint": "glow", "min_quality": "medium"}
+    ],
+    "wave": [
+      {"at": 0, "fx": "ranger/vfx/special/armageddon_wave"},
+      {"at": 0, "sound": "ranger.vfx.special.armageddon_finale", "volume": 1.8, "pitch": 1},
+      {"at": 0.02, "fx": "ranger/vfx/singularity_impulse", "scale": 2, "strength": 1, "tint": "shell"},
+      {"at": 0.05, "fx": "ranger/vfx/impact_rainbow", "scale": 3},
+      {"at": 0.1, "fx": "ranger/vfx/blast_fragments", "scale": 2, "tint": "rainbow"},
+      {"at": 0.3, "fx": "ranger/vfx/residue_motes", "scale": 2.6, "tint": "rainbow", "min_quality": "medium"},
+      {"at": 0.5, "fx": "ranger/vfx/blast_cloud", "scale": 2, "tint": "shell", "min_quality": "high"}
+    ],
+    "end": [{"at": 0, "fx": "ranger/vfx/residue_glow", "scale": 1.6, "tint": "rainbow", "min_quality": "medium"}]
+  }
+}

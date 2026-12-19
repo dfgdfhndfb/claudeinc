@@ -368,3 +368,219 @@ def shared(name: str, rng: np.random.Generator) -> Signal:
         squeak = sweep(t, 300.0, 900.0) * (0.7 + 0.3 * np.sin(2 * np.pi * 40.0 * t)) * envelope(t, 0.05, 0.1)
         return finish(squeak + lowpass(noise(t, rng), 2000.0) * envelope(t, 0.02, 0.05) * 0.3, 0.55)
     raise ValueError(f"unknown archetype sound {name!r}")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Special attacks (docs/ranger/VFX_SPEC.md section 6 and 10)
+# ---------------------------------------------------------------------------------------------------------------
+
+def _roar(t: Signal, rng: np.random.Generator, cutoff: float, shape: Signal) -> Signal:
+    """Fire's body: low filtered noise with a slow flutter, shaped by an envelope."""
+    flutter = 0.75 + 0.25 * np.sin(2 * np.pi * 7.0 * t + rng.uniform(0.0, 6.0))
+    return lowpass(noise(t, rng), cutoff) * flutter * shape
+
+
+def _warble(t: Signal, low_hz: float, spread_hz: float, shape: Signal) -> Signal:
+    """Space's hum: two close low sines beating, with a slow wobble."""
+    wobble = 1.0 + 0.03 * np.sin(2 * np.pi * 0.7 * t)
+    return (np.sin(2 * np.pi * low_hz * wobble * t) + np.sin(2 * np.pi * (low_hz + spread_hz) * t)) * shape
+
+
+def _chord(t: Signal, rng: np.random.Generator, base_hz: float, ratios: tuple[float, ...], decay: float) -> Signal:
+    """Bells struck together."""
+    out = np.zeros_like(t)
+    for ratio in ratios:
+        out += bell(t, base_hz * ratio, (1.0, 2.0, 3.0), decay, rng)
+    return out / max(1, len(ratios))
+
+
+def _fuga(name: str, rng: np.random.Generator) -> Signal:
+    if name == "fuga_gather":
+        seconds = 1.5
+        t = timeline(seconds)
+        rise = _rising(seconds, 1.6)
+        out = _roar(t, rng, 500.0, rise) * 1.6 + crackle(t, rng, 0.01, 1500.0) * rise
+        out += sweep(t, 60.0, 140.0, 0.8) * rise * 0.6
+        return finish(out, 0.75)
+    if name == "fuga_launch":
+        seconds = 1.0
+        t = timeline(seconds)
+        out = highpass(noise(t, rng), 2500.0) * envelope(t, 0.0005, 0.015) * 2.0
+        out += fit(thump(0.6, 140.0, 35.0, 0.12), len(t)) * 1.4 + _roar(t, rng, 700.0, envelope(t, 0.01, 0.35)) * 1.5
+        return finish(reverb(out, 0.5, rng, 0.25), 0.9)
+    if name == "fuga_whistle":
+        seconds = 1.3
+        t = timeline(seconds)
+        shape = np.sin(np.pi * np.minimum(1.0, t / seconds)) ** 0.6
+        out = sweep(t, 2600.0, 1300.0, 0.7) * shape * 0.6 + _roar(t, rng, 900.0, shape) * 0.8
+        out += crackle(t, rng, 0.006, 2000.0) * shape
+        return finish(out, 0.6)
+    if name == "fuga_impact":
+        seconds = 1.6
+        t = timeline(seconds)
+        out = fit(thump(1.2, 80.0, 22.0, 0.35), len(t)) * 2.0 + lowpass(noise(t, rng), 1500.0) * envelope(t, 0.002,
+                                                                                                          0.2)
+        out += _roar(t, rng, 600.0, envelope(t, 0.02, 0.6)) * 1.4 + crackle(t, rng, 0.01, 1500.0) * envelope(
+            t, 0.05, 0.7)
+        return finish(reverb(out, 0.7, rng, 0.3), 0.95)
+    if name == "fuga_pillar":
+        seconds = 1.4
+        t = timeline(seconds)
+        total = len(t)
+        fall = sweep(t, 900.0, 120.0, 0.6) * np.clip(t / 0.3, 0.0, 1.0) * (t < 0.35) * 0.6
+        slam = at(thump(0.9, 100.0, 25.0, 0.3), 0.33, total) * 2.0
+        burn = at(_roar(timeline(1.0), rng, 650.0, envelope(timeline(1.0), 0.02, 0.4)), 0.35, total) * 1.4
+        return finish(reverb(fall + slam + burn, 0.6, rng, 0.25), 0.9)
+    if name == "fuga_wave":
+        seconds = 2.0
+        t = timeline(seconds)
+        out = fit(thump(1.4, 70.0, 20.0, 0.45), len(t)) * 2.0 + _roar(t, rng, 450.0, envelope(t, 0.05, 0.7)) * 1.8
+        out += fit(whoosh(rng, 1.2, 150.0, 1500.0, attack=0.05, glide=0.5), len(t)) * 0.8
+        return finish(reverb(out, 0.8, rng, 0.3), 0.95)
+    if name == "fuga_burn":
+        seconds = 3.2
+        t = timeline(seconds)
+        fade = _falling(seconds, 1.2)
+        out = _roar(t, rng, 500.0, fade) * 1.2 + crackle(t, rng, 0.012, 1400.0) * fade
+        out += pops(len(t), rng, 8, 300.0, 700.0, 0.2, seconds * 0.6, 0.35)
+        return finish(out, 0.55)
+    raise ValueError(f"unknown special sound {name!r}")
+
+
+def _space(name: str, rng: np.random.Generator) -> Signal:
+    if name == "infinity_hum":
+        seconds = 1.0
+        t = timeline(seconds)
+        rise = _rising(seconds, 1.2)
+        out = _warble(t, 55.0, 3.5, rise) + bandpass(noise(t, rng), 300.0, 2000.0) * rise ** 2 * 0.5
+        out += sweep(t, 400.0, 900.0) * rise ** 3 * 0.15
+        return finish(out, 0.7)
+    if name == "infinity_launch":
+        seconds = 0.8
+        t = timeline(seconds)
+        out = fit(click(rng, 2600.0, 0.008), len(t)) * 1.4 + sweep(t, 160.0, 30.0, 0.5) * envelope(t, 0.001, 0.12) \
+            * 1.8
+        out += fit(whoosh(rng, 0.5, 300.0, 3000.0, attack=0.01, glide=0.4), len(t)) * 0.6
+        return finish(out, 0.85)
+    if name == "infinity_pull":
+        seconds = 2.6
+        t = timeline(seconds)
+        rise = _rising(seconds, 1.4)
+        out = _warble(t, 45.0 + 25.0 * rise, 4.0, 0.4 + 0.6 * rise)
+        out += bandpass(noise(t, rng), 200.0, 1800.0) * (0.6 + 0.4 * np.sin(2 * np.pi * (2.0 + 6.0 * rise) * t)) \
+            * rise * 0.8
+        return finish(out, 0.8)
+    if name == "infinity_collapse":
+        seconds = 1.4
+        t = timeline(seconds)
+        total = len(t)
+        gather = lowpass(noise(t, rng), 2500.0) * np.clip(t / 0.15, 0.0, 1.0) ** 3 * (t < 0.15)
+        hit = at(click(rng, 3000.0, 0.006), 0.15, total) * 1.5 + at(thump(1.0, 120.0, 20.0, 0.3), 0.15, total) * 2.0
+        return finish(reverb(gather + hit, 0.6, rng, 0.25), 0.95)
+    if name in ("purple_blue", "purple_red"):
+        seconds = 1.6
+        t = timeline(seconds)
+        rise = _rising(seconds, 1.3)
+        if name == "purple_blue":
+            out = _warble(t, 60.0, 2.5, rise) + sweep(t, 300.0, 600.0) * rise * 0.2
+            out += bandpass(noise(t, rng), 200.0, 1200.0) * rise * 0.5
+        else:
+            buzz = np.tanh(2.5 * np.sin(2 * np.pi * (180.0 + 120.0 * rise) * t)) * rise * 0.4
+            out = buzz + highpass(noise(t, rng), 2500.0) * (0.5 + 0.5 * np.sin(2 * np.pi * 11.0 * t)) * rise * 0.4
+        return finish(out, 0.6)
+    if name == "purple_merge":
+        seconds = 1.2
+        t = timeline(seconds)
+        out = highpass(noise(t, rng), 3000.0) * envelope(t, 0.0005, 0.02) * 2.0
+        out += _chord(t, rng, 880.0, (1.0, 1.26, 1.5, 2.0), 0.5) * 1.4 + fit(thump(0.8, 90.0, 25.0, 0.25), len(t))
+        return finish(reverb(out, 0.6, rng, 0.3), 0.95)
+    if name == "purple_launch":
+        seconds = 1.0
+        t = timeline(seconds)
+        out = sweep(t, 220.0, 2400.0, 0.4) * envelope(t, 0.002, 0.25) * 0.8 + fit(thump(0.5, 110.0, 30.0, 0.12),
+                                                                                 len(t)) * 1.5
+        out += fit(whoosh(rng, 0.8, 600.0, 6000.0, attack=0.01, glide=0.5), len(t)) * 0.8
+        return finish(out, 0.9)
+    if name == "purple_wave":
+        seconds = 1.8
+        t = timeline(seconds)
+        out = fit(thump(1.2, 90.0, 22.0, 0.4), len(t)) * 2.0 + _chord(t, rng, 523.0, (1.0, 1.5, 2.0), 0.6) * 0.6
+        out += fit(whoosh(rng, 1.0, 200.0, 2500.0, attack=0.04, glide=0.5), len(t)) * 0.9
+        return finish(reverb(out, 0.7, rng, 0.3), 0.95)
+    raise ValueError(f"unknown special sound {name!r}")
+
+
+GATE_OPEN_RATIOS = ((1.0, 1.5, 2.76), (1.0, 1.26, 2.4), (1.0, 2.0, 3.9))
+"""Each take of a portal opening rings a different metal."""
+
+
+def _gate_and_crown(name: str, rng: np.random.Generator, take: int) -> Signal:
+    if name == "gate_begin":
+        seconds = 1.2
+        t = timeline(seconds)
+        out = _chord(t, rng, 392.0, (1.0, 1.26, 1.5, 2.0), 0.6) * np.clip(t / 0.3, 0.0, 1.0)
+        out += fit(whoosh(rng, 1.0, 400.0, 5000.0, attack=0.4, glide=1.4), len(t)) * 0.5
+        return finish(out, 0.75)
+    if name == "gate_open":
+        seconds = 0.7
+        t = timeline(seconds)
+        ratios = GATE_OPEN_RATIOS[(take - 1) % len(GATE_OPEN_RATIOS)]
+        base = (620.0, 700.0, 540.0)[(take - 1) % 3]
+        out = bell(t, base, ratios, 0.3, rng) + fit(whoosh(rng, 0.45, 600.0, 6000.0, attack=0.08, glide=1.6),
+                                                     len(t)) * 0.7
+        out += sweep(t, 300.0, 1200.0, 0.6) * envelope(t, 0.01, 0.15) * 0.3
+        return finish(out, 0.7)
+    if name == "gate_pulse":
+        seconds = 0.4
+        t = timeline(seconds)
+        out = fit(click(rng, 1800.0, 0.02, seconds), len(t)) + bell(t, 1046.0, (1.0, 1.5), 0.12, rng) * 0.6
+        return finish(out, 0.6)
+    if name == "armageddon_gather":
+        seconds = 2.6
+        t = timeline(seconds)
+        rise = _rising(seconds, 1.3)
+        out = _chord(t, rng, 261.0, (1.0, 1.25, 1.5, 2.0, 2.5), 2.5) * rise
+        out += lowpass(noise(t, rng), 220.0) * rise * 2.0 + crackle(t, rng, 0.004, 6000.0) * rise
+        return finish(out, 0.75)
+    if name == "armageddon_full":
+        seconds = 1.0
+        t = timeline(seconds)
+        out = _chord(t, rng, 523.0, (1.0, 1.5, 2.0), 0.5) + at(_chord(timeline(0.8), rng, 784.0, (1.0, 1.5, 2.0), 0.5),
+                                                                0.1, len(t))
+        return finish(out + crackle(t, rng, 0.004, 7000.0) * 0.4, 0.8)
+    if name == "armageddon_launch":
+        seconds = 0.35
+        t = timeline(seconds)
+        out = fit(bubble_pop(0.2, 900.0, rng, 0.6), len(t)) + sweep(t, 900.0, 2200.0) * envelope(t, 0.002, 0.06) \
+            * 0.5
+        return finish(out, 0.55)
+    if name == "armageddon_impact":
+        seconds = 0.7
+        t = timeline(seconds)
+        shift = 1.0 + 0.15 * (take - 1)
+        out = fit(thump(0.3, 180.0 * shift, 60.0, 0.06), len(t)) + bell(t, 1318.0 * shift, (1.0, 2.0, 3.0), 0.2,
+                                                                         rng) * 0.6
+        out += pops(len(t), rng, 4, 600.0, 1400.0, 0.02, 0.2, 0.5)
+        return finish(out, 0.7)
+    if name == "armageddon_finale":
+        seconds = 2.6
+        t = timeline(seconds)
+        out = fit(thump(1.6, 70.0, 18.0, 0.6), len(t)) * 2.2 + _chord(t, rng, 392.0, (1.0, 1.25, 1.5, 2.0), 1.2)
+        out += fit(whoosh(rng, 1.6, 150.0, 3000.0, attack=0.05, glide=0.5), len(t)) + pops(len(t), rng, 18, 500.0,
+                                                                                         1500.0, 0.1, 1.5, 0.3)
+        return finish(reverb(out, 0.9, rng, 0.3), 0.95)
+    raise ValueError(f"unknown special sound {name!r}")
+
+
+def special(name: str, rng: np.random.Generator, take: int = 1) -> Signal:
+    """A special attack's own sound (``ranger.vfx.special.<name>``): Phoenix Fuga's fire, Infinity Bubble's and
+    Purple Collapse's space, Gate of Bubbles' portals and Bubble Armageddon's crown.
+
+    Raises:
+        ValueError: for an unknown name.
+    """
+    if name.startswith("fuga_"):
+        return _fuga(name, rng)
+    if name.startswith(("infinity_", "purple_")):
+        return _space(name, rng)
+    return _gate_and_crown(name, rng, take)

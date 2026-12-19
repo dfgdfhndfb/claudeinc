@@ -24,7 +24,7 @@
       {"kind": "sheath", "width": [[0, 0.7], [1, 0]], "color": "glow", "alpha": 0.25, "fade": 0.25, "material": "additive", "min_quality": "medium"},
       {"kind": "core", "width": [[0, 0.02], [1, 0]], "color": "accent", "fade": 0.45, "material": "emissive", "min_quality": "medium"},
       {"kind": "sheath", "width": [[0, 0.4], [1, 0.2]], "color": "shell", "alpha": 0.2, "fade": 0.9, "material": "additive", "min_quality": "high"},
-      {"kind": "bands", "width": 0.02, "color": "accent", "alpha": 0.9, "fade": 0.5, "count": 3, "radius": 0.45, "twist": -900, "min_quality": "high"},
+      {"kind": "bands", "width": 0.02, "color": "rainbow", "alpha": 0.9, "fade": 0.5, "count": 3, "radius": 0.45, "twist": -900, "min_quality": "high"},
       {"kind": "bands", "width": 0.015, "color": "core", "alpha": 0.9, "fade": 0.4, "count": 2, "radius": 0.6, "twist": 1260, "min_quality": "high"}
     ],
     "emitters": [

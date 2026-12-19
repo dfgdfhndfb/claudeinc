@@ -9813,5 +9813,233 @@
         "stream": false
       }
     ]
+  },
+  "ranger.vfx.special.fuga_gather": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.fuga_gather",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/fuga_gather",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.fuga_launch": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.fuga_launch",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/fuga_launch",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.fuga_whistle": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.fuga_whistle",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/fuga_whistle",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.fuga_impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.fuga_impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/fuga_impact",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.fuga_pillar": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.fuga_pillar",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/fuga_pillar",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.fuga_wave": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.fuga_wave",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/fuga_wave",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.fuga_burn": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.fuga_burn",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/fuga_burn",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.infinity_hum": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.infinity_hum",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/infinity_hum",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.infinity_launch": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.infinity_launch",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/infinity_launch",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.infinity_pull": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.infinity_pull",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/infinity_pull",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.infinity_collapse": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.infinity_collapse",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/infinity_collapse",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.purple_blue": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.purple_blue",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/purple_blue",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.purple_red": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.purple_red",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/purple_red",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.purple_merge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.purple_merge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/purple_merge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.purple_launch": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.purple_launch",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/purple_launch",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.purple_wave": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.purple_wave",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/purple_wave",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.gate_begin": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.gate_begin",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/gate_begin",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.gate_open": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.gate_open",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/gate_open_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/gate_open_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/gate_open_3",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.gate_pulse": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.gate_pulse",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/gate_pulse",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.armageddon_gather": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.armageddon_gather",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/armageddon_gather",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.armageddon_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.armageddon_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/armageddon_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.armageddon_launch": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.armageddon_launch",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/armageddon_launch",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.armageddon_impact": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.armageddon_impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/armageddon_impact_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/armageddon_impact_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.armageddon_finale": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.armageddon_finale",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/armageddon_finale",
+        "stream": false
+      }
+    ]
   }
 }
