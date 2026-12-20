@@ -4,6 +4,7 @@ import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ranger.armor.RangerArmor;
 import com.example.bubblegun.ranger.entity.RangerEntities;
 import com.example.bubblegun.ranger.special.SpecialAttacks;
+import com.example.bubblegun.ranger.special.VfxShowcase;
 
 /**
  * The ranger class's common entrypoint: registers everything in order (components, sounds, effects, entities,
@@ -26,6 +27,7 @@ public final class Ranger {
         RangerNetworking.initialize();
         RangerCombat.initialize();
         SpecialAttacks.initialize();
+        VfxShowcase.initialize();
         BubbleGunMod.LOGGER.info("Ranger class ready: {} weapons, {} kinds of ammunition, {} armour pieces",
                 RangerItems.WEAPONS.size(), RangerItems.AMMO.size(), RangerArmor.ALL.size());
     }

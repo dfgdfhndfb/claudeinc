@@ -22,6 +22,7 @@ public final class VfxClient {
     public static void register() {
         VfxResources.register();
         FxRenderer.addGeometry(ProjectileTrailRenderer.get());
+        VfxOverlay.register();
         WorldRenderEvents.START.register(context -> VfxDirector.get().frame(MinecraftClient.getInstance(),
                 context.tickCounter().getTickDelta(true)));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(

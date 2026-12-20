@@ -54,6 +54,7 @@ loom {
             client()
             name = "Smoke client"
             vmArg "-Dbubblegun.smokeTest=true"
+            vmArg "-Dbubblegun.smokeWorld=true"
             runDir = "run-smoke"
             ideConfigGenerated = false
         }

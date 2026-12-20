@@ -16,10 +16,17 @@ import net.minecraft.util.Identifier;
  * @param weapon  raw item id of the weapon (its {@code Registries.ITEM} raw id)
  * @param event   index of the {@link RangerEvent}
  * @param power   how strong: draw or charge 0..1 for shots, 1 otherwise
- * @param variant which barrel, chamber or head fired, or the new mode / ammo index; 0 if unused
+ * @param variant which barrel, chamber or head fired, or the new mode / ammo index; 0 if unused;
+ *                {@link #UNPREDICTED} for a shot the shooter's client did not predict
  */
 public record RangerEventPayload(int shooter, int weapon, int event, float power, int variant)
         implements CustomPayload {
+
+    /**
+     * The variant of an event its shooter's client did not predict (the effects showcase firing for the player):
+     * the shooter plays it like everyone else's.
+     */
+    public static final int UNPREDICTED = -1;
 
     public static final CustomPayload.Id<RangerEventPayload> ID =
             new CustomPayload.Id<>(Identifier.of(BubbleGunMod.MOD_ID, "ranger_event"));

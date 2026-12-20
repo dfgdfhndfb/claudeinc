@@ -1,4 +1,9 @@
 {
+  "command.bubblegun.fx.overlay_on": "Оверлей профилирования эффектов включён",
+  "command.bubblegun.fx.overlay_off": "Оверлей профилирования эффектов выключен",
+  "command.bubblegun.vfx.arena": "Арена VFX построена: манекены впереди, манекен размером с босса сзади справа, бассейн справа",
+  "command.bubblegun.vfx.showcase": "Витрина VFX запущена: шагов %s (каждый ствол, затем каждая спецатака)",
+  "command.bubblegun.vfx.stress": "Стресс VFX: %s снарядов над ареной",
   "ranger.bubblegun.gate_mode": "Врата пузырей: %s",
   "ranger.bubblegun.gate_mode.single": "Одна цель",
   "ranger.bubblegun.gate_mode.barrage": "Шквал",

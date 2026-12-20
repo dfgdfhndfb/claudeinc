@@ -576,6 +576,24 @@ public final class RangerCombat {
         return true;
     }
 
+    /**
+     * Fires a weapon's fully charged shot (or its plain one, if it does not charge) as if its holder had, for the
+     * effects showcase: nothing is spent or worn, and every client, the shooter's too, is told of the shot so it
+     * plays its muzzle and release.
+     */
+    public static void demoShot(ServerPlayerEntity player, RangerWeaponItem weapon, AmmoKind ammo) {
+        RangerWeaponSpec spec = weapon.spec();
+        boolean charged = spec.hasMode(RangerFireMode.CHARGED) || spec.chargeTicks() > 0;
+        RangerFireMode mode = spec.hasMode(RangerFireMode.CHARGED) ? RangerFireMode.CHARGED : spec.mode(0);
+        ShotPlan plan = ShotPlan.plan(new ShotPlan.Request(spec, mode, ammo, 1.0f, charged, 1, 0,
+                RangerAttributes.of(player), true, false, false, 0.0f), random(player));
+        if (plan.projectiles().isEmpty()) {
+            return;
+        }
+        spawn(player, spec, plan, 1.0f);
+        RangerNetworking.eventToAll(player, weapon, charged ? RangerEvent.FIRE_CHARGED : RangerEvent.FIRE, 1.0f);
+    }
+
     /** The final ranger set's own homing bubbles while its wearer is fighting. */
     private static void setBubbles(ServerPlayerEntity player, State state, RangerWeaponSpec spec, RangerStats stats,
                                    long now) {

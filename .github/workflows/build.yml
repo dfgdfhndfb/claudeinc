@@ -2,12 +2,16 @@ name: Build
 
 on:
   push:
+    branches-ignore:
+      - ci-screens
   pull_request:
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Check out sources
         uses: actions/checkout@v4
@@ -35,12 +39,12 @@ jobs:
             !build/libs/*-sources.jar
           if-no-files-found: error
 
-      - name: Start the client (smoke test)
-        timeout-minutes: 12
+      - name: Start the client (smoke test and effects run in a world)
+        timeout-minutes: 25
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri imagemagick > /dev/null
           mkdir -p run-smoke
           printf 'onboardAccessibility:false\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\n' > run-smoke/options.txt
           xvfb-run -a -s "-screen 0 1280x720x24" gradle runSmokeClient --no-daemon 2>&1 | tee build/smoke.log || true
@@ -49,6 +53,35 @@ jobs:
             grep -nE "Exception|Error|Caused by|Crash" build/smoke.log | head -80
             exit 1
           fi
+          grep -E "VFX (showcase|stress|stats|totals)|Bubble Gun VFX" build/smoke.log | tail -40 || true
+          if ! grep -q "Bubble Gun VFX check passed" build/smoke.log; then
+            echo "::error::The effects run in a world did not end cleanly"
+            grep -nE "Bubble Gun VFX check FAILED|Exception|Caused by|Crash" build/smoke.log | head -80
+            exit 1
+          fi
+
+      - name: Publish screenshots to the ci-screens branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          shots=(run-smoke/screenshots/*.png)
+          if [ ${#shots[@]} -eq 0 ]; then
+            echo "No screenshots"
+            exit 0
+          fi
+          mkdir -p build/screens
+          for shot in "${shots[@]}"; do
+            convert "$shot" -resize 960x540 -quality 82 "build/screens/$(basename "${shot%.png}").jpg"
+          done
+          cd build/screens
+          git init -q
+          git checkout -q -b ci-screens
+          printf 'Screenshots of the CI effects run for %s\n' "$GITHUB_SHA" > README.md
+          git add .
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "Effects run screenshots for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens
 
       - name: Upload smoke test log
         if: always()

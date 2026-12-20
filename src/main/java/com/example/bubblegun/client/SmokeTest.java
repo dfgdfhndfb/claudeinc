@@ -10,8 +10,9 @@ import net.minecraft.client.gui.screen.TitleScreen;
 /**
  * A start-up check for continuous integration: launched with {@code -Dbubblegun.smokeTest=true} (the
  * {@code runSmokeClient} Gradle task), the client waits until the title screen is up with every resource loaded
- * (models, shaders, effects, sounds), logs {@value #PASSED} and quits. A crash on the way fails the run; so does
- * never reaching the title screen, by the CI step's timeout. Without the property nothing is registered.
+ * (models, shaders, effects, sounds), logs {@value #PASSED} and quits, or, with {@code -Dbubblegun.smokeWorld=true},
+ * hands over to {@link SmokeWorldRun} and quits when it is done. A crash on the way fails the run; so does never
+ * reaching the title screen, by the CI step's timeout. Without the property nothing is registered.
  */
 @Environment(EnvType.CLIENT)
 public final class SmokeTest {
@@ -24,6 +25,8 @@ public final class SmokeTest {
     private static final int SETTLE_TICKS = 60;
 
     private static int settled;
+    /** Whether the in-world run ({@link SmokeWorldRun}) took over after the title screen. */
+    private static boolean inWorld;
 
     private SmokeTest() {
     }
@@ -38,6 +41,13 @@ public final class SmokeTest {
     }
 
     private static void tick(MinecraftClient client) {
+        if (inWorld) {
+            if (SmokeWorldRun.tick(client)) {
+                client.scheduleStop();
+                inWorld = false;
+            }
+            return;
+        }
         if (!(client.currentScreen instanceof TitleScreen) || client.getOverlay() != null) {
             settled = 0;
             return;
@@ -45,7 +55,11 @@ public final class SmokeTest {
         settled++;
         if (settled == SETTLE_TICKS) {
             BubbleGunMod.LOGGER.info(PASSED);
-            client.scheduleStop();
+            if (SmokeWorldRun.enabled()) {
+                inWorld = true;
+            } else {
+                client.scheduleStop();
+            }
         }
     }
 }

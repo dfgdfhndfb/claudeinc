@@ -121,13 +121,14 @@ public final class RangerClient {
         }
         float power = Float.isFinite(payload.power()) ? Math.max(0.0f, Math.min(1.0f, payload.power())) : 1.0f;
         ClientPlayerEntity player = client.player;
-        if (shooter == player) {
+        if (shooter == player && payload.variant() != RangerEventPayload.UNPREDICTED) {
             if (RangerHeld.held(player) == weapon) {
                 RangerInput.corrective(player, weapon, event, power, payload.variant());
             }
             return;
         }
-        RangerAnimations.record(shooter, weapon, event, power, payload.variant(), weapon.spec().reloadTicks());
+        RangerAnimations.record(shooter, weapon, event, power, Math.max(0, payload.variant()),
+                weapon.spec().reloadTicks());
         RangerAudio.play(shooter, weapon, event, power);
         RangerFx.play(shooter, weapon, event, power);
     }

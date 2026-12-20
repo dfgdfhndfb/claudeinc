@@ -1,4 +1,9 @@
 {
+  "command.bubblegun.fx.overlay_on": "Effects profiling overlay on",
+  "command.bubblegun.fx.overlay_off": "Effects profiling overlay off",
+  "command.bubblegun.vfx.arena": "VFX arena built: dummies ahead, a boss-sized one at the back right, a pool on the right",
+  "command.bubblegun.vfx.showcase": "VFX showcase started: %s steps (every weapon, then every special attack)",
+  "command.bubblegun.vfx.stress": "VFX stress: %s projectiles over the arena",
   "ranger.bubblegun.gate_mode": "Gate of Bubbles: %s",
   "ranger.bubblegun.gate_mode.single": "Single Target",
   "ranger.bubblegun.gate_mode.barrage": "Barrage",

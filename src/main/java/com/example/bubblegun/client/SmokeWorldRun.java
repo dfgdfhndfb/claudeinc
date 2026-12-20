@@ -1,0 +1,233 @@
+package com.example.bubblegun.client;
+
+import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.client.ranger.RangerSpecialVfx;
+import com.example.bubblegun.client.vfx.game.ProjectileTrailRenderer;
+import com.example.bubblegun.client.vfx.game.VfxDirector;
+import com.example.bubblegun.client.vfx.game.VfxOverlay;
+import com.example.bubblegun.ranger.special.SpecialAttacks;
+import com.example.bubblegun.ranger.special.VfxShowcase;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.option.Perspective;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.resource.DataConfiguration;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.gen.GeneratorOptions;
+import net.minecraft.world.gen.WorldPresets;
+import net.minecraft.world.level.LevelInfo;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The in-world part of the CI client run ({@code -Dbubblegun.smokeWorld=true} with the smoke test): from the title
+ * screen it creates a flat creative world, builds the effects arena, runs the effects showcase (every ranger weapon,
+ * every special attack) and a stress storm, takes screenshots timed to each step, logs the effects' statistics as it
+ * goes, and finally checks that everything ended and went back to its pools: phases, trails, paths, staged special
+ * attacks, running attacks. It logs {@value #PASSED} or {@value #FAILED} with the reasons, then quits.
+ */
+@Environment(EnvType.CLIENT)
+public final class SmokeWorldRun {
+
+    /** The line CI looks for when everything ended cleanly. */
+    public static final String PASSED = "Bubble Gun VFX check passed";
+    /** The line CI fails the run on. */
+    public static final String FAILED = "Bubble Gun VFX check FAILED";
+    /** The system property that turns the run on. */
+    public static final String PROPERTY = "bubblegun.smokeWorld";
+
+    private static final int SETTLE_IN_WORLD = 100;
+    private static final int ARENA_WAIT = 40;
+    private static final int LOG_EVERY = 40;
+    private static final int STRESS_COUNT = 300;
+    /** Ticks after the stress for everything to end (the longest phase is 15 s). */
+    private static final int QUIET_TICKS = 360;
+    /** The whole run gives up after this many ticks in the world. */
+    private static final int TIMEOUT_TICKS = 20 * 60 * 8;
+    /** Screenshots for each special attack step, ticks after it starts. */
+    private static final int[] SPECIAL_SHOTS = {12, 34, 60, 90};
+    /** A weapon step is photographed for every this many weapons, a few ticks after it fires. */
+    private static final int WEAPON_SHOT_EVERY = 3;
+    private static final int WEAPON_SHOT_DELAY = 4;
+
+    private enum Stage { CREATE, ENTER, SETUP, SHOWCASE, STRESS, QUIET, DONE }
+
+    private static Stage stage = Stage.CREATE;
+    private static int ticks;
+    private static int inStage;
+    private static String lastStep = "";
+    private static int stepTicks;
+    private static int weaponSteps;
+    private static int screenshots;
+    private static final List<String> STATS = new ArrayList<>();
+
+    private SmokeWorldRun() {
+    }
+
+    /** Whether the run is switched on. */
+    public static boolean enabled() {
+        return Boolean.getBoolean(PROPERTY);
+    }
+
+    /** Called every client tick once the title screen is up and settled; true once the run has finished. */
+    public static boolean tick(MinecraftClient client) {
+        ticks++;
+        inStage++;
+        switch (stage) {
+            case CREATE -> create(client);
+            case ENTER -> {
+                if (client.world != null && client.player != null && client.currentScreen == null
+                        && client.getOverlay() == null && inStage > SETTLE_IN_WORLD) {
+                    command(client, "gamerule sendCommandFeedback false");
+                    command(client, "gamerule doDaylightCycle false");
+                    command(client, "gamerule doWeatherCycle false");
+                    command(client, "gamerule doMobSpawning false");
+                    command(client, "time set 6000");
+                    command(client, "weather clear");
+                    command(client, "bubblegun vfx arena");
+                    next(Stage.SETUP);
+                }
+            }
+            case SETUP -> {
+                if (inStage > ARENA_WAIT) {
+                    client.options.setPerspective(Perspective.FIRST_PERSON);
+                    command(client, "bubblegun vfx showcase");
+                    next(Stage.SHOWCASE);
+                }
+            }
+            case SHOWCASE -> {
+                follow(client);
+                if (inStage > ARENA_WAIT && !VfxShowcase.running()) {
+                    client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+                    command(client, "bubblegun vfx stress " + STRESS_COUNT);
+                    next(Stage.STRESS);
+                }
+            }
+            case STRESS -> {
+                if (inStage == 8 || inStage == 24) {
+                    screenshot(client, "stress_" + inStage);
+                }
+                if (inStage > ARENA_WAIT && !VfxShowcase.running()) {
+                    next(Stage.QUIET);
+                }
+            }
+            case QUIET -> {
+                if (inStage == 30) {
+                    screenshot(client, "stress_after");
+                }
+                if (inStage >= QUIET_TICKS) {
+                    check();
+                    next(Stage.DONE);
+                }
+            }
+            case DONE -> {
+                return true;
+            }
+        }
+        if (ticks % LOG_EVERY == 0 && stage.ordinal() >= Stage.SETUP.ordinal()) {
+            String line = String.join(" | ", VfxOverlay.lines());
+            STATS.add(line);
+            BubbleGunMod.LOGGER.info("VFX stats [{}{}]: {}", stage.name().toLowerCase(Locale.ROOT),
+                    lastStep.isEmpty() ? "" : " " + lastStep, line);
+        }
+        if (ticks > TIMEOUT_TICKS && stage != Stage.DONE) {
+            BubbleGunMod.LOGGER.error("{}: timed out in stage {}", FAILED, stage);
+            next(Stage.DONE);
+        }
+        return false;
+    }
+
+    private static void create(MinecraftClient client) {
+        String name = "bubblegun-smoke";
+        LevelInfo info = new LevelInfo(name, GameMode.CREATIVE, false, Difficulty.EASY, true, new GameRules(),
+                DataConfiguration.SAFE_MODE);
+        BubbleGunMod.LOGGER.info("Bubble Gun smoke world: creating a flat creative world");
+        client.createIntegratedServerLoader().createAndStart(name, info, new GeneratorOptions(1L, false, false),
+                registries -> registries.getWrapperOrThrow(RegistryKeys.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
+                        .value().createDimensionsRegistryHolder(), client.currentScreen);
+        next(Stage.ENTER);
+    }
+
+    /** Photographs the showcase's steps: some weapons just after they fire, every special attack as it unfolds. */
+    private static void follow(MinecraftClient client) {
+        String step = VfxShowcase.step();
+        if (!step.equals(lastStep)) {
+            lastStep = step;
+            stepTicks = 0;
+            if (step.startsWith("weapon ")) {
+                weaponSteps++;
+                client.options.setPerspective(Perspective.FIRST_PERSON);
+            } else if (step.startsWith("special ")) {
+                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            }
+        }
+        stepTicks++;
+        if (step.startsWith("weapon ") && weaponSteps % WEAPON_SHOT_EVERY == 1 && stepTicks == WEAPON_SHOT_DELAY) {
+            screenshot(client, step.replace(' ', '_'));
+        }
+        if (step.startsWith("special ") || step.startsWith("wait ")) {
+            for (int at : SPECIAL_SHOTS) {
+                if (stepTicks == at) {
+                    screenshot(client, step.replace(' ', '_') + "_" + at);
+                }
+            }
+        }
+    }
+
+    /** Everything must have ended and gone back to its pools once the storm is over. */
+    private static void check() {
+        VfxDirector director = VfxDirector.get();
+        ProjectileTrailRenderer trails = ProjectileTrailRenderer.get();
+        List<String> problems = new ArrayList<>();
+        if (director.profileCount() < 70) {
+            problems.add("only " + director.profileCount() + " profiles loaded");
+        }
+        if (director.activeCount() != 0 || director.pool().inUse() != 0) {
+            problems.add(director.activeCount() + " phases still playing, " + director.pool().inUse()
+                    + " timelines lent");
+        }
+        if (trails.count() != 0 || trails.paths().inUse() != 0) {
+            problems.add(trails.count() + " trails still drawn, " + trails.paths().inUse() + " paths lent");
+        }
+        if (RangerSpecialVfx.get().count() != 0) {
+            problems.add(RangerSpecialVfx.get().count() + " special attacks still staged");
+        }
+        if (SpecialAttacks.count() != 0) {
+            problems.add(SpecialAttacks.count() + " special attacks still running on the server");
+        }
+        if (screenshots == 0) {
+            problems.add("no screenshots taken");
+        }
+        BubbleGunMod.LOGGER.info("VFX totals: {}", director.describe());
+        if (problems.isEmpty()) {
+            BubbleGunMod.LOGGER.info("{}: {} screenshots, {} stat lines", PASSED, screenshots, STATS.size());
+        } else {
+            BubbleGunMod.LOGGER.error("{}: {}", FAILED, String.join("; ", problems));
+        }
+    }
+
+    private static void screenshot(MinecraftClient client, String name) {
+        String file = String.format(Locale.ROOT, "%03d_%s.png", screenshots, name.replaceAll("[^a-z0-9_.]", "_"));
+        ScreenshotRecorder.saveScreenshot(client.runDirectory, file, client.getFramebuffer(), message -> { });
+        screenshots++;
+    }
+
+    private static void command(MinecraftClient client, String line) {
+        ClientPlayNetworkHandler handler = client.getNetworkHandler();
+        if (handler != null) {
+            handler.sendChatCommand(line);
+        }
+    }
+
+    private static void next(Stage to) {
+        stage = to;
+        inStage = 0;
+    }
+}

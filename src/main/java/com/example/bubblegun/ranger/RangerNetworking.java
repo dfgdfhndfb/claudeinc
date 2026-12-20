@@ -60,6 +60,21 @@ public final class RangerNetworking {
         }
     }
 
+    /**
+     * Sends a weapon event to everyone who can see the shooter and to the shooter too, marked as not predicted
+     * ({@link RangerEventPayload#UNPREDICTED}): the effects showcase firing for a player.
+     */
+    public static void eventToAll(ServerPlayerEntity shooter, Item weapon, RangerEvent event, float power) {
+        RangerEventPayload payload = new RangerEventPayload(shooter.getId(), Registries.ITEM.getRawId(weapon),
+                event.ordinal(), power, RangerEventPayload.UNPREDICTED);
+        for (ServerPlayerEntity viewer : PlayerLookup.tracking(shooter)) {
+            if (viewer != shooter) {
+                ServerPlayNetworking.send(viewer, payload);
+            }
+        }
+        ServerPlayNetworking.send(shooter, payload);
+    }
+
     /** Sends a weapon event of the weapon with id {@code weaponId}; nothing if there is no such weapon. */
     public static void event(ServerPlayerEntity shooter, String weaponId, RangerEvent event, float power,
                              int variant) {
