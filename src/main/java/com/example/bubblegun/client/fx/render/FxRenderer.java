@@ -671,8 +671,9 @@ public final class FxRenderer {
             float x = instance.x() + distortion.offset(0) * scale - (float) cameraX;
             float y = instance.y() + distortion.offset(1) * scale - (float) cameraY;
             float z = instance.z() + distortion.offset(2) * scale - (float) cameraZ;
-            quad(buffer, x, y, z, ring ? half + distortion.width() * scale * 0.5f : half,
-                    withAlpha(0xFFFFFFFF, alpha), MATERIAL_TRANSLUCENT, 100);
+            float size = ring ? half + distortion.width() * scale * 0.5f : half;
+            float guarded = alpha * ScreenGuard.cover(size, (float) Math.sqrt(x * x + y * y + z * z));
+            quad(buffer, x, y, z, size, withAlpha(0xFFFFFFFF, guarded), MATERIAL_TRANSLUCENT, 100);
         }
     }
 
@@ -710,7 +711,12 @@ public final class FxRenderer {
             return;
         }
         float band = distortion.width() * scale * 0.5f;
+        // A ripple at the player's own muzzle spans the whole view and would bend all of it: keep it a ripple.
+        strength *= ScreenGuard.cover(radius + band, (float) Math.sqrt(x * x + y * y + z * z));
         int power = parameter(strength * 10000.0f);
+        if (power == 0) {
+            return;
+        }
         int noise = Math.round(Math.max(0.0f, Math.min(1.0f, distortion.noise())) * 255.0f);
         int color = 0xFF000000 | (noise << 16);
         // A fixed number per playing effect, so neighbouring distortions shimmer out of step.
