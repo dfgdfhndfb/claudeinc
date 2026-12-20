@@ -82,8 +82,10 @@ public record CutscenePath(Point eye, Point target, Point start, ApocalypseTimel
             double share = smooth((ticks - prepare) / (double) timeline.formTicks());
             Point from = eye.add(forward.scale(-2.5)).add(up.scale(0.15)).add(side.scale(0.95));
             Point to = under(side);
+            // The view finds the forming meteor quickly, then the camera settles under it.
+            double look = smooth(Math.min(1.0, (ticks - prepare) / (timeline.formTicks() * 0.4)));
             shot = new Pose(lerp(from, to, share), lerp(target.add(up.scale(timeline.height() * 0.5)), start,
-                    share));
+                    look));
         } else if (ticks < approach) {
             double share = (ticks - fall) / Math.max(1.0, approach - fall);
             Point middle = lerp(eye, target, 0.45);
