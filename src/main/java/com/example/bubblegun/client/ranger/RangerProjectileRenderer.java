@@ -2,6 +2,7 @@ package com.example.bubblegun.client.ranger;
 
 import com.example.bubblegun.client.fx.game.FxAnchors;
 import com.example.bubblegun.client.fx.render.FxFrame;
+import com.example.bubblegun.client.fx.render.ScreenGuard;
 import com.example.bubblegun.client.geo.GeoRenderer;
 import com.example.bubblegun.client.vfx.VfxProfile;
 import com.example.bubblegun.ranger.entity.RangerProjectileEntity;
@@ -72,8 +73,12 @@ public final class RangerProjectileRenderer extends EntityRenderer<RangerProject
         }
         // The profile's wobble squashes and stretches it along its flight, keeping its volume about the same.
         float wobble = motion.wobble() * (float) Math.sin(Math.PI * 2.0 * motion.wobbleHertz() * seconds);
+        // Just out of the player's own gun a shot is right at the camera: drawn full size it would fill the view.
+        Vec3d at = projectile.getLerpedPos(tickDelta);
+        float near = dispatcher.camera == null ? 1.0f
+                : ScreenGuard.near((float) at.distanceTo(dispatcher.camera.getPos()));
         float size = Math.max(MIN_SIZE, projectile.scale() * look.ownScale() * look.motion().sizeAt(seconds)
-                * motion.scale());
+                * motion.scale() * near);
         float across = size * (1.0f - wobble * 0.5f);
         matrices.scale(across, across, size * (1.0f + wobble) * look.stretch());
         GeoRenderer.Detail detail = new GeoRenderer.Detail(0.0f, false, look.motion().bloom(),
