@@ -519,9 +519,9 @@ public final class FxRenderer {
         }
         int color = multiply(look.color().argbAt(t), pool.tint(slot));
         float alpha = ((color >>> 24) / 255.0f) * look.alpha().at(t) * pool.fadeAlpha(slot) * fade;
-        if (fade < 1.0f || look.material() == FxEffect.Material.ADDITIVE
-                || look.material() == FxEffect.Material.EMISSIVE) {
-            // Added light: a flash at the muzzle or a blast the player stands in must not white out the view.
+        if (particle.kind() != FxEffect.Kind.SHELL) {
+            // A flash, a puff of foam or a blast at the player's own muzzle must not white out the view. Shells are
+            // left alone: a shield round the player is meant to wrap the view.
             alpha *= ScreenGuard.cover(half, (float) Math.sqrt(x * x + y * y + z * z));
         }
         if (alpha < 0.004f) {
@@ -605,10 +605,13 @@ public final class FxRenderer {
             if (length > 1.0e-6f && ax * ax + ay * ay + az * az <= rangeSquared) {
                 float near = 1.0f - index / last;
                 float far = 1.0f - (index + 1) / last;
-                float wa = width * near / length;
-                float wb = width * far / length;
-                int colorA = withAlpha(color, alpha * near);
-                int colorB = withAlpha(color, alpha * far);
+                // Close to the camera a ribbon narrows and fades, or a spiral at the muzzle would sweep the view.
+                float keepA = ScreenGuard.near((float) Math.sqrt(ax * ax + ay * ay + az * az));
+                float keepB = ScreenGuard.near((float) Math.sqrt(bx * bx + by * by + bz * bz));
+                float wa = width * near * keepA / length;
+                float wb = width * far * keepB / length;
+                int colorA = withAlpha(color, alpha * near * keepA);
+                int colorB = withAlpha(color, alpha * far * keepB);
                 float va = index / last;
                 float vb = (index + 1) / last;
                 vertex(buffer, ax - sx * wa, ay - sy * wa, az - sz * wa, 0.0f, va, colorA, material, glow, 0, 0, 0.0f);
