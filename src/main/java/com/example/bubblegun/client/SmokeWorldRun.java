@@ -98,6 +98,7 @@ public final class SmokeWorldRun {
     private static final List<String> ULTIMATE_PROBLEMS = new ArrayList<>();
     private static int bubbleBlocks;
     private static int puddles;
+    private static int rebuiltAt = -1;
 
     private SmokeWorldRun() {
     }
@@ -196,7 +197,13 @@ public final class SmokeWorldRun {
                 if (inStage == 230) {
                     countAftermath(client);
                 }
-                if (inStage > 60 && Ultimates.active() == 0) {
+                if (inStage > 60 && Ultimates.active() == 0 && rebuiltAt < 0) {
+                    // A fresh field for the singularity, so its photographs are not taken through the meteor's
+                    // bubble blocks.
+                    command(client, "bubblegun ultimate arena");
+                    rebuiltAt = inStage;
+                }
+                if (rebuiltAt >= 0 && inStage - rebuiltAt == ARENA_WAIT) {
                     client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
                     command(client, "bubblegun ultimate demo abyssal_singularity");
                     next(Stage.SINGULARITY);

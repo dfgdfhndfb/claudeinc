@@ -47,7 +47,8 @@ public final class UltimateSelectScreen extends Screen {
     private static final int[] SECOND = {0xFFFF86D8, 0xFF46F0E0};
     private static final int[] THIRD = {0xFFFFD86B, 0xFFFF7AD0};
     private static final int CARD_WIDTH = 196;
-    private static final int CARD_HEIGHT = 232;
+    /** The smallest a card is; it grows to fit its text. */
+    private static final int MIN_CARD_HEIGHT = 232;
     private static final int ART_HEIGHT = 92;
     private static final int GAP = 16;
     private static final float OPEN_SECONDS = 0.45f;
@@ -64,6 +65,9 @@ public final class UltimateSelectScreen extends Screen {
     private float clock;
     private long lastNanos;
     private ButtonWidget confirm;
+    /** How much the panel is shrunk to fit the window (1 when it fits as designed). */
+    private float fit = 1.0f;
+    private int cardHeight = MIN_CARD_HEIGHT;
 
     /**
      * The screen.
@@ -83,10 +87,18 @@ public final class UltimateSelectScreen extends Screen {
 
     @Override
     protected void init() {
+        cardHeight = MIN_CARD_HEIGHT;
+        for (UltimateKind kind : UltimateKind.values()) {
+            cardHeight = Math.max(cardHeight, ART_HEIGHT + 12 + textHeight(kind) + 10);
+        }
+        float needWidth = CARD_WIDTH * 2 + GAP + 24;
+        float needHeight = cardHeight + 104;
+        fit = Math.min(1.0f, Math.min(width / needWidth, height / needHeight));
         int buttonWidth = 160;
+        int buttonTop = cardsTop() + cardHeight + 12;
         confirm = addDrawableChild(ButtonWidget.builder(Text.translatable("ultimate.bubblegun.screen.confirm"),
-                button -> confirmChoice()).dimensions((width - buttonWidth) / 2, cardsTop() + CARD_HEIGHT + 12,
-                buttonWidth, 20).build());
+                button -> confirmChoice()).dimensions(Math.round((virtualWidth() - buttonWidth) / 2.0f * fit),
+                Math.round(buttonTop * fit), Math.round(buttonWidth * fit), 20).build());
         updateButton();
         if (bubbles.isEmpty()) {
             for (int index = 0; index < 48; index++) {
@@ -97,13 +109,23 @@ public final class UltimateSelectScreen extends Screen {
         }
     }
 
+    /** The panel's own width: the window's, in the panel's (possibly shrunk) units. */
+    private int virtualWidth() {
+        return Math.round(width / fit);
+    }
+
+    /** The panel's own height, in its units. */
+    private int virtualHeight() {
+        return Math.round(height / fit);
+    }
+
     private int cardsTop() {
-        return Math.max(40, (height - CARD_HEIGHT - 40) / 2 + 8);
+        return Math.max(44, (virtualHeight() - cardHeight - 50) / 2 + 12);
     }
 
     private int cardLeft(int index) {
         int total = CARD_WIDTH * 2 + GAP;
-        return (width - total) / 2 + index * (CARD_WIDTH + GAP);
+        return (virtualWidth() - total) / 2 + index * (CARD_WIDTH + GAP);
     }
 
     private void updateButton() {
@@ -123,7 +145,7 @@ public final class UltimateSelectScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int card = cardAt(mouseX, mouseY);
+        int card = cardAt(mouseX / fit, mouseY / fit);
         if (card >= 0 && confirmedAt < 0.0f) {
             UltimateKind kind = UltimateKind.byIndex(card);
             if (kind != selected) {
@@ -157,7 +179,7 @@ public final class UltimateSelectScreen extends Screen {
         int top = cardsTop();
         for (int index = 0; index < 2; index++) {
             int left = cardLeft(index);
-            if (mouseX >= left && mouseX < left + CARD_WIDTH && mouseY >= top && mouseY < top + CARD_HEIGHT) {
+            if (mouseX >= left && mouseX < left + CARD_WIDTH && mouseY >= top && mouseY < top + cardHeight) {
                 return index;
             }
         }
@@ -177,7 +199,7 @@ public final class UltimateSelectScreen extends Screen {
         for (int index = 0; index < 40; index++) {
             float[] bubble = newBubble(false);
             bubble[0] = cardLeft(selected.ordinal()) + CARD_WIDTH * random.nextFloat();
-            bubble[1] = cardsTop() + CARD_HEIGHT * (0.3f + 0.5f * random.nextFloat());
+            bubble[1] = cardsTop() + cardHeight * (0.3f + 0.5f * random.nextFloat());
             bubble[3] = -40.0f - random.nextFloat() * 90.0f;
             bubbles.add(bubble);
         }
@@ -247,13 +269,16 @@ public final class UltimateSelectScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         float appear = ease(opened);
-        int newHover = cardAt(mouseX, mouseY);
+        int newHover = cardAt(mouseX / fit, mouseY / fit);
         if (newHover != hovered && newHover >= 0 && confirmedAt < 0.0f) {
             sound("ultimate.ui_hover", 1.2f + newHover * 0.1f);
         }
         hovered = newHover;
+        int width = virtualWidth();
+        int height = virtualHeight();
 
         context.getMatrices().push();
+        context.getMatrices().scale(fit, fit, 1.0f);
         float scale = 0.9f + 0.1f * appear;
         context.getMatrices().translate(width / 2.0f, height / 2.0f, 0.0f);
         context.getMatrices().scale(scale, scale, 1.0f);
@@ -277,11 +302,13 @@ public final class UltimateSelectScreen extends Screen {
         }
         Text keys = Text.translatable("ultimate.bubblegun.screen.keys", UltimateInput.castKeyName(),
                 UltimateInput.menuKeyName());
-        context.drawCenteredTextWithShadow(textRenderer, keys, width / 2, cardsTop() + CARD_HEIGHT + 38,
+        context.drawCenteredTextWithShadow(textRenderer, keys, width / 2, cardsTop() + cardHeight + 38,
                 alpha(0xFF8899AA, appear));
         context.getMatrices().pop();
 
         // The confirmation flash.
+        context.getMatrices().push();
+        context.getMatrices().scale(fit, fit, 1.0f);
         if (confirmedAt >= 0.0f) {
             float since = (clock - confirmedAt) / CONFIRM_SECONDS;
             if (since < 1.0f && selected != null) {
@@ -296,6 +323,7 @@ public final class UltimateSelectScreen extends Screen {
                 RenderSystem.disableBlend();
             }
         }
+        context.getMatrices().pop();
     }
 
     /** One ability's card. */
@@ -315,9 +343,9 @@ public final class UltimateSelectScreen extends Screen {
         RenderSystem.enableBlend();
         UltimateHud.tinted(context, GLOW, left - 40, top - 40, CARD_WIDTH + 80, main,
                 (0.12f + 0.25f * lit) * appear);
-        context.fillGradient(left, top, left + CARD_WIDTH, top + CARD_HEIGHT, alpha(0xFF0C1426, 0.92f * appear),
+        context.fillGradient(left, top, left + CARD_WIDTH, top + cardHeight, alpha(0xFF0C1426, 0.92f * appear),
                 alpha(darken(main, 0.18f), 0.92f * appear));
-        frame(context, left, top, CARD_WIDTH, CARD_HEIGHT, chosen ? rainbow(clock * 0.35f + index * 0.5f) : main,
+        frame(context, left, top, CARD_WIDTH, cardHeight, chosen ? rainbow(clock * 0.35f + index * 0.5f) : main,
                 (0.45f + 0.55f * lit) * appear);
         art(context, index, left + 6, top + 6, CARD_WIDTH - 12, ART_HEIGHT, appear);
         RenderSystem.disableBlend();
@@ -351,6 +379,20 @@ public final class UltimateSelectScreen extends Screen {
         }
     }
 
+    /** How tall a card's text is: name, subtitle, description, the three points and the looks. */
+    private int textHeight(UltimateKind kind) {
+        int inner = CARD_WIDTH - 16;
+        int lines = textRenderer.wrapLines(Text.translatable("ultimate.bubblegun." + kind.id() + ".description"),
+                inner).size();
+        for (int line = 1; line <= 3; line++) {
+            lines += textRenderer.wrapLines(Text.literal("• ").append(Text.translatable("ultimate.bubblegun."
+                    + kind.id() + ".mechanic" + line)), inner).size();
+        }
+        lines += textRenderer.wrapLines(Text.translatable("ultimate.bubblegun." + kind.id() + ".visual"), inner)
+                .size();
+        return 11 + 14 + lines * 10 + 4 + 3;
+    }
+
     /** Wrapped text; returns the line after it. */
     private int paragraph(DrawContext context, Text text, int x, int y, int maxWidth, int color) {
         for (OrderedText line : textRenderer.wrapLines(text, maxWidth)) {
@@ -360,7 +402,12 @@ public final class UltimateSelectScreen extends Screen {
         return y;
     }
 
-    /** A card's living picture: the illustration with the ability played out over it, looping. */
+    /**
+     * A card's living picture: the illustration, brought to life over it in a four-second loop. Bubble Apocalypse:
+     * sparks streaming down the meteor's trail, bubbles circling it, its glow pulsing, and a shock ring bursting
+     * over the target. Abyssal Singularity: bubbles spiralling into the dark heart, its halo throbbing, the
+     * accretion rings swelling and, at the end of the loop, the eruption ring. Everything stays inside the picture.
+     */
     private void art(DrawContext context, int index, int x, int y, int width, int height, float appear) {
         if (RangerTextures.present(ART[index])) {
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, appear);
@@ -370,74 +417,90 @@ public final class UltimateSelectScreen extends Screen {
             context.fillGradient(x, y, x + width, y + height, alpha(darken(MAIN[index], 0.35f), appear),
                     alpha(0xFF05070F, appear));
         }
-        context.enableScissor(x, y, x + width, y + height);
         float loop = (clock % 4.0f) / 4.0f;
-        int cx = x + width / 2;
-        int ground = y + height - 12;
         if (index == 0) {
-            // The meteor: forms, falls, bursts into rings and a spray of smaller bubbles.
-            if (loop < 0.62f) {
-                float fall = Math.max(0.0f, (loop - 0.18f) / 0.44f);
-                float form = Math.min(1.0f, loop / 0.18f);
-                int size = (int) (14 + 26 * form);
-                int my = (int) (y + 14 + (ground - y - 28) * fall * fall);
-                int mx = (int) (cx + 30 - 30 * fall);
-                UltimateHud.tinted(context, GLOW, mx - size, my - size, size * 2, MAIN[0], 0.55f * appear);
-                UltimateHud.tinted(context, BUBBLE, mx - size / 2, my - size / 2, size, 0xFFFFFFFF, appear);
-                for (int trail = 1; trail <= 4; trail++) {
-                    int ty = my - trail * 7;
-                    int tx = mx + trail * 4;
-                    UltimateHud.tinted(context, BUBBLE, tx - 3, ty - 3, 6, SECOND[0], 0.6f * appear * fall);
+            int mx = x + Math.round(width * 0.55f);
+            int my = y + Math.round(height * 0.27f);
+            int glow = 46 + Math.round(6 * MathHelper.sin(clock * 3.0f));
+            sprite(context, GLOW, x, y, width, height, mx, my, glow, glow, MAIN[0],
+                    (0.22f + 0.08f * MathHelper.sin(clock * 3.0f)) * appear);
+            for (int spark = 0; spark < 6; spark++) {
+                float along = (clock * 0.7f + spark / 6.0f) % 1.0f;
+                int sx = Math.round(x + width * (0.98f - 0.4f * along));
+                int sy = Math.round(y + height * (0.02f + 0.24f * along));
+                sprite(context, SPARK, x, y, width, height, sx, sy, 6, 6, SECOND[0], (1.0f - along) * appear);
+            }
+            for (int bubble = 0; bubble < 4; bubble++) {
+                double angle = clock * 1.4 + bubble * Math.PI / 2.0;
+                int bx = (int) Math.round(mx + Math.cos(angle) * 22);
+                int by = (int) Math.round(my + Math.sin(angle) * 9);
+                sprite(context, BUBBLE, x, y, width, height, bx, by, 5, 5, 0xFFFFFFFF, 0.85f * appear);
+            }
+            int gx = x + Math.round(width * 0.42f);
+            int gy = y + Math.round(height * 0.86f);
+            for (int ring = 0; ring < 2; ring++) {
+                float share = (loop * 1.6f - ring * 0.25f) % 1.0f;
+                if (share > 0.0f) {
+                    int size = Math.round(20 + share * (width * 0.7f));
+                    sprite(context, RING, x, y, width, height, gx, gy, size, Math.round(size * 0.28f),
+                            ring == 0 ? MAIN[0] : SECOND[0], (1.0f - share) * 0.9f * appear);
                 }
-            } else {
-                float burst = (loop - 0.62f) / 0.38f;
-                for (int ring = 0; ring < 3; ring++) {
-                    float share = Math.max(0.0f, burst - ring * 0.12f);
-                    int size = (int) (10 + share * 150);
-                    UltimateHud.tinted(context, RING, cx - size / 2, ground - size / 4, size, ring == 1
-                            ? SECOND[0] : MAIN[0], (1.0f - share) * appear);
-                }
-                for (int shard = 0; shard < 10; shard++) {
-                    double angle = Math.PI * (0.1 + 0.8 * shard / 9.0);
-                    float reach = burst * (40 + shard * 4);
-                    int sx = (int) (cx + Math.cos(angle) * reach * (shard % 2 == 0 ? 1 : -1));
-                    int sy = (int) (ground - Math.sin(angle) * reach + 60 * burst * burst);
-                    UltimateHud.tinted(context, SPARK, sx - 4, sy - 4, 8, rainbow(shard / 10.0f),
-                            (1.0f - burst) * appear);
-                }
-                UltimateHud.tinted(context, GLOW, cx - 40, ground - 40, 80, 0xFFFFFFFF,
-                        Math.max(0.0f, 1.0f - burst * 3.0f) * appear);
             }
         } else {
-            // The singularity: swells, spins, pulls bubbles in, collapses and erupts.
-            int cy = y + height / 2 - 4;
-            float swell = loop < 0.7f ? Math.min(1.0f, loop / 0.35f) : Math.max(0.0f, 1.0f - (loop - 0.7f) / 0.12f);
-            int size = (int) (8 + 34 * swell);
-            UltimateHud.tinted(context, GLOW, cx - size, cy - size, size * 2, MAIN[1], 0.6f * appear);
-            context.fill(cx - size / 3, cy - size / 3, cx + size / 3, cy + size / 3, alpha(0xFF05000C, appear));
-            for (int ring = 0; ring < 3; ring++) {
-                int ringSize = (int) (size * (1.2 + ring * 0.35));
-                UltimateHud.tinted(context, RING, cx - ringSize / 2, cy - ringSize / 2, ringSize,
-                        ring == 1 ? SECOND[1] : THIRD[1], 0.8f * appear * swell);
+            int cx = x + Math.round(width * 0.43f);
+            int cy = y + Math.round(height * 0.42f);
+            float throb = 0.5f + 0.5f * MathHelper.sin(clock * 4.0f);
+            sprite(context, GLOW, x, y, width, height, cx, cy, 58, 58, MAIN[1], (0.18f + 0.12f * throb) * appear);
+            for (int disc = 0; disc < 2; disc++) {
+                int size = Math.round(width * (0.62f + 0.06f * disc + 0.03f * throb));
+                sprite(context, RING, x, y, width, height, cx, cy, size, Math.round(size * 0.24f),
+                        disc == 0 ? SECOND[1] : THIRD[1], 0.35f * appear);
             }
-            for (int bubble = 0; bubble < 8; bubble++) {
-                float phase = (clock * 0.5f + bubble / 8.0f) % 1.0f;
-                double angle = bubble * Math.PI / 4.0 + phase * 4.0;
-                float reach = (1.0f - phase) * 70.0f;
-                int bx = (int) (cx + Math.cos(angle) * reach);
-                int by = (int) (cy + Math.sin(angle) * reach * 0.6);
-                UltimateHud.tinted(context, BUBBLE, bx - 3, by - 3, 6, 0xFFFFFFFF, appear * Math.min(1.0f,
-                        phase * 3.0f));
+            for (int bubble = 0; bubble < 10; bubble++) {
+                float phase = (clock * 0.45f + bubble / 10.0f) % 1.0f;
+                double angle = bubble * Math.PI * 2.0 / 10.0 + phase * 5.0;
+                float reach = (1.0f - phase) * width * 0.45f;
+                int bx = (int) Math.round(cx + Math.cos(angle) * reach);
+                int by = (int) Math.round(cy + Math.sin(angle) * reach * 0.45);
+                sprite(context, BUBBLE, x, y, width, height, bx, by, 5, 5, 0xFFFFFFFF,
+                        appear * Math.min(1.0f, phase * 4.0f) * (1.0f - phase * 0.3f));
             }
-            if (loop >= 0.82f) {
-                float burst = (loop - 0.82f) / 0.18f;
-                int wave = (int) (20 + burst * 200);
-                UltimateHud.tinted(context, RING, cx - wave / 2, cy - wave / 2, wave, SECOND[1],
+            if (loop >= 0.85f) {
+                float burst = (loop - 0.85f) / 0.15f;
+                int size = Math.round(16 + burst * width * 0.95f);
+                sprite(context, RING, x, y, width, height, cx, cy, size, Math.round(size * 0.55f), SECOND[1],
                         (1.0f - burst) * appear);
-                UltimateHud.tinted(context, GLOW, cx - 50, cy - 50, 100, 0xFFFFFFFF, (1.0f - burst) * appear);
+                sprite(context, GLOW, x, y, width, height, cx, cy, 40, 40, 0xFFFFFFFF, (1.0f - burst) * 0.7f * appear);
             }
         }
-        context.disableScissor();
+    }
+
+    /**
+     * A white sprite, tinted, centred on (cx, cy) and {@code w} by {@code h}, cut to the picture's bounds by
+     * trimming the texture coordinates (so nothing spills over the card).
+     */
+    private static void sprite(DrawContext context, Identifier texture, int x, int y, int width, int height,
+                               int cx, int cy, int w, int h, int color, float alpha) {
+        if (!RangerTextures.present(texture) || alpha <= 0.0f || w <= 0 || h <= 0) {
+            return;
+        }
+        int left = cx - w / 2;
+        int top = cy - h / 2;
+        int clipLeft = Math.max(left, x);
+        int clipTop = Math.max(top, y);
+        int clipRight = Math.min(left + w, x + width);
+        int clipBottom = Math.min(top + h, y + height);
+        if (clipRight <= clipLeft || clipBottom <= clipTop) {
+            return;
+        }
+        // Texture coordinates of the visible part, in a w-by-h texture space.
+        float u = clipLeft - left;
+        float v = clipTop - top;
+        RenderSystem.setShaderColor(((color >> 16) & 0xFF) / 255.0f, ((color >> 8) & 0xFF) / 255.0f,
+                (color & 0xFF) / 255.0f, Math.min(1.0f, alpha));
+        context.drawTexture(texture, clipLeft, clipTop, clipRight - clipLeft, clipBottom - clipTop, u, v,
+                clipRight - clipLeft, clipBottom - clipTop, w, h);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
     /** A soap-film frame round a card: the frame texture's edges if present, else a plain glowing border. */

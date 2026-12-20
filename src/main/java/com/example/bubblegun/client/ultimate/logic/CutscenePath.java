@@ -8,7 +8,7 @@ import com.example.bubblegun.ultimate.core.ApocalypseTimeline;
  *
  * <ol>
  *   <li>over the caster's shoulder, pushing in slowly while they gather power;</li>
- *   <li>low behind them, looking up at the meteor forming, to show how huge it is;</li>
+ *   <li>low on the ground towards the target, looking up at the meteor forming, to show how huge it is;</li>
  *   <li>off to the side of its path, tracking it as it falls;</li>
  *   <li>pulling back to a wide shot of the landing point just before it lands;</li>
  *   <li>orbiting the blast while the cascade flies out, then rising over the field of bursts;</li>
@@ -81,13 +81,13 @@ public record CutscenePath(Point eye, Point target, Point start, ApocalypseTimel
         } else if (ticks < fall) {
             double share = smooth((ticks - prepare) / (double) timeline.formTicks());
             Point from = eye.add(forward.scale(-2.5)).add(up.scale(0.15)).add(side.scale(0.95));
-            Point to = eye.add(forward.scale(-7.0)).add(up.scale(-0.6)).add(side.scale(2.5));
+            Point to = under(side);
             shot = new Pose(lerp(from, to, share), lerp(target.add(up.scale(timeline.height() * 0.5)), start,
                     share));
         } else if (ticks < approach) {
             double share = (ticks - fall) / Math.max(1.0, approach - fall);
             Point middle = lerp(eye, target, 0.45);
-            Point from = eye.add(forward.scale(-7.0)).add(up.scale(-0.6)).add(side.scale(2.5));
+            Point from = under(side);
             Point to = middle.add(side.scale(16.0)).add(up.scale(4.0));
             Point meteor = timeline.meteorAt(start, target, ticks - fall);
             shot = new Pose(lerp(from, to, smooth(share)), meteor);
@@ -111,6 +111,11 @@ public record CutscenePath(Point eye, Point target, Point start, ApocalypseTimel
             shot = new Pose(orbit, target.add(up.scale(2.0 + share)));
         }
         return shot;
+    }
+
+    /** Low on the ground between the caster and the target, off to one side: the meteor looms overhead. */
+    private Point under(Point side) {
+        return lerp(eye, target, 0.5).add(side.scale(6.0)).add(new Point(0.0, -0.4, 0.0));
     }
 
     /** The wide shot of the landing point the camera pulls back to. */

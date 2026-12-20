@@ -63,16 +63,16 @@ public final class UltimateConfig {
     /** Bubble Apocalypse. */
     public static final class Apocalypse {
         public float damage = 60.0f;
-        public double blastRadius = 14.0;
-        public double craterRadius = 9.0;
+        public double blastRadius = 16.0;
+        public double craterRadius = 10.0;
         public double craterDepth = 4.0;
         public double castRange = 72.0;
         public int cooldownSeconds = 180;
         public double prepareSeconds = 2.0;
         public double formSeconds = 2.0;
         public double fallSeconds = 2.5;
-        public double meteorRadius = 8.0;
-        public double meteorHeight = 45.0;
+        public double meteorRadius = 12.0;
+        public double meteorHeight = 58.0;
         public double knockback = 2.2;
         /** How many cascade levels follow the main blast: 1 (large bubbles), 2 (+ small) or 3 (+ final swarm). */
         public int cascadeLevels = 3;
