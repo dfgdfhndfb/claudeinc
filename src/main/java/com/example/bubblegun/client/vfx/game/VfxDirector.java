@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Plays profile phases in the world: starts a pooled {@link VfxTimeline} per phase, advances them every frame, and
@@ -66,6 +67,8 @@ public final class VfxDirector {
     private final List<Follower> followers = new ArrayList<>();
     private long started;
     private float now;
+
+    private ToDoubleFunction<VfxProfile> volumeScale = profile -> 1.0;
 
     private VfxDirector() {
     }
@@ -270,11 +273,19 @@ public final class VfxDirector {
             }
         }
         if (cue.sound() != null) {
-            playSound(cue, at, subject);
+            playSound(cue, at, subject, profile);
         }
     }
 
-    private void playSound(VfxCue cue, Vec3d at, VfxSubject subject) {
+    /**
+     * Sets how loud each profile's sounds are on top of their cues' own volumes (1 for most; a feature with its
+     * own volume setting, like the ultimates, answers for its profiles).
+     */
+    public void setVolumeScale(ToDoubleFunction<VfxProfile> scale) {
+        volumeScale = scale == null ? profile -> 1.0 : scale;
+    }
+
+    private void playSound(VfxCue cue, Vec3d at, VfxSubject subject, VfxProfile profile) {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientWorld world = client.world;
         Identifier id = Identifier.tryParse(cue.sound());
@@ -287,7 +298,7 @@ public final class VfxDirector {
             return;
         }
         world.playSound(at.x, at.y, at.z, soundEvents.computeIfAbsent(id, SoundEvent::of), SoundCategory.PLAYERS,
-                cue.volume() * decision.volume(), cue.pitch(), false);
+                (float) (cue.volume() * decision.volume() * volumeScale.applyAsDouble(profile)), cue.pitch(), false);
     }
 
     /** The entity an effect rides on: the live projectile or struck creature it follows, or null to stay put. */

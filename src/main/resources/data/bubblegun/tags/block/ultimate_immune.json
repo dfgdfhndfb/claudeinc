@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:wither_immune",
+    "#minecraft:dragon_immune",
+    "#minecraft:features_cannot_replace",
+    {
+      "id": "#c:ores",
+      "required": false
+    },
+    {
+      "id": "#minecraft:portals",
+      "required": false
+    },
+    "minecraft:obsidian",
+    "minecraft:crying_obsidian",
+    "minecraft:respawn_anchor",
+    "minecraft:budding_amethyst",
+    "minecraft:spawner",
+    "minecraft:trial_spawner",
+    "minecraft:vault",
+    "minecraft:reinforced_deepslate"
+  ]
+}

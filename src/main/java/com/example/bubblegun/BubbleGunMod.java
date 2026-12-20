@@ -23,6 +23,8 @@ import com.example.bubblegun.visual.EquipmentFx;
 import com.example.bubblegun.visual.PickupFx;
 import com.example.bubblegun.visual.VisualConfig;
 import com.example.bubblegun.ranger.special.VfxShowcase;
+import com.example.bubblegun.ultimate.UltimateCommands;
+import com.example.bubblegun.ultimate.Ultimates;
 import com.example.bubblegun.visual.VisualShowcase;
 import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorConfig;
@@ -58,6 +60,7 @@ public final class BubbleGunMod implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
             VisualShowcase.register(dispatcher);
             VfxShowcase.register(dispatcher);
+            UltimateCommands.register(dispatcher);
         });
         ModBlocks.initialize();
         ModEntities.initialize();
@@ -86,6 +89,7 @@ public final class BubbleGunMod implements ModInitializer {
         CombatFx.initialize();
         EquipmentFx.initialize();
         PickupFx.initialize();
+        Ultimates.initialize();
         LOGGER.info("Bubble Gun initialized");
     }
 }

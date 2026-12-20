@@ -1,20 +1,38 @@
 package com.example.bubblegun.client;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.client.ranger.RangerSpecialVfx;
+import com.example.bubblegun.client.ultimate.UltimateClientState;
+import com.example.bubblegun.client.ultimate.UltimateCutscene;
+import com.example.bubblegun.client.ultimate.UltimateSelectScreen;
+import com.example.bubblegun.client.ultimate.UltimateVfx;
 import com.example.bubblegun.client.vfx.game.ProjectileTrailRenderer;
 import com.example.bubblegun.client.vfx.game.VfxDirector;
 import com.example.bubblegun.client.vfx.game.VfxOverlay;
 import com.example.bubblegun.ranger.special.SpecialAttacks;
 import com.example.bubblegun.ranger.special.VfxShowcase;
+import com.example.bubblegun.ultimate.UltimateArena;
+import com.example.bubblegun.ultimate.UltimateData;
+import com.example.bubblegun.ultimate.Ultimates;
+import com.example.bubblegun.ultimate.core.UltimateKind;
+import com.example.bubblegun.ultimate.entity.CascadeBubbleEntity;
+import com.example.bubblegun.ultimate.world.Spills;
+import com.example.bubblegun.ultimate.world.WorldWork;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.entity.Entity;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.resource.DataConfiguration;
+import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.GameRules;
@@ -30,8 +48,11 @@ import java.util.Locale;
  * The in-world part of the CI client run ({@code -Dbubblegun.smokeWorld=true} with the smoke test): from the title
  * screen it creates a flat creative world, builds the effects arena, runs the effects showcase (every ranger weapon,
  * every special attack) and a stress storm, takes screenshots timed to each step, logs the effects' statistics as it
- * goes, and finally checks that everything ended and went back to its pools: phases, trails, paths, staged special
- * attacks, running attacks. It logs {@value #PASSED} or {@value #FAILED} with the reasons, then quits.
+ * goes, and checks that everything ended and went back to its pools: phases, trails, paths, staged special
+ * attacks, running attacks. Then it tests the ultimates: builds their arena, photographs the choice screen, chooses
+ * one (and checks it is saved on the server), casts Bubble Apocalypse (its cutscene photographed shot by shot) and
+ * Abyssal Singularity, counts what the meteor left (bubble blocks, puddles, the protected chest untouched) and
+ * checks that both ended cleanly. It logs {@value #PASSED} or {@value #FAILED} with the reasons, then quits.
  */
 @Environment(EnvType.CLIENT)
 public final class SmokeWorldRun {
@@ -51,13 +72,20 @@ public final class SmokeWorldRun {
     private static final int QUIET_TICKS = 360;
     /** The whole run gives up after this many ticks in the world. */
     private static final int TIMEOUT_TICKS = 20 * 60 * 8;
+    /** Screenshots of Bubble Apocalypse, ticks after the cast (prepare, form, fall, landing, blast, cascade). */
+    private static final int[] APOCALYPSE_SHOTS = {20, 60, 100, 124, 133, 140, 160, 190, 240, 300};
+    /** Screenshots of Abyssal Singularity, ticks after the cast (seed, swell, pull, collapse, eruption, residue). */
+    private static final int[] SINGULARITY_SHOTS = {10, 30, 60, 85, 98, 104, 115, 150};
+    /** Ticks after the ultimates for everything to end and settle. */
+    private static final int ULTIMATE_QUIET_TICKS = 200;
     /** Screenshots for each special attack step, ticks after it starts. */
     private static final int[] SPECIAL_SHOTS = {12, 34, 60, 90};
     /** A weapon step is photographed for every this many weapons, a few ticks after it fires. */
     private static final int WEAPON_SHOT_EVERY = 3;
     private static final int WEAPON_SHOT_DELAY = 4;
 
-    private enum Stage { CREATE, ENTER, SETUP, SHOWCASE, STRESS, QUIET, DONE }
+    private enum Stage { CREATE, ENTER, SETUP, SHOWCASE, STRESS, QUIET, ULTIMATE_ARENA, ULTIMATE_MENU, APOCALYPSE,
+        SINGULARITY, ULTIMATE_QUIET, DONE }
 
     private static Stage stage = Stage.CREATE;
     private static int ticks;
@@ -67,6 +95,9 @@ public final class SmokeWorldRun {
     private static int weaponSteps;
     private static int screenshots;
     private static final List<String> STATS = new ArrayList<>();
+    private static final List<String> ULTIMATE_PROBLEMS = new ArrayList<>();
+    private static int bubbleBlocks;
+    private static int puddles;
 
     private SmokeWorldRun() {
     }
@@ -127,6 +158,59 @@ public final class SmokeWorldRun {
                 }
                 if (inStage >= QUIET_TICKS) {
                     check();
+                    client.options.setPerspective(Perspective.FIRST_PERSON);
+                    command(client, "bubblegun ultimate arena");
+                    next(Stage.ULTIMATE_ARENA);
+                }
+            }
+            case ULTIMATE_ARENA -> {
+                if (inStage > ARENA_WAIT) {
+                    client.setScreen(new UltimateSelectScreen(true));
+                    next(Stage.ULTIMATE_MENU);
+                }
+            }
+            case ULTIMATE_MENU -> {
+                if (inStage == 24) {
+                    screenshot(client, "ultimate_menu");
+                }
+                if (inStage == 30) {
+                    client.setScreen(null);
+                    command(client, "ultimate choose bubble_apocalypse");
+                }
+                if (inStage == 40) {
+                    checkChoice(client);
+                    command(client, "bubblegun ultimate demo bubble_apocalypse");
+                    next(Stage.APOCALYPSE);
+                }
+            }
+            case APOCALYPSE -> {
+                for (int at : APOCALYPSE_SHOTS) {
+                    if (inStage == at) {
+                        screenshot(client, "apocalypse_" + at);
+                    }
+                }
+                if (inStage == 230) {
+                    countAftermath(client);
+                }
+                if (inStage > 60 && Ultimates.active() == 0) {
+                    client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+                    command(client, "bubblegun ultimate demo abyssal_singularity");
+                    next(Stage.SINGULARITY);
+                }
+            }
+            case SINGULARITY -> {
+                for (int at : SINGULARITY_SHOTS) {
+                    if (inStage == at) {
+                        screenshot(client, "singularity_" + at);
+                    }
+                }
+                if (inStage > 60 && Ultimates.active() == 0) {
+                    next(Stage.ULTIMATE_QUIET);
+                }
+            }
+            case ULTIMATE_QUIET -> {
+                if (inStage >= ULTIMATE_QUIET_TICKS) {
+                    checkUltimates(client);
                     next(Stage.DONE);
                 }
             }
@@ -209,6 +293,93 @@ public final class SmokeWorldRun {
             problems.add("no screenshots taken");
         }
         BubbleGunMod.LOGGER.info("VFX totals: {}", director.describe());
+        if (problems.isEmpty()) {
+            BubbleGunMod.LOGGER.info("Bubble Gun VFX: weapons and specials clean");
+        }
+        ULTIMATE_PROBLEMS.addAll(problems);
+    }
+
+    /** The choice must be saved with the player on the server. */
+    private static void checkChoice(MinecraftClient client) {
+        IntegratedServer server = client.getServer();
+        if (server == null || client.player == null) {
+            ULTIMATE_PROBLEMS.add("no integrated server");
+            return;
+        }
+        ServerPlayerEntity player = server.getPlayerManager().getPlayer(client.player.getUuid());
+        UltimateKind saved = player == null ? null : UltimateData.of(player).kind();
+        if (saved != UltimateKind.BUBBLE_APOCALYPSE) {
+            ULTIMATE_PROBLEMS.add("ultimate choice not saved (" + saved + ")");
+        }
+        if (UltimateClientState.kind() != UltimateKind.BUBBLE_APOCALYPSE) {
+            ULTIMATE_PROBLEMS.add("client was not told the ultimate choice");
+        }
+    }
+
+    /** What the meteor left: bubble blocks and puddles round the arena's centre, the chest in the hut untouched. */
+    private static void countAftermath(MinecraftClient client) {
+        if (client.world == null || client.player == null) {
+            return;
+        }
+        BlockPos centre = UltimateArena.centre(client.world.getRegistryKey().getValue().toString());
+        if (centre == null) {
+            ULTIMATE_PROBLEMS.add("no ultimate arena centre");
+            return;
+        }
+        for (BlockPos pos : BlockPos.iterate(centre.add(-30, -10, -30), centre.add(30, 8, 30))) {
+            BlockState state = client.world.getBlockState(pos);
+            if (ModBlocks.BUBBLE_TERRAIN.contains(state.getBlock())) {
+                bubbleBlocks++;
+            } else if (state.isOf(ModBlocks.SOAP_PUDDLE)) {
+                puddles++;
+            }
+        }
+        if (!client.world.getBlockState(centre.add(18, 0, 14)).isOf(Blocks.CHEST)) {
+            ULTIMATE_PROBLEMS.add("the protected chest in the arena hut was changed");
+        }
+        BubbleGunMod.LOGGER.info("Bubble Gun ultimate: aftermath {} bubble blocks, {} puddle cells", bubbleBlocks,
+                puddles);
+    }
+
+    /** Both ultimates must have ended and let go of everything, and changed the world as they should. */
+    private static void checkUltimates(MinecraftClient client) {
+        List<String> problems = ULTIMATE_PROBLEMS;
+        if (Ultimates.active() != 0) {
+            problems.add(Ultimates.active() + " ultimates still running");
+        }
+        if (WorldWork.pending() != 0 || Spills.flowing() != 0) {
+            problems.add(WorldWork.pending() + " block jobs and " + Spills.flowing() + " spills left");
+        }
+        if (UltimateVfx.get().count() != 0) {
+            problems.add(UltimateVfx.get().count() + " ultimates still staged");
+        }
+        if (UltimateCutscene.get().active()) {
+            problems.add("the cutscene never ended");
+        }
+        if (client.world != null) {
+            int left = 0;
+            for (Entity entity : client.world.getEntities()) {
+                if (entity instanceof CascadeBubbleEntity) {
+                    left++;
+                }
+            }
+            if (left != 0) {
+                problems.add(left + " cascade bubbles left");
+            }
+        }
+        if (bubbleBlocks < 40) {
+            problems.add("the meteor left only " + bubbleBlocks + " bubble blocks");
+        }
+        if (puddles < 20) {
+            problems.add("the meteor left only " + puddles + " puddle cells");
+        }
+        VfxDirector director = VfxDirector.get();
+        if (director.activeCount() != 0 || director.pool().inUse() != 0) {
+            problems.add(director.activeCount() + " phases still playing after the ultimates");
+        }
+        if (screenshots == 0) {
+            problems.add("no screenshots taken");
+        }
         if (problems.isEmpty()) {
             BubbleGunMod.LOGGER.info("{}: {} screenshots, {} stat lines", PASSED, screenshots, STATS.size());
         } else {

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "bubblegun:block/bubble_stone"
+      },
+      {
+        "model": "bubblegun:block/bubble_stone",
+        "y": 90
+      },
+      {
+        "model": "bubblegun:block/bubble_stone",
+        "y": 180
+      },
+      {
+        "model": "bubblegun:block/bubble_stone",
+        "y": 270
+      }
+    ]
+  }
+}

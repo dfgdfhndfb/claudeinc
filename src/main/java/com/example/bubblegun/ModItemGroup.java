@@ -51,6 +51,7 @@ public final class ModItemGroup {
                         RangerItems.WEAPONS.forEach(entries::add);
                         RangerItems.AMMO.forEach(entries::add);
                         RangerArmor.ALL.forEach(entries::add);
+                        ModBlocks.BUBBLE_TERRAIN.forEach(entries::add);
                         RangerItems.MATERIALS.forEach(entries::add);
                     })
                     .build());
