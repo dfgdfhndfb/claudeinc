@@ -68,7 +68,10 @@ public final class UltimateVfx implements FxGeometry {
 
     private static final Identifier METEOR_SHED = BubbleFX.id("ultimate/apocalypse/meteor_shed");
     private static final Identifier METEOR_WAKE = BubbleFX.id("ultimate/apocalypse/meteor_wake");
-    private static final Identifier LARGE_FLIGHT = BubbleFX.id("ultimate/cascade/large_flight");
+    /** The three looks of the large cascade bubbles: rainbow, gold-pink prism and turquoise tide. */
+    private static final String[] LARGE_LOOKS = {"", "_prism", "_tide"};
+    private static final Identifier[] LARGE_FLIGHT = {BubbleFX.id("ultimate/cascade/large_flight"),
+            BubbleFX.id("ultimate/cascade/large_flight_prism"), BubbleFX.id("ultimate/cascade/large_flight_tide")};
     private static final Identifier SMALL_FLIGHT = BubbleFX.id("ultimate/cascade/small_flight");
     private static final Identifier BLOOM_FLIGHT = BubbleFX.id("ultimate/cascade/bloom_flight");
     private static final Identifier INFLOW = BubbleFX.id("ultimate/singularity/inflow");
@@ -263,7 +266,8 @@ public final class UltimateVfx implements FxGeometry {
 
     private void track(CascadeBubbleEntity bubble) {
         bubbles.add(bubble);
-        VfxProfile profile = VfxDirector.get().profile(bubble.tier() == 1 ? "ultimate/cascade_large"
+        VfxProfile profile = VfxDirector.get().profile(bubble.tier() == 1
+                ? "ultimate/cascade_large" + LARGE_LOOKS[bubble.variant() % LARGE_LOOKS.length]
                 : "ultimate/cascade_small");
         if (profile.trail() != null && !profile.trail().layers().isEmpty()) {
             ProjectileTrailRenderer.get().start(bubble, profile, Math.max(0.6f, bubble.size() * 0.6f),
@@ -317,7 +321,8 @@ public final class UltimateVfx implements FxGeometry {
         if (ticks % 3 == 0) {
             for (CascadeBubbleEntity bubble : bubbles) {
                 if (!bubble.isRemoved()) {
-                    BubbleFX.spawn(bubble.tier() == 1 ? LARGE_FLIGHT : SMALL_FLIGHT, bubble.getPos(),
+                    BubbleFX.spawn(bubble.tier() == 1 ? LARGE_FLIGHT[bubble.variant() % LARGE_FLIGHT.length]
+                                    : SMALL_FLIGHT, bubble.getPos(),
                             FxParams.DEFAULT.withScale(bubble.size() * 0.6f).withTint(variantColor(bubble.kind(),
                                     bubble.variant())));
                 }
@@ -960,7 +965,7 @@ public final class UltimateVfx implements FxGeometry {
 
     /** A cascade bubble's colour: one of four per ultimate. */
     private static int variantColor(UltimateKind kind, int variant) {
-        int[] apocalypse = {0xFF6FE6FF, 0xFFFF86D8, 0xFFFFD86B, 0xFFB98CFF};
+        int[] apocalypse = {0xFF6FE6FF, 0xFFFFB0C8, 0xFF3FE0C8, 0xFFB98CFF};
         int[] singularity = {0xFFB46BFF, 0xFF46F0E0, 0xFFFF7AD0, 0xFF7A8CFF};
         int[] colors = kind == UltimateKind.BUBBLE_APOCALYPSE ? apocalypse : singularity;
         return colors[Math.floorMod(variant, colors.length)];
@@ -980,6 +985,8 @@ public final class UltimateVfx implements FxGeometry {
         return profile == director.profile("ultimate/bubble_apocalypse")
                 || profile == director.profile("ultimate/abyssal_singularity")
                 || profile == director.profile("ultimate/cascade_large")
+                || profile == director.profile("ultimate/cascade_large_prism")
+                || profile == director.profile("ultimate/cascade_large_tide")
                 || profile == director.profile("ultimate/cascade_small");
     }
 

@@ -116,6 +116,10 @@ public final class SmokeWorldRun {
         switch (stage) {
             case CREATE -> create(client);
             case ENTER -> {
+                // The ultimate choice screen greets a new player; the run photographs it later on its own.
+                if (client.currentScreen instanceof UltimateSelectScreen && inStage > 20) {
+                    client.setScreen(null);
+                }
                 if (client.world != null && client.player != null && client.currentScreen == null
                         && client.getOverlay() == null && inStage > SETTLE_IN_WORLD) {
                     command(client, "gamerule sendCommandFeedback false");
