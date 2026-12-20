@@ -1,0 +1,12 @@
+{
+  "archetype": "ultimate_bubble",
+  "palette": {"shell": "#9AF4FF", "core": "#FFFFFF", "accent": "#FF9FE0", "glow": "#40E8D8", "rim": "#FFD45A"},
+  "trail": {
+    "length": 0.5,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.08], [1, 0.01]], "color": "core", "fade": 0.25, "material": "emissive"},
+      {"kind": "bands", "width": 0.035, "color": "rainbow", "alpha": 0.95, "fade": 0.35, "count": 1, "radius": 0.18, "twist": 1440},
+      {"kind": "sheath", "width": [[0, 0.3], [1, 0]], "color": "shell", "alpha": 0.45, "fade": 0.3, "material": "additive", "min_quality": "medium"}
+    ]
+  }
+}

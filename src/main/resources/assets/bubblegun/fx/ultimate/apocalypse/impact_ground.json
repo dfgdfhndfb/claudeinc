@@ -1,0 +1,14 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [1.2, 2.0], "texture": "vfx/shard", "material": "translucent", "glow": 1.6, "size": [[0, 0.35], [1, 0.25]], "color": [[0, "#9A928A"], [1, "#6A625A"]], "alpha": [[0, 1.0], [0.7, 0.8], [1, 0]], "speed": [8.0, 16.0], "direction": [0, 1, 0], "spread": 55, "gravity": 18.0, "bounce": 0.35, "spin": [-360, 360], "collide": true},
+      "shape": {"type": "cone", "radius": 4.0, "angle": 12.0, "axis": [0, 1, 0]},
+      "count": 40
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [1.2, 2.0], "texture": "vfx/smoke", "material": "translucent", "glow": 1.6, "size": [[0, 1.5], [1, 4.0]], "color": "#C8C0B4", "alpha": [[0, 0.6], [1, 0]], "speed": [6.0, 10.0], "direction": "outward", "drag": 2.0, "spin": [-40, 40]},
+      "shape": {"type": "ring", "radius": 4.0, "axis": [0, 1, 0]},
+      "count": 20
+    }
+  ]
+}

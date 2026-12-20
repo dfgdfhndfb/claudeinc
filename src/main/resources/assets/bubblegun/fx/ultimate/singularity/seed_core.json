@@ -1,0 +1,29 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.45, "texture": "ultimate/void", "material": "translucent", "glow": 1.6, "size": [[0, 0.2], [0.5, 1.4], [1, 1.2]], "color": [[0, "#2A0E4A"], [1, "#08020F"]], "alpha": [[0, 0.9], [1, 0.4]], "spin": [-200, -200]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.4, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 3.0], [1, 0.4]], "color": "#3DF0E0", "alpha": [[0, 0], [0.3, 0.9], [0.8, 0.9], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.45, "texture": "vfx/runering", "material": "emissive", "glow": 2.0, "size": [[0, 2.2], [1, 1.4]], "color": "#FF5AC8", "alpha": [[0, 0], [0.2, 0.8], [0.75, 0.8], [1, 0]], "spin": [300, 300]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.2, "texture": "ultimate/crack", "material": "emissive", "glow": 3.0, "size": [[0, 0.6], [1, 1.0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 1], [1, 0]]},
+      "shape": {"type": "sphere", "radius": 0.8, "surface": true},
+      "count": 3
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.45, "texture": "ultimate/orb", "material": "emissive", "glow": 1.8, "size": [[0, 0.048], [0.6, 0.12], [1, 0]], "color": [[0, "#3DF0E0"], [0.35, "#B48CFF"], [0.7, "#FF5AC8"], [1, "#5A1E9A"]], "speed": [9.0, 10.0], "direction": "outward", "speed_over_life": [[0, -1], [1, -1]]},
+      "shape": {"type": "sphere", "radius": 4.5, "surface": true},
+      "mode": "stream",
+      "rate": 40,
+      "duration": 0.4
+    }
+  ],
+  "distortions": [{"shape": "sphere", "radius": [[0, 0.5], [1, 1.6]], "strength": [[0, 0.25], [1, 0.1]], "duration": 0.45, "noise": 0.3}]
+}

@@ -3885,6 +3885,10 @@ def _outputs(resources: Path) -> tuple[dict[Path, str], dict[Path, Image.Image]]
     return texts, images
 
 
+FOREIGN_PROFILE_FOLDERS = ("ultimate",)
+"""Folders of ``vfx/projectile`` another generator writes (``tools/ultimate_vfx.py``): not this one's to check."""
+
+
 def _stale(texts: dict[Path, str], images: dict[Path, Image.Image], resources: Path) -> list[str]:
     problems = []
     for path, text in texts.items():
@@ -3899,11 +3903,13 @@ def _stale(texts: dict[Path, str], images: dict[Path, Image.Image], resources: P
                 problems.append(f"out of date: {path}")
     assets = resources / "assets" / MOD_ID
     expected = set(texts) | set(images)
+    foreign = [assets / "vfx" / "projectile" / folder for folder in FOREIGN_PROFILE_FOLDERS]
     for folder in (assets / "fx" / FX_FOLDER, assets / "vfx" / "projectile",
                    assets / "textures" / "fx" / SPRITE_FOLDER):
         if folder.exists():
             for path in folder.rglob("*"):
-                if path.is_file() and path not in expected:
+                if path.is_file() and path not in expected and not any(path.is_relative_to(other)
+                                                                        for other in foreign):
                     problems.append(f"not generated: {path}")
     return problems
 

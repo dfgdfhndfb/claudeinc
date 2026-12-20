@@ -1,0 +1,14 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "ribbon", "lifetime": [1.4, 1.9], "texture": "trail", "material": "emissive", "glow": 1.8, "ribbon": {"length": 24, "width": 0.4}, "color": [[0, "#FFFFFF"], [0.3, "#9AF4FF"], [1, "#40B8E8"]], "alpha": [[0, 0.85], [0.7, 0.68], [1, 0]], "speed": [14.0, 22.0], "direction": "outward", "gravity": 14.0},
+      "shape": {"type": "cone", "radius": 3.0, "angle": 40.0, "axis": [0, 1, 0]},
+      "count": 14
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [1.2, 1.8], "texture": "droplet", "material": "translucent", "glow": 1.6, "size": [[0, 0.18], [1, 0.09]], "color": [[0, "#FFFFFF"], [0.3, "#9AF4FF"], [1, "#40B8E8"]], "alpha": [[0, 0.95], [0.8, 0.8], [1, 0]], "speed": [8.0, 16.0], "direction": [0, 1, 0], "spread": 50, "gravity": 12.0, "drag": 1.0, "bounce": 0.3, "collide": true},
+      "shape": {"type": "cone", "radius": 3.0, "angle": 12.0, "axis": [0, 1, 0]},
+      "count": 50
+    }
+  ]
+}
