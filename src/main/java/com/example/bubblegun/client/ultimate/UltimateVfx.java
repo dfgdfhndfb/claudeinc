@@ -62,9 +62,16 @@ public final class UltimateVfx implements FxGeometry {
     private static final float LINGER = 2.5f;
     /** The longest any cast is kept, seconds (a lost end message cannot leak it). */
     private static final float LONGEST = 60.0f;
+    /**
+     * The effects clock follows the world's time, which the server corrects now and then, sometimes a few ticks
+     * back: only a clock this far behind a cast's start (a new world, a rejoin) lets it go.
+     */
+    private static final float CLOCK_SLACK = 2.0f;
     /** The most casts staged at once. */
     private static final int MAX_CASTS = 12;
     private static final int MAX_SWARMS = 96;
+    /** The meteor's own particles are seen from this many times the usual effects range. */
+    private static final float FAR = 2.0f;
 
     private static final Identifier METEOR_SHED = BubbleFX.id("ultimate/apocalypse/meteor_shed");
     private static final Identifier METEOR_WAKE = BubbleFX.id("ultimate/apocalypse/meteor_wake");
@@ -147,9 +154,9 @@ public final class UltimateVfx implements FxGeometry {
             }
         }
 
-        /** Ticks since the cast at {@code now}. */
+        /** Ticks since the cast at {@code now} (never less than 0: the clock may step back a little). */
         double ticks(float now) {
-            return (now - begun) * 20.0;
+            return Math.max(0.0, (now - begun) * 20.0);
         }
 
         @Nullable
@@ -291,12 +298,12 @@ public final class UltimateVfx implements FxGeometry {
         while (iterator.hasNext()) {
             Cast cast = iterator.next();
             if ((cast.endedAt >= 0.0f && now - cast.endedAt > LINGER) || now - cast.begun > LONGEST
-                    || now < cast.begun) {
+                    || now < cast.begun - CLOCK_SLACK) {
                 iterator.remove();
             }
         }
         bubbles.removeIf(Entity::isRemoved);
-        swarms.removeIf(swarm -> now - swarm.begun > swarm.flight + 0.6f || now < swarm.begun);
+        swarms.removeIf(swarm -> now - swarm.begun > swarm.flight + 0.6f || now < swarm.begun - CLOCK_SLACK);
     }
 
     /** Particles that follow moving things, a few times a second. */
@@ -364,14 +371,15 @@ public final class UltimateVfx implements FxGeometry {
                 double phi = Math.acos(UltimateShapes.noise(cast.seed + ticks, index + 5) * 2.0 - 1.0);
                 Vec3d on = centre.add(Math.sin(phi) * Math.cos(theta) * radius, Math.cos(phi) * radius,
                         Math.sin(phi) * Math.sin(theta) * radius);
-                BubbleFX.spawn(METEOR_SHED, on, FxParams.DEFAULT.withScale((float) Math.max(1.0, radius / 4.0)));
+                FxEngine.get().spawn(METEOR_SHED, on, FxParams.DEFAULT.withScale((float) Math.max(1.0, radius / 4.0)),
+                        FAR);
             }
         }
         if (age >= timeline.fallTick() && ticks % (every * 2) == 0) {
             Vec3d fall = point(timeline.landing(point(cast.target))).subtract(cast.start).normalize();
-            BubbleFX.spawn(METEOR_WAKE, centre.subtract(fall.multiply(radius * 1.1)),
+            FxEngine.get().spawn(METEOR_WAKE, centre.subtract(fall.multiply(radius * 1.1)),
                     FxParams.DEFAULT.withScale((float) (radius / 3.0)).withDirection((float) -fall.x,
-                            (float) -fall.y, (float) -fall.z));
+                            (float) -fall.y, (float) -fall.z), FAR);
         }
     }
 

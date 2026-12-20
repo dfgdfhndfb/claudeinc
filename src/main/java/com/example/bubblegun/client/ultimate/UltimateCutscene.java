@@ -173,7 +173,7 @@ public final class UltimateCutscene {
     }
 
     private double ticks() {
-        return (VfxDirector.get().now() - begun) * 20.0;
+        return Math.max(0.0, (VfxDirector.get().now() - begun) * 20.0);
     }
 
     private static double smooth(double share) {

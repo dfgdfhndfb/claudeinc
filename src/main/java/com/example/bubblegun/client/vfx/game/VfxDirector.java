@@ -63,6 +63,8 @@ public final class VfxDirector {
     private final Map<Identifier, SoundEvent> soundEvents = new HashMap<>();
     private final VfxTimeline.Sink<VfxSubject> sink = this::play;
     private Map<String, VfxProfile> profiles = Map.of();
+    /** Special attacks' and ultimates' effects are seen from this many times the usual range. */
+    private static final float SPECIAL_REACH = 2.0f;
     /** Effects riding on a projectile or a struck creature, let go of after {@link #FOLLOW_SECONDS}. */
     private final List<Follower> followers = new ArrayList<>();
     private long started;
@@ -267,6 +269,9 @@ public final class VfxDirector {
                 if (carrier != null && followers.size() < MAX_FOLLOWERS
                         && FxEngine.get().attach(carrier, id, params) != null) {
                     followers.add(new Follower(carrier, id, now + FOLLOW_SECONDS));
+                } else if (subject.priority() == PerformanceManager.Priority.SPECIAL) {
+                    // Set pieces (special attacks, ultimates) are seen from twice as far.
+                    FxEngine.get().spawn(id, at, params, SPECIAL_REACH);
                 } else {
                     BubbleFX.spawn(id, at, params);
                 }

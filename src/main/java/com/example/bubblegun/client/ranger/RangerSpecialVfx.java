@@ -230,8 +230,10 @@ public final class RangerSpecialVfx implements FxGeometry {
         Iterator<Attack> iterator = attacks.values().iterator();
         while (iterator.hasNext()) {
             Attack attack = iterator.next();
+            // The clock follows the world's time, which the server may step back a few ticks: only a clock well
+            // behind the start (a new world) lets an attack go.
             boolean over = (attack.endedAt >= 0.0f && now - attack.endedAt > LINGER) || now - attack.begun > LONGEST
-                    || now < attack.begun;
+                    || now < attack.begun - 2.0f;
             if (over) {
                 release(attack);
                 iterator.remove();
