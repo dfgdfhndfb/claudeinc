@@ -80,6 +80,8 @@ public final class SmokeWorldRun {
     public static boolean tick(MinecraftClient client) {
         ticks++;
         inStage++;
+        // Tutorial, recipe and advancement pop-ups would cover the corner of every photograph.
+        client.getToastManager().clear();
         switch (stage) {
             case CREATE -> create(client);
             case ENTER -> {
@@ -89,6 +91,7 @@ public final class SmokeWorldRun {
                     command(client, "gamerule doDaylightCycle false");
                     command(client, "gamerule doWeatherCycle false");
                     command(client, "gamerule doMobSpawning false");
+                    command(client, "gamerule announceAdvancements false");
                     command(client, "time set 6000");
                     command(client, "weather clear");
                     command(client, "bubblegun vfx arena");

@@ -364,6 +364,11 @@ public final class FxRenderer {
             buffer = null;
         }
 
+        /** How much of its size and opacity geometry keeps this far (camera-relative) from the camera. */
+        private float near(float x, float y, float z) {
+            return ScreenGuard.near((float) Math.sqrt(x * x + y * y + z * z));
+        }
+
         @Override
         public boolean accepts(FxEffect.Material material) {
             return buffer != null && in(group, material) && (!films || material == FxEffect.Material.IRIDESCENT);
@@ -395,14 +400,18 @@ public final class FxRenderer {
             if (!(length > 1.0e-6f)) {
                 return;
             }
-            float wa = Math.max(0.0f, widthA) * 0.5f / length;
-            float wb = Math.max(0.0f, widthB) * 0.5f / length;
+            float nearA = near(x0, y0, z0);
+            float nearB = near(x1, y1, z1);
+            float wa = Math.max(0.0f, widthA) * nearA * 0.5f / length;
+            float wb = Math.max(0.0f, widthB) * nearB * 0.5f / length;
+            int fadedA = withAlpha(colorA, ((colorA >>> 24) / 255.0f) * nearA);
+            int fadedB = withAlpha(colorB, ((colorB >>> 24) / 255.0f) * nearB);
             int kind = material(material);
             int strength = parameter(glow * 100.0f);
-            vertex(target, x0 - sx * wa, y0 - sy * wa, z0 - sz * wa, 0.0f, 0.5f, colorA, kind, strength, 0, 0, 0.0f);
-            vertex(target, x0 + sx * wa, y0 + sy * wa, z0 + sz * wa, 1.0f, 0.5f, colorA, kind, strength, 0, 0, 0.0f);
-            vertex(target, x1 + sx * wb, y1 + sy * wb, z1 + sz * wb, 1.0f, 0.5f, colorB, kind, strength, 0, 0, 0.0f);
-            vertex(target, x1 - sx * wb, y1 - sy * wb, z1 - sz * wb, 0.0f, 0.5f, colorB, kind, strength, 0, 0, 0.0f);
+            vertex(target, x0 - sx * wa, y0 - sy * wa, z0 - sz * wa, 0.0f, 0.5f, fadedA, kind, strength, 0, 0, 0.0f);
+            vertex(target, x0 + sx * wa, y0 + sy * wa, z0 + sz * wa, 1.0f, 0.5f, fadedA, kind, strength, 0, 0, 0.0f);
+            vertex(target, x1 + sx * wb, y1 + sy * wb, z1 + sz * wb, 1.0f, 0.5f, fadedB, kind, strength, 0, 0, 0.0f);
+            vertex(target, x1 - sx * wb, y1 - sy * wb, z1 - sz * wb, 0.0f, 0.5f, fadedB, kind, strength, 0, 0, 0.0f);
         }
 
         @Override
@@ -418,7 +427,11 @@ public final class FxRenderer {
             if (rx * rx + ry * ry + rz * rz > rangeSquared) {
                 return;
             }
-            quad(target, rx, ry, rz, Math.max(0.0f, size) * 0.5f, color, material(material),
+            float distance = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
+            float keep = ScreenGuard.near(distance);
+            float half = Math.max(0.0f, size) * keep * 0.5f;
+            float opacity = keep * ScreenGuard.cover(half, distance);
+            quad(target, rx, ry, rz, half, withAlpha(color, ((color >>> 24) / 255.0f) * opacity), material(material),
                     parameter(glow * 100.0f));
         }
 
@@ -435,7 +448,9 @@ public final class FxRenderer {
             if (rx * rx + ry * ry + rz * rz > rangeSquared) {
                 return;
             }
-            float half = size * 0.5f;
+            float keep = near(rx, ry, rz);
+            float half = size * keep * 0.5f;
+            color = withAlpha(color, ((color >>> 24) / 255.0f) * keep);
             int kind = material(FxEffect.Material.IRIDESCENT);
             int thickness = parameter(FILM_THICKNESS);
             int shimmer = parameter(100.0f);
@@ -504,6 +519,11 @@ public final class FxRenderer {
         }
         int color = multiply(look.color().argbAt(t), pool.tint(slot));
         float alpha = ((color >>> 24) / 255.0f) * look.alpha().at(t) * pool.fadeAlpha(slot) * fade;
+        if (fade < 1.0f || look.material() == FxEffect.Material.ADDITIVE
+                || look.material() == FxEffect.Material.EMISSIVE) {
+            // Added light: a flash at the muzzle or a blast the player stands in must not white out the view.
+            alpha *= ScreenGuard.cover(half, (float) Math.sqrt(x * x + y * y + z * z));
+        }
         if (alpha < 0.004f) {
             return;
         }

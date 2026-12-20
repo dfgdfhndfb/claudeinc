@@ -46,7 +46,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri imagemagick > /dev/null
           mkdir -p run-smoke
-          printf 'onboardAccessibility:false\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\n' > run-smoke/options.txt
+          printf 'onboardAccessibility:false\nnarrator:0\njoinedFirstServer:true\nskipMultiplayerWarning:true\ntutorialStep:none\n' > run-smoke/options.txt
           xvfb-run -a -s "-screen 0 1280x720x24" gradle runSmokeClient --no-daemon 2>&1 | tee build/smoke.log || true
           if ! grep -q "Bubble Gun smoke test passed" build/smoke.log; then
             echo "::error::The client did not reach the title screen"
