@@ -638,11 +638,16 @@ public final class FxRenderer {
         float scale = instance.params().scale();
         int color = multiply(flash.color().argbAt(progress), instance.params().tint());
         float half = flash.size().at(progress) * scale * 0.5f;
+        // A flash at the player's own muzzle would otherwise fill the view: it keeps the light a normal one adds.
+        float distance = (float) Math.sqrt(x * x + y * y + z * z);
+        float opacity = (color >>> 24) / 255.0f;
         if (group == Group.LIGHT && halos) {
-            quad(buffer, x, y, z, half * HALO_SIZE, withAlpha(color, (color >>> 24) / 255.0f * HALO_ALPHA),
+            quad(buffer, x, y, z, half * HALO_SIZE,
+                    withAlpha(color, opacity * HALO_ALPHA * ScreenGuard.cover(half * HALO_SIZE, distance)),
                     MATERIAL_ADDITIVE, 100);
         }
-        quad(buffer, x, y, z, half, color, MATERIAL_EMISSIVE, parameter(flash.glow() * 100.0f));
+        quad(buffer, x, y, z, half, withAlpha(color, opacity * ScreenGuard.cover(half, distance)), MATERIAL_EMISSIVE,
+                parameter(flash.glow() * 100.0f));
     }
 
     /** Stand-ins for distortion when it cannot run: faint rings for waves, a faint haze for spheres. */

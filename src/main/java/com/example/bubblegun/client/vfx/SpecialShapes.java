@@ -11,7 +11,11 @@ import com.example.bubblegun.client.fx.render.FxGeometry;
 public final class SpecialShapes {
 
     /** Segments in a full ring (fewer for small ones). */
-    public static final int RING_SEGMENTS = 32;
+    public static final int RING_SEGMENTS = 48;
+    /** The fewest segments a ring has: fewer and portals read as octagons. */
+    public static final int RING_MIN_SEGMENTS = 20;
+    /** Segments per block of radius, so a ring's edges stay about 0.25 blocks long. */
+    private static final double SEGMENTS_PER_BLOCK = 24.0;
     private static final float GLOW = 1.6f;
 
     private SpecialShapes() {
@@ -33,7 +37,8 @@ public final class SpecialShapes {
         if (!basis(ax, ay, az, u, v)) {
             return;
         }
-        int segments = Math.max(8, Math.min(RING_SEGMENTS, (int) Math.ceil(radius * 12.0)));
+        int wanted = (int) Math.ceil(radius * SEGMENTS_PER_BLOCK);
+        int segments = Math.max(RING_MIN_SEGMENTS, Math.min(RING_SEGMENTS, wanted));
         int drawn = Math.max(1, (int) Math.ceil(segments * Math.min(1.0, arc)));
         double step = Math.PI * 2.0 / segments;
         double previousX = 0.0;
