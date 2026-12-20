@@ -307,7 +307,7 @@ public final class TrailGeometry {
     }
 
     /** A colour with its alpha multiplied by {@code share} (0..1). */
-    static int fadeColor(int argb, float share) {
+    public static int fadeColor(int argb, float share) {
         float clamped = Float.isFinite(share) ? Math.max(0.0f, Math.min(1.0f, share)) : 0.0f;
         int alpha = Math.round((argb >>> 24) * clamped);
         return (alpha << 24) | (argb & 0x00FFFFFF);
