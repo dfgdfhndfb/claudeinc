@@ -1,0 +1,17 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.4, "texture": "vfx/flare", "material": "emissive", "glow": 4.0, "size": [[0, 3.0], [0.25, 14.0], [1, 9.0]], "color": "#FFFFFF", "alpha": [[0, 1], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.7, "texture": "soft", "material": "emissive", "glow": 3.5, "size": [[0, 5.0], [1, 20.0]], "color": [[0, "#FFFFFF"], [0.3, "#B48CFF"], [1, "#3DF0E0"]], "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1
+    }
+  ],
+  "flash": {"color": [[0, "#F0FFFFFF"], [0.35, "#AAB48CFF"], [1, "#003DF0E0"]], "size": [[0, 6.0], [1, 24.0]], "glow": 4.0, "duration": 0.6},
+  "distortions": [{"shape": "sphere", "radius": [[0, 3.0], [1, 16.0]], "strength": [[0, 0.4], [1, 0]], "duration": 0.5, "noise": 0.5}],
+  "shake": {"strength": 0.8, "radius": 48, "duration": 1.2},
+  "pulse": {"aberration": 0.6, "vignette": 0.3, "radius": 48, "duration": 0.8},
+  "fov": {"amount": 6, "radius": 32, "duration": 0.6}
+}

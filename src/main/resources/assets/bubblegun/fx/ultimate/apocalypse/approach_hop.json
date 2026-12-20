@@ -1,0 +1,9 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "bubble", "lifetime": [0.8, 1.2], "size": [[0, 0.05], [0.2, 0.14], [1, 0.12]], "color": "#BFF4FF", "speed": [3.0, 6.0], "direction": "outward", "gravity": 9.0, "bounce": 0.6, "collide": true, "thickness": 520, "on_death": "ranger/pop"},
+      "shape": {"type": "cone", "radius": 9.0, "angle": 30.0, "axis": [0, 1, 0]},
+      "count": 20
+    }
+  ]
+}

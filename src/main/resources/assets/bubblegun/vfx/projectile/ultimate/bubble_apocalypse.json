@@ -1,0 +1,71 @@
+{
+  "archetype": "ultimate",
+  "palette": {"shell": "#7FE7FF", "core": "#FFFFFF", "accent": "#FF7AE0", "glow": "#9AF4FF", "rim": "#C89BFF", "dark": "#1A2A6A", "gold": "#FFD45A", "teal": "#40E8D8"},
+  "stages": {
+    "cast": [{"at": 0, "fx": "ultimate/apocalypse/cast"}, {"at": 0, "sound": "ultimate.cast", "volume": 1}],
+    "prepare": [
+      {"at": 0, "sound": "ultimate.world_hush", "volume": 0.9},
+      {"at": 0, "sound": "ultimate.power_rise", "volume": 0.9},
+      {"at": 1, "sound": "ultimate.energy_form", "volume": 0.6, "pitch": 0.8},
+      {"at": 0, "fx": "ultimate/apocalypse/prepare_orbit", "repeat": {"every": 0.5, "times": 4}},
+      {"at": 0, "fx": "ultimate/apocalypse/prepare_glyphs", "repeat": {"every": 0.4, "times": 5}},
+      {"at": 0.1, "fx": "ultimate/apocalypse/prepare_gather", "repeat": {"every": 0.25, "times": 7}, "min_quality": "medium"},
+      {"at": 0.9, "fx": "ultimate/apocalypse/prepare_pulse", "repeat": {"every": 0.9, "times": 2}, "min_quality": "high"}
+    ],
+    "mark": [
+      {"at": 0, "fx": "ultimate/apocalypse/mark_reticle", "repeat": {"every": 1, "times": 6}},
+      {"at": 0, "fx": "ultimate/apocalypse/mark_beacon", "repeat": {"every": 0.5, "times": 12}, "min_quality": "medium"},
+      {"at": 0.2, "fx": "ultimate/apocalypse/mark_ring", "repeat": {"every": 0.6, "times": 9}, "min_quality": "high"}
+    ],
+    "form": [
+      {"at": 0, "sound": "ultimate.meteor_appear", "volume": 1.2},
+      {"at": 0, "sound": "ultimate.energy_form", "volume": 1, "pitch": 0.7},
+      {"at": 0.8, "sound": "ultimate.power_rise", "volume": 1, "pitch": 0.8},
+      {"at": 0, "fx": "ultimate/apocalypse/form_streams", "repeat": {"every": 0.25, "times": 8}},
+      {"at": 0.1, "fx": "ultimate/apocalypse/form_sparks", "repeat": {"every": 0.3, "times": 6}, "min_quality": "medium"},
+      {"at": 1.9, "fx": "ultimate/apocalypse/form_complete"}
+    ],
+    "fall": [
+      {"at": 0, "sound": "ultimate.meteor_whistle", "volume": 0.55},
+      {"at": 0, "sound": "ultimate.meteor_fall", "volume": 0.6},
+      {"at": 1.125, "sound": "ultimate.meteor_fall", "volume": 0.85, "pitch": 1.1},
+      {"at": 1.5, "sound": "ultimate.meteor_whistle", "volume": 0.8, "pitch": 1.25},
+      {"at": 2.125, "sound": "ultimate.meteor_whistle", "volume": 1, "pitch": 1.5},
+      {"at": 0, "fx": "ultimate/apocalypse/fall_launch"}
+    ],
+    "approach": [
+      {"at": 0, "sound": "ultimate.power_rise", "volume": 1, "pitch": 1.6},
+      {"at": 0, "fx": "ultimate/apocalypse/approach_glow"},
+      {"at": 0, "fx": "ultimate/apocalypse/approach_prewave", "strength": 0.6},
+      {"at": 0.3, "fx": "ultimate/apocalypse/approach_prewave", "strength": 0.8, "min_quality": "medium"},
+      {"at": 0.55, "fx": "ultimate/apocalypse/approach_prewave", "strength": 1},
+      {"at": 0.1, "fx": "ultimate/apocalypse/approach_hop", "repeat": {"every": 0.3, "times": 2}, "min_quality": "medium"}
+    ],
+    "impact": [
+      {"at": 0, "sound": "ultimate.main_explosion", "volume": 1.5},
+      {"at": 0.02, "sound": "ultimate.shell_rupture", "volume": 1.2},
+      {"at": 0, "fx": "ultimate/apocalypse/impact_flash"},
+      {"at": 0.03, "fx": "ultimate/apocalypse/impact_rupture"},
+      {"at": 0.05, "fx": "ultimate/apocalypse/impact_wave"},
+      {"at": 0.05, "fx": "ultimate/apocalypse/impact_ground", "min_quality": "medium"},
+      {"at": 0.1, "fx": "ultimate/apocalypse/impact_rings", "min_quality": "medium"},
+      {"at": 0.1, "fx": "ultimate/apocalypse/impact_geysers"},
+      {"at": 0.12, "fx": "ultimate/apocalypse/impact_bubbles", "min_quality": "medium"},
+      {"at": 0.15, "fx": "ultimate/apocalypse/impact_foam"},
+      {"at": 1.2, "fx": "ultimate/apocalypse/impact_rain", "min_quality": "high"}
+    ],
+    "shatter_launch": [{"at": 0, "fx": "ultimate/cascade/shatter_launch"}, {"at": 0, "sound": "ultimate.shatter_launch", "volume": 1}],
+    "multiply_launch": [{"at": 0, "fx": "ultimate/cascade/multiply_launch"}, {"at": 0, "sound": "ultimate.multiply_launch", "volume": 0.8}],
+    "settle": [
+      {"at": 0, "fx": "ultimate/apocalypse/settle_foam", "repeat": {"every": 1, "times": 4}},
+      {"at": 0.3, "fx": "ultimate/apocalypse/settle_bubbles", "repeat": {"every": 2, "times": 2}, "min_quality": "medium"},
+      {"at": 0, "sound": "ultimate.foam_settle", "volume": 1},
+      {"at": 0.6, "sound": "ultimate.fade", "volume": 1}
+    ],
+    "end": [{"at": 0, "fx": "ultimate/apocalypse/end_glow"}],
+    "shatter_hit": [{"at": 0, "fx": "ultimate/cascade/shatter_hit"}, {"at": 0, "sound": "ultimate.shatter_explode", "volume": 1}],
+    "multiply_hit": [{"at": 0, "fx": "ultimate/cascade/multiply_hit"}, {"at": 0, "sound": "ultimate.multiply_pop", "volume": 0.8}],
+    "bloom_hit": [{"at": 0, "fx": "ultimate/cascade/bloom_hit"}, {"at": 0, "sound": "ultimate.bloom_pop", "volume": 0.35}],
+    "spill": [{"at": 0, "fx": "ultimate/cascade/spill"}, {"at": 0, "sound": "ultimate.spill", "volume": 1}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "bubble", "lifetime": [1.0, 1.4], "size": [[0, 0.1], [0.3, 0.3], [1, 0.2]], "color": "#B48CFF", "speed": [0.5, 1.2], "direction": "random", "orbit": {"radius": 7.0, "speed": 150}, "thickness": 640},
+      "count": 10
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [1.0, 1.4], "texture": "ultimate/orb", "material": "emissive", "glow": 2.2, "size": [[0, 0.2], [1, 0.1]], "color": [[0, "#3DF0E0"], [0.35, "#B48CFF"], [0.7, "#FF5AC8"], [1, "#5A1E9A"]], "alpha": [[0, 0], [0.2, 1.0], [0.75, 1.0], [1, 0]], "speed": [0.3, 0.8], "direction": "random", "orbit": {"radius": 8.0, "speed": -110}},
+      "count": 10
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.5, "texture": "vfx/runering", "material": "emissive", "glow": 1.8, "size": [[0, 9.0], [1, 10.0]], "color": "#3DF0E0", "alpha": [[0, 0], [0.2, 0.5], [0.75, 0.5], [1, 0]], "spin": [120, 120]},
+      "count": 1
+    }
+  ]
+}

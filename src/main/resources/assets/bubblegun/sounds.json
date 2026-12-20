@@ -10041,5 +10041,356 @@
         "stream": false
       }
     ]
+  },
+  "ultimate.cast": {
+    "subtitle": "subtitles.bubblegun.ultimate.cast",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/cast_1",
+        "stream": false,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "bubblegun:ultimate/cast_2",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ultimate.world_hush": {
+    "subtitle": "subtitles.bubblegun.ultimate.world_hush",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/world_hush",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ultimate.energy_form": {
+    "subtitle": "subtitles.bubblegun.ultimate.energy_form",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/energy_form_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/energy_form_2",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.power_rise": {
+    "subtitle": "subtitles.bubblegun.ultimate.power_rise",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/power_rise",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ultimate.meteor_appear": {
+    "subtitle": "subtitles.bubblegun.ultimate.meteor_appear",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/meteor_appear",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "ultimate.meteor_fall": {
+    "subtitle": "subtitles.bubblegun.ultimate.meteor_fall",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/meteor_fall",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "ultimate.meteor_whistle": {
+    "subtitle": "subtitles.bubblegun.ultimate.meteor_whistle",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/meteor_whistle_1",
+        "stream": false,
+        "attenuation_distance": 80
+      },
+      {
+        "name": "bubblegun:ultimate/meteor_whistle_2",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "ultimate.main_explosion": {
+    "subtitle": "subtitles.bubblegun.ultimate.main_explosion",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/main_explosion_1",
+        "stream": false,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "bubblegun:ultimate/main_explosion_2",
+        "stream": false,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "bubblegun:ultimate/main_explosion_3",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ultimate.shell_rupture": {
+    "subtitle": "subtitles.bubblegun.ultimate.shell_rupture",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/shell_rupture_1",
+        "stream": false,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "bubblegun:ultimate/shell_rupture_2",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ultimate.shatter_launch": {
+    "subtitle": "subtitles.bubblegun.ultimate.shatter_launch",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/shatter_launch_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/shatter_launch_2",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.shatter_explode": {
+    "subtitle": "subtitles.bubblegun.ultimate.shatter_explode",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/shatter_explode_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/shatter_explode_2",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/shatter_explode_3",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.multiply_launch": {
+    "subtitle": "subtitles.bubblegun.ultimate.multiply_launch",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/multiply_launch_1",
+        "stream": false,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "bubblegun:ultimate/multiply_launch_2",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ultimate.multiply_pop": {
+    "subtitle": "subtitles.bubblegun.ultimate.multiply_pop",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/multiply_pop_1",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:ultimate/multiply_pop_2",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:ultimate/multiply_pop_3",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ultimate.bloom_pop": {
+    "subtitle": "subtitles.bubblegun.ultimate.bloom_pop",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/bloom_pop_1",
+        "stream": false,
+        "pitch": 0.9
+      },
+      {
+        "name": "bubblegun:ultimate/bloom_pop_2",
+        "stream": false,
+        "pitch": 1.0
+      },
+      {
+        "name": "bubblegun:ultimate/bloom_pop_3",
+        "stream": false,
+        "pitch": 1.12
+      },
+      {
+        "name": "bubblegun:ultimate/bloom_pop_4",
+        "stream": false,
+        "pitch": 1.26
+      }
+    ]
+  },
+  "ultimate.spill": {
+    "subtitle": "subtitles.bubblegun.ultimate.spill",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/spill_1",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:ultimate/spill_2",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ultimate.foam_settle": {
+    "subtitle": "subtitles.bubblegun.ultimate.foam_settle",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/foam_settle_1",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:ultimate/foam_settle_2",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ultimate.singularity_seed": {
+    "subtitle": "subtitles.bubblegun.ultimate.singularity_seed",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/singularity_seed",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.singularity_hum": {
+    "subtitle": "subtitles.bubblegun.ultimate.singularity_hum",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/singularity_hum",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.singularity_pull": {
+    "subtitle": "subtitles.bubblegun.ultimate.singularity_pull",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/singularity_pull",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ultimate.singularity_collapse": {
+    "subtitle": "subtitles.bubblegun.ultimate.singularity_collapse",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/singularity_collapse",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ultimate.singularity_release": {
+    "subtitle": "subtitles.bubblegun.ultimate.singularity_release",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/singularity_release_1",
+        "stream": false,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "bubblegun:ultimate/singularity_release_2",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ultimate.fade": {
+    "subtitle": "subtitles.bubblegun.ultimate.fade",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/fade_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/fade_2",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.ui_open": {
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ui_open",
+        "stream": false
+      }
+    ]
+  },
+  "ultimate.ui_hover": {
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ui_hover_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ultimate/ui_hover_2",
+        "stream": false
+      }
+    ]
+  },
+  "ultimate.ui_select": {
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ui_select",
+        "stream": false
+      }
+    ]
+  },
+  "ultimate.ui_confirm": {
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ui_confirm",
+        "stream": false
+      }
+    ]
   }
 }

@@ -151,6 +151,28 @@ Low/Medium/High/Ultra меняют **стоимость**, а не вид: на 
 пробивает), `rail_bubble` (клинок света), `foam_glob` (пузырьковая ракета со взрывом) — в золоте и бирюзе Врат,
 выпуск из портала (`follow: projectile`), голос портала.
 
+### Ультимативные способности
+
+Bubble Apocalypse и Abyssal Singularity — те же профили со `stages`: `vfx/projectile/ultimate/bubble_apocalypse.json`
+и `abyssal_singularity.json`. Геометрию (оболочки метеорита и сингулярности, кольца, ударные волны, трещины, линзы)
+рисует код `client/ultimate/UltimateVfx` в цветах `palette` (`shell`, `core`, `accent`, `glow`, `rim`, `dark`);
+частицы и звуки стадий — реплики профиля. Эффекты сделаны под значения стадий по умолчанию (радиус удара 14,
+метеорита 8, извержения 12; размеры попаданий каскада 1.6 / 0.8 / 0.35), поэтому `scale_by` в них нет.
+
+| Профиль | Стадии |
+|---|---|
+| `bubble_apocalypse` | `cast`, `prepare` (2 с), `mark` (6 с: от подготовки до удара), `form` (2 с), `fall` (2.5 с, звуки нарастают), `approach` (0.8 с), `impact`, `shatter_launch`, `shatter_hit`, `multiply_launch`, `multiply_hit`, `bloom_hit`, `spill`, `settle` (5 с), `end` |
+| `abyssal_singularity` | `cast`, `seed` (0.8 с), `grow` (1.2 с), `pull` (2.5 с), `collapse`, `eruption`, `residue` (4 с), `end`, `shatter_hit`, `multiply_hit`, `bloom_hit`, `spill` |
+| `cascade_large`, `_prism`, `_tide`; `cascade_small` | следы летящих пузырей каскада (три облика первого уровня, один второго) |
+
+Эффекты, которые код спавнит сам по траектории (без стадии): `ultimate/apocalypse/meteor_shed` (каждые ~2 тика у
+центра метеорита), `ultimate/apocalypse/meteor_wake`, `ultimate/cascade/large_flight[_prism|_tide]` и
+`small_flight` (каждые ~3 тика), `bloom_flight`; `ultimate/singularity/inflow` (летит по `aim` к центру ~9 блоков за
+0.8 с) и `ground_line` (по `aim` вдоль земли ~7 блоков за 0.5 с). Громкость реплик не выше ~1.5: громче 1 игра не
+играет, больше 1 только увеличивает дальность (`attenuation_distance` в `sounds.json`). Всё пишут
+`tools/ultimate_vfx.py`, `tools/ultimate_sounds.py`, `tools/ultimate_art.py` (блоки и экран выбора); проверка —
+`UltimateContentTest`.
+
 ## 7. Проверка
 
 - JUnit на всё чистое: парсер, таймлайн (время реплик, пределы, повторы), бюджеты, пулы (возврат в пул, нет

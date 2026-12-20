@@ -1,0 +1,19 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "bubble", "lifetime": [0.9, 1.4], "size": [[0, 0.2], [0.2, 0.5], [1, 0.4]], "color": "#BFF4FF", "speed": [18.0, 26.0], "direction": "outward", "drag": 1.6, "thickness": 520},
+      "shape": {"type": "ring", "radius": 3.0, "axis": [0, 1, 0]},
+      "count": 70
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.8, 1.2], "texture": "ultimate/orb", "material": "emissive", "glow": 2.4, "size": [[0, 0.35], [1, 0.1]], "color": [[0, "#9AF4FF"], [0.25, "#40E8D8"], [0.5, "#C89BFF"], [0.75, "#FF9FE0"], [1, "#FFD45A"]], "speed": [22.0, 30.0], "direction": "outward", "drag": 1.4},
+      "shape": {"type": "ring", "radius": 2.0, "axis": [0, 1, 0]},
+      "count": 60
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.9, "texture": "vfx/shock", "material": "emissive", "glow": 2.4, "size": [[0, 2.0], [1, 34.0]], "color": [[0, "#9AF4FF"], [0.25, "#40E8D8"], [0.5, "#C89BFF"], [0.75, "#FF9FE0"], [1, "#FFD45A"]], "alpha": [[0, 1], [1, 0]]},
+      "count": 1
+    }
+  ],
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 2.0], [1, 30.0]], "strength": [[0, 0.45], [1, 0]], "duration": 0.9, "width": 2.0}]
+}

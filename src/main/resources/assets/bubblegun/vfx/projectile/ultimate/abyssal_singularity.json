@@ -1,0 +1,52 @@
+{
+  "archetype": "ultimate",
+  "palette": {"shell": "#5A1E9A", "core": "#F4E8FF", "accent": "#FF5AC8", "glow": "#3DF0E0", "rim": "#B48CFF", "dark": "#14062E"},
+  "stages": {
+    "cast": [{"at": 0, "fx": "ultimate/singularity/cast"}, {"at": 0, "sound": "ultimate.cast", "volume": 1, "pitch": 0.75}],
+    "seed": [
+      {"at": 0, "sound": "ultimate.singularity_seed", "volume": 1},
+      {"at": 0, "fx": "ultimate/singularity/seed_core", "repeat": {"every": 0.4, "times": 2}},
+      {"at": 0.1, "fx": "ultimate/singularity/seed_spiral", "repeat": {"every": 0.4, "times": 2}, "min_quality": "medium"}
+    ],
+    "grow": [
+      {"at": 0, "sound": "ultimate.singularity_hum", "volume": 1},
+      {"at": 0.2, "sound": "ultimate.energy_form", "volume": 0.8, "pitch": 0.6},
+      {"at": 0, "fx": "ultimate/singularity/grow_surface", "repeat": {"every": 0.3, "times": 4}},
+      {"at": 0.1, "fx": "ultimate/singularity/grow_spiral", "repeat": {"every": 0.4, "times": 3}, "min_quality": "medium"}
+    ],
+    "pull": [
+      {"at": 0, "sound": "ultimate.singularity_pull", "volume": 1.2},
+      {"at": 0, "sound": "ultimate.singularity_hum", "volume": 0.8, "pitch": 0.9, "repeat": {"every": 1.25, "times": 2}},
+      {"at": 0, "fx": "ultimate/singularity/pull_inflow", "repeat": {"every": 0.5, "times": 5}},
+      {"at": 0.15, "fx": "ultimate/singularity/pull_flashes", "repeat": {"every": 0.35, "times": 7}, "min_quality": "medium"},
+      {"at": 0, "fx": "ultimate/singularity/pull_lens", "repeat": {"every": 0.5, "times": 5}, "min_quality": "high"}
+    ],
+    "collapse": [
+      {"at": 0, "sound": "ultimate.singularity_collapse", "volume": 1.2},
+      {"at": 0, "fx": "ultimate/singularity/collapse_implode"},
+      {"at": 0, "fx": "ultimate/singularity/collapse_rings", "min_quality": "medium"}
+    ],
+    "eruption": [
+      {"at": 0, "sound": "ultimate.singularity_release", "volume": 1.5},
+      {"at": 0.03, "sound": "ultimate.shell_rupture", "volume": 1, "pitch": 0.7},
+      {"at": 0, "fx": "ultimate/singularity/eruption_flash"},
+      {"at": 0.02, "fx": "ultimate/singularity/eruption_wave"},
+      {"at": 0.04, "fx": "ultimate/singularity/eruption_fragments"},
+      {"at": 0.04, "fx": "ultimate/singularity/eruption_rifts", "min_quality": "medium"},
+      {"at": 0.06, "fx": "ultimate/singularity/eruption_streams", "min_quality": "medium"},
+      {"at": 0.15, "fx": "ultimate/singularity/eruption_foam", "min_quality": "high"}
+    ],
+    "residue": [
+      {"at": 0, "sound": "ultimate.foam_settle", "volume": 0.9, "pitch": 0.8},
+      {"at": 0.8, "sound": "ultimate.fade", "volume": 1, "pitch": 0.85},
+      {"at": 0, "fx": "ultimate/singularity/residue_glow", "repeat": {"every": 0.8, "times": 5}},
+      {"at": 0.2, "fx": "ultimate/singularity/residue_orbit", "repeat": {"every": 1, "times": 4}, "min_quality": "medium"},
+      {"at": 0.3, "fx": "ultimate/singularity/residue_edge", "repeat": {"every": 0.6, "times": 6}, "min_quality": "high"}
+    ],
+    "end": [{"at": 0, "fx": "ultimate/singularity/end_glow"}],
+    "shatter_hit": [{"at": 0, "fx": "ultimate/singularity/shatter_hit"}, {"at": 0, "sound": "ultimate.shatter_explode", "volume": 1, "pitch": 0.85}],
+    "multiply_hit": [{"at": 0, "fx": "ultimate/singularity/multiply_hit"}, {"at": 0, "sound": "ultimate.multiply_pop", "volume": 0.8, "pitch": 0.85}],
+    "bloom_hit": [{"at": 0, "fx": "ultimate/singularity/bloom_hit"}, {"at": 0, "sound": "ultimate.bloom_pop", "volume": 0.35, "pitch": 0.85}],
+    "spill": [{"at": 0, "fx": "ultimate/singularity/spill"}, {"at": 0, "sound": "ultimate.spill", "volume": 1, "pitch": 0.85}]
+  }
+}

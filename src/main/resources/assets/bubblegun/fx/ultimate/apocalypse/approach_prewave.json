@@ -1,0 +1,14 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.4, "texture": "ultimate/ripple", "material": "emissive", "glow": 1.8, "size": [[0, 1.0], [1, 10.0]], "color": "#9AF4FF", "alpha": [[0, 0.8], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.4, "texture": "vfx/shock", "material": "emissive", "glow": 2.0, "size": [[0, 1.0], [1, 12.0]], "color": [[0, "#9AF4FF"], [0.25, "#40E8D8"], [0.5, "#C89BFF"], [0.75, "#FF9FE0"], [1, "#FFD45A"]], "alpha": [[0, 0.6], [1, 0]]},
+      "count": 1
+    }
+  ],
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 1.0], [1, 12.0]], "strength": [[0, 0.15], [1, 0]], "duration": 0.4, "width": 1.0}],
+  "shake": {"strength": 0.12, "radius": 32, "duration": 0.3}
+}

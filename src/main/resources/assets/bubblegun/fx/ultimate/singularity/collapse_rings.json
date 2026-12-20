@@ -1,0 +1,27 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.45, "texture": "ring", "material": "emissive", "glow": 2.2, "size": [[0, 12.0], [1, 0.2]], "color": "#3DF0E0", "alpha": [[0, 0], [0.15, 0.9], [0.85, 0.9], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.37, "texture": "ring", "material": "emissive", "glow": 2.2, "size": [[0, 10.0], [1, 0.2]], "color": "#FF5AC8", "alpha": [[0, 0], [0.15, 0.9], [0.85, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.08
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.29, "texture": "ring", "material": "emissive", "glow": 2.2, "size": [[0, 8.0], [1, 0.2]], "color": "#B48CFF", "alpha": [[0, 0], [0.15, 0.9], [0.85, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.16
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.21, "texture": "ring", "material": "emissive", "glow": 2.2, "size": [[0, 6.0], [1, 0.2]], "color": "#FFFFFF", "alpha": [[0, 0], [0.15, 0.9], [0.85, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.24
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.5, "texture": "vfx/runering", "material": "emissive", "glow": 2.0, "size": [[0, 10.0], [1, 0.3]], "color": "#3DF0E0", "alpha": [[0, 0], [0.1, 0.8], [0.85, 0.8], [1, 0]], "spin": [900, 900]},
+      "count": 1
+    }
+  ]
+}

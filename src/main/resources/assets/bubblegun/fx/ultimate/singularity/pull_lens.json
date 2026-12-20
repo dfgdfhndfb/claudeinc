@@ -1,0 +1,9 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.5, "texture": "ultimate/void", "material": "translucent", "glow": 1.6, "size": [[0, 2.5], [1, 2.0]], "color": [[0, "#2A0E4A"], [1, "#08020F"]], "alpha": [[0, 0], [0.2, 0.6], [0.75, 0.6], [1, 0]], "spin": [-120, -120], "orbit": {"radius": 6.0, "speed": 200}},
+      "count": 4
+    }
+  ],
+  "distortions": [{"shape": "sphere", "radius": 7.0, "strength": [[0, 0.1], [0.5, 0.25], [1, 0.1]], "duration": 0.5, "noise": 0.4}]
+}
