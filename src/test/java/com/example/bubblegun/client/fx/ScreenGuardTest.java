@@ -36,8 +36,8 @@ class ScreenGuardTest {
     void oversizedSpritesKeepTheLightTheyAddRoughlyConstant() {
         // Twice the allowed cover: four times the area, a quarter of the opacity.
         assertEquals(0.25f, ScreenGuard.cover(ScreenGuard.MAX_COVER * 2.0f, 1.0f), EPSILON);
-        float big = ScreenGuard.cover(3.0f, 2.0f);
-        float bigger = ScreenGuard.cover(3.0f, 1.0f);
+        float big = ScreenGuard.cover(1.0f, 3.0f);
+        float bigger = ScreenGuard.cover(1.0f, 2.0f);
         assertTrue(bigger < big, "closer means dimmer");
     }
 
