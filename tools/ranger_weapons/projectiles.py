@@ -9,7 +9,8 @@ borrows the palette of the weapon it comes from. Animations (``animation.ranger.
 * ``soapworm_head`` and ``soapworm_segment``: ``crawl`` (the head also ``bite``);
 * ``mimic``: ``hop`` and ``bite``; ``hydra_head``: ``fly`` and ``bite``;
 * ``arsenal_gun``: ``fly`` (turning on its carousel) and ``fire``;
-* ``singularity_core``: ``fly`` and ``collapse``; ``portal_ring``: ``open`` and ``fly`` (its turning).
+* ``singularity_core``: ``fly`` and ``collapse``; ``portal_ring``: ``open`` and ``fly`` (its turning);
+* ``tidebreaker_spear``: ``fly`` (its whirl and spiral jets turning, its rod beating, its tail ribbons swaying).
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from .clips import IDLE_LENGTH, ONE, ZERO, Clip, kick, pulse, spin, uniform, wav
 from .kit import Built
 from .palette import WeaponPalette, palette_for
 from .parts import Part, Rig
+from .tidal import SpearParts, spear, spear_flight
 
 #: Which weapon's palette each model borrows.
 PALETTE_OF = {
@@ -32,7 +34,7 @@ PALETTE_OF = {
     "jellyfish": "jellyfish_blaster", "soapworm_head": "venom_popper", "soapworm_segment": "venom_popper",
     "mimic": "mimic_maw", "hydra_head": "hydra_crossbow", "bubble_beast": "bubble_beast_launcher",
     "arsenal_gun": "tri_bubble_rifle", "singularity_core": "bubble_singularity_cannon",
-    "portal_ring": "portal_pistol",
+    "portal_ring": "portal_pistol", "tidebreaker_spear": "divine_tidebreaker",
 }
 
 FLY_LENGTH = 1.0
@@ -337,13 +339,20 @@ def portal_ring(palette: WeaponPalette) -> Built:
     return Built(model, Rig({}))
 
 
+def tidebreaker_spear(palette: WeaponPalette) -> Built:
+    """The Divine Tidebreaker's full-draw spear (``tidal.spear``) with all its extras; 12 pixels long, drawn at the
+    spear's scale of 2 (and a full charge's bonus) it is well over twice an arrow's length."""
+    model, root = _start("tidebreaker_spear")
+    return Built(model, Rig({"spear": spear(root, 12.0, rich=True)}))
+
+
 BUILDERS: dict[str, Callable[[WeaponPalette], Built]] = {
     "foam_arrow": foam_arrow, "bolt": bolt, "bubble_round": bubble_round, "pearl_round": pearl_round,
     "harpoon": harpoon, "dragon_bolt": dragon_bolt, "star": star, "bubble_bee": bubble_bee,
     "foam_hound": foam_hound, "jellyfish": jellyfish, "soapworm_head": soapworm_head,
     "soapworm_segment": soapworm_segment, "mimic": mimic, "hydra_head": hydra_head,
     "bubble_beast": bubble_beast, "arsenal_gun": arsenal_gun, "singularity_core": singularity_core,
-    "portal_ring": portal_ring,
+    "portal_ring": portal_ring, "tidebreaker_spear": tidebreaker_spear,
 }
 
 
@@ -462,6 +471,15 @@ def _clips(name: str, built: Built) -> dict[str, Clip]:
         for index in range(3):
             collapse.scale(f"ring_{index}", [(0.0, ONE), (0.8, uniform(0.6)), (1.0, uniform(1.5))])
         clips["collapse"] = collapse
+    elif name == "tidebreaker_spear":
+        parts = built.rig["spear"]
+        if not isinstance(parts, SpearParts):
+            raise TypeError("the tidebreaker spear's rig lacks its parts")
+        spear_flight(fly, parts)
+        fly.rot("vortex_1", spin(FLY_LENGTH, 1.5, 2))
+        for bone in sorted(bones):
+            if bone.startswith("orb_"):
+                fly.scale(bone, wave(FLY_LENGTH, 0.5, (0.08, 0.08, 0.08), rest=ONE))
     elif name == "portal_ring":
         fly.rot("ring_0", spin(FLY_LENGTH, 0.5, 2))
         fly.scale("film_portal", wave(FLY_LENGTH, 0.5, (0.03, 0.03, 0.0), rest=ONE))

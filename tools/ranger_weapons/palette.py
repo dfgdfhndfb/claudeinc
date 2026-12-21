@@ -2,7 +2,8 @@
 
 Every weapon belongs to an element family (wood and bubble, serpent turquoise, rainbow, frost, ember, venom,
 abyss, celestial white-gold, draconic red-gold, singularity navy-gold-rainbow, and the smaller ones: bubble tech,
-hydra, blast foam, phantom, living, portal, storm jelly, hive, chaos, chrono, pearl). The family sets the mood;
+hydra, blast foam, phantom, living, portal, storm jelly, hive, chaos, chrono, pearl, and the Divine Tidebreaker's
+tidal ocean blue, turquoise and violet). The family sets the mood;
 each weapon still gets its own pair of colours so two weapons of one family never look alike.
 
 What each colour paints (see ``paint.py``):
@@ -33,7 +34,7 @@ ROSTER_JAVA = REPO / "src/main/java/com/example/bubblegun/ranger/core/RangerRost
 
 FAMILIES = ("bubble_tech", "wood_bubble", "serpent", "hydra", "rainbow", "frost", "ember", "venom", "abyss",
             "celestial", "draconic", "singularity", "blast", "phantom", "living", "portal", "storm", "hive",
-            "chaos", "chrono", "pearl")
+            "chaos", "chrono", "pearl", "tidal")
 """Every element family a weapon can belong to."""
 
 
@@ -119,6 +120,10 @@ _ALL: tuple[WeaponPalette, ...] = (
              "#5A0E14", "#FF6A2A", "#FF8A5A", "#3A1A1A", "#1A0E10", 0x58FF5A2A, 540.0),
     _palette("bubble_singularity_bow", "singularity", "#121A3A", "#4A5A9A", "#FFD45A", "#3A5AE8", "#FFFFFF",
              "#0A0E24", "#8AB4FF", "#C8D6FF", "#1A2246", "#0C1028", 0x60FFFFFF, 600.0, rainbow=True),
+    # The Ocean's Wrath: silver-blue fittings, pearl, dense turquoise water over a deep ocean blue, crystal-clear
+    # water, and a violet abyssal energy in its core.
+    _palette("divine_tidebreaker", "tidal", "#3C6488", "#CFE8F4", "#D2EAF6", "#1C9ED2", "#E6FFFF", "#0C3578",
+             "#8A5CFF", "#C4F6FF", "#2A5A7A", "#2A5C86", 0x46BFF6FF, 520.0, rainbow=True),
     # Crossbows ----------------------------------------------------------------------------------------------
     _palette("foam_repeater", "bubble_tech", "#5E6878", "#B8C4D4", "#A8B4C4", "#5ADCEB", "#E0FAFF", "#24607A",
              "#7AE6F2", "#A8ECF5", "#7A5636", "#3A3030", 0x405ADCEB, 380.0),

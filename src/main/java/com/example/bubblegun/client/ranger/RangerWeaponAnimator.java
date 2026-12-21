@@ -27,7 +27,8 @@ import java.util.WeakHashMap;
 /**
  * Animates a ranger weapon's mechanisms (its model's {@code animation.ranger.<id>.*}, DESIGN.md section 6) for
  * whoever holds it, from what the weapon does ({@link RangerAnimations}) and its parameters: {@code idle} always;
- * {@code draw} (bows) or {@code charge} scrubbed frame by frame by the draw or charge reached; {@code fire},
+ * {@code draw} (bows) or {@code charge} scrubbed frame by frame by the draw or charge reached, and over a bow's draw
+ * its {@code draw_hold} loop if it has one, faded in over the last fifth of the draw; {@code fire},
  * {@code fire_charged} and {@code critical} on shots; {@code reload} (or {@code reload_empty}, or a crossbow's
  * {@code cock}) stretched to the reload's length; {@code inspect}, {@code mode_switch}, {@code special}, {@code jam},
  * {@code empty} and {@code equip} as they happen; {@code sprint} while sprinting. An animation a model lacks is
@@ -46,6 +47,13 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
     /** The bones recorded where they are drawn, for effects and the arms. */
     public static final Set<String> ANCHORS = Set.of(RangerFx.MUZZLE, RangerFx.EJECT, "grip_r", "grip_l");
     private static final float IDLE_FADE = 0.2f;
+    /**
+     * A bow's {@code draw_hold} loop (what it does while held at full draw) weighs nothing below this much draw and
+     * fully at a full draw: its weight is {@code (draw - HOLD_FROM) / (1 - HOLD_FROM)}.
+     */
+    private static final float HOLD_FROM = 0.8f;
+    private static final float HOLD_WEIGHT_SCALE = 1.0f / (1.0f - HOLD_FROM);
+    private static final float HOLD_WEIGHT_OFFSET = -HOLD_FROM * HOLD_WEIGHT_SCALE;
     private static final float SECONDS_PER_TICK = 0.05f;
 
     /** One chamber of a revolver's cylinder, radians (its shot animation turns it this far, about z). */
@@ -79,6 +87,7 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
         }
         if (!held) {
             controller.layer("pull").stop();
+            controller.layer("pull_hold").stop();
             return;
         }
         boolean bow = weapon.entry().category() == WeaponCategory.BOW;
@@ -88,6 +97,13 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
                     pull.length()).weight(1.0f);
         } else {
             controller.layer("pull").stop();
+        }
+        GeoAnimation hold = bow ? animation(id, "draw_hold") : null;
+        if (hold != null) {
+            controller.layer("pull_hold").play(hold).weightFrom(GeoParameter.DRAW, HOLD_WEIGHT_SCALE,
+                    HOLD_WEIGHT_OFFSET);
+        } else {
+            controller.layer("pull_hold").stop();
         }
 
         RangerAnimations.Played shot = RangerAnimations.shot(holder, tickDelta);

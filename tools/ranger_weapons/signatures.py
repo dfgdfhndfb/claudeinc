@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import math
+import random
+import re
 
 from .clips import IDLE_LENGTH, ONE, ZERO, Clip, axis_value, kick, pulse, spin, uniform, wave
 from .kit import Built
@@ -759,3 +761,131 @@ def _bubble_singularity_bow(weapon: Weapon, built: Built, clips: dict[str, Clip]
         clips["fire_charged"].scale(f"ring_{index}", [(0.0, uniform(0.8), "linear"), (0.06, uniform(1.3),
                                                                                        "linear"),
                                                       (0.65, ONE)])
+
+
+#: The Divine Tidebreaker's loop at full draw (``draw_hold``, played over the draw and faded in as it nears full):
+#: its length and how often the bow shudders in it, seconds.
+TIDE_HOLD_LENGTH = 0.5
+TIDE_TREMOR_STEP = 0.025
+
+
+def _tremor(start: float, end: float, step: float, degrees: float, pixels: float, seed: int, *,
+            grow: bool) -> tuple[list, list]:
+    """Rotation and position keys of a fine, fast shudder from ``start`` to ``end``, at rest at both ends: a new
+    lean every ``step`` seconds, alternating in sign so it shakes rather than drifts, up to ``degrees`` and
+    ``pixels``, swelling from nothing if ``grow``. Straight stretches between the keys: a shudder has no ease."""
+    shaker = random.Random(seed)
+    count = max(2, round((end - start) / step))
+    rotations = [(0.0, ZERO, "linear")] if start > 0.0 else []
+    positions = list(rotations)
+    rotations.append((start, ZERO, "linear"))
+    positions.append((start, ZERO, "linear"))
+    for index in range(1, count):
+        time = start + (end - start) * index / count
+        strength = index / count if grow else 1.0
+        sign = 1.0 if index % 2 else -1.0
+        rotations.append((time, (sign * degrees * strength * shaker.uniform(0.5, 1.0),
+                                 degrees * 0.5 * strength * shaker.uniform(-1.0, 1.0),
+                                 -sign * degrees * 0.6 * strength * shaker.uniform(0.4, 1.0)), "linear"))
+        positions.append((time, (pixels * strength * shaker.uniform(-1.0, 1.0),
+                                 sign * pixels * strength * shaker.uniform(0.5, 1.0),
+                                 pixels * 0.6 * strength * shaker.uniform(-1.0, 1.0)), "linear"))
+    rotations.append((end, ZERO, "linear"))
+    positions.append((end, ZERO, "linear"))
+    return rotations, positions
+
+
+@_register("divine_tidebreaker")
+def _divine_tidebreaker(weapon: Weapon, built: Built, clips: dict[str, Clip]) -> None:
+    """The Ocean Awakens. At rest the Abyssal Core's whirlpool turns slowly, its films breathe and the crests sway;
+    as the string comes back the crests rear, the whirlpool spins faster and faster, the rings close in, the string
+    lights and the arrow gathers from water (its shaft grows from the nock, its fletching, head and current
+    appear in turn), and near full draw the whole bow shudders; held there (``draw_hold``) the whirlpool races and
+    the shudder goes on. Loosed, the crests crash forwards and the core is thrown forwards and spins out; on equip
+    the crests unfurl round a core spinning up; the inspection shows the core off, spinning and swelling, while the
+    films ripple."""
+    idle = _idle(clips)
+    draw, fire, charged = clips["draw"], clips["fire"], clips["fire_charged"]
+    equip, unequip, inspect = clips["equip"], clips["unequip"], clips["inspect"]
+    critical, reload = clips["critical"], clips["reload"]
+    hold = clips.setdefault("draw_hold", Clip(TIDE_HOLD_LENGTH, True))
+
+    # The whirlpool: slow at rest, faster and faster as it is drawn (its turn grows with the square of the draw),
+    # racing at full draw; the three arms make any third of a turn look the same, so every clip ends on one.
+    idle.rot("core", spin(IDLE_LENGTH, 1.5, 2))
+    draw.rot("core", [(share / 10.0, axis_value(2, 720.0 * (share / 10.0) ** 2)) for share in range(11)])
+    hold.rot("core", spin(TIDE_HOLD_LENGTH, 1.0, 2))
+    charged.rot("core", [(0.0, ZERO), (0.2, axis_value(2, 190.0)), (0.45, axis_value(2, 320.0)),
+                         (0.65, axis_value(2, 360.0))])
+    charged.pos("core", kick((0.0, 0.05, 0.6), (0.0, 0.0, -1.1)))
+    charged.pos("orb_abyss_shell", kick((0.0, 0.05, 0.6), (0.0, 0.0, -0.6)))
+    fire.pos("core", kick((0.0, 0.04, 0.4), (0.0, 0.0, -0.5)))
+    equip.rot("core", [(0.0, axis_value(2, -240.0)), (0.7, ZERO)])
+    unequip.rot("core", [(0.0, ZERO), (unequip.length, axis_value(2, 240.0))])
+    critical.rot("core", [(0.0, ZERO), (0.15, axis_value(2, 200.0)), (0.5, axis_value(2, 360.0))])
+    reload.rot("core", [(0.0, ZERO), (reload.length, axis_value(2, 120.0))])
+    inspect.rot("core", [(0.0, ZERO), (0.4, ZERO), (1.4, axis_value(2, 540.0)), (2.2, axis_value(2, 960.0)),
+                         (2.6, axis_value(2, 1080.0))])
+    inspect.scale("orb_core_abyss", [(0.0, ONE), (0.5, ONE), (1.0, uniform(1.3)), (1.5, uniform(1.12)),
+                                     (2.0, uniform(1.35)), (2.6, ONE)])
+    inspect.scale("orb_abyss_shell", [(0.0, ONE), (0.8, uniform(1.12)), (1.8, uniform(1.08)), (2.6, ONE)])
+    draw.scale("orb_abyss_shell", [(0.0, ONE), (0.7, uniform(1.06)), (1.0, uniform(1.14))])
+    hold.scale("orb_core_abyss", [(0.0, ONE), (0.06, uniform(1.12)), (0.14, uniform(0.95)), (0.22, uniform(1.15)),
+                                  (0.31, uniform(0.97)), (0.4, uniform(1.1)), (TIDE_HOLD_LENGTH, ONE)])
+    for ring, closed, turns in (("ring_0", 0.86, 1.0), ("ring_1", 0.8, -1.0)):
+        draw.scale(ring, [(0.0, ONE), (1.0, uniform(closed))])
+        hold.rot(ring, spin(TIDE_HOLD_LENGTH, turns, 2))
+
+    # The crests: a turn about x of -t rears the top one back towards the archer, of +t the bottom one.
+    for index, (tag, rear) in enumerate((("top", -1.0), ("bottom", 1.0))):
+        crest, veil = f"wave_{tag}", f"veil_{tag}"
+        reared = (rear * 9.0, 0.0, 0.0)
+        idle.rot(crest, wave(IDLE_LENGTH, 3.0 if index == 0 else 2.0, (1.6, 0.0, 0.0), phase=index * 1.7))
+        idle.scale(veil, wave(IDLE_LENGTH, 2.0 if index == 0 else 3.0, (0.0, 0.06, 0.06), phase=index,
+                              rest=ONE))
+        draw.rot(crest, [(0.0, ZERO), (0.6, (rear * 3.0, 0.0, 0.0)), (1.0, reared)])
+        draw.scale(veil, [(0.0, ONE), (1.0, (1.0, 1.12, 1.12))])
+        hold.scale(veil, wave(TIDE_HOLD_LENGTH, TIDE_HOLD_LENGTH / 4.0, (0.0, 0.05, 0.05), phase=index, rest=ONE))
+        charged.rot(crest, [(0.0, reared, "linear"), (0.06, (-rear * 16.0, 0.0, 0.0), "linear"),
+                            (0.22, (rear * 4.0, 0.0, 0.0)), (0.4, (-rear * 1.5, 0.0, 0.0)), (0.65, ZERO)])
+        charged.scale(veil, [(0.0, (1.0, 1.12, 1.12), "linear"), (0.05, (1.0, 1.4, 1.4), "linear"),
+                             (0.2, (1.0, 0.85, 0.85)), (0.4, (1.0, 1.06, 1.06)), (0.65, ONE)])
+        fire.rot(crest, kick((0.0, 0.05, 0.45), (-rear * 7.0, 0.0, 0.0)))
+        equip.rot(crest, [(0.0, (rear * 30.0, 0.0, 0.0)), (0.42, (-rear * 6.0, 0.0, 0.0)),
+                          (0.58, (rear * 2.0, 0.0, 0.0)), (0.7, ZERO)])
+        equip.scale(veil, [(0.0, (1.0, 0.35, 0.35)), (0.5, (1.0, 1.08, 1.08)), (0.7, ONE)])
+        unequip.rot(crest, [(0.0, ZERO), (unequip.length, (rear * 28.0, 0.0, 0.0))])
+        unequip.scale(veil, [(0.0, ONE), (unequip.length, (1.0, 0.4, 0.4))])
+        inspect.rot(crest, [(0.0, ZERO), (0.5, ZERO), (0.9, (rear * 5.0, 0.0, 0.0)), (1.1, (-rear * 8.0, 0.0, 0.0)),
+                            (1.4, (rear * 2.0, 0.0, 0.0)), (1.8, ZERO), (2.6, ZERO)])
+        inspect.scale(veil, wave(inspect.length, inspect.length / 4.0, (0.0, 0.12, 0.12), phase=index, rest=ONE))
+        critical.scale(veil, [(0.0, ONE), (0.06, (1.0, 1.3, 1.3)), (0.45, ONE)])
+    # The crystals of foam on the crests and tips breathe (not the crests' clear linings, their layer bones).
+    grown = re.compile(r"^crystal_(wave_(top|bottom)_\d+|tip_\w+)$")
+    for index, name in enumerate(sorted(n for n in _names(built) if grown.match(n))):
+        idle.scale(name, wave(IDLE_LENGTH, 3.0, (0.05, 0.05, 0.05), phase=index * 1.3, rest=ONE))
+
+    # The arrow gathers from water: the shaft grows forwards from the nock, then the fletching, the head (with a
+    # swell as it forms) and last the current winding out round the shaft.
+    hidden = uniform(0.0)
+    draw.scale("arrow_shaft", [(0.0, (1.0, 1.0, 0.0)), (0.08, (1.0, 1.0, 0.0)), (0.42, ONE), (1.0, ONE)])
+    draw.scale("arrow_fletch", [(0.0, hidden), (0.2, hidden), (0.36, uniform(1.15)), (0.45, ONE), (1.0, ONE)])
+    draw.scale("arrow_head", [(0.0, hidden), (0.4, hidden), (0.6, uniform(1.3)), (0.72, ONE), (1.0, ONE)])
+    draw.scale("arrow_spiral", [(0.0, (0.0, 0.0, 1.0)), (0.62, (0.0, 0.0, 1.0)), (0.9, ONE), (1.0, ONE)])
+    draw.rot("arrow_spiral", [(0.0, ZERO), (1.0, axis_value(2, 360.0))])
+    hold.rot("arrow_spiral", spin(TIDE_HOLD_LENGTH, 1.0, 2))
+
+    # The string: a thread of light that is all but gone at rest and blazes at full draw.
+    for part in ("glow_string_top", "glow_string_bottom"):
+        draw.scale(part, [(0.0, (0.12, 1.0, 0.12)), (0.35, (0.45, 1.0, 0.45)), (0.8, (1.1, 1.0, 1.1)),
+                          (1.0, (1.6, 1.0, 1.6))])
+        hold.scale(part, wave(TIDE_HOLD_LENGTH, TIDE_HOLD_LENGTH / 4.0, (0.12, 0.0, 0.12), rest=ONE))
+        charged.scale(part, [(0.0, (1.7, 1.0, 1.7), "linear"), (0.12, ONE), (charged.length, ONE)])
+
+    # The whole bow shudders under the strain: swelling over the last fifth of the draw, then on while it is held.
+    rotations, positions = _tremor(0.78, 1.0, 0.022, 0.7, 0.07, 11, grow=True)
+    draw.rot("weapon", rotations)
+    draw.pos("weapon", positions)
+    rotations, positions = _tremor(0.0, TIDE_HOLD_LENGTH, TIDE_TREMOR_STEP, 0.8, 0.08, 23, grow=False)
+    hold.rot("weapon", rotations)
+    hold.pos("weapon", positions)

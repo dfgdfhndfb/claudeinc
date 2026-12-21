@@ -22,9 +22,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The ranger's fifty weapons and their projectiles as the game loads them: every model parses cleanly with its
- * layer config, has the anchors the code reads and the mechanisms its animations move, is the size the design
- * gives its category, and every weapon's animations are there, move only bones it has and keep sane scales.
+ * The ranger's weapons (fifty and the Divine Tidebreaker) and their projectiles as the game loads them: every
+ * model parses cleanly with its layer config, has the anchors the code reads and the mechanisms its animations
+ * move, is the size the design gives its category, and every weapon's animations are there, move only bones it has
+ * and keep sane scales.
  */
 class RangerWeaponModelsTest {
 
@@ -34,7 +35,7 @@ class RangerWeaponModelsTest {
     private static final List<String> PROJECTILES = List.of("foam_arrow", "bolt", "bubble_round", "pearl_round",
             "harpoon", "dragon_bolt", "star", "bubble_bee", "foam_hound", "jellyfish", "soapworm_head",
             "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun", "singularity_core",
-            "portal_ring");
+            "portal_ring", "tidebreaker_spear");
     /**
      * Bones whose scale shows or hides them (0 is hidden): bolts and arrows, magazines swapped on a reload, rounds,
      * lamps, eyes (they blink shut), the serpent's arc and the glow of a bowstring that lights as it is drawn.
@@ -80,7 +81,7 @@ class RangerWeaponModelsTest {
 
     @Test
     void everyWeaponLoadsCleanlyWithItsTextureAndItemModel() throws IOException {
-        assertEquals(50, RangerRoster.ALL.size());
+        assertEquals(51, RangerRoster.ALL.size(), "fifty weapons and the Divine Tidebreaker");
         for (RangerRoster.Entry entry : RangerRoster.ALL) {
             List<String> warnings = new ArrayList<>();
             GeoModel model = load("ranger/", entry.id(), warnings);
@@ -284,6 +285,51 @@ class RangerWeaponModelsTest {
         assertTrue(last.boneCount() > first.boneCount() * 2, "the supreme arrow is far richer than the first");
         assertTrue(last.hasBone("ring_0") && last.hasBone("float_0"), "the supreme arrow has rings and floats");
         assertNotNull(last.bone(last.boneIndex("orb_core_singularity")).sphere(), "its core is a sphere");
+    }
+
+    @Test
+    void theTidebreakerThreadsItsArrowThroughItsCoreAndShuddersAtFullDraw() throws IOException {
+        GeoModel model = load("ranger/", "divine_tidebreaker", new ArrayList<>());
+        GeoBone core = model.bone(model.boneIndex("core"));
+        GeoBone muzzle = model.bone(model.boneIndex("muzzle"));
+        assertNotNull(model.bone(model.boneIndex("orb_core_abyss")).sphere(), "the abyssal heart is a sphere");
+        assertNotNull(model.bone(model.boneIndex("orb_abyss_shell")).sphere(), "the core's shell is a bubble");
+        assertEquals(muzzle.pivotY(), core.pivotY(), 1e-4f, "the core sits on the arrow's line");
+        assertTrue(muzzle.pivotZ() < core.pivotZ(), "shots leave from the front of the core");
+        for (String part : List.of("arrow_shaft", "arrow_head", "arrow_fletch", "arrow_spiral")) {
+            assertEquals(model.boneIndex("arrow"), model.bone(model.boneIndex(part)).parent(),
+                    part + " is part of the nocked arrow");
+        }
+        Map<String, GeoAnimation> animations = animations("ranger/divine_tidebreaker", new ArrayList<>());
+        GeoAnimation hold = animations.get("animation.ranger.divine_tidebreaker.draw_hold");
+        assertNotNull(hold, "the Tidebreaker has its full-draw loop");
+        assertEquals(LoopMode.LOOP, hold.loop());
+        float[] start = new float[3];
+        float[] end = new float[3];
+        float circle = (float) (Math.PI * 2.0);
+        for (BoneAnimation track : hold.bones()) {
+            KeyframeTrack[] channels = {track.rotation(), track.position(), track.scale()};
+            for (int index = 0; index < channels.length; index++) {
+                if (channels[index] == null) {
+                    continue;
+                }
+                channels[index].sample(0.0f, start);
+                channels[index].sample(hold.length(), end);
+                for (int axis = 0; axis < 3; axis++) {
+                    float gap = Math.abs(start[axis] - end[axis]);
+                    if (index == 0) {
+                        // Rotations are radians; a turn of whole circles loops as seamlessly as none.
+                        gap %= circle;
+                        gap = Math.min(gap, circle - gap);
+                    }
+                    assertTrue(gap < 1e-3f, "draw_hold " + track.bone() + " loops without a jump");
+                }
+            }
+        }
+        GeoModel spear = load("ranger/projectile/", "tidebreaker_spear", new ArrayList<>());
+        GeoModel arrow = load("ranger/projectile/", "foam_arrow", new ArrayList<>());
+        assertTrue(extent(spear, 2) > extent(arrow, 2) * 0.8f && extent(spear, 0) > extent(arrow, 0) * 2.0f,
+                "the spear is far bulkier than an arrow before its own scale of two");
     }
 
     @Test
