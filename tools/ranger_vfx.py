@@ -3442,6 +3442,8 @@ SPECIAL_SOUNDS: dict[str, tuple[int, str, str]] = {
     "tide_pop": (4, "Small bubbles pop", "Лопаются мелкие пузыри"),
     "tide_settle": (1, "Foam settles", "Оседает пена"),
     "tide_arrow": (2, "Water arrow splashes", "Всплеск водяной стрелы"),
+    "tide_draw_roar": (1, "Water roars round the drawn bow", "Вода ревёт вокруг натянутого лука"),
+    "tide_draw_flare": (2, "Water bursts from the full-drawn bow", "Вода вырывается из натянутого лука"),
 }
 """Every special sound by name (``ranger.vfx.special.<name>``): its number of takes and its English and Russian
 subtitle. The Divine Tidebreaker's own sounds (``tide_*``) live here too."""
@@ -4192,6 +4194,33 @@ def _tide_charge_ticks() -> list[Cue]:
     return cues
 
 
+def tide_draw_phases() -> dict[str, list[Cue]]:
+    """The draw of the bow, whatever it looses: the ocean awakening round the arrow's tip, drops circling, bubbles
+    drawn in, thin jets spiralling, foam gathering and rainbow lines to the core through the charge, then the
+    straining mass of a full draw. (The water flame licking out of the spear is drawn in code, ``TidebreakerDrawFx``;
+    these are the particles and sounds under it.) The bow plays its own profile's draw, so both its profiles carry
+    these."""
+    awaken_sound = tide_sound("awaken", volume=0.7)
+    awaken_sound["follow"] = "muzzle"
+    full_sound = tide_sound("full", volume=0.7)
+    full_sound["follow"] = "muzzle"
+    return {
+        "prepare": [tcue(0.0, "awaken", follow="muzzle"), awaken_sound],
+        "charge": [
+            tcue(0.0, "charge_swirl", follow="muzzle", scale_by="charge", repeat=(0.2, 8)),
+            tcue(0.1, "charge_gather", follow="muzzle", scale_by="charge", repeat=(0.3, 6)),
+            tcue(0.3, "charge_lines", follow="muzzle", repeat=(0.25, 6), quality="medium"),
+            cue(TIDE_CHARGE_SECONDS * 0.5, "charge_distort", follow="muzzle", quality="high"),
+        ] + _tide_charge_ticks(),
+        "charge_full": [
+            tcue(0.0, "full_flare", follow="muzzle"),
+            full_sound,
+            tcue(0.1, "full_mass", follow="muzzle", repeat=(0.3, round(TIDE_HOLD_SECONDS / 0.3))),
+            cue(0.02, "charge_full_rings", tint="accent", follow="muzzle", quality="medium"),
+        ],
+    }
+
+
 def tide_ctx(rank_ctx: Ctx, *, size: float = 1.0, charged: bool = False) -> Ctx:
     """The Tidebreaker's context for one of its looks: its palette and tidal style at its rarity."""
     return replace(rank_ctx, palette=dict(TIDE_PALETTE), style=STYLES["tidal"], size=size, charged=charged)
@@ -4207,10 +4236,12 @@ def _tide_file(base_name: str, full: Json, full_bases: dict[str, Json], profile_
 
 
 def tide_arrow(ctx: Ctx, full_bases: dict[str, Json]) -> Json:
-    """The water arrow of a plain draw: the arrow's language at Supreme in the sea's colours, a jet of water at
-    the release with drops flung back, a curling splash where it lands."""
+    """The water arrow of a plain draw: the arrow's language at Supreme in the sea's colours, the ocean's draw
+    (``tide_draw_phases``: the bow's draw plays this profile), a jet of water at the release with drops flung back,
+    a curling splash where it lands."""
     full = build_profile(ARCHETYPES["arrow"], ctx)
     phases = full["phases"]
+    phases.update(tide_draw_phases())
     phases["release"].append(tcue(0.02, "arrow_release", follow="muzzle"))
     for target in ("entity", "block", "liquid"):
         phases["impact"][target].append(tcue(0.0, "arrow_splash"))
@@ -4251,24 +4282,7 @@ def tide_spear(ctx: Ctx, full_bases: dict[str, Json]) -> Json:
         cue(0.0, "trail_rainbow", quality="high"),
     ]}
     phases = full["phases"]
-    phases["prepare"] = [
-        tcue(0.0, "awaken", follow="muzzle"),
-        tide_sound("awaken", volume=0.8),
-    ]
-    phases["prepare"][-1]["follow"] = "muzzle"
-    phases["charge"] = [
-        tcue(0.0, "charge_swirl", follow="muzzle", scale_by="charge", repeat=(0.2, 8)),
-        tcue(0.1, "charge_gather", follow="muzzle", scale_by="charge", repeat=(0.3, 6)),
-        tcue(0.3, "charge_lines", follow="muzzle", repeat=(0.25, 6), quality="medium"),
-        cue(TIDE_CHARGE_SECONDS * 0.5, "charge_distort", follow="muzzle", quality="high"),
-    ] + _tide_charge_ticks()
-    phases["charge_full"] = [
-        tcue(0.0, "full_flare", follow="muzzle"),
-        tide_sound("full", volume=1.0),
-        tcue(0.1, "full_mass", follow="muzzle", repeat=(0.3, round(TIDE_HOLD_SECONDS / 0.3))),
-        cue(0.02, "charge_full_rings", tint="accent", follow="muzzle", quality="medium"),
-    ]
-    phases["charge_full"][1]["follow"] = "muzzle"
+    phases.update(tide_draw_phases())
     phases["release"] = [
         tcue(0.0, "release_blast", follow="muzzle"),
         tide_sound("release", volume=1.3),

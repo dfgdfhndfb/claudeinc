@@ -3,6 +3,8 @@ package com.example.bubblegun.client;
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.client.ranger.RangerSpecialVfx;
+import com.example.bubblegun.client.ranger.TidebreakerDrawFx;
+import com.example.bubblegun.client.ranger.logic.TideCorona;
 import com.example.bubblegun.client.ultimate.UltimateClientState;
 import com.example.bubblegun.client.ultimate.UltimateCutscene;
 import com.example.bubblegun.client.ultimate.UltimateSelectScreen;
@@ -49,7 +51,9 @@ import java.util.Locale;
  * screen it creates a flat creative world, builds the effects arena, runs the effects showcase (every ranger weapon,
  * every special attack) and a stress storm, takes screenshots timed to each step, logs the effects' statistics as it
  * goes, and checks that everything ended and went back to its pools: phases, trails, paths, staged special
- * attacks, running attacks. Then it tests the ultimates: builds their arena, photographs the choice screen, chooses
+ * attacks, running attacks. Then it draws the Divine Tidebreaker itself (the attack key held down) and photographs
+ * its water flame at several stages of the pull and held full, in first person and from the front, and looses it.
+ * Then it tests the ultimates: builds their arena, photographs the choice screen, chooses
  * one (and checks it is saved on the server), casts Bubble Apocalypse (its cutscene photographed shot by shot) and
  * Abyssal Singularity, counts what the meteor left (bubble blocks, puddles, the protected chest untouched) and
  * checks that both ended cleanly. It logs {@value #PASSED} or {@value #FAILED} with the reasons, then quits.
@@ -85,12 +89,23 @@ public final class SmokeWorldRun {
     private static final int ULTIMATE_QUIET_TICKS = 200;
     /** Screenshots for each special attack step, ticks after it starts. */
     private static final int[] SPECIAL_SHOTS = {12, 34, 60, 90};
+    /** Drawing the Divine Tidebreaker: the string is pulled this many ticks after the bow is put in hand. */
+    private static final int DRAW_PULL = 30;
+    /** First-person screenshots of the draw, ticks after the pull starts (the draw is full after 32). */
+    private static final int[] DRAW_FIRST_PERSON = {4, 10, 18, 27, 34, 50};
+    /** ... then the view turns to face the archer (ticks after the pull), for screenshots of the held draw. */
+    private static final int DRAW_FACE = 58;
+    private static final int[] DRAW_FRONT = {64, 80};
+    /** The string is let go, the loosing photographed a few ticks later, and the run goes on after a while. */
+    private static final int DRAW_RELEASE = 90;
+    private static final int DRAW_LOOSED = 3;
+    private static final int DRAW_END = 140;
     /** A weapon step is photographed for every this many weapons, a few ticks after it fires. */
     private static final int WEAPON_SHOT_EVERY = 3;
     private static final int WEAPON_SHOT_DELAY = 4;
 
-    private enum Stage { CREATE, ENTER, SETUP, SHOWCASE, STRESS, QUIET, ULTIMATE_ARENA, ULTIMATE_MENU, APOCALYPSE,
-        SINGULARITY, ULTIMATE_QUIET, DONE }
+    private enum Stage { CREATE, ENTER, SETUP, SHOWCASE, STRESS, QUIET, TIDE_DRAW, ULTIMATE_ARENA, ULTIMATE_MENU,
+        APOCALYPSE, SINGULARITY, ULTIMATE_QUIET, DONE }
 
     private static Stage stage = Stage.CREATE;
     private static int ticks;
@@ -168,6 +183,14 @@ public final class SmokeWorldRun {
                 }
                 if (inStage >= QUIET_TICKS) {
                     check();
+                    client.options.setPerspective(Perspective.FIRST_PERSON);
+                    command(client, "item replace entity @s weapon.mainhand with bubblegun:divine_tidebreaker");
+                    command(client, "tp @s ~ ~ ~ ~ 5");
+                    next(Stage.TIDE_DRAW);
+                }
+            }
+            case TIDE_DRAW -> {
+                if (drawTidebreaker(client)) {
                     client.options.setPerspective(Perspective.FIRST_PERSON);
                     command(client, "bubblegun ultimate arena");
                     next(Stage.ULTIMATE_ARENA);
@@ -301,6 +324,44 @@ public final class SmokeWorldRun {
                 }
             }
         }
+    }
+
+    /**
+     * Draws the Divine Tidebreaker as a player would, holding the attack key: photographs the water flame as the
+     * pull grows, at the full-draw flare and held, in first person and then facing the archer, checks the corona
+     * reached its full draw, then looses the spear.
+     *
+     * @return whether the draw is over and the run may go on
+     */
+    private static boolean drawTidebreaker(MinecraftClient client) {
+        int pulled = inStage - DRAW_PULL;
+        boolean held = pulled >= 0 && pulled < DRAW_RELEASE;
+        client.options.attackKey.setPressed(held);
+        for (int at : DRAW_FIRST_PERSON) {
+            if (pulled == at) {
+                screenshot(client, "tidebreaker_draw_first_person_" + at);
+            }
+        }
+        if (pulled == DRAW_FACE) {
+            client.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+        }
+        for (int at : DRAW_FRONT) {
+            if (pulled == at) {
+                screenshot(client, "tidebreaker_draw_front_" + at);
+            }
+        }
+        if (pulled == DRAW_FRONT[DRAW_FRONT.length - 1]) {
+            TideCorona.State corona = TidebreakerDrawFx.get().local();
+            if (corona == null || corona.phase() != TideCorona.Phase.FULL) {
+                ULTIMATE_PROBLEMS.add("the Divine Tidebreaker's draw never showed its full water flame ("
+                        + (corona == null ? "no corona" : corona.phase()) + ")");
+            }
+            BubbleGunMod.LOGGER.info("Tidebreaker draw: {} water flame(s) drawn", TidebreakerDrawFx.get().count());
+        }
+        if (pulled == DRAW_RELEASE + DRAW_LOOSED) {
+            screenshot(client, "tidebreaker_draw_loosed");
+        }
+        return pulled >= DRAW_END;
     }
 
     /** Everything must have ended and gone back to its pools once the storm is over. */

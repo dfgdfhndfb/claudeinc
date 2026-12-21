@@ -1365,6 +1365,8 @@
   "subtitles.bubblegun.ranger.vfx.special.tide_pop": "Small bubbles pop",
   "subtitles.bubblegun.ranger.vfx.special.tide_settle": "Foam settles",
   "subtitles.bubblegun.ranger.vfx.special.tide_arrow": "Water arrow splashes",
+  "subtitles.bubblegun.ranger.vfx.special.tide_draw_roar": "Water roars round the drawn bow",
+  "subtitles.bubblegun.ranger.vfx.special.tide_draw_flare": "Water bursts from the full-drawn bow",
   "block.bubblegun.soap_solution": "Soap Solution",
   "item.bubblegun.soap_solution_bucket": "Soap Solution Bucket",
   "tooltip.bubblegun.soap_blob.dissolve": "Use on still water to dissolve it into soap solution",

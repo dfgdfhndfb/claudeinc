@@ -1365,6 +1365,8 @@
   "subtitles.bubblegun.ranger.vfx.special.tide_pop": "Лопаются мелкие пузыри",
   "subtitles.bubblegun.ranger.vfx.special.tide_settle": "Оседает пена",
   "subtitles.bubblegun.ranger.vfx.special.tide_arrow": "Всплеск водяной стрелы",
+  "subtitles.bubblegun.ranger.vfx.special.tide_draw_roar": "Вода ревёт вокруг натянутого лука",
+  "subtitles.bubblegun.ranger.vfx.special.tide_draw_flare": "Вода вырывается из натянутого лука",
   "block.bubblegun.soap_solution": "Мыльный раствор",
   "item.bubblegun.soap_solution_bucket": "Ведро мыльного раствора",
   "tooltip.bubblegun.soap_blob.dissolve": "Используй на стоячей воде, чтобы растворить в ней мыло",

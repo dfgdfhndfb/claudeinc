@@ -29,7 +29,7 @@
   "phases": {
     "prepare": [
       {"at": 0, "fx": "ranger/vfx/tide/awaken", "follow": "muzzle"},
-      {"at": 0, "sound": "ranger.vfx.special.tide_awaken", "volume": 0.8, "pitch": 1, "follow": "muzzle"}
+      {"at": 0, "sound": "ranger.vfx.special.tide_awaken", "volume": 0.7, "pitch": 1, "follow": "muzzle"}
     ],
     "charge": [
       {"at": 0, "fx": "ranger/vfx/tide/charge_swirl", "follow": "muzzle", "repeat": {"every": 0.2, "times": 8}, "scale_by": "charge"},
@@ -43,7 +43,7 @@
     ],
     "charge_full": [
       {"at": 0, "fx": "ranger/vfx/tide/full_flare", "follow": "muzzle"},
-      {"at": 0, "sound": "ranger.vfx.special.tide_full", "volume": 1, "pitch": 1, "follow": "muzzle"},
+      {"at": 0, "sound": "ranger.vfx.special.tide_full", "volume": 0.7, "pitch": 1, "follow": "muzzle"},
       {"at": 0.1, "fx": "ranger/vfx/tide/full_mass", "follow": "muzzle", "repeat": {"every": 0.3, "times": 12}},
       {"at": 0.02, "fx": "ranger/vfx/charge_full_rings", "tint": "accent", "follow": "muzzle", "min_quality": "medium"}
     ],

@@ -710,7 +710,47 @@ def _tide(name: str, rng: np.random.Generator, take: int) -> Signal:
         out += _plinks(total, rng, 6, 1200.0 * shift, 2400.0 * shift, 0.03, 0.4, 0.5)
         out += fit(bubble_pop(0.2, 480.0 * shift, rng, 0.6), total) * 0.8
         return finish(out, 0.7)
+    if name == "tide_draw_roar":
+        return _draw_roar(rng)
+    if name == "tide_draw_flare":
+        seconds = 1.3
+        t = timeline(seconds)
+        total = len(t)
+        shift = 1.0 + 0.08 * (take - 1)
+        out = highpass(noise(t, rng), 2000.0) * envelope(t, 0.0008, 0.03) * 1.4
+        out += lowpass(noise(t, rng), 2500.0) * envelope(t, 0.004, 0.25) * 2.0
+        out += fit(thump(0.4, 150.0 * shift, 60.0, 0.1), total) * 0.8
+        out += fit(bubble_pop(0.3, 420.0 * shift, rng, 0.8), total)
+        out += _plinks(total, rng, 14, 1300.0 * shift, 2900.0 * shift, 0.04, 0.9, 0.45)
+        out += bell(t, 1174.0 * shift, (1.0, 1.5, 2.0, 3.0), 0.45, rng) * 0.25
+        return finish(reverb(out, 0.45, rng, 0.25), 0.78)
     raise ValueError(f"unknown Tidebreaker sound {name!r}")
+
+
+DRAW_ROAR_SECONDS = 2.0
+"""The draw's roar is a loop this long (the game repeats it while the string is held)."""
+DRAW_ROAR_OVERLAP = 0.3
+"""Its end is crossfaded into its start over this long, so the loop has no seam."""
+DRAW_ROAR_PEAK = 0.6
+
+
+def _draw_roar(rng: np.random.Generator) -> Signal:
+    """Rushing, churning water with a low swell and bubbles welling up, steady from end to end and crossfaded into
+    itself so it loops without a seam; the game raises its pitch and loudness with the draw."""
+    loop = int(DRAW_ROAR_SECONDS * RATE)
+    overlap = int(DRAW_ROAR_OVERLAP * RATE)
+    total = loop + overlap
+    t = np.arange(total) / RATE
+    rush = _slosh(t, rng, 1700.0, 3.2, 0.35) * 1.6
+    hiss = bandpass(noise(t, rng), 900.0, 4500.0) * (0.75 + 0.25 * np.sin(2 * np.pi * 5.5 * t)) * 0.5
+    swell = (np.sin(2 * np.pi * 82.0 * t) + 0.6 * np.sin(2 * np.pi * 123.0 * t)) * 0.18
+    bubbling = pops(total, rng, 22, 250.0, 750.0, 0.0, DRAW_ROAR_SECONDS + DRAW_ROAR_OVERLAP, 0.35)
+    body = rush + hiss + swell + bubbling
+    out = body[:loop].copy()
+    ramp = np.linspace(0.0, 1.0, overlap)
+    out[:overlap] = body[:overlap] * np.sqrt(ramp) + body[loop:loop + overlap] * np.sqrt(1.0 - ramp)
+    loudest = float(np.max(np.abs(out)))
+    return out * (DRAW_ROAR_PEAK / loudest) if loudest > 0 else out
 
 
 def special(name: str, rng: np.random.Generator, take: int = 1) -> Signal:

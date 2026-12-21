@@ -67,6 +67,7 @@ public final class RangerClient {
                 (payload, context) -> RangerSpecialVfx.get().onStage(context.client(), payload));
         RangerSpecialVfx.register();
         TidebreakerBlast.register();
+        TidebreakerDrawFx.register();
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> reset());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
     }
