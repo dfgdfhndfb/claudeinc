@@ -74,6 +74,7 @@ public final class SmokeWorldRun {
     private static final int TIMEOUT_TICKS = 20 * 60 * 8;
     /** Screenshots of the Divine Tidebreaker's full-draw shot, ticks after it is loosed. */
     private static final int[] TIDEBREAKER_SHOTS = {3, 7, 11, 15, 22, 32, 50, 80};
+    private static final String TIDEBREAKER_STEP = "weapon divine_tidebreaker";
     /** Screenshots of Bubble Apocalypse, ticks after the cast (prepare, form, fall, landing, blast, cascade). */
     private static final int[] APOCALYPSE_SHOTS = {20, 60, 100, 124, 133, 140, 160, 190, 240, 300};
     /** Screenshots of Abyssal Singularity, ticks after the cast (seed, swell, pull, collapse, eruption, residue). */
@@ -263,17 +264,16 @@ public final class SmokeWorldRun {
             stepTicks = 0;
             if (step.startsWith("weapon ")) {
                 weaponSteps++;
-                client.options.setPerspective(Perspective.FIRST_PERSON);
+                // The legendary bow is watched from behind the shooter: the spear's flight and its burst.
+                client.options.setPerspective(step.equals(TIDEBREAKER_STEP) ? Perspective.THIRD_PERSON_BACK
+                        : Perspective.FIRST_PERSON);
             } else if (step.startsWith("special ")) {
                 client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
             }
         }
         stepTicks++;
-        if (step.equals("weapon divine_tidebreaker")) {
+        if (step.equals(TIDEBREAKER_STEP)) {
             // The legendary bow, shot by shot: the spear in flight, the swelling sphere, the burst, the cascade.
-            if (stepTicks == 1) {
-                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
-            }
             for (int at : TIDEBREAKER_SHOTS) {
                 if (stepTicks == at) {
                     screenshot(client, "tidebreaker_" + at);

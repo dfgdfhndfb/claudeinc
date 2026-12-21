@@ -196,9 +196,12 @@ public final class VfxShowcase {
             arena(player);
         }
         giveAmmo(player);
+        RangerRoster.Entry previous = null;
         for (RangerRoster.Entry entry : RangerRoster.ALL) {
-            // The legendary bow's burst and cascade run for seconds: it gets time to play out before the next shot.
-            int gap = entry.order() > 10 ? LEGENDARY_GAP : WEAPON_GAP;
+            // A step's delay comes before it: after a legendary weapon (beyond the line of ten), whose burst and
+            // cascade run for seconds, the next shot waits until they have played out.
+            int gap = previous != null && previous.order() > 10 ? LEGENDARY_GAP : WEAPON_GAP;
+            previous = entry;
             STEPS.add(new Step("weapon " + entry.id(), gap, (shooter, wait) -> {
                 RangerWeaponItem weapon = RangerItems.weapon(entry.id());
                 if (weapon != null) {
