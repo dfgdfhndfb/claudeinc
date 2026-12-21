@@ -19,10 +19,10 @@ import com.example.bubblegun.ultimate.core.UltimateKind;
 import com.example.bubblegun.ultimate.entity.CascadeBubbleEntity;
 import com.example.bubblegun.ultimate.world.Spills;
 import com.example.bubblegun.ultimate.world.WorldWork;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.option.Perspective;
@@ -315,6 +315,10 @@ public final class SmokeWorldRun {
         }
         if (screenshots == 0) {
             problems.add("no screenshots taken");
+        }
+        if (VfxShowcase.craterSoapy() <= 0 || VfxShowcase.craterSolution() <= 0) {
+            problems.add("the legendary shot's crater has " + VfxShowcase.craterSoapy() + " soapy blocks and "
+                    + VfxShowcase.craterSolution() + " solution cells");
         }
         BubbleGunMod.LOGGER.info("VFX totals: {}", director.describe());
         if (problems.isEmpty()) {

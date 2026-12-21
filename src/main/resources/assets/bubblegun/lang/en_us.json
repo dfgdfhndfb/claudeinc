@@ -1364,5 +1364,17 @@
   "subtitles.bubblegun.ranger.vfx.special.tide_burst": "Large bubble bursts",
   "subtitles.bubblegun.ranger.vfx.special.tide_pop": "Small bubbles pop",
   "subtitles.bubblegun.ranger.vfx.special.tide_settle": "Foam settles",
-  "subtitles.bubblegun.ranger.vfx.special.tide_arrow": "Water arrow splashes"
+  "subtitles.bubblegun.ranger.vfx.special.tide_arrow": "Water arrow splashes",
+  "block.bubblegun.soap_solution": "Soap Solution",
+  "item.bubblegun.soap_solution_bucket": "Soap Solution Bucket",
+  "tooltip.bubblegun.soap_blob.dissolve": "Use on still water to dissolve it into soap solution",
+  "block.bubblegun.soapy_dirt": "Soapy Dirt",
+  "block.bubblegun.soapy_sand": "Soapy Sand",
+  "block.bubblegun.soapy_red_sand": "Soapy Red Sand",
+  "block.bubblegun.soapy_gravel": "Soapy Gravel",
+  "block.bubblegun.soapy_clay": "Soapy Clay",
+  "block.bubblegun.soapy_stone": "Soapy Stone",
+  "block.bubblegun.soapy_cobblestone": "Soapy Cobblestone",
+  "block.bubblegun.soapy_deepslate": "Soapy Deepslate",
+  "block.bubblegun.soapy_sandstone": "Soapy Sandstone"
 }

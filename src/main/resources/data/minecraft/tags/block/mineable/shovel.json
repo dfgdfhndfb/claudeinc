@@ -3,6 +3,11 @@
   "values": [
     "bubblegun:foamy_ground",
     "bubblegun:rainbow_foam",
-    "bubblegun:wet_soap"
+    "bubblegun:wet_soap",
+    "bubblegun:soapy_dirt",
+    "bubblegun:soapy_sand",
+    "bubblegun:soapy_red_sand",
+    "bubblegun:soapy_gravel",
+    "bubblegun:soapy_clay"
   ]
 }

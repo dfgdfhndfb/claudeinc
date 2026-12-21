@@ -123,6 +123,7 @@ public final class ProjectileTraits {
     private final int starfall;
     private final float starfallShare;
     private final float soak;
+    private final float crater;
     @Nullable
     private final Split hitSplit;
     @Nullable
@@ -168,6 +169,7 @@ public final class ProjectileTraits {
         this.starfall = b.starfall;
         this.starfallShare = b.starfallShare;
         this.soak = b.soak;
+        this.crater = b.crater;
         this.hitSplit = b.hitSplit;
         this.flightSplit = b.flightSplit;
         this.flightSplitDelay = b.flightSplitDelay;
@@ -234,6 +236,7 @@ public final class ProjectileTraits {
         b.starfall = Math.max(starfall, other.starfall);
         b.starfallShare = Math.max(starfallShare, other.starfallShare);
         b.soak = Math.max(soak, other.soak);
+        b.crater = Math.max(crater, other.crater);
         b.hitSplit = bigger(hitSplit, other.hitSplit);
         b.flightSplit = bigger(flightSplit, other.flightSplit);
         b.flightSplitDelay = other.flightSplit != null && b.flightSplit == other.flightSplit
@@ -265,6 +268,8 @@ public final class ProjectileTraits {
         b.starfall = 0;
         // A child's burst floods a smaller patch than its parent's.
         b.soak = soak * 0.4f;
+        // Only the shot's own projectile digs a crater: a dozen splits would turn the ground into a quarry.
+        b.crater = 0.0f;
         b.flightSplit = null;
         b.flightSplitDelay = 0;
         b.innerShots = 0;
@@ -483,6 +488,15 @@ public final class ProjectileTraits {
         return soak;
     }
 
+    /**
+     * The radius of the crater it blows where it lands on the ground, blocks (0: none). Only the shot's own projectile
+     * carries it ({@link #forChildren} drops it); the crater is lined with soaked blocks and a pool of soap solution
+     * gathers at its bottom.
+     */
+    public float crater() {
+        return crater;
+    }
+
     /** How it splits when it hits, or {@code null}. */
     @Nullable
     public Split hitSplit() {
@@ -639,6 +653,7 @@ public final class ProjectileTraits {
         private int starfall;
         private float starfallShare;
         private float soak;
+        private float crater;
         @Nullable
         private Split hitSplit;
         @Nullable
@@ -687,6 +702,7 @@ public final class ProjectileTraits {
             this.starfall = t.starfall;
             this.starfallShare = t.starfallShare;
             this.soak = t.soak;
+            this.crater = t.crater;
             this.hitSplit = t.hitSplit;
             this.flightSplit = t.flightSplit;
             this.flightSplitDelay = t.flightSplitDelay;
@@ -864,6 +880,15 @@ public final class ProjectileTraits {
                 throw new IllegalArgumentException("a soak radius must be finite and not negative, was " + radius);
             }
             this.soak = radius;
+            return this;
+        }
+
+        /** Blows a crater {@code radius} blocks across where it lands on the ground (0: none). */
+        public Builder crater(float radius) {
+            if (!(radius >= 0.0f) || !Float.isFinite(radius)) {
+                throw new IllegalArgumentException("a crater radius must be finite and not negative, was " + radius);
+            }
+            this.crater = radius;
             return this;
         }
 

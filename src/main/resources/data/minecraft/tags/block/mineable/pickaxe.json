@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "bubblegun:bubble_stone"
+    "bubblegun:bubble_stone",
+    "bubblegun:soapy_stone",
+    "bubblegun:soapy_cobblestone",
+    "bubblegun:soapy_deepslate",
+    "bubblegun:soapy_sandstone"
   ]
 }

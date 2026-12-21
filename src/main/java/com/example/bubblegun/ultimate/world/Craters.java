@@ -30,6 +30,24 @@ public final class Craters {
     /** How far down from a blast point the ground is looked for, blocks. */
     private static final int GROUND_SEARCH = 12;
 
+    /**
+     * What a cell lining the bowl or in the splash ring turns into.
+     */
+    @FunctionalInterface
+    public interface Lining {
+
+        /**
+         * The block a soaked cell becomes: a new state, the same state (left as it is), or null to blow it away.
+         *
+         * @param pick a number from 0 to 1 that picks between variants, the same for the same cell
+         */
+        @Nullable
+        BlockState turn(ServerWorld world, BlockPos pos, BlockState state, double pick);
+    }
+
+    /** The ultimates' lining: bubble stone, foamy ground, rainbow foam and wet soap. */
+    public static final Lining BUBBLE_LINING = BubbleTerrain::soaked;
+
     private Craters() {
     }
 
@@ -51,13 +69,24 @@ public final class Craters {
     }
 
     /**
-     * Blows a crater around the surface block {@code ground} and queues it.
+     * Blows a crater around the surface block {@code ground}, lined with the ultimates' bubble blocks, and queues it.
      *
      * @param then run once the last change is made (puddles go in then, on the finished crater)
      * @return how many changes were queued (0 if block changes are off here; {@code then} still runs)
      */
     public static int blast(ServerWorld world, @Nullable ServerPlayerEntity caster, BlockPos ground,
                             CraterShape shape, Runnable then) {
+        return blast(world, caster, ground, shape, BUBBLE_LINING, then);
+    }
+
+    /**
+     * Blows a crater around the surface block {@code ground}, lined by {@code lining}, and queues it.
+     *
+     * @param then run once the last change is made (puddles go in then, on the finished crater)
+     * @return how many changes were queued (0 if block changes are off here; {@code then} still runs)
+     */
+    public static int blast(ServerWorld world, @Nullable ServerPlayerEntity caster, BlockPos ground,
+                            CraterShape shape, Lining lining, Runnable then) {
         if (!BubbleTerrain.blocksAllowed(world) || caster == null) {
             then.run();
             return 0;
@@ -85,7 +114,7 @@ public final class Craters {
         List<WorldWork.Step> steps = new ArrayList<>(changes.size());
         int[] broken = {0};
         for (Change change : changes) {
-            steps.add(target -> apply(target, caster, change, drop, broken));
+            steps.add(target -> apply(target, caster, change, lining, drop, broken));
         }
         WorldWork.queue(world, steps, then);
         return steps.size();
@@ -95,8 +124,8 @@ public final class Craters {
     private record Change(BlockPos pos, @Nullable CraterShape.Cell cell, double pick, double distance) {
     }
 
-    private static void apply(ServerWorld world, ServerPlayerEntity caster, Change change, boolean drop,
-                              int[] broken) {
+    private static void apply(ServerWorld world, ServerPlayerEntity caster, Change change, Lining lining,
+                              boolean drop, int[] broken) {
         if (!world.isChunkLoaded(change.pos)) {
             return;
         }
@@ -110,12 +139,12 @@ public final class Craters {
         }
         switch (change.cell) {
             case BREAK -> blowAway(world, change.pos, state, drop, broken);
-            case LINE -> soak(world, change.pos, state, change.pick, drop, broken);
+            case LINE -> soak(world, change.pos, state, change.pick, lining, drop, broken);
             case SPLASH -> {
                 BlockPos above = change.pos.up();
                 BlockState over = world.getBlockState(above);
                 if (over.isAir() || over.isReplaceable()) {
-                    soak(world, change.pos, state, change.pick, drop, broken);
+                    soak(world, change.pos, state, change.pick, lining, drop, broken);
                 }
             }
             default -> {
@@ -133,9 +162,9 @@ public final class Craters {
         world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
     }
 
-    private static void soak(ServerWorld world, BlockPos pos, BlockState state, double pick, boolean drop,
-                             int[] broken) {
-        BlockState turned = BubbleTerrain.soaked(world, pos, state, pick);
+    private static void soak(ServerWorld world, BlockPos pos, BlockState state, double pick, Lining lining,
+                             boolean drop, int[] broken) {
+        BlockState turned = lining.turn(world, pos, state, pick);
         if (turned == null) {
             blowAway(world, pos, state, drop, broken);
         } else if (turned != state) {

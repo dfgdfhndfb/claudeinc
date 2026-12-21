@@ -2,6 +2,8 @@ package com.example.bubblegun;
 
 import com.example.bubblegun.accessory.ModAccessories;
 import com.example.bubblegun.armor.ModArmor;
+import com.example.bubblegun.block.SoapyBlocks;
+import com.example.bubblegun.fluid.ModFluids;
 import com.example.bubblegun.ranger.RangerItems;
 import com.example.bubblegun.ranger.armor.RangerArmor;
 import com.example.bubblegun.summoner.SummonerAccessories;
@@ -52,6 +54,8 @@ public final class ModItemGroup {
                         RangerItems.AMMO.forEach(entries::add);
                         RangerArmor.ALL.forEach(entries::add);
                         ModBlocks.BUBBLE_TERRAIN.forEach(entries::add);
+                        SoapyBlocks.ALL.forEach(entries::add);
+                        entries.add(ModFluids.SOAP_SOLUTION_BUCKET);
                         RangerItems.MATERIALS.forEach(entries::add);
                     })
                     .build());

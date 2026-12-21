@@ -61,9 +61,11 @@ public final class RangerSpecs {
                     .fullCharge(t().field(new FieldSpawn(FieldKind.SINGULARITY, 6.0f, 40, 0.9f)).build())
                     .fullChargeVisual(ProjectileVisual.SINGULARITY_ORB).build(),
             // The Ocean's Wrath: a full draw looses the Tidebreaker Spear, which bursts like a bubble meteor, throws
-            // a cascade of large bubbles (which burst again), and floods the ground with soap.
+            // a cascade of large bubbles (which burst again), floods the ground with soap and, landing on the ground,
+            // blows a small crater lined with soapy blocks with a pool of soap solution at its bottom.
             RangerWeaponSpec.builder("divine_tidebreaker").damage(27.0f).charge(32).recoil(1.4f)
-                    .fullCharge(t().scale(2.0f).explosion(5.5f, 1.0f).hitSplit(6, 0.3f, 2).soak(5.0f).build())
+                    .fullCharge(t().scale(2.0f).explosion(5.5f, 1.0f).hitSplit(6, 0.3f, 2).soak(5.0f).crater(3.0f)
+                            .build())
                     .fullChargeVisual(ProjectileVisual.TIDEBREAKER_SPEAR).build(),
 
             // ------------------------------------------------- Crossbows: cock, load, fire, the mechanism returns.

@@ -1,8 +1,11 @@
 package com.example.bubblegun.client;
 
+import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.ModEntities;
+import com.example.bubblegun.ModItems;
 import com.example.bubblegun.ModParticles;
+import com.example.bubblegun.block.SoapyBlocks;
 import com.example.bubblegun.client.accessory.AccessoryBagClient;
 import com.example.bubblegun.client.armor.RangerArmorGeo;
 import com.example.bubblegun.client.armor.SummonerArmorFx;
@@ -12,19 +15,19 @@ import com.example.bubblegun.client.armor.WarriorArmorGeo;
 import com.example.bubblegun.client.blower.BlownBubbleEntityRenderer;
 import com.example.bubblegun.client.blower.HeldBubbleRenderer;
 import com.example.bubblegun.client.fx.game.FxClient;
-import com.example.bubblegun.client.vfx.game.VfxClient;
 import com.example.bubblegun.client.geo.GeoResources;
 import com.example.bubblegun.client.geo.GeoStates;
 import com.example.bubblegun.client.mop.MopBackFeatureRenderer;
 import com.example.bubblegun.client.mop.MopClient;
 import com.example.bubblegun.client.ranger.RangerClient;
-import com.example.bubblegun.client.ultimate.UltimateClient;
 import com.example.bubblegun.client.slash.WaveRenderer;
 import com.example.bubblegun.client.slash.WeaponSlashes;
 import com.example.bubblegun.client.summon.MinionRenderers;
 import com.example.bubblegun.client.summoner.SummonerRenderers;
 import com.example.bubblegun.client.summoner.whip.WhipClient;
 import com.example.bubblegun.client.ui.Notices;
+import com.example.bubblegun.client.ultimate.UltimateClient;
+import com.example.bubblegun.client.vfx.game.VfxClient;
 import com.example.bubblegun.client.visual.AmbientFx;
 import com.example.bubblegun.client.visual.ArmorFx;
 import com.example.bubblegun.client.visual.BubbleParticleStyles;
@@ -34,11 +37,15 @@ import com.example.bubblegun.client.visual.EquipFx;
 import com.example.bubblegun.client.visual.ImpactRenderer;
 import com.example.bubblegun.client.warrior.WarriorClient;
 import com.example.bubblegun.client.warrior.WeaponWhooshes;
+import com.example.bubblegun.fluid.ModFluids;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.render.RenderLayer;
@@ -48,6 +55,9 @@ import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 
 /**
  * Client-only entrypoint: registers the renderers of the bubbles and the grenade, the see-through
@@ -77,6 +87,20 @@ public final class BubbleGunClient implements ClientModInitializer {
                 context -> new FlyingItemEntityRenderer<>(context, SOAP_BLOB_RENDER_SCALE, false));
         // The puddle texture is half transparent, so it needs the translucent layer.
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOAP_PUDDLE, RenderLayer.getTranslucent());
+        // Soapy blocks are the vanilla block under a half-transparent soap film.
+        SoapyBlocks.ALL.forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderLayer.getTranslucent()));
+        BlockRenderLayerMap.INSTANCE.putFluids(RenderLayer.getTranslucent(), ModFluids.SOAP_SOLUTION,
+                ModFluids.FLOWING_SOAP_SOLUTION);
+        FluidRenderHandlerRegistry.INSTANCE.register(ModFluids.SOAP_SOLUTION, ModFluids.FLOWING_SOAP_SOLUTION,
+                new SimpleFluidRenderHandler(Identifier.of(BubbleGunMod.MOD_ID, "block/soap_solution_still"),
+                        Identifier.of(BubbleGunMod.MOD_ID, "block/soap_solution_flow"),
+                        Identifier.of(BubbleGunMod.MOD_ID, "block/soap_solution_overlay")));
+        // A soap blob dissolves in still water (ModFluids); say so, since nothing else would tell.
+        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
+            if (stack.isOf(ModItems.SOAP_BLOB)) {
+                lines.add(Text.translatable("tooltip.bubblegun.soap_blob.dissolve").formatted(Formatting.GRAY));
+            }
+        });
         BubbleParticleStyles.register();
         FxClient.register();
         VfxClient.register();

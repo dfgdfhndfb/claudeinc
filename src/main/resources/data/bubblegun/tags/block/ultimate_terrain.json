@@ -57,6 +57,15 @@
     "bubblegun:foamy_ground",
     "bubblegun:hardened_bubble",
     "bubblegun:rainbow_foam",
-    "bubblegun:wet_soap"
+    "bubblegun:wet_soap",
+    "bubblegun:soapy_stone",
+    "bubblegun:soapy_cobblestone",
+    "bubblegun:soapy_deepslate",
+    "bubblegun:soapy_sandstone",
+    "bubblegun:soapy_dirt",
+    "bubblegun:soapy_sand",
+    "bubblegun:soapy_red_sand",
+    "bubblegun:soapy_gravel",
+    "bubblegun:soapy_clay"
   ]
 }

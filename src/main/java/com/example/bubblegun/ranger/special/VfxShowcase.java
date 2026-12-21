@@ -1,6 +1,8 @@
 package com.example.bubblegun.ranger.special;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.block.SoapyBlocks;
+import com.example.bubblegun.fluid.ModFluids;
 import com.example.bubblegun.ranger.RangerAttributes;
 import com.example.bubblegun.ranger.RangerCombat;
 import com.example.bubblegun.ranger.RangerComponents;
@@ -79,8 +81,18 @@ public final class VfxShowcase {
 
     /** Ticks between the legendary weapons' shots (beyond the line of ten) and the next one. */
     private static final int LEGENDARY_GAP = 90;
-    /** {@link #aimAtDummy}'s pick for the dummy farthest away. */
-    private static final int FARTHEST = -1;
+    /**
+     * Where a legendary shot lands, from the arena's origin: the ground amid the husks, on the patch of natural blocks
+     * ({@link #arena}), so its crater opens there.
+     */
+    private static final BlockPos LANDING = new BlockPos(0, -1, 17);
+    /** How far round the landing the crater is surveyed, blocks. */
+    private static final int SURVEY_REACH = 6;
+    /** How far the patch of natural ground reaches round the landing, blocks. */
+    private static final int PATCH_REACH = 5;
+    /** What the last legendary shot's crater held: soapy blocks and soap solution cells (-1: not surveyed). */
+    private static int craterSoapy = -1;
+    private static int craterSolution = -1;
     private static final Deque<Step> STEPS = new ArrayDeque<>();
     @Nullable
     private static UUID actor;
@@ -154,6 +166,7 @@ public final class VfxShowcase {
         for (BlockPos pos : BlockPos.iterate(origin.add(8, -2, 6), origin.add(14, -1, 12))) {
             world.setBlockState(pos, Blocks.WATER.getDefaultState());
         }
+        naturalPatch(world, origin.add(LANDING));
         for (LivingEntity old : dummies(world, origin, 96.0)) {
             old.discard();
         }
@@ -164,6 +177,60 @@ public final class VfxShowcase {
         dummy(world, EntityType.GIANT.create(world), origin.add(10, 0, 30));
         player.networkHandler.requestTeleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0f, 5.0f);
         BubbleGunMod.LOGGER.info("VFX showcase: arena built at {}", origin.toShortString());
+    }
+
+    /**
+     * Lays a patch of natural ground round where the legendary shot lands, so its crater can open (the ultimates' world
+     * rules leave built blocks such as the arena's smooth stone alone): stripes of grass, sand, red sand, gravel and
+     * stone on top, then soil and sandstone, then stone and deepslate.
+     */
+    private static void naturalPatch(ServerWorld world, BlockPos centre) {
+        BlockState[] top = {Blocks.GRASS_BLOCK.getDefaultState(), Blocks.SAND.getDefaultState(),
+                Blocks.RED_SAND.getDefaultState(), Blocks.GRAVEL.getDefaultState(), Blocks.STONE.getDefaultState()};
+        BlockState[] under = {Blocks.DIRT.getDefaultState(), Blocks.SANDSTONE.getDefaultState(),
+                Blocks.CLAY.getDefaultState(), Blocks.COBBLESTONE.getDefaultState(), Blocks.STONE.getDefaultState()};
+        for (int dx = -PATCH_REACH; dx <= PATCH_REACH; dx++) {
+            int stripe = Math.floorMod(dx + PATCH_REACH, top.length);
+            for (int dz = -PATCH_REACH; dz <= PATCH_REACH; dz++) {
+                BlockPos column = centre.add(dx, 0, dz);
+                world.setBlockState(column, top[stripe]);
+                world.setBlockState(column.down(), under[stripe]);
+                world.setBlockState(column.down(2), Blocks.STONE.getDefaultState());
+                world.setBlockState(column.down(3), Blocks.DEEPSLATE.getDefaultState());
+            }
+        }
+    }
+
+    /** Counts what the legendary shot's crater left round the landing, and logs it. */
+    private static void surveyCrater(ServerPlayerEntity player) {
+        ServerWorld world = player.getServerWorld();
+        BlockPos centre = player.getBlockPos().add(LANDING);
+        int soapy = 0;
+        int solution = 0;
+        for (BlockPos pos : BlockPos.iterate(centre.add(-SURVEY_REACH, -5, -SURVEY_REACH),
+                centre.add(SURVEY_REACH, 3, SURVEY_REACH))) {
+            BlockState state = world.getBlockState(pos);
+            if (SoapyBlocks.ALL.contains(state.getBlock())) {
+                soapy++;
+            } else if (state.getFluidState().isOf(ModFluids.SOAP_SOLUTION)
+                    || state.getFluidState().isOf(ModFluids.FLOWING_SOAP_SOLUTION)) {
+                solution++;
+            }
+        }
+        craterSoapy = soapy;
+        craterSolution = solution;
+        BubbleGunMod.LOGGER.info("VFX showcase: the legendary shot's crater has {} soapy blocks, {} solution cells",
+                soapy, solution);
+    }
+
+    /** Soapy blocks the legendary shot's crater left (-1 until it is surveyed). */
+    public static int craterSoapy() {
+        return craterSoapy;
+    }
+
+    /** Soap solution cells pooled in the legendary shot's crater (-1 until it is surveyed). */
+    public static int craterSolution() {
+        return craterSolution;
     }
 
     private static void dummy(ServerWorld world, @Nullable MobEntity mob, BlockPos at) {
@@ -202,14 +269,22 @@ public final class VfxShowcase {
         for (RangerRoster.Entry entry : RangerRoster.ALL) {
             // A step's delay comes before it: after a legendary weapon (beyond the line of ten), whose burst and
             // cascade run for seconds, the next shot waits until they have played out.
-            int gap = previous != null && previous.order() > 10 ? LEGENDARY_GAP : WEAPON_GAP;
+            boolean afterLegendary = previous != null && previous.order() > 10;
+            int gap = afterLegendary ? LEGENDARY_GAP : WEAPON_GAP;
             previous = entry;
             STEPS.add(new Step("weapon " + entry.id(), gap, (shooter, wait) -> {
+                if (afterLegendary) {
+                    surveyCrater(shooter);
+                }
                 RangerWeaponItem weapon = RangerItems.weapon(entry.id());
                 if (weapon != null) {
                     hold(shooter, weapon);
-                    // A legendary shot's burst is watched from afar: it goes to the farthest dummy.
-                    aimAtDummy(shooter, entry.order() > 10 ? FARTHEST : entry.order());
+                    // A legendary shot goes into the ground amid the husks: its burst, cascade and crater.
+                    if (entry.order() > 10) {
+                        aimAt(shooter, Vec3d.ofCenter(shooter.getBlockPos().add(LANDING), 1.0));
+                    } else {
+                        aimAtDummy(shooter, entry.order());
+                    }
                     RangerCombat.demoShot(shooter, weapon, AmmoKind.base(entry.category()));
                 }
                 return true;
@@ -376,24 +451,21 @@ public final class VfxShowcase {
         }
     }
 
-    /**
-     * Turns the player to look at one of the dummies: the {@code pick}-th of them (round the list), or the farthest
-     * for {@link #FARTHEST}.
-     */
+    /** Turns the player to look at one of the dummies (the {@code pick}-th of them, round the list). */
     private static void aimAtDummy(ServerPlayerEntity player, int pick) {
         List<LivingEntity> targets = new ArrayList<>(dummies(player.getServerWorld(), player.getBlockPos(), 64.0));
         if (targets.isEmpty()) {
             return;
         }
-        LivingEntity target;
-        if (pick == FARTHEST) {
-            target = targets.stream().max(Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
-        } else {
-            targets.sort(Comparator.comparingDouble(entity -> entity.getX() * 31.0 + entity.getZ()));
-            target = targets.get(Math.floorMod(pick, targets.size()));
-        }
+        targets.sort(Comparator.comparingDouble(entity -> entity.getX() * 31.0 + entity.getZ()));
+        LivingEntity target = targets.get(Math.floorMod(pick, targets.size()));
+        aimAt(player, target.getBoundingBox().getCenter());
+    }
+
+    /** Turns the player to look at a point. */
+    private static void aimAt(ServerPlayerEntity player, Vec3d point) {
         Vec3d eye = player.getEyePos();
-        Vec3d to = target.getBoundingBox().getCenter().subtract(eye);
+        Vec3d to = point.subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
         float pitch = (float) Math.toDegrees(-Math.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)));
         player.networkHandler.requestTeleport(player.getX(), player.getY(), player.getZ(), yaw, pitch);

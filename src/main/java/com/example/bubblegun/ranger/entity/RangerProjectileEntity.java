@@ -2,17 +2,18 @@ package com.example.bubblegun.ranger.entity;
 
 import com.example.bubblegun.entity.SoapPuddles;
 import com.example.bubblegun.ranger.RangerCombat;
-import com.example.bubblegun.ranger.RangerHits;
 import com.example.bubblegun.ranger.RangerHits.HitSource;
+import com.example.bubblegun.ranger.RangerHits;
 import com.example.bubblegun.ranger.RangerNetworking;
 import com.example.bubblegun.ranger.RangerSounds;
+import com.example.bubblegun.ranger.SoapCraters;
 import com.example.bubblegun.ranger.core.AmmoKind;
 import com.example.bubblegun.ranger.core.Element;
 import com.example.bubblegun.ranger.core.FieldKind;
 import com.example.bubblegun.ranger.core.ImpactKind;
-import com.example.bubblegun.ranger.core.ProjectileTraits;
 import com.example.bubblegun.ranger.core.ProjectileTraits.CritterSpawn;
 import com.example.bubblegun.ranger.core.ProjectileTraits.FieldSpawn;
+import com.example.bubblegun.ranger.core.ProjectileTraits;
 import com.example.bubblegun.ranger.core.ProjectileVisual;
 import com.example.bubblegun.ranger.core.RangerLimits;
 import com.example.bubblegun.ranger.core.SplitBudget;
@@ -660,13 +661,29 @@ public class RangerProjectileEntity extends ProjectileEntity {
             RangerFieldEntity.open(world, owner, field, at, damage * field.share(), traits.element(), weapon,
                     field.kind() == FieldKind.TIME_MARK ? struck : null);
         }
-        soak(world, at);
+        if (!dig(world, owner, at)) {
+            soak(world, at);
+        }
         hatch(world, owner, at, false);
         starfall(world, owner, at, struck);
         splitOnHit(world, owner, at, struck);
         miniBubbles(world, owner, at, struck);
         innerShots(world, owner, at, struck);
         pop(world);
+    }
+
+    /**
+     * Blows a crater where the shot's own projectile lands on the ground, if it has one ({@code traits.crater()});
+     * the ground is soaked with soap once the crater is finished, so the puddles settle on its new floor.
+     *
+     * @return whether it dug (and so soaks later); false if it has no crater or landed with no ground right under
+     */
+    private boolean dig(ServerWorld world, ServerPlayerEntity owner, Vec3d at) {
+        float radius = traits.crater();
+        if (radius <= 0.0f || generation != 0) {
+            return false;
+        }
+        return SoapCraters.blow(world, owner, at, radius, getUuid().getLeastSignificantBits(), () -> soak(world, at));
     }
 
     /**

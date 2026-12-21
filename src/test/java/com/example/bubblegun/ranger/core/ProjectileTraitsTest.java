@@ -95,4 +95,22 @@ class ProjectileTraitsTest {
         assertTrue(AmmoKind.HYDRA_BURST_AMMO.traits().turnsIntoCritters());
         assertFalse(AmmoKind.BUBBLE_BEE_AMMO.traits().turnsIntoCritters());
     }
+
+    @Test
+    void onlyTheShotItselfDigsACrater() {
+        ProjectileTraits shot = ProjectileTraits.builder().crater(3.0f).soak(5.0f).build();
+        assertEquals(3.0f, shot.crater(), 0.0f);
+        assertEquals(0.0f, shot.forChildren().crater(), 0.0f, "splits do not dig");
+        assertEquals(2.0f, shot.forChildren().soak(), 1.0e-6f, "but still soak");
+        assertEquals(3.0f, ProjectileTraits.builder().crater(1.0f).build().merge(shot).crater(), 0.0f);
+        assertEquals(0.0f, ProjectileTraits.NONE.crater(), 0.0f);
+        assertThrows(IllegalArgumentException.class, () -> ProjectileTraits.builder().crater(-1.0f));
+        assertThrows(IllegalArgumentException.class, () -> ProjectileTraits.builder().crater(Float.NaN));
+    }
+
+    @Test
+    void theTidebreakerDigsASmallCrater() {
+        ProjectileTraits charged = RangerSpecs.find("divine_tidebreaker").orElseThrow().fullChargeTraits();
+        assertTrue(charged.crater() > 0.0f && charged.crater() <= 4.0f, "a small crater, was " + charged.crater());
+    }
 }

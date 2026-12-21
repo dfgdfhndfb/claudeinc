@@ -1,0 +1,10 @@
+{
+  "parent": "bubblegun:block/soapy_block",
+  "textures": {
+    "side": "minecraft:block/stone",
+    "top": "minecraft:block/stone",
+    "bottom": "minecraft:block/stone",
+    "film": "bubblegun:block/soapy_overlay_stone",
+    "film_top": "bubblegun:block/soapy_overlay_stone_top"
+  }
+}
