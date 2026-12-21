@@ -1,5 +1,7 @@
 package com.example.bubblegun.ranger;
 
+import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.block.SoapyBlocks;
 import com.example.bubblegun.fluid.ModFluids;
 import com.example.bubblegun.ultimate.core.CraterShape;
@@ -16,6 +18,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * The small crater a ranger projectile with a crater ({@code ProjectileTraits#crater}) blows where it lands on the
@@ -63,10 +69,12 @@ public final class SoapCraters {
         CraterShape shape = new CraterShape(radius, radius * DEPTH_SHARE, radius * CEILING_SHARE, SPLASH, seed);
         boolean allowed = BubbleTerrain.blocksAllowed(world);
         Craters.blast(world, owner, ground, shape, SoapCraters::soaped, () -> {
-            if (allowed) {
-                pool(world, owner, ground);
-            }
+            // The ground is soaked first: its puddles would otherwise settle over (and replace) the pool.
             then.run();
+            if (allowed) {
+                int poured = pool(world, owner, ground, radius);
+                BubbleGunMod.LOGGER.debug("Soap crater at {}: {} solution sources", ground.toShortString(), poured);
+            }
         });
         return true;
     }
@@ -85,53 +93,78 @@ public final class SoapCraters {
     }
 
     /**
-     * Pours a little pool of soap solution into the bottom of the finished crater: the lowest open cell of its
-     * centre column and those of its four neighbours on the same level, if they rest on solid ground. Not in a
-     * dimension where water boils away.
+     * Pours a little pool of soap solution into the bottom of the finished crater: into the lowest open cells of the
+     * bowl that rest on solid ground, those nearest its centre first. Not in a dimension where water boils away.
+     *
+     * @return how many solution sources were poured
      */
-    private static void pool(ServerWorld world, ServerPlayerEntity owner, BlockPos ground) {
+    private static int pool(ServerWorld world, ServerPlayerEntity owner, BlockPos ground, float radius) {
         if (world.getDimension().ultrawarm()) {
             world.playSound(null, ground, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.BLOCKS, 0.6f, 1.4f);
-            return;
+            return 0;
         }
-        BlockPos bottom = bottom(world, ground);
-        if (bottom == null) {
-            return;
+        int reach = Math.max(1, (int) Math.floor(radius) - 1);
+        List<BlockPos> floor = new ArrayList<>();
+        int lowest = Integer.MAX_VALUE;
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
+                if (dx * dx + dz * dz > reach * reach) {
+                    continue;
+                }
+                BlockPos cell = bottom(world, ground.add(dx, 0, dz));
+                if (cell == null || cell.getY() > lowest) {
+                    continue;
+                }
+                if (cell.getY() < lowest) {
+                    lowest = cell.getY();
+                    floor.clear();
+                }
+                floor.add(cell);
+            }
         }
+        floor.sort(Comparator.comparingDouble(cell -> cell.getSquaredDistance(ground.getX(), cell.getY(),
+                ground.getZ())));
         BlockState solution = ModFluids.SOAP_SOLUTION_BLOCK.getDefaultState();
         int poured = 0;
-        BlockPos[] cells = {bottom, bottom.north(), bottom.south(), bottom.east(), bottom.west()};
-        for (BlockPos cell : cells) {
+        for (BlockPos cell : floor) {
             if (poured >= MAX_POOL) {
                 break;
             }
-            BlockPos below = cell.down();
-            if (world.getBlockState(cell).isAir()
-                    && world.getBlockState(below).isSideSolidFullSquare(world, below, Direction.UP)
-                    && world.canPlayerModifyAt(owner, cell)) {
+            if (world.canPlayerModifyAt(owner, cell)) {
                 world.setBlockState(cell, solution, Block.NOTIFY_ALL);
                 poured++;
             }
         }
         if (poured > 0) {
-            world.playSound(null, bottom, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 0.7f, 0.8f);
+            world.playSound(null, floor.get(0), SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 0.7f, 0.8f);
         }
+        return poured;
     }
 
-    /** The lowest open cell of the crater's centre column (just above its floor), or null if it was not dug. */
+    /**
+     * The lowest open cell of a crater column that rests on a solid top face (a soap puddle counts as open), looking
+     * down from just above the old surface; null if the column was not dug.
+     */
     @Nullable
-    private static BlockPos bottom(ServerWorld world, BlockPos ground) {
-        if (!world.getBlockState(ground).isAir()) {
+    private static BlockPos bottom(ServerWorld world, BlockPos surface) {
+        BlockPos cell = surface;
+        if (!open(world, cell)) {
             return null;
         }
-        BlockPos cell = ground;
         for (int down = 0; down < BOTTOM_SEARCH; down++) {
             BlockPos below = cell.down();
-            if (!world.getBlockState(below).isAir()) {
-                return cell;
+            if (!open(world, below)) {
+                BlockState floor = world.getBlockState(below);
+                return floor.isSideSolidFullSquare(world, below, Direction.UP) ? cell : null;
             }
             cell = below;
         }
         return null;
+    }
+
+    /** Whether a cell is empty but for, at most, a film of soap puddle. */
+    private static boolean open(ServerWorld world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        return state.isAir() || state.isOf(ModBlocks.SOAP_PUDDLE);
     }
 }

@@ -28,6 +28,7 @@ import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -88,6 +89,15 @@ public final class VfxShowcase {
     private static final BlockPos LANDING = new BlockPos(0, -1, 17);
     /** How far round the landing the crater is surveyed, blocks. */
     private static final int SURVEY_REACH = 6;
+    /** The name of the step that looks at the legendary shot's crater from above (the smoke run photographs it). */
+    public static final String CRATER_VIEW = "crater view";
+    /** Where the player hovers to look into the crater, from the arena's origin. */
+    private static final BlockPos CRATER_VIEW_SPOT = new BlockPos(0, 6, 10);
+    /** How long the look into the crater lasts before the next shot, ticks. */
+    private static final int CRATER_VIEW_TICKS = 40;
+    /** Where the arena was last built (null before). */
+    @Nullable
+    private static BlockPos arenaOrigin;
     /** How far the patch of natural ground reaches round the landing, blocks. */
     private static final int PATCH_REACH = 5;
     /** What the last legendary shot's crater held: soapy blocks and soap solution cells (-1: not surveyed). */
@@ -153,6 +163,7 @@ public final class VfxShowcase {
     public static void arena(ServerPlayerEntity player) {
         ServerWorld world = player.getServerWorld();
         BlockPos origin = player.getBlockPos();
+        arenaOrigin = origin.toImmutable();
         BlockState air = Blocks.AIR.getDefaultState();
         for (BlockPos pos : BlockPos.iterate(origin.add(-18, 0, -6), origin.add(18, 12, 38))) {
             world.setBlockState(pos, air);
@@ -204,7 +215,10 @@ public final class VfxShowcase {
     /** Counts what the legendary shot's crater left round the landing, and logs it. */
     private static void surveyCrater(ServerPlayerEntity player) {
         ServerWorld world = player.getServerWorld();
-        BlockPos centre = player.getBlockPos().add(LANDING);
+        if (arenaOrigin == null) {
+            return;
+        }
+        BlockPos centre = arenaOrigin.add(LANDING);
         int soapy = 0;
         int solution = 0;
         for (BlockPos pos : BlockPos.iterate(centre.add(-SURVEY_REACH, -5, -SURVEY_REACH),
@@ -219,6 +233,12 @@ public final class VfxShowcase {
         }
         craterSoapy = soapy;
         craterSolution = solution;
+        StringBuilder column = new StringBuilder();
+        for (int dy = 1; dy >= -4; dy--) {
+            BlockState state = world.getBlockState(centre.up(dy));
+            column.append(dy).append('=').append(Registries.BLOCK.getId(state.getBlock()).getPath()).append(' ');
+        }
+        BubbleGunMod.LOGGER.info("VFX showcase: the crater's centre column: {}", column.toString().trim());
         BubbleGunMod.LOGGER.info("VFX showcase: the legendary shot's crater has {} soapy blocks, {} solution cells",
                 soapy, solution);
     }
@@ -267,14 +287,14 @@ public final class VfxShowcase {
         giveAmmo(player);
         RangerRoster.Entry previous = null;
         for (RangerRoster.Entry entry : RangerRoster.ALL) {
-            // A step's delay comes before it: after a legendary weapon (beyond the line of ten), whose burst and
-            // cascade run for seconds, the next shot waits until they have played out.
+            // A step's delay comes before it. A legendary weapon (beyond the line of ten) is followed by a look at its
+            // crater from above, once its burst and cascade have played out; the next shot comes after that look.
             boolean afterLegendary = previous != null && previous.order() > 10;
-            int gap = afterLegendary ? LEGENDARY_GAP : WEAPON_GAP;
+            int gap = afterLegendary ? CRATER_VIEW_TICKS : WEAPON_GAP;
             previous = entry;
             STEPS.add(new Step("weapon " + entry.id(), gap, (shooter, wait) -> {
                 if (afterLegendary) {
-                    surveyCrater(shooter);
+                    leaveCraterView(shooter);
                 }
                 RangerWeaponItem weapon = RangerItems.weapon(entry.id());
                 if (weapon != null) {
@@ -289,6 +309,13 @@ public final class VfxShowcase {
                 }
                 return true;
             }));
+            if (entry.order() > 10) {
+                STEPS.add(new Step(CRATER_VIEW, LEGENDARY_GAP, (shooter, wait) -> {
+                    surveyCrater(shooter);
+                    viewCrater(shooter);
+                    return true;
+                }));
+            }
         }
         float[] draws = {0.2f, 0.7f, 1.0f};
         for (float draw : draws) {
@@ -464,10 +491,41 @@ public final class VfxShowcase {
 
     /** Turns the player to look at a point. */
     private static void aimAt(ServerPlayerEntity player, Vec3d point) {
-        Vec3d eye = player.getEyePos();
-        Vec3d to = point.subtract(eye);
+        moveAndLook(player, player.getPos(), point);
+    }
+
+    /** Puts the player at {@code feet}, looking at {@code point}. */
+    private static void moveAndLook(ServerPlayerEntity player, Vec3d feet, Vec3d point) {
+        Vec3d to = point.subtract(feet.add(0.0, player.getStandingEyeHeight(), 0.0));
         float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
         float pitch = (float) Math.toDegrees(-Math.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)));
-        player.networkHandler.requestTeleport(player.getX(), player.getY(), player.getZ(), yaw, pitch);
+        player.networkHandler.requestTeleport(feet.x, feet.y, feet.z, yaw, pitch);
+    }
+
+    /** Lifts the player (flying) above and before the legendary shot's crater, looking down into it. */
+    private static void viewCrater(ServerPlayerEntity player) {
+        if (arenaOrigin == null) {
+            return;
+        }
+        setFlying(player, true);
+        Vec3d landing = Vec3d.ofCenter(arenaOrigin.add(LANDING), 0.5);
+        moveAndLook(player, Vec3d.ofBottomCenter(arenaOrigin.add(CRATER_VIEW_SPOT)), landing);
+    }
+
+    /** Brings the player back down to the arena's origin, facing the dummies. */
+    private static void leaveCraterView(ServerPlayerEntity player) {
+        if (arenaOrigin == null) {
+            return;
+        }
+        setFlying(player, false);
+        player.networkHandler.requestTeleport(arenaOrigin.getX() + 0.5, arenaOrigin.getY(), arenaOrigin.getZ() + 0.5,
+                0.0f, 5.0f);
+    }
+
+    private static void setFlying(ServerPlayerEntity player, boolean flying) {
+        if (player.getAbilities().allowFlying) {
+            player.getAbilities().flying = flying;
+            player.sendAbilitiesUpdate();
+        }
     }
 }

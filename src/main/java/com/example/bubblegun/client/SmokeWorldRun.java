@@ -75,6 +75,8 @@ public final class SmokeWorldRun {
     /** Screenshots of the Divine Tidebreaker's full-draw shot, ticks after it is loosed. */
     private static final int[] TIDEBREAKER_SHOTS = {3, 7, 11, 15, 22, 32, 50, 80};
     private static final String TIDEBREAKER_STEP = "weapon divine_tidebreaker";
+    /** Ticks into the look at the legendary shot's crater when it is photographed. */
+    private static final int[] CRATER_SHOTS = {10, 30};
     /** Screenshots of Bubble Apocalypse, ticks after the cast (prepare, form, fall, landing, blast, cascade). */
     private static final int[] APOCALYPSE_SHOTS = {20, 60, 100, 124, 133, 140, 160, 190, 240, 300};
     /** Screenshots of Abyssal Singularity, ticks after the cast (seed, swell, pull, collapse, eruption, residue). */
@@ -269,6 +271,8 @@ public final class SmokeWorldRun {
                         : Perspective.FIRST_PERSON);
             } else if (step.startsWith("special ")) {
                 client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            } else if (step.equals(VfxShowcase.CRATER_VIEW)) {
+                client.options.setPerspective(Perspective.FIRST_PERSON);
             }
         }
         stepTicks++;
@@ -277,6 +281,13 @@ public final class SmokeWorldRun {
             for (int at : TIDEBREAKER_SHOTS) {
                 if (stepTicks == at) {
                     screenshot(client, "tidebreaker_" + at);
+                }
+            }
+        } else if (step.equals(VfxShowcase.CRATER_VIEW)) {
+            // The crater from above, once the player has been lifted there: soapy lining, splash ring, pool.
+            for (int at : CRATER_SHOTS) {
+                if (stepTicks == at) {
+                    screenshot(client, "tidebreaker_crater_" + at);
                 }
             }
         } else if (step.startsWith("weapon ") && weaponSteps % WEAPON_SHOT_EVERY == 1
