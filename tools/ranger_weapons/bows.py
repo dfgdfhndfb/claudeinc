@@ -19,14 +19,25 @@
 * **Draconic Annihilator**: massive; a dragon head at the riser (opening jaw, glowing eyes, red-gold core in its
   throat), limbs as scaled wing bones with spikes;
 * **Bubble Singularity**: angular navy and gold limbs, three energy rings turning round a rainbow core at the
-  riser, crystals floating round.
+  riser, crystals floating round;
+* **Divine Tidebreaker** (the legendary bow beyond the line): limbs of condensed ocean water round a pearl spine,
+  each a different wave frozen as it crashes towards the other, their crests capped with crystallised foam and
+  a soap film stretched in each barrel; currents of clear water wound along them, bubbles set in silver; a riser
+  of pearl, compressed foam and liquid crystal; the arrow threaded through the Abyssal Core, a whirlpool of
+  water, light and bubbles round a dark violet heart, clasped in silver in front of the grip.
 """
 
 from __future__ import annotations
 
+import math
+
+from tools.summoner_armor.geometry import Vec3
+
 from .kit import Bow, BowShape, Built, arrow_shaft, bow, bubble_column, chamber, engraving, limb_pair, string_pair
 from .palette import WeaponPalette
-from .parts import arc_points
+from .parts import Part, arc_points, taper
+from .tidal import (CurvePoint, Placement, band, frames, helix, mirrored, offset_curve, smooth_curve, spiral_arm,
+                    unchanged)
 
 
 def _riser_core(frame: Bow, material: str, *, half: float, depth: float = 2.6, width: float = 1.8,
@@ -319,6 +330,251 @@ def bubble_singularity_bow(palette: WeaponPalette) -> Built:
     return frame.built()
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Divine Tidebreaker
+# ---------------------------------------------------------------------------------------------------------------
+
+#: The Abyssal Core's centre: on the arrow's line, in front of the riser (the arrow is threaded through it).
+TIDE_CORE: Vec3 = (0.0, 2.2, -3.5)
+#: The limbs' curves, (y, z) Bézier controls from the riser to the tip, both worked out as the top limb (the
+#: bottom one is mirrored in y when placed): two different waves that end at the same tip, so the string and the
+#: draw stay true. The top one bulges far forward and hooks back like a towering wave; the bottom one runs
+#: longer and lower and dips before it rises, an undertow.
+TIDE_LIMBS = {
+    "top": [(5.8, 0.2), (7.6, -1.8), (10.2, -3.0), (12.8, -2.8), (14.8, -1.2), (15.9, 1.4), (15.6, 4.6)],
+    "bottom": [(5.8, 0.2), (8.0, -2.2), (10.0, -2.4), (11.6, -1.4), (13.4, -2.0), (15.0, -0.8), (15.7, 2.0),
+               (15.6, 4.6)],
+}
+#: Each limb's crest (top-limb space, through these points from its root inside the limb): peeling off the
+#: limb's front, rising and curling over back towards the core, so the two lips face each other across it like
+#: waves meeting. The top one towers and rolls into a tight curl; the bottom one is lower and throws its lip
+#: further, towards the core.
+TIDE_CRESTS = {
+    "top": [(7.4, -1.6), (9.2, -4.0), (11.4, -5.6), (13.2, -6.8), (13.8, -8.6), (12.8, -10.1), (11.0, -10.5),
+            (9.6, -9.9)],
+    "bottom": [(8.4, -1.8), (9.6, -4.4), (10.8, -6.2), (10.4, -8.3), (8.8, -9.2), (6.9, -8.9), (5.5, -7.8)],
+}
+#: The soap film in each crest's barrel (top-limb space): its centre (y, z) and radius.
+TIDE_VEILS = {"top": ((10.8, -8.0), 1.2), "bottom": ((8.0, -6.9), 1.05)}
+#: The crests' thickness in the bow's plane, from root to lip.
+TIDE_CREST_DEPTH = (2.6, 0.5)
+#: Bubbles set in each limb: (index of the limb point, radius, offset towards the belly).
+TIDE_BUBBLES = {"top": [(6, 1.0, 0.1)], "bottom": [(4, 0.75, 0.15), (7, 0.55, 0.0)]}
+TIDE_SEGMENTS = 10
+TIDE_CREST_SEGMENTS = {"top": 13, "bottom": 10}
+
+
+def _tide_riser(frame: Bow) -> None:
+    """The riser round the pearl core: a wrap between silver bands, windows of liquid crystal with a vein of
+    light behind them in both cheeks of its lower half, collars of compressed foam where the limbs leave, a vial
+    of liquid down its back and a crystal pane above it."""
+    riser = frame.riser
+    for y in (1.85, -2.05):
+        riser.box((0.0, y, 0.15), (2.42, 0.32, 3.24), "trim")
+    for index, sign in enumerate((-1, 1)):
+        riser.box((0.0, sign * 5.7, 0.2), (2.7, 1.0, 3.3), "foam", seed=index)
+        riser.box((0.0, sign * 6.05, 0.2), (2.3, 0.9, 3.7), "foam", rotation=(0.0, 45.0, 0.0), seed=index + 2)
+        riser.box((0.0, sign * 5.05, 0.2), (2.5, 0.3, 3.36), "trim", seed=index)
+    # Liquid-crystal windows in both cheeks of the lower riser, a vein of light behind each.
+    y, height = -4.0, 2.6
+    for index, side in enumerate((-1, 1)):
+        x = side * 0.98
+        riser.box((x, y, 0.0), (0.1, height, 1.9), "crystal", seed=index)
+        riser.box((x - side * 0.05, y, 0.0), (0.06, height - 0.4, 0.3), "channel", seed=index)
+        for edge in (-1, 1):
+            riser.box((x, y + edge * (height / 2.0 + 0.1), 0.0), (0.16, 0.22, 2.1), "trim", seed=index)
+    chamber(riser, (0.0, -4.2, 1.85), 0.48, 2.4, axis="y", liquid="liquid", cap="trim")
+    riser.box((0.0, 4.6, 1.46), (1.2, 1.6, 0.12), "crystal")
+
+
+def _abyssal_core(frame: Bow) -> None:
+    """The Abyssal Core in front of the riser, on the arrow's line: a soap-film shell round a whirlpool (``core``,
+    turning about the arrow: three spiral arms of water, turquoise and violet light sinking towards a dark
+    violet heart with a lit point, bubbles circling in it), clasped by silver arcs above and below and bezels
+    front and back; round it a ring of water and a ring of violet light (``ring_0``, ``ring_1``)."""
+    riser = frame.riser
+    cx, cy, cz = TIDE_CORE
+    riser.orb("orb_abyss_shell", TIDE_CORE, 1.7)
+    core = riser.sub("core", TIDE_CORE)
+    for index, material in enumerate(("jelly", "channel", "channel:1")):
+        spiral_arm(core, (cx, cy, cz - 0.3), 1.45, 0.3, 300.0, index * 120.0, 0.6, material,
+                   thickness=(0.26, 0.1))
+    core.orb("orb_core_abyss", TIDE_CORE, 0.65)
+    core.box(TIDE_CORE, (0.46, 0.46, 0.46), "glow", rotation=(45.0, 45.0, 0.0))
+    core.box(TIDE_CORE, (0.9, 0.12, 0.12), "glow", rotation=(0.0, 0.0, 45.0))
+    core.box(TIDE_CORE, (0.9, 0.12, 0.12), "glow", rotation=(0.0, 0.0, -45.0), seed=2)
+    for index in range(3):
+        angle = math.radians(60.0 + index * 120.0)
+        core.orb(f"orb_vortex_{index}", (cx + 1.05 * math.cos(angle), cy + 1.05 * math.sin(angle),
+                                         cz + 0.25 * (index - 1)), 0.17)
+    # The clasp: arcs in the bow's plane above and below the shell, rooted on the riser's front, and bezels the
+    # arrow passes through.
+    for start, end in ((22.0, 158.0), (202.0, 338.0)):
+        riser.sweep(arc_points(TIDE_CORE, 1.98, start, end, 6, plane="yz"), 0.36, 0.3, "trim", overlap=0.08)
+    riser.ring((cx, cy, -1.72), 1.08, 0.3, 0.36, "trim", axis="z", count=8)
+    riser.ring((cx, cy, -5.35), 0.82, 0.26, 0.34, "trim", axis="z", count=8)
+    for y in (cy + 1.72, cy - 1.72):
+        riser.box((0.0, y, -1.5), (0.5, 0.42, 0.5), "trim")
+    water = riser.sub("ring_0", TIDE_CORE)
+    water.ring(TIDE_CORE, 2.2, 0.24, 0.34, "jelly", axis="z", count=12)
+    light = riser.sub("ring_1", TIDE_CORE)
+    light.ring(TIDE_CORE, 2.65, 0.12, 0.2, "channel:1", axis="z", count=10, start=10.0, end=290.0)
+    frame.rig["rings"] = {"ring_0": (2, 1.0), "ring_1": (2, -1.5)}
+
+
+def _tilt_towards(normal: tuple[float, float]) -> Vec3:
+    """The bone turn about x that points a crystal (grown along +y) along a direction (y, z) in the bow's plane:
+    a Bedrock turn about x of +t carries +y towards -z."""
+    return (math.degrees(math.atan2(-normal[1], normal[0])), 0.0, 0.0)
+
+
+def _placed_normal(frame: CurvePoint, place: Placement) -> tuple[float, float]:
+    """A curve point's normal (y, z) as it points once the point is placed."""
+    start, end = place(frame.point), place(frame.offset(1.0))
+    return (end[1] - start[1], end[2] - start[2])
+
+
+def _wave_crest(limb: Part, tag: str, place: Placement) -> None:
+    """A limb's crest (``wave_<tag>``, pivoting at its root inside the limb): dense water peeling off the limb's
+    front, rising and curling over, lined with clear water on the inside of the curl; crystallised foam breaking
+    along its outer edge from the peak to the lip, with spray and crystals growing from it; and a soap film
+    stretched in its barrel (``veil_<tag>``)."""
+    segments = TIDE_CREST_SEGMENTS[tag]
+    points = smooth_curve(TIDE_CRESTS[tag], segments)
+    curve = frames(points)
+    depths = taper(*TIDE_CREST_DEPTH, segments + 1)
+    widths = taper(2.3, 0.7, segments + 1)
+    crest = limb.sub(f"wave_{tag}", place(points[0]))
+    crest.sweep([place(p) for p in points], widths[:-1], depths[:-1], "jelly", overlap=0.14, seed=11)
+    lining = offset_curve(curve[2:], [-d * 0.5 - 0.1 for d in depths[2:]])
+    crest.sweep([place(p) for p in lining], [w * 0.7 for w in widths[2:-1]], 0.3, "crystal", overlap=0.1)
+    # The curl turns away from its normal, so the outside of the wave is along it: foam breaks there.
+    peak = segments // 3
+    foam = offset_curve(curve[peak:], [d * 0.5 + 0.08 for d in depths[peak:]])
+    crest.sweep([place(p) for p in foam], [w * 0.8 for w in widths[peak:-1]], taper(0.5, 0.3, segments - peak),
+                "foam", overlap=0.12)
+    for index, (at, reach, splay) in enumerate(((segments - 3, 0.8, -0.4), (segments - 1, 0.6, 0.5))):
+        frame = curve[at]
+        root = frame.offset(depths[at] * 0.5 + 0.2)
+        end = (0.0, root[1] + (frame.normal[0] + frame.tangent[0] * splay) * reach,
+               root[2] + (frame.normal[1] + frame.tangent[1] * splay) * reach)
+        crest.rod(place(root), place(end), 0.28, 0.28, "foam", seed=index)
+    for index, (at, length) in enumerate(((peak, 1.5), (peak + 2, 1.1))):
+        frame = curve[at]
+        crest.crystal(f"crystal_wave_{tag}_{index}", place(frame.offset(depths[at] * 0.5 + 0.3)), length, 0.5,
+                      _tilt_towards(_placed_normal(frame, place)))
+    # The barrel: a film disc in the bow's plane, stretched between the crest's rising face and its lip.
+    (y, z), radius = TIDE_VEILS[tag]
+    centre = place((0.0, y, z))
+    veil = crest.sub(f"veil_{tag}", centre)
+    veil.prism(centre, radius, 0.06, "film", axis="x", sides=8)
+
+
+def _wave_limb(limb: Part, tag: str, place: Placement) -> None:
+    """One limb: a thick body of dense water round a pearl spine, veins of turquoise (and on the top limb violet)
+    light inside it, silver bands holding it, a current of clear water wound along it, bubbles set in silver,
+    and its crest."""
+    points = smooth_curve(TIDE_LIMBS[tag], TIDE_SEGMENTS)
+    curve = frames(points)
+    widths, depths = taper(2.5, 1.15, TIDE_SEGMENTS + 1), taper(2.2, 0.95, TIDE_SEGMENTS + 1)
+    placed = [place(p) for p in points]
+    limb.sweep(placed, widths[:-1], depths[:-1], "jelly", overlap=0.18, seed=7)
+    limb.sweep(placed, taper(1.2, 0.55, TIDE_SEGMENTS), taper(1.05, 0.45, TIDE_SEGMENTS), "lens", overlap=0.2)
+    veins = curve[1:-1]
+    limb.sweep([place(p) for p in offset_curve(veins, [d * 0.22 for d in depths[1:-1]])], 0.22, 0.18,
+               "channel", overlap=0.1)
+    if tag == "top":
+        limb.sweep([place(p) for p in offset_curve(veins[1:], [-d * 0.3 for d in depths[2:-1]])], 0.24, 0.2,
+                   "channel:1", overlap=0.1)
+    for index in (2, 5, 8):
+        band(limb, curve[index], widths[index] + 0.18, depths[index] + 0.18, 0.42, "trim", place)
+    span = curve[1:TIDE_SEGMENTS]
+    helix(limb, span, [d * 0.5 + 0.14 for d in depths[1:TIDE_SEGMENTS]],
+          [w * 0.5 + 0.14 for w in widths[1:TIDE_SEGMENTS]], 1.75 if tag == "top" else 1.4, "crystal",
+          phase=0.6 if tag == "top" else 2.2, place=place)
+    for index, (at, radius, belly) in enumerate(TIDE_BUBBLES[tag]):
+        centre = place(curve[at].offset(belly))
+        limb.orb(f"orb_wave_{tag}_{index}", centre, radius)
+        limb.ring(centre, radius + 0.03, 0.2, 0.44, "trim", axis="x", count=8, seed=index)
+    _wave_crest(limb, tag, place)
+
+
+def _tide_tips(frame: Bow) -> None:
+    """Silver nocks at the tips, a crystal and a curl of foam on the top one, two crystals fanning from the
+    bottom one."""
+    for limb, tip, sign in ((frame.limb_top, frame.top_tip, 1.0), (frame.limb_bottom, frame.bottom_tip, -1.0)):
+        limb.box(tip, (1.25, 1.1, 1.25), "trim", rotation=(0.0, 45.0, 0.0))
+        limb.box((0.0, tip[1] + sign * 0.45, tip[2] - 0.75), (0.9, 0.55, 1.2), "foam")
+    frame.limb_top.crystal("crystal_tip_top", (0.0, 16.0, 4.3), 1.3, 0.5, (-30.0, 0.0, 0.0))
+    frame.limb_bottom.crystal("crystal_tip_bottom_0", (0.0, -16.0, 4.4), 1.0, 0.42, (205.0, 0.0, 0.0))
+    frame.limb_bottom.crystal("crystal_tip_bottom_1", (0.0, -15.9, 3.9), 0.8, 0.36, (150.0, 0.0, 0.0))
+
+
+def _tide_floats(frame: Bow) -> None:
+    """Small bubbles drifting near the crests and round the core (``float_<n>``)."""
+    clusters = [((0.0, 6.3, -7.0), 0.34), ((0.0, -2.6, -7.6), 0.3), ((0.5, 12.0, -10.0), 0.26),
+                ((-0.4, -9.4, -9.6), 0.28)]
+    for index, (centre, radius) in enumerate(clusters):
+        floater = frame.root.sub(f"float_{index}", centre)
+        floater.orb(f"orb_float_{index}", centre, radius)
+        floater.orb(f"orb_float_{index}_small", (centre[0] + 0.3, centre[1] + radius + 0.25, centre[2] + 0.2),
+                    radius * 0.55)
+
+
+def _tide_arrow(frame: Bow) -> None:
+    """The arrow, gathered from water as the string comes back: its shaft of clear water round a violet core
+    (``arrow_shaft``, growing forwards from the nock), its fletching of soap film (``arrow_fletch``), its crystal
+    head (``arrow_head``) and a turquoise current wound round it (``arrow_spiral``)."""
+    _, y, z0 = frame.nock
+    tip = z0 - frame.shape.arrow_length
+    head_base = tip + 3.2
+    shaft = frame.arrow.sub("arrow_shaft", frame.nock)
+    shaft.span((0.0, y, z0 - 0.1), (0.0, y, head_base + 0.2), 0.42, 0.42, "crystal")
+    shaft.span((0.0, y, z0 - 0.3), (0.0, y, head_base + 0.4), 0.18, 0.18, "glow")
+    head = frame.arrow.sub("arrow_head", (0.0, y, head_base))
+    head.box((0.0, y, head_base - 1.0), (1.05, 1.05, 2.0), "crystal", rotation=(0.0, 0.0, 45.0))
+    head.box((0.0, y, tip + 0.7), (0.55, 0.55, 1.4), "crystal", rotation=(0.0, 0.0, 45.0), seed=2)
+    head.span((0.0, y, head_base - 0.1), (0.0, y, tip + 0.6), 0.26, 0.26, "glow")
+    head.box((0.0, y, head_base + 0.1), (0.75, 0.75, 0.35), "trim", rotation=(0.0, 0.0, 45.0))
+    for sign in (-1, 1):
+        head.rod((sign * 0.45, y, head_base - 1.6), (sign * 1.05, y, head_base + 0.3), 0.12, 0.6, "ice")
+    fletch = frame.arrow.sub("arrow_fletch", frame.nock)
+    for index in range(3):
+        angle = 90.0 + 120.0 * index
+        rad = math.radians(angle)
+        fletch.box((0.42 * math.cos(rad), y + 0.42 * math.sin(rad), z0 - 1.5), (0.7, 0.08, 2.4), "film",
+                   rotation=(0.0, 0.0, angle))
+    fletch.box((0.0, y, z0 + 0.1), (0.5, 0.5, 0.45), "trim")
+    middle = (0.0, y, (z0 + head_base) / 2.0)
+    spiral = frame.arrow.sub("arrow_spiral", middle)
+    steps, turns = 14, 2.0
+    start, end = z0 - 2.2, head_base + 0.6
+    points = [(0.5 * math.cos(math.tau * turns * k / steps), y + 0.5 * math.sin(math.tau * turns * k / steps),
+               start + (end - start) * k / steps) for k in range(steps + 1)]
+    for first, second in zip(points, points[1:]):
+        spiral.rod(first, second, 0.14, 0.14, "channel")
+
+
+def divine_tidebreaker(palette: WeaponPalette) -> Built:
+    """The Divine Tidebreaker, the Ocean's Wrath (see the module notes)."""
+    # The arrow is long enough for its head to sit in the core's whirlpool at full draw.
+    shape = BowShape(tip=(15.6, 4.6), limb_base=(5.8, 0.2), draw=8.5, bend=10.0, arrow_length=20.0,
+                     muzzle_z=-5.7)
+    frame = bow("divine_tidebreaker", shape)
+    _riser_core(frame, "pearl", half=6.4, depth=2.8, width=1.9, grip="grip")
+    _tide_riser(frame)
+    _abyssal_core(frame)
+    _wave_limb(frame.limb_top, "top", unchanged)
+    _wave_limb(frame.limb_bottom, "bottom", mirrored)
+    _tide_tips(frame)
+    _tide_floats(frame)
+    # A string of condensed water, nearly invisible at rest; its core of light shows as it is drawn.
+    string_pair(frame, material="string", thickness=0.26, glow="beam:2")
+    _tide_arrow(frame)
+    frame.rig["string_glow"] = True
+    return frame.built()
+
+
 BUILDERS = {
     "bubblewood_bow": bubblewood_bow,
     "serpent_longbow": serpent_longbow,
@@ -330,4 +586,5 @@ BUILDERS = {
     "celestial_starbow": celestial_starbow,
     "draconic_annihilator": draconic_annihilator,
     "bubble_singularity_bow": bubble_singularity_bow,
+    "divine_tidebreaker": divine_tidebreaker,
 }

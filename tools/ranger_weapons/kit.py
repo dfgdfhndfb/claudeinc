@@ -59,7 +59,8 @@ class BowShape:
     """A bow's proportions (pixels): ``tip`` is the top limb's tip (y up, z towards the archer; the bottom tip
     mirrors it), ``limb_base`` where the limbs leave the riser, ``nock_y`` the arrow's height, ``draw`` how far
     the string comes back at full draw, ``bend`` how far the limbs bend then (degrees), ``arrow_length`` from nock
-    to point, ``arrows`` how many arrows are nocked (fanned in y)."""
+    to point, ``arrows`` how many arrows are nocked (fanned in y), ``muzzle_z`` where the ``muzzle`` anchor sits
+    along the arrow (just ahead of the riser, unless something the arrow passes through stands further ahead)."""
 
     tip: tuple[float, float]
     limb_base: tuple[float, float]
@@ -69,6 +70,7 @@ class BowShape:
     arrow_length: float = 15.0
     arrows: int = 1
     arrow_spread: float = 1.6
+    muzzle_z: float = -2.2
 
 
 @dataclass
@@ -110,8 +112,8 @@ class Bow:
 def bow(weapon_id: str, shape: BowShape) -> Bow:
     """A bow's frame: the riser at the grip, limbs from ``limb_base`` (bending about it), a string tied at the tips
     in two segments meeting at the nock (``string``, which carries the drawing hand ``grip_l`` and the ``arrow``),
-    and the ``muzzle`` just ahead of the riser at the arrow's height. The limbs and string are left bare for the
-    builder (see :func:`limb_pair` and :func:`string_pair`)."""
+    and the ``muzzle`` ahead of the riser at the arrow's height (``BowShape.muzzle_z``). The limbs and string are
+    left bare for the builder (see :func:`limb_pair` and :func:`string_pair`)."""
     model, root = start(weapon_id)
     riser = root.sub("riser", (0.0, 0.0, 0.0))
     base_y, base_z = shape.limb_base
@@ -124,7 +126,7 @@ def bow(weapon_id: str, shape: BowShape) -> Bow:
     string = root.sub("string", nock)
     anchor(model, "grip_l", "string", nock)
     arrow = string.sub("arrow", nock)
-    anchor(model, "muzzle", "riser", (0.0, shape.nock_y, -2.2))
+    anchor(model, "muzzle", "riser", (0.0, shape.nock_y, shape.muzzle_z))
     rig = Rig({"category": "BOW", "tip": (tip_y, tip_z), "limb_base": (base_y, base_z), "nock_y": shape.nock_y,
                "draw": shape.draw, "bend": shape.bend, "arrows": shape.arrows})
     return Bow(model, root, riser, limb_top, limb_bottom, string_top, string_bottom, string, arrow, shape, rig)

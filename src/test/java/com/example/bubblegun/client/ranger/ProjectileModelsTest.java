@@ -23,7 +23,8 @@ class ProjectileModelsTest {
     /** The models the designer's tool ({@code tools/ranger_weapons/projectiles.py}) makes. */
     private static final Set<String> MODELS = Set.of("foam_arrow", "bolt", "bubble_round", "pearl_round", "harpoon",
             "dragon_bolt", "star", "singularity_core", "portal_ring", "bubble_bee", "foam_hound", "jellyfish",
-            "soapworm_head", "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun");
+            "soapworm_head", "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun",
+            "tidebreaker_spear");
 
     @Test
     void everyShapeHasAModelAndASensibleSize() {

@@ -251,6 +251,17 @@ ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — irid
   лук в руке, слой `draw` всегда привязан к натяжению (0 — тетива в покое); `fire` (неполное натяжение) и
   `fire_charged` (полное) начинаются из натянутой позы — запускать их в момент, когда натяжение сброшено в 0.
   `reload` — накладывание новой стрелы (рука к колчану), в конце стрела снова скрыта до натяжения.
+  Необязательный цикл `draw_hold` (длина 0,5 с, loop) — то, что лук делает, пока его держат на полном
+  натяжении: `RangerWeaponAnimator` играет его слоем `pull_hold` поверх `draw` с весом
+  `(натяжение − 0,8) / 0,2` (0 до 80 % натяжения, 1 на полном). Есть у Divine Tidebreaker: дрожь всего лука
+  (`weapon`, ±0,8°/±0,08 px каждые 0,025 с), вихрь ядра `core` — оборот за 0,5 с, мерцание тетивы и плёнок.
+- Divine Tidebreaker (`bows.divine_tidebreaker`, формы — `tidal.py`): стрела продета сквозь Abyssal Core —
+  `core` (вихрь, вращается вокруг оси стрелы, pivot `(0, 2.2, -3.5)`) внутри сферы `orb_abyss_shell`, в нём
+  `orb_core_abyss`; `muzzle` — перед ядром `(0, 2.2, -5.7)` (`BowShape.muzzle_z`). Гребни волн `wave_top`,
+  `wave_bottom` (pivot у корня гребня в плече), плёнки в их «трубах» `veil_top`, `veil_bottom`, кольца
+  `ring_0` (вода), `ring_1` (фиолетовый свет). Стрела собирается при натяжении из частей `arrow_shaft`
+  (растёт от тетивы вперёд, 0,08→0,42), `arrow_fletch` (0,2→0,45), `arrow_head` (0,4→0,72, с «наплывом»),
+  `arrow_spiral` (0,62→0,9); на полном натяжении наконечник стоит в вихре ядра.
 - Арбалет: в покое взведён и заряжен. `fire`, `fire_charged` и `critical` держат последний кадр
   (`hold_on_last_frame`) — тетива спущена, болта нет, пока не сыграет `cock` (взвод + закладка, начинается из
   спущенной позы) или `reload` (полный цикл: открыть крышку — вложить болт — натянуть — закрыть). При их запуске
@@ -270,7 +281,11 @@ ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — irid
 `hydra_head`, `arsenal_gun`, `singularity_core`, `portal_ring`, `bubble_bee`, `jellyfish` — `fly` (цикл); плюс
 `bubble_bee.sting`, `jellyfish.sting`, `hydra_head.bite`, `arsenal_gun.fire`, `singularity_core.collapse`,
 `portal_ring.open`; `foam_hound` и `bubble_beast` — `idle`, `run`, `jump`, `burst`; `soapworm_head` —
-`crawl`, `bite`; `soapworm_segment` — `crawl`; `mimic` — `hop`, `bite`.
+`crawl`, `bite`; `soapworm_segment` — `crawl`; `mimic` — `hop`, `bite`; `tidebreaker_spear` (копьё полного
+натяжения Divine Tidebreaker, 12 px, в игре ×2 по спеке) — `fly`: тело `body` медленно вращается, вихрь `vortex`
+и `vortex_1` крутятся навстречу, спиральные струи `current_<n>` бегут вдоль, стержень `rod` пульсирует, хвостовые
+ленты `ribbon_<n>` качаются. Свой снаряд лука (`shot/divine_tidebreaker`) — то же копьё без украшений
+(`tidal.spear(rich=False)`): клиент рисует его и для полного натяжения, `tidebreaker_spear` — запасная модель.
 
 **Свой снаряд у каждого оружия** (`tools/ranger_weapons/shots.py`): модель `ranger/projectile/shot/<id>`
 (`geo/ranger/projectile/shot/<id>.geo.json` + `.layers.json`), текстура `textures/entity/ranger/shot/<id>.png`,

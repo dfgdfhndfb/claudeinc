@@ -26,6 +26,7 @@ from .kit import Built
 from .palette import WeaponPalette
 from .parts import Part, Rig, anchor, bezier
 from .roster import BY_ID, WEAPONS
+from .tidal import SpearParts, spear, spear_flight
 
 FLY = 1.0
 
@@ -249,6 +250,14 @@ def bubble_singularity_bow(palette: WeaponPalette) -> Built:
         shot.ring(3 + index, (0.0, 0.0, z), 0.8, "channel", turns=3.0 - index)
     shot.floats(3, 1.6, 3.6, _crystal_float)
     _fletching(shot.body, 4.4, 1.8, "film")
+    return shot.built()
+
+
+def divine_tidebreaker(palette: WeaponPalette) -> Built:
+    """A javelin of compressed water, the Tidebreaker Spear's own shape (``tidal.spear``) without its extras: a
+    full draw looses it twice as large."""
+    shot = Shot("divine_tidebreaker", 12.0, spin_turns=0.5)
+    shot.rig["spear"] = spear(shot.root, 12.0, rich=False)
     return shot.built()
 
 
@@ -765,7 +774,10 @@ def animations_for(weapon_id: str, built: Built) -> dict:
     names = {bone.name for bone in built.model.bones}
     fly = Clip(FLY, True)
     turns = rig.number("spin", 1.0)
-    if turns:
+    spear_parts = rig.get("spear")
+    if isinstance(spear_parts, SpearParts):
+        spear_flight(fly, spear_parts, spin_turns=turns)
+    elif turns:
         fly.rot("body", spin(FLY, turns, 2))
     rings: dict[str, tuple[int, float]] = rig["rings"]  # type: ignore[assignment]
     for index, name in enumerate(sorted(names)):
