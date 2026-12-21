@@ -1,0 +1,20 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.18, "texture": "ring", "material": "emissive", "glow": 2.4, "size": [[0, 0.1], [1, 0.7]], "color": [[0, "#9AF4FF"], [0.3, "#3FE6E0"], [0.55, "#B49CFF"], [0.8, "#FF9FE0"], [1, "#FFE6A0"]], "alpha": [[0, 1], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.3, 0.6], "texture": "vfx/drop", "material": "translucent", "glow": 1.6, "size": [[0, 0.06], [1, 0.036]], "color": [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.6, "#3FE6E0"], [1, "#2A6AB8"]], "alpha": [[0, 0.95], [0.8, 0.85], [1, 0]], "speed": [1.5, 3.5], "direction": "random", "gravity": 9.0, "drag": 0.8},
+      "count": 5
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": [0.8, 1.4], "size": [[0, 0.02], [0.25, 0.05], [1, 0.0425]], "alpha": [[0, 1], [0.85, 1], [1, 0]], "speed": [0.3, 0.8], "direction": [0, 1, 0], "drag": 3.0, "turbulence": 0.8, "spread": 40, "gravity": -0.5, "color": "#BFFAF6", "thickness": 480},
+      "count": 2
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.4, "texture": "spark", "material": "emissive", "glow": 2.4, "size": [[0, 0.07], [1, 0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "speed": [0.3, 0.8], "direction": "random"},
+      "count": 2
+    }
+  ]
+}

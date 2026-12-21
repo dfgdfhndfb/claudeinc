@@ -1353,5 +1353,16 @@
   "subtitles.bubblegun.ultimate.fade": "Energy fades",
   "item.bubblegun.divine_tidebreaker": "Divine Tidebreaker",
   "item.bubblegun.divine_tidebreaker.role": "The Ocean's Wrath: limbs of living water round an abyssal vortex.",
-  "item.bubblegun.divine_tidebreaker.special": "A full draw looses the Tidebreaker Spear: it bursts like a bubble meteor, throws bubbles that burst again and floods the ground."
+  "item.bubblegun.divine_tidebreaker.special": "A full draw looses the Tidebreaker Spear: it bursts like a bubble meteor, throws bubbles that burst again and floods the ground.",
+  "subtitles.bubblegun.ranger.vfx.special.tide_awaken": "The ocean awakens in the bow",
+  "subtitles.bubblegun.ranger.vfx.special.tide_charge": "Water gathers on the arrow",
+  "subtitles.bubblegun.ranger.vfx.special.tide_full": "The bow strains to hold the ocean",
+  "subtitles.bubblegun.ranger.vfx.special.tide_release": "Tidebreaker Spear tears loose",
+  "subtitles.bubblegun.ranger.vfx.special.tide_flight": "Spear roars like a current",
+  "subtitles.bubblegun.ranger.vfx.special.tide_judgment": "The Ocean's Judgment",
+  "subtitles.bubblegun.ranger.vfx.special.tide_scatter": "Large bubbles burst out of the foam",
+  "subtitles.bubblegun.ranger.vfx.special.tide_burst": "Large bubble bursts",
+  "subtitles.bubblegun.ranger.vfx.special.tide_pop": "Small bubbles pop",
+  "subtitles.bubblegun.ranger.vfx.special.tide_settle": "Foam settles",
+  "subtitles.bubblegun.ranger.vfx.special.tide_arrow": "Water arrow splashes"
 }

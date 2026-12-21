@@ -2,8 +2,8 @@
 """The ranger class's BubbleFX effects (``assets/bubblegun/fx/ranger/*.json``).
 
 Every weapon writes its shots in its own hand: ``muzzle_<weapon>``, ``trail_<weapon>`` and ``hit_<weapon>`` for
-each of the fifty weapons of ``RangerRoster`` (colours from the server's ``RangerLooks``, read from the Java
-sources so there is one source of truth). Each is its kind's base (the kind's muzzle in the weapon's colours; a
+each weapon of ``RangerRoster`` - fifty and the legendary Divine Tidebreaker (colours from the server's
+``RangerLooks``, read from the Java sources so there is one source of truth). Each is its kind's base (the kind's muzzle in the weapon's colours; a
 ribbon as wide and long as the kind's; a burst sized to it), then the layers of its rarity, then its signature:
 
 * rarity: Common a short flash and a plain trail; Uncommon sparks; Rare a glow and rings; Epic bubbles spiralling
@@ -175,6 +175,7 @@ PALETTES: dict[str, Palette] = {
     "homing": Palette("#F0FFF8", "#7FF0C8", "#2AA880", 360),
     "rail": Palette("#FFFFFF", "#9FF4FF", "#3A6AF0", 360),
     "singularity": Palette("#FFFFFF", "#B48CFF", "#10082A", 640),
+    "tidal": Palette("#EFFFFD", "#3FE6E0", "#3A2A9E", 480),
 }
 """Element colours. ``rainbow`` effects add a whole rainbow over the life of their particles."""
 
@@ -834,6 +835,19 @@ def trail(style: str) -> Effect:
                 "type": "sprite", "texture": "soft", "material": "translucent", "lifetime": 0.4,
                 "size": [[0, 0.3], [1, 0.12]], "color": c.dark, "alpha": [[0, 0.6], [1, 0]], "follow": True}},
         ],
+        "tidal": lambda c: [
+            ribbon([[0, c.hot], [0.3, c.main], [1, "#7A4BFF"]], 0.26, 28, alpha=0.85, glow_power=1.8),
+            ribbon([[0, c.main], [1, c.dark]], 0.5, 20, alpha=0.3, glow_power=1.2),
+            {"mode": "stream", "rate": 26, "particle": {
+                "type": "sprite", "texture": "droplet", "material": "translucent", "lifetime": [0.4, 0.7],
+                "size": [[0, 0.1], [1, 0.05]], "color": [[0, c.hot], [1, c.main]], "alpha": [[0, 0.9], [1, 0]],
+                "orbit": {"radius": 0.4, "speed": 900}, "speed": [0.2, 0.6], "direction": "random",
+                "gravity": 3.0}},
+            bubbles(0, (0.1, 0.6), size=0.1, life=(0.6, 1.1), direction="random", spread=0, mode="stream",
+                    rate=22, film=c.film),
+            stream(puff(1, "#F4FBFF", size=0.3, life=(0.6, 1.0), speed=(0.05, 0.3), direction="random", spread=0,
+                        alpha=0.4, gravity=0.0), 10, follow=False),
+        ],
         "time": lambda c: [
             ribbon([[0, c.hot], [1, c.dark]], 0.1, 18, alpha=0.75, glow_power=1.6),
             {"mode": "stream", "rate": 8, "particle": {
@@ -846,7 +860,7 @@ def trail(style: str) -> Effect:
 
 TRAIL_STYLES = ["foam", "bolt", "bubble", "pearl", "frost", "ember", "venom", "electric", "abyssal", "celestial",
                 "rainbow", "draconic", "chain", "phantom", "gravity", "homing", "sticky", "explosive", "rail",
-                "singularity", "time"]
+                "singularity", "time", "tidal"]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1054,6 +1068,21 @@ def hit(style: str) -> Effect:
             "shake": {"strength": 0.55, "radius": 24, "duration": 0.6},
             "fov": {"amount": 4, "radius": 16, "duration": 0.4},
             "pulse": {"aberration": 0.6, "vignette": 0.3, "radius": 18, "duration": 0.5}}
+    if style == "tidal":
+        return {"emitters": [
+            glow(3.0, c.main, life=0.3, alpha=1.0, glow_power=2.8),
+            shell(4.5, c.hot, life=0.4, alpha=0.55, film=c.film, start=0.1),
+            ring(5.5, RAINBOW, life=0.5, alpha=0.9, start=0.05),
+            droplets(40, (5.0, 11.0), [[0, c.hot], [1, c.main]], size=0.12, life=(0.7, 1.2), direction="random",
+                     spread=0, gravity=10.0),
+            bubbles(36, (2.0, 7.0), size=0.14, life=(0.9, 1.8), direction="random", spread=0, film=c.film),
+            puff(14, "#F4FBFF", size=1.2, life=(1.2, 2.0), speed=(1.5, 4.0), direction="random", spread=0,
+                 alpha=0.5, gravity=-0.2),
+        ], "distortions": [wave(6.0, 0.35, duration=0.6, width=1.4)],
+            "flash": flash([[0, "#FFFFFFFF"], [0.3, argb(c.main, 230)], [1, argb(c.dark, 0)]], [[0, 1.6], [1, 4.5]],
+                           duration=0.3, glow_power=3.0),
+            "shake": {"strength": 0.45, "radius": 20, "duration": 0.5},
+            "pulse": {"aberration": 0.4, "vignette": 0.15, "radius": 16, "duration": 0.45}}
     if style == "time":
         return {"emitters": [
             ring(1.6, c.main, life=0.5, alpha=0.9, start=1.0),
@@ -1304,8 +1333,13 @@ SIGNATURES: dict[str, str] = {
     "pearlshot": "pearl", "frostbite_sniper": "frost", "venom_longshot": "venom", "bubble_rail": "rail",
     "portal_piercer": "portal", "celestial_longbow_rifle": "celestial", "abyssal_executioner": "abyss",
     "draconic_obliterator": "draconic", "timebreaker": "time", "bubble_singularity_cannon": "singularity",
+    "divine_tidebreaker": "tidal",
 }
 """The signature each weapon's shots carry (its theme from DESIGN.md section 2)."""
+
+
+WEAPON_COUNT = 51
+"""The weapons of ``RangerRoster``: ten in each of the five categories and the legendary Divine Tidebreaker."""
 
 
 def load_weapons() -> list[Weapon]:
@@ -1328,8 +1362,8 @@ def load_weapons() -> list[Weapon]:
             raise EffectError(f"{weapon_id} has no colours in RangerLooks or no signature here")
         weapons.append(Weapon(weapon_id, category.lower(), RARITIES.index(rarity), colours[weapon_id][0],
                               colours[weapon_id][1], SIGNATURES[weapon_id]))
-    if len(weapons) != 50:
-        raise EffectError(f"expected 50 weapons in RangerRoster, found {len(weapons)}")
+    if len(weapons) != WEAPON_COUNT:
+        raise EffectError(f"expected {WEAPON_COUNT} weapons in RangerRoster, found {len(weapons)}")
     return weapons
 
 
@@ -1510,6 +1544,23 @@ def signature(weapon: Weapon, part: str) -> list[Emitter]:
             "hit": [{"count": 30, "shape": {"type": "sphere", "radius": 2.5 * big, "surface": True},
                      "particle": {**pulled, "lifetime": 0.4, "speed": [6.0 * big, 6.5 * big]}},
                     ring(3.0 * big, RAINBOW, life=0.5, start=1.0)],
+        }[part]
+    if sig == "tidal":
+        drop = {"type": "sprite", "texture": "droplet", "material": "translucent", "color": [[0, "#FFFFFF"], [1, a]],
+                "alpha": [[0, 0.95], [0.8, 0.8], [1, 0]], "gravity": 8.0, "drag": 1.0}
+        return {
+            "trail": [{"mode": "stream", "rate": 18, "particle": {**drop, "lifetime": [0.4, 0.7],
+                                                                  "size": [[0, 0.08], [1, 0.04]],
+                                                                  "speed": [0.2, 0.8], "direction": "random"}},
+                      _orbit_stream([[0, "#FFFFFF"], [0.5, a], [1, b]], 0.18, 720, 12, size=0.06)],
+            "muzzle": [{"count": 14, "particle": {**drop, "lifetime": [0.3, 0.6], "size": [[0, 0.1], [1, 0.05]],
+                                                  "speed": [2.0, 5.0], "direction": "aim", "spread": 35}},
+                       ring(1.0 * big, b, life=0.3, start=0.2)],
+            "hit": [{"count": 24, "particle": {**drop, "lifetime": [0.5, 0.9], "size": [[0, 0.12], [1, 0.06]],
+                                               "speed": [2.5, 6.0], "direction": "aim", "spread": 70,
+                                               "collide": True, "bounce": 0.3}},
+                    bubbles(12, (1.0, 3.0), size=0.09, direction="random", spread=0, colour=a),
+                    ring(2.0 * big, a, life=0.35, start=0.1)],
         }[part]
     if sig == "portal":
         return {

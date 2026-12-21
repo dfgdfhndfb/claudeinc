@@ -194,6 +194,7 @@ WEAPONS: dict[str, tuple[str, Voice]] = {
     "celestial_starbow": ("bow", Voice(1.25, 0.5, "crystal", "celestial", 0.65)),
     "draconic_annihilator": ("bow", Voice(0.7, 0.85, "dragon", "draconic", 0.85)),
     "bubble_singularity_bow": ("bow", Voice(0.75, 0.9, "energy", "singularity", 1.0)),
+    "divine_tidebreaker": ("bow", Voice(0.72, 0.95, "crystal", "tidal", 1.0)),
     # Crossbows
     "foam_repeater": ("crossbow", Voice(1.1, 0.3, "wood", "foam", 0.0)),
     "twinshot_crossbow": ("crossbow", Voice(1.0, 0.4, "metal", "bubble", 0.1)),
@@ -441,6 +442,12 @@ def _element(name: str, total: int, rng: np.random.Generator, pitch: float) -> S
     if name == "chaos":
         picks = rng.choice(["frost", "ember", "electric", "abyssal", "rainbow", "venom", "beast"], 2, replace=False)
         return sum(_element(str(pick), total, rng, pitch * rng.uniform(0.8, 1.25)) for pick in picks) * 0.7
+    if name == "tidal":
+        surge = lowpass(noise(t, rng), 1400.0) * (0.65 + 0.35 * np.sin(2 * np.pi * 3.5 * t)) * envelope(
+            t, min(0.05, seconds * 0.2), seconds * 0.45) * 1.2
+        swell = sweep(t, 70.0 * pitch, 110.0 * pitch, 0.7) * envelope(t, seconds * 0.2, seconds * 0.5) * 0.5
+        chime = bell(t, 1318.0 * pitch, (1.0, 2.0, 3.0), seconds * 0.3, rng) * 0.25
+        return surge + swell + chime + pops(total, rng, 4, 300.0 * pitch, 800.0 * pitch, 0.0, seconds * 0.6, 0.6)
     if name == "pearl":
         return bell(t, 1568.0 * pitch, (1.0, 2.0, 2.98, 4.1), seconds * 0.4, rng) * 0.8
     if name == "time":

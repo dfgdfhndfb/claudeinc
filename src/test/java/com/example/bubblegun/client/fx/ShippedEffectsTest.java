@@ -111,7 +111,7 @@ class ShippedEffectsTest {
             "charge_3", "charge_full", "draw_full", "charge_cancel", "split", "critter_trail", "critter_pop");
     private static final List<String> RANGER_STYLES = List.of("foam", "bolt", "bubble", "pearl", "frost", "ember",
             "venom", "electric", "abyssal", "celestial", "rainbow", "draconic", "chain", "phantom", "gravity",
-            "homing", "sticky", "explosive", "rail", "singularity", "time");
+            "homing", "sticky", "explosive", "rail", "singularity", "time", "tidal");
     private static final List<String> RANGER_FIELDS = List.of("frost", "venom", "rift", "singularity", "portal",
             "foam_bomb", "starfall", "time", "gravity", "slice", "ember");
 
@@ -157,7 +157,7 @@ class ShippedEffectsTest {
     @Test
     void everyRangerWeaponHasItsOwnMuzzleTrailAndHit() throws IOException {
         Map<String, FxEffect> effects = load();
-        assertEquals(50, RangerRoster.ALL.size(), "the roster has its fifty weapons");
+        assertEquals(51, RangerRoster.ALL.size(), "the roster has its fifty weapons and the Divine Tidebreaker");
         for (RangerRoster.Entry weapon : RangerRoster.ALL) {
             for (String part : List.of("muzzle_", "trail_", "hit_")) {
                 assertTrue(effects.containsKey("bubblegun:ranger/" + part + weapon.id()),

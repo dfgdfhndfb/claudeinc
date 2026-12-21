@@ -1,0 +1,17 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [0.4, 0.6], "texture": "vfx/drop", "material": "translucent", "glow": 1.6, "size": [[0, 0.06], [1, 0.036]], "color": [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.6, "#3FE6E0"], [1, "#2A6AB8"]], "alpha": [[0, 0.95], [0.8, 0.85], [1, 0]], "speed": [0.0, 0.1], "direction": "aim", "drag": 0.8, "orbit": {"radius": 0.3, "speed": 600}},
+      "count": 8
+    },
+    {
+      "particle": {"type": "ribbon", "lifetime": 0.45, "texture": "trail", "material": "emissive", "glow": 1.8, "ribbon": {"length": 12, "width": 0.03}, "color": [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.6, "#3FE6E0"], [1, "#2A6AB8"]], "alpha": [[0, 0.75], [0.7, 0.6], [1, 0]], "speed": [0.4, 0.7], "direction": "aim", "orbit": {"radius": 0.2, "speed": -900}},
+      "count": 2
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": 0.35, "size": [[0, 0.02], [0.5, 0.05], [1, 0.02]], "color": "#BFFAF6", "speed": [2.6, 3.0], "direction": "outward", "speed_over_life": [[0, -1.2], [1, -1.6]], "thickness": 480},
+      "shape": {"type": "sphere", "radius": 0.9, "surface": true},
+      "count": 5
+    }
+  ]
+}

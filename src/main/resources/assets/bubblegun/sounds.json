@@ -10392,5 +10392,235 @@
         "stream": false
       }
     ]
+  },
+  "ranger.divine_tidebreaker.equip": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/equip",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.empty": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.empty",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/empty",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.mode": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.mode",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/mode",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.inspect": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.inspect",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/inspect",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.fire": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.fire",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/fire",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.fire_charged": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.fire_charged",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/fire_charged",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.reload": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.reload",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/reload",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.draw": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.draw",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/draw",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.full": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.release": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/release",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.divine_tidebreaker.whistle": {
+    "subtitle": "subtitles.bubblegun.ranger.bow.whistle",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/divine_tidebreaker/whistle",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_awaken": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_awaken",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_awaken",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_charge": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_charge",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_full": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_full",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_full",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_release": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_release",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_release_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_release_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_flight": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_flight",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_flight",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_judgment": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_judgment",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_judgment_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_judgment_2",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_scatter": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_scatter",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_scatter",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_burst": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_burst",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_burst_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_burst_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_burst_3",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_pop": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_pop",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_pop_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_pop_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_pop_3",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_pop_4",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_settle": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_settle",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_settle",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_arrow": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_arrow",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_arrow_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_arrow_2",
+        "stream": false
+      }
+    ]
   }
 }
