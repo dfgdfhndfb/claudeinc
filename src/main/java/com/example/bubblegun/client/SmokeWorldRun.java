@@ -72,6 +72,8 @@ public final class SmokeWorldRun {
     private static final int QUIET_TICKS = 360;
     /** The whole run gives up after this many ticks in the world. */
     private static final int TIMEOUT_TICKS = 20 * 60 * 8;
+    /** Screenshots of the Divine Tidebreaker's full-draw shot, ticks after it is loosed. */
+    private static final int[] TIDEBREAKER_SHOTS = {3, 7, 11, 15, 22, 32, 50, 80};
     /** Screenshots of Bubble Apocalypse, ticks after the cast (prepare, form, fall, landing, blast, cascade). */
     private static final int[] APOCALYPSE_SHOTS = {20, 60, 100, 124, 133, 140, 160, 190, 240, 300};
     /** Screenshots of Abyssal Singularity, ticks after the cast (seed, swell, pull, collapse, eruption, residue). */
@@ -267,7 +269,18 @@ public final class SmokeWorldRun {
             }
         }
         stepTicks++;
-        if (step.startsWith("weapon ") && weaponSteps % WEAPON_SHOT_EVERY == 1 && stepTicks == WEAPON_SHOT_DELAY) {
+        if (step.equals("weapon divine_tidebreaker")) {
+            // The legendary bow, shot by shot: the spear in flight, the swelling sphere, the burst, the cascade.
+            if (stepTicks == 1) {
+                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            }
+            for (int at : TIDEBREAKER_SHOTS) {
+                if (stepTicks == at) {
+                    screenshot(client, "tidebreaker_" + at);
+                }
+            }
+        } else if (step.startsWith("weapon ") && weaponSteps % WEAPON_SHOT_EVERY == 1
+                && stepTicks == WEAPON_SHOT_DELAY) {
             screenshot(client, step.replace(' ', '_'));
         }
         if (step.startsWith("special ") || step.startsWith("wait ")) {

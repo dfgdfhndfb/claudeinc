@@ -77,6 +77,8 @@ public final class VfxShowcase {
     private record Step(String name, int delay, Action action) {
     }
 
+    /** Ticks between the legendary weapons' shots (beyond the line of ten) and the next one. */
+    private static final int LEGENDARY_GAP = 90;
     private static final Deque<Step> STEPS = new ArrayDeque<>();
     @Nullable
     private static UUID actor;
@@ -195,7 +197,9 @@ public final class VfxShowcase {
         }
         giveAmmo(player);
         for (RangerRoster.Entry entry : RangerRoster.ALL) {
-            STEPS.add(new Step("weapon " + entry.id(), WEAPON_GAP, (shooter, wait) -> {
+            // The legendary bow's burst and cascade run for seconds: it gets time to play out before the next shot.
+            int gap = entry.order() > 10 ? LEGENDARY_GAP : WEAPON_GAP;
+            STEPS.add(new Step("weapon " + entry.id(), gap, (shooter, wait) -> {
                 RangerWeaponItem weapon = RangerItems.weapon(entry.id());
                 if (weapon != null) {
                     hold(shooter, weapon);
