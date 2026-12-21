@@ -5,6 +5,7 @@ import com.example.bubblegun.client.fx.FxQuality;
 import com.example.bubblegun.client.fx.render.FxGeometry;
 import com.example.bubblegun.client.ultimate.logic.UltimateShapes;
 import com.example.bubblegun.client.vfx.SpecialShapes;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Divine Tidebreaker's water flame: while its string is drawn, tongues of water lick out of the nocked spear in
@@ -25,7 +26,7 @@ public final class TideCorona {
     /** How long the full-draw splash ring and shock of drops last, seconds. */
     public static final float FLARE_SECONDS = 0.55f;
     /** How long the corona takes to be swept away with the spear after the release, seconds. */
-    public static final float RELEASE_SECONDS = 0.3f;
+    public static final float RELEASE_SECONDS = 0.22f;
     /** How long the corona takes to collapse and drip after a cancelled draw, seconds. */
     public static final float CANCEL_SECONDS = 0.6f;
     /** The corona's strength the moment a draw starts (so the first wisps show at once). */
@@ -39,8 +40,15 @@ public final class TideCorona {
      * falls within its flight (they are spray, not thrown stones).
      */
     public static final float GRAVITY = 14.0f;
-    /** How fast the corona is carried forward with a loosed spear, blocks per second. */
-    public static final float SWEEP_SPEED = 11.0f;
+    /**
+     * How fast the corona is carried forward with a loosed spear, blocks per second: a short splash streaking after
+     * it (about a block over the release), not a cloud following it out.
+     */
+    public static final float SWEEP_SPEED = 5.0f;
+    /** In the holder's own view the full-draw flare is this much of its size, so aiming stays possible. */
+    public static final float FIRST_PERSON_FLARE = 0.4f;
+    /** The brightest the white heart at the spear's head may be (alpha), so the corona reads as water. */
+    public static final float MAX_HEART = 0.35f;
     /** Glow strength of the bright parts (bloom). */
     public static final float GLOW = 1.8f;
     /** In the holder's own first-person view, how much shorter a tongue licking straight at the lens is. */
@@ -364,15 +372,18 @@ public final class TideCorona {
         double lift = TONGUE_LIFT;
         double forward = 0.25 * (UltimateShapes.noise(cycleSeed, 6) - 0.4);
         double droop = 0.0;
+        double thin = 1.0;
         if (state.phase == Phase.RELEASED) {
-            forward += 2.5 * state.sinceEnd / RELEASE_SECONDS;
+            double share = state.sinceEnd / RELEASE_SECONDS;
+            forward += 4.0 * share;
+            thin = 1.0 - 0.8 * share;
         } else if (state.phase == Phase.CANCELLED) {
             droop = state.sinceEnd / CANCEL_SECONDS;
             lift -= 0.95 * droop;
         }
         for (int axis = 0; axis < 3; axis++) {
-            direction[axis] = basis.side[axis] * radialSide * 0.85 + basis.up[axis] * (radialUp * 0.85 + lift)
-                    + basis.axis[axis] * forward;
+            direction[axis] = (basis.side[axis] * radialSide * 0.85 + basis.up[axis] * (radialUp * 0.85 + lift))
+                    * thin + basis.axis[axis] * forward;
         }
         normalize(direction);
         if (place.firstPerson) {
@@ -489,15 +500,15 @@ public final class TideCorona {
         double headX = place.headX + basis.axis[0] * carried;
         double headY = place.headY + basis.axis[1] * carried;
         double headZ = place.headZ + basis.axis[2] * carried;
-        tongues(writer, state, basis, place, budget, strength, time, rim, shell, glow, deep);
+        tongues(writer, state, basis, place, budget, strength, time, rim, shell, deep);
         drops(writer, state, basis, place, budget, strength, time, rim, glow);
         spirals(writer, state, basis, place, budget, strength, time, glow, shell, carried);
-        boil(writer, state, budget, strength, time, headX, headY, headZ, shell, foam, core);
-        flare(writer, state, basis, budget, headX, headY, headZ, glow, shell, rim);
+        boil(writer, state, budget, strength, time, headX, headY, headZ, shell, foam, core, deep);
+        flare(writer, state, basis, place, budget, headX, headY, headZ, shell, rim, deep);
     }
 
     private static void tongues(FxGeometry.Writer writer, State state, Basis basis, Place place, Budget budget,
-                                float strength, float time, int rim, int shell, int glow, int deep) {
+                                float strength, float time, int rim, int shell, int deep) {
         boolean body = writer.accepts(FxEffect.Material.TRANSLUCENT);
         boolean light = writer.accepts(FxEffect.Material.EMISSIVE);
         if (!body && !light) {
@@ -523,22 +534,24 @@ public final class TideCorona {
                 if (light && budget.sheen()) {
                     // The soap edge: a faint rainbow a little wider than the water.
                     double hue = index * 0.13 + time * 0.5 + s0;
-                    int sheen = SpecialShapes.fade(SpecialShapes.rainbow(hue), 0.3f * (1.0f - s0) * strength);
-                    int sheenTip = SpecialShapes.fade(SpecialShapes.rainbow(hue + 0.1), 0.3f * (1.0f - s1) * strength);
-                    writer.segment(path[a], path[a + 1], path[a + 2], w0 * 1.25f, sheen, path[b], path[b + 1],
-                            path[b + 2], w1 * 1.25f, sheenTip, FxEffect.Material.EMISSIVE, GLOW * 0.6f);
+                    int sheen = SpecialShapes.fade(SpecialShapes.rainbow(hue), 0.16f * (1.0f - s0) * strength);
+                    int sheenTip = SpecialShapes.fade(SpecialShapes.rainbow(hue + 0.1), 0.16f * (1.0f - s1)
+                            * strength);
+                    writer.segment(path[a], path[a + 1], path[a + 2], w0 * 1.2f, sheen, path[b], path[b + 1],
+                            path[b + 2], w1 * 1.2f, sheenTip, FxEffect.Material.EMISSIVE, GLOW * 0.4f);
                 }
                 if (body) {
-                    int from = SpecialShapes.fade(water(rim, shell, deep, s0), 0.7f * (1.0f - s0 * s0));
-                    int to = SpecialShapes.fade(water(rim, shell, deep, s1), 0.7f * (1.0f - s1 * s1));
+                    int from = SpecialShapes.fade(water(rim, shell, deep, s0), 0.8f * (1.0f - s0 * s0));
+                    int to = SpecialShapes.fade(water(rim, shell, deep, s1), 0.8f * (1.0f - s1 * s1));
                     writer.segment(path[a], path[a + 1], path[a + 2], w0, from, path[b], path[b + 1], path[b + 2],
                             w1, to, FxEffect.Material.TRANSLUCENT, 0.0f);
                 }
                 if (light) {
-                    int from = SpecialShapes.fade(SpecialShapes.mix(glow, shell, s0), 0.85f * (1.0f - s0));
-                    int to = SpecialShapes.fade(SpecialShapes.mix(glow, shell, s1), 0.85f * (1.0f - s1));
-                    writer.segment(path[a], path[a + 1], path[a + 2], w0 * 0.35f, from, path[b], path[b + 1],
-                            path[b + 2], w1 * 0.35f, to, FxEffect.Material.EMISSIVE, GLOW);
+                    // Only a thin bright thread runs inside the water, so the tongue stays water-coloured.
+                    int from = SpecialShapes.fade(SpecialShapes.mix(shell, rim, s0), 0.4f * (1.0f - s0));
+                    int to = SpecialShapes.fade(SpecialShapes.mix(shell, rim, s1), 0.4f * (1.0f - s1));
+                    writer.segment(path[a], path[a + 1], path[a + 2], w0 * 0.18f, from, path[b], path[b + 1],
+                            path[b + 2], w1 * 0.18f, to, FxEffect.Material.EMISSIVE, GLOW * 0.7f);
                 }
             }
         }
@@ -569,7 +582,8 @@ public final class TideCorona {
             }
             if (light) {
                 writer.segment(tail[0], tail[1], tail[2], 0.01f, SpecialShapes.fade(glow, 0.0f), tip[0], tip[1],
-                        tip[2], 0.025f, SpecialShapes.fade(glow, 0.9f * left), FxEffect.Material.EMISSIVE, GLOW);
+                        tip[2], 0.02f, SpecialShapes.fade(glow, 0.5f * left), FxEffect.Material.EMISSIVE,
+                        GLOW * 0.7f);
             }
         }
     }
@@ -616,15 +630,19 @@ public final class TideCorona {
     }
 
     private static void boil(FxGeometry.Writer writer, State state, Budget budget, float strength, float time,
-                             double headX, double headY, double headZ, int shell, int foam, int core) {
-        if (writer.accepts(FxEffect.Material.EMISSIVE)) {
+                             double headX, double headY, double headZ, int shell, int foam, int core, int deep) {
+        boolean loosed = state.phase == Phase.RELEASED;
+        if (writer.accepts(FxEffect.Material.EMISSIVE) && !loosed) {
             float pulse = 0.9f + 0.1f * (float) Math.sin(time * 11.0);
-            writer.glow(headX, headY, headZ, (0.35f + 0.55f * strength) * pulse, SpecialShapes.fade(shell,
-                    0.55f * strength), FxEffect.Material.EMISSIVE, GLOW);
-            writer.glow(headX, headY, headZ, 0.18f + 0.2f * strength, SpecialShapes.fade(core, 0.8f * strength),
-                    FxEffect.Material.EMISSIVE, GLOW);
+            writer.glow(headX, headY, headZ, (0.3f + 0.3f * strength) * pulse, SpecialShapes.fade(shell,
+                    0.3f * strength), FxEffect.Material.EMISSIVE, GLOW);
+            writer.glow(headX, headY, headZ, 0.12f + 0.08f * strength, SpecialShapes.fade(core,
+                    MAX_HEART * strength), FxEffect.Material.EMISSIVE, GLOW);
         }
         if (writer.accepts(FxEffect.Material.TRANSLUCENT)) {
+            // The held ocean: a deep-blue mass of water round the head, under the foam.
+            writer.glow(headX, headY, headZ, 0.5f + 0.5f * strength, SpecialShapes.fade(deep, 0.35f * strength),
+                    FxEffect.Material.TRANSLUCENT, 0.0f);
             int puffs = Math.max(1, Math.round(budget.puffs() * strength));
             for (int index = 0; index < puffs; index++) {
                 long seed = state.round * 4099L + index;
@@ -651,46 +669,70 @@ public final class TideCorona {
         }
     }
 
-    private static void flare(FxGeometry.Writer writer, State state, Basis basis, Budget budget, double headX,
-                              double headY, double headZ, int glow, int shell, int rim) {
+    private static void flare(FxGeometry.Writer writer, State state, Basis basis, Place place, Budget budget,
+                              double headX, double headY, double headZ, int shell, int rim, int deep) {
         float flare = state.flare();
         if (flare < 0.0f || !writer.accepts(FxEffect.Material.EMISSIVE)) {
             return;
         }
         float left = 1.0f - flare;
         double ease = 1.0 - left * left;
-        SpecialShapes.orb(writer, headX, headY, headZ, 1.2f * left, SpecialShapes.fade(glow, left));
+        double size = place.firstPerson ? FIRST_PERSON_FLARE : 1.0;
+        // A turquoise burst, its white heart capped: a splash of water, not a glare.
+        writer.glow(headX, headY, headZ, (float) (1.6 * size) * left, SpecialShapes.fade(shell, 0.45f * left),
+                FxEffect.Material.EMISSIVE, GLOW);
+        writer.glow(headX, headY, headZ, (float) (0.4 * size) * left, SpecialShapes.fade(0xFFFFFFFF,
+                MAX_HEART * left), FxEffect.Material.EMISSIVE, GLOW);
         // The splash ring round the spear, and a rainbow one just behind it.
-        SpecialShapes.ring(writer, headX, headY, headZ, basis.axis[0], basis.axis[1], basis.axis[2], 0.2 + 2.2 * ease,
-                0.2f * left + 0.03f, SpecialShapes.fade(SpecialShapes.mix(glow, shell, flare), left), flare * 2.0,
-                1.0);
+        SpecialShapes.ring(writer, headX, headY, headZ, basis.axis[0], basis.axis[1], basis.axis[2],
+                (0.2 + 2.0 * ease) * size, (float) ((0.16f * left + 0.03f) * size),
+                SpecialShapes.fade(SpecialShapes.mix(shell, deep, flare), 0.8f * left), flare * 2.0, 1.0);
         double late = Math.max(0.0, flare - 0.12) / 0.88;
         if (late > 0.0) {
             double later = 1.0 - (1.0 - late) * (1.0 - late);
             SpecialShapes.ring(writer, headX, headY, headZ, basis.axis[0], basis.axis[1], basis.axis[2],
-                    0.2 + 1.7 * later, 0.08f * left + 0.02f, SpecialShapes.fade(SpecialShapes.rainbow(flare),
-                            0.8f * left), -flare * 3.0, 1.0);
+                    (0.2 + 1.5 * later) * size, (float) ((0.06f * left + 0.02f) * size),
+                    SpecialShapes.fade(SpecialShapes.rainbow(flare), 0.5f * left), -flare * 3.0, 1.0);
         }
-        // The shock of drops thrown out all round.
+        // The shock of drops thrown out all round (in the holder's own view only those flying away from the middle
+        // of the screen, and not as far).
+        double[] outward = place.firstPerson ? outwardOnScreen(basis, place) : null;
         int drops = Math.max(4, Math.round(FLARE_DROPS * Math.min(1.0f, budget.drops() / 34.0f)));
         double t = state.sinceFull;
         double earlier = Math.max(0.0, t - STREAK);
         for (int index = 0; index < drops; index++) {
             long seed = state.round * 15485863L + index;
             double around = TURN * index / drops + 0.4 * UltimateShapes.noise(seed, 1);
-            double speed = 5.0 + 3.0 * UltimateShapes.noise(seed, 2);
+            double speed = (5.0 + 3.0 * UltimateShapes.noise(seed, 2)) * size;
             double dx = basis.side[0] * Math.cos(around) + basis.up[0] * Math.sin(around);
             double dy = basis.side[1] * Math.cos(around) + basis.up[1] * Math.sin(around);
             double dz = basis.side[2] * Math.cos(around) + basis.up[2] * Math.sin(around);
+            if (outward != null && dx * outward[0] + dy * outward[1] + dz * outward[2] < 0.0) {
+                continue;
+            }
             double ax = headX + dx * speed * earlier;
             double ay = headY + dy * speed * earlier - 0.5 * GRAVITY * earlier * earlier;
             double az = headZ + dz * speed * earlier;
             double bx = headX + dx * speed * t;
             double by = headY + dy * speed * t - 0.5 * GRAVITY * t * t;
             double bz = headZ + dz * speed * t;
-            writer.segment(ax, ay, az, 0.015f, SpecialShapes.fade(rim, 0.3f * left), bx, by, bz, 0.05f,
-                    SpecialShapes.fade(glow, left), FxEffect.Material.EMISSIVE, GLOW);
+            writer.segment(ax, ay, az, 0.015f, SpecialShapes.fade(deep, 0.3f * left), bx, by, bz, 0.05f,
+                    SpecialShapes.fade(rim, 0.8f * left), FxEffect.Material.EMISSIVE, GLOW);
         }
+    }
+
+    /**
+     * Across the view, the way from the middle of the screen out to the spear's head (square to the spear), or
+     * null if the head is right in the middle.
+     */
+    @Nullable
+    private static double[] outwardOnScreen(Basis basis, Place place) {
+        double[] out = {place.headX - place.cameraX, place.headY - place.cameraY, place.headZ - place.cameraZ};
+        double along = dot(out, basis.axis);
+        for (int axis = 0; axis < 3; axis++) {
+            out[axis] -= basis.axis[axis] * along;
+        }
+        return normalize(out) ? out : null;
     }
 
     /** Water along a tongue: pale at the root, turquoise in the body, deep blue at the tip. */

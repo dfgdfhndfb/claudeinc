@@ -3911,12 +3911,12 @@ def _tide_charge() -> dict[str, Effect]:
                 alpha=0.9, glow_power=2.2),
         ]},
         "full_flare": {"emitters": [
-            sprite(tex("tilt_ring"), 0.35, [[0, 0.2], [1, 1.4]], TIDE_FILM, alpha=[[0, 1], [1, 0]], spin=(-30, 30),
-                   glow_power=2.2),
-            sprite("ring", 0.3, [[0, 0.1], [1, 1.0]], TIDE_TEAL, alpha=[[0, 0.9], [1, 0]], glow_power=2.0),
+            sprite(tex("tilt_ring"), 0.35, [[0, 0.15], [1, 0.7]], TIDE_FILM, alpha=[[0, 0.8], [1, 0]],
+                   spin=(-30, 30), glow_power=1.8),
+            sprite("ring", 0.3, [[0, 0.1], [1, 0.55]], TIDE_TEAL, alpha=[[0, 0.7], [1, 0]], glow_power=1.6),
             water_drops(14, (1.0, 2.5), size=0.06, life=(0.3, 0.5), direction="random", gravity=4.0),
-        ], "flash": flash([[0, "#E0FFFFFF"], [0.4, argb(TIDE_TEAL, 160)], [1, argb(TIDE_VIOLET, 0)]],
-                          [[0, 0.3], [1, 1.0]], duration=0.15, glow_power=2.4),
+        ], "flash": flash([[0, argb(TIDE_TEAL, 150)], [0.4, argb("#2A8AD8", 90)], [1, argb(TIDE_VIOLET, 0)]],
+                          [[0, 0.2], [1, 0.6]], duration=0.12, glow_power=1.8),
             "pulse": {"aberration": 0.2, "radius": 2, "duration": 0.25}},
         "full_mass": {"emitters": [
             sprite("bubble", 0.3, [[0, 0.5], [0.5, 0.75], [1, 0.55]], "#BFFAF6", kind="shell",
@@ -3936,9 +3936,10 @@ def _tide_release() -> dict[str, Effect]:
             sprite(tex("shock"), 0.35, [[0, 0.3], [1, 3.2]], TIDE_FILM, alpha=[[0, 1], [1, 0]], glow_power=2.4),
             sprite(tex("tilt_ring"), 0.4, [[0, 0.3], [1, 2.6]], TIDE_FILM, alpha=[[0, 0.9], [1, 0]], delay=0.04,
                    spin=(-25, 25), glow_power=2.2),
-            sprite(tex("flare"), 0.14, [[0, 0.4], [0.3, 1.8], [1, 1.0]], "#E8FFFC", alpha=[[0, 1], [1, 0]],
-                   glow_power=3.0),
-            jet(8, (18.0, 26.0), TIDE_WATER, life=0.25, width=0.14, length=10, spread=12),
+            sprite(tex("flare"), 0.12, [[0, 0.3], [0.3, 0.9], [1, 0.5]], TIDE_TEAL, alpha=[[0, 0.8], [1, 0]],
+                   glow_power=2.0),
+            jet(8, (9.0, 13.0), [[0, "#B8FFF8"], [0.4, TIDE_TEAL], [1, "#2A6AB8"]], life=0.18, width=0.12, length=8,
+                spread=14, alpha=0.75, glow_power=1.4),
             water_drops(30, (6.0, 12.0), size=0.09, life=(0.4, 0.7), spread=35, speed_over_life=BACK,
                         gravity=6.0),
             sprite("bubble", (0.5, 0.8), [[0, 0.04], [0.3, 0.1], [1, 0.08]], "#BFFAF6", count=16, kind="bubble",
@@ -3946,8 +3947,8 @@ def _tide_release() -> dict[str, Effect]:
                    film=TIDE_FILM_THICKNESS),
         ], "distortions": [distortion("ring_wave", [[0, 0.3], [1, 5.0]], [[0, 0.35], [1, 0]], 0.4, width=0.8),
                            distortion("sphere", [[0, 0.3], [1, 1.6]], [[0, 0.3], [1, 0]], 0.3, noise=0.6)],
-            "flash": flash([[0, "#FFFFFFFF"], [0.3, argb(TIDE_TEAL, 220)], [1, argb(TIDE_VIOLET, 0)]],
-                           [[0, 0.8], [1, 3.0]], duration=0.2, glow_power=3.0),
+            "flash": flash([[0, argb(TIDE_TEAL, 170)], [0.3, argb("#2A8AD8", 110)], [1, argb(TIDE_VIOLET, 0)]],
+                           [[0, 0.5], [1, 1.6]], duration=0.16, glow_power=2.0),
             "shake": {"strength": 0.25, "radius": 2, "duration": 0.35},
             "fov": {"amount": -5, "radius": 2, "duration": 0.3},
             "pulse": {"aberration": 0.35, "vignette": 0.15, "radius": 2, "duration": 0.35}},
@@ -4216,7 +4217,6 @@ def tide_draw_phases() -> dict[str, list[Cue]]:
             tcue(0.0, "full_flare", follow="muzzle"),
             full_sound,
             tcue(0.1, "full_mass", follow="muzzle", repeat=(0.3, round(TIDE_HOLD_SECONDS / 0.3))),
-            cue(0.02, "charge_full_rings", tint="accent", follow="muzzle", quality="medium"),
         ],
     }
 
@@ -4286,8 +4286,6 @@ def tide_spear(ctx: Ctx, full_bases: dict[str, Json]) -> Json:
     phases["release"] = [
         tcue(0.0, "release_blast", follow="muzzle"),
         tide_sound("release", volume=1.3),
-        cue(0.02, "release_rainbow", follow="muzzle"),
-        cue(0.03, "release_pulse", tint="glow", follow="muzzle", strength=1.0, quality="medium"),
     ]
     phases["release"][1]["follow"] = "muzzle"
     phases["flight"] = [

@@ -44,14 +44,11 @@
     "charge_full": [
       {"at": 0, "fx": "ranger/vfx/tide/full_flare", "follow": "muzzle"},
       {"at": 0, "sound": "ranger.vfx.special.tide_full", "volume": 0.7, "pitch": 1, "follow": "muzzle"},
-      {"at": 0.1, "fx": "ranger/vfx/tide/full_mass", "follow": "muzzle", "repeat": {"every": 0.3, "times": 12}},
-      {"at": 0.02, "fx": "ranger/vfx/charge_full_rings", "tint": "accent", "follow": "muzzle", "min_quality": "medium"}
+      {"at": 0.1, "fx": "ranger/vfx/tide/full_mass", "follow": "muzzle", "repeat": {"every": 0.3, "times": 12}}
     ],
     "release": [
       {"at": 0, "fx": "ranger/vfx/tide/release_blast", "follow": "muzzle"},
-      {"at": 0, "sound": "ranger.vfx.special.tide_release", "volume": 1.3, "pitch": 1, "follow": "muzzle"},
-      {"at": 0.02, "fx": "ranger/vfx/release_rainbow", "follow": "muzzle"},
-      {"at": 0.03, "fx": "ranger/vfx/release_pulse", "strength": 1, "tint": "glow", "follow": "muzzle", "min_quality": "medium"}
+      {"at": 0, "sound": "ranger.vfx.special.tide_release", "volume": 1.3, "pitch": 1, "follow": "muzzle"}
     ],
     "flight": [
       {"at": 0.05, "sound": "ranger.vfx.special.tide_flight", "volume": 0.9, "pitch": 1, "repeat": {"every": 0.9, "times": 4}, "follow": "projectile"},
