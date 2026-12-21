@@ -66,6 +66,7 @@ public final class RangerClient {
         ClientPlayNetworking.registerGlobalReceiver(RangerSpecialPayload.ID,
                 (payload, context) -> RangerSpecialVfx.get().onStage(context.client(), payload));
         RangerSpecialVfx.register();
+        TidebreakerBlast.register();
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> reset());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
     }

@@ -137,6 +137,9 @@ public final class RangerProjectileVfx {
         if (payload.has(RangerImpactPayload.EXPLODED) && kind != ImpactKind.EXPLODE) {
             director.start(profile, VfxPhase.EXPLODE, subject);
         }
+        if (payload.has(RangerImpactPayload.EXPLODED)) {
+            TidebreakerBlast.get().onBurst(projectile, at);
+        }
         if (payload.has(RangerImpactPayload.SPLIT) && kind != ImpactKind.SPLIT) {
             director.start(profile, VfxPhase.SPLIT, subject);
         }

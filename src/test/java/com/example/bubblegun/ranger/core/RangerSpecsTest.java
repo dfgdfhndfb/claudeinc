@@ -37,8 +37,10 @@ class RangerSpecsTest {
     @Test
     void tenWeaponsPerCategory() {
         for (WeaponCategory category : WeaponCategory.values()) {
-            assertEquals(10, (int) RangerSpecs.ALL.stream().filter(spec -> spec.category() == category).count(),
-                    category.id());
+            // Bows have one more: the legendary Divine Tidebreaker, beyond the line of ten.
+            int expected = category == WeaponCategory.BOW ? 11 : 10;
+            assertEquals(expected, (int) RangerSpecs.ALL.stream().filter(spec -> spec.category() == category)
+                    .count(), category.id());
         }
     }
 
