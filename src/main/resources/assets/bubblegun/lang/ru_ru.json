@@ -1364,5 +1364,7 @@
   "subtitles.bubblegun.ranger.vfx.special.tide_burst": "Лопается крупный пузырь",
   "subtitles.bubblegun.ranger.vfx.special.tide_pop": "Лопаются мелкие пузыри",
   "subtitles.bubblegun.ranger.vfx.special.tide_settle": "Оседает пена",
-  "subtitles.bubblegun.ranger.vfx.special.tide_arrow": "Всплеск водяной стрелы"
+  "subtitles.bubblegun.ranger.vfx.special.tide_arrow": "Всплеск водяной стрелы",
+  "subtitles.bubblegun.ranger.vfx.special.tide_draw_roar": "Вода ревёт вокруг натянутого лука",
+  "subtitles.bubblegun.ranger.vfx.special.tide_draw_flare": "Вода вырывается из натянутого лука"
 }

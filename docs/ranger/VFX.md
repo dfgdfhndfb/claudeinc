@@ -173,6 +173,19 @@ Bubble Apocalypse и Abyssal Singularity — те же профили со `stag
 `tools/ultimate_vfx.py`, `tools/ultimate_sounds.py`, `tools/ultimate_art.py` (блоки и экран выбора); проверка —
 `UltimateContentTest`.
 
+### Divine Tidebreaker
+
+Профили `divine_tidebreaker` (водяная стрела и натяжение лука: натяжение всегда играет профиль самого оружия),
+`divine_tidebreaker_charged` (копьё: выпуск, полёт, Суд океана, разлёт пузырей, лужи; его `palette` — shell, rim,
+glow, accent, foam, core, deep — читают `TidebreakerBlast` и `TidebreakerDrawFx`), `divine_tidebreaker/giant_bubble`
+и `mini_bubble`. Эффекты — `fx/ranger/vfx/tide/*`, звуки — `ranger.vfx.special.tide_*` (`tools/ranger_vfx.py`).
+«Водяное пламя» при натяжении (как Fuga, только вода) рисует код: `TidebreakerDrawFx` по прогрессу натяжения любого
+игрока рядом (свой — предсказание, чужие — события сервера), чистая геометрия — `client/ranger/logic/TideCorona`
+(языки воды, брызги по дугам, спирали вокруг древка, пена и пузыри, вспышка полного натяжения; бюджет по качеству,
+в своём виде от первого лица языки не лезут в объектив). Звук — петля `tide_draw_roar` (громкость и высота растут с
+натяжением) и всплеск `tide_draw_flare` на полном натяжении. CI-прогон натягивает лук сам (скриншоты
+`tidebreaker_draw_*`).
+
 ## 7. Проверка
 
 - JUnit на всё чистое: парсер, таймлайн (время реплик, пределы, повторы), бюджеты, пулы (возврат в пул, нет

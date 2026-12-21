@@ -3,6 +3,7 @@ package com.example.bubblegun.client.vfx;
 import com.example.bubblegun.client.fx.FxEffect;
 import com.example.bubblegun.client.fx.FxEffectParser;
 import com.example.bubblegun.client.fx.FxQuality;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -95,6 +96,12 @@ class TidebreakerContentTest {
                 && cue.fx().endsWith("tide/arrow_splash")), "the water arrow splashes");
         assertTrue(arrow.cues(VfxPhase.RELEASE).stream().anyMatch(cue -> cue.fx() != null
                 && cue.fx().endsWith("tide/arrow_release")), "the water arrow leaves the bow in a jet");
+        // The bow's draw plays the weapon's own profile, so it carries the ocean's draw whatever it looses.
+        for (VfxPhase phase : List.of(VfxPhase.PREPARE, VfxPhase.CHARGE, VfxPhase.CHARGE_FULL)) {
+            seenAndHeard(arrow, phase);
+            assertTrue(arrow.cues(phase).stream().anyMatch(cue -> cue.fx() != null && cue.fx().contains("tide/")),
+                    "the bow's " + phase.key() + " is the ocean's");
+        }
     }
 
     @Test
@@ -120,6 +127,18 @@ class TidebreakerContentTest {
         assertTrue(miniEmitters <= MINI_MAX_EMITTERS, "a small bubble's burst stays cheap: " + miniEmitters);
         assertTrue(giantEmitters > miniEmitters, "a large bubble bursts bigger than a small one");
         assertTrue(mini.shells().size() < giant.shells().size(), "a small bubble wears fewer films");
+    }
+
+    @Test
+    void theDrawnBowRoarsAndSplashes() throws IOException {
+        JsonObject sounds = read(ASSETS.resolve("sounds.json"));
+        for (String id : List.of("ranger.vfx.special.tide_draw_roar", "ranger.vfx.special.tide_draw_flare")) {
+            assertTrue(sounds.has(id), "sounds.json has " + id);
+            for (JsonElement sound : sounds.getAsJsonObject(id).getAsJsonArray("sounds")) {
+                String name = sound.getAsJsonObject().get("name").getAsString().substring(NAMESPACE.length());
+                assertTrue(Files.isRegularFile(ASSETS.resolve("sounds/" + name + ".ogg")), name + ".ogg exists");
+            }
+        }
     }
 
     @Test

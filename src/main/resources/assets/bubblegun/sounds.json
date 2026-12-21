@@ -10622,5 +10622,27 @@
         "stream": false
       }
     ]
+  },
+  "ranger.vfx.special.tide_draw_roar": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_draw_roar",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_draw_roar",
+        "stream": false
+      }
+    ]
+  },
+  "ranger.vfx.special.tide_draw_flare": {
+    "subtitle": "subtitles.bubblegun.ranger.vfx.special.tide_draw_flare",
+    "sounds": [
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_draw_flare_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:ranger/vfx/special/tide_draw_flare_2",
+        "stream": false
+      }
+    ]
   }
 }

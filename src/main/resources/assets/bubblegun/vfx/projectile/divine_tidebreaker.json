@@ -32,23 +32,24 @@
   },
   "phases": {
     "prepare": [
-      {"at": 0, "fx": "ranger/vfx/prepare_glint", "scale": 1.36, "tint": "glow", "follow": "muzzle"},
-      {"at": 0, "sound": "ranger.vfx.bubble.prepare", "volume": 0.55, "pitch": 0.766, "follow": "muzzle"}
+      {"at": 0, "fx": "ranger/vfx/tide/awaken", "follow": "muzzle"},
+      {"at": 0, "sound": "ranger.vfx.special.tide_awaken", "volume": 0.7, "pitch": 1, "follow": "muzzle"}
     ],
     "charge": [
-      {"at": 0, "fx": "ranger/vfx/charge_vortex", "scale": 1.36, "tint": "glow", "follow": "muzzle", "repeat": {"every": 0.25, "times": 7}, "scale_by": "charge"},
-      {"at": 0.1, "fx": "ranger/vfx/charge_core", "scale": 1.224, "tint": "core", "follow": "muzzle", "repeat": {"every": 0.35, "times": 5}, "scale_by": "charge"},
-      {"at": 0, "sound": "ranger.vfx.bubble.charge", "volume": 0.35, "pitch": 0.689, "follow": "muzzle", "repeat": {"every": 0.16, "times": 2}},
-      {"at": 0.48, "sound": "ranger.vfx.bubble.charge", "volume": 0.42, "pitch": 0.766, "follow": "muzzle", "repeat": {"every": 0.12, "times": 4}},
-      {"at": 0.96, "sound": "ranger.vfx.bubble.charge", "volume": 0.5, "pitch": 0.843, "follow": "muzzle", "repeat": {"every": 0.096, "times": 4}},
-      {"at": 1.36, "sound": "ranger.vfx.bubble.charge", "volume": 0.58, "pitch": 0.935, "follow": "muzzle", "repeat": {"every": 0.08, "times": 3}},
-      {"at": 0.8, "fx": "ranger/vfx/charge_distort", "scale": 1.36, "follow": "muzzle", "min_quality": "high"}
+      {"at": 0, "fx": "ranger/vfx/tide/charge_swirl", "follow": "muzzle", "repeat": {"every": 0.2, "times": 8}, "scale_by": "charge"},
+      {"at": 0.1, "fx": "ranger/vfx/tide/charge_gather", "follow": "muzzle", "repeat": {"every": 0.3, "times": 6}, "scale_by": "charge"},
+      {"at": 0.3, "fx": "ranger/vfx/tide/charge_lines", "follow": "muzzle", "repeat": {"every": 0.25, "times": 6}, "min_quality": "medium"},
+      {"at": 0.8, "fx": "ranger/vfx/charge_distort", "follow": "muzzle", "min_quality": "high"},
+      {"at": 0, "sound": "ranger.vfx.special.tide_charge", "volume": 0.35, "pitch": 0.85, "repeat": {"every": 0.194, "times": 2}, "follow": "muzzle"},
+      {"at": 0.48, "sound": "ranger.vfx.special.tide_charge", "volume": 0.43, "pitch": 0.97, "repeat": {"every": 0.16, "times": 2}, "follow": "muzzle"},
+      {"at": 0.96, "sound": "ranger.vfx.special.tide_charge", "volume": 0.51, "pitch": 1.09, "repeat": {"every": 0.126, "times": 3}, "follow": "muzzle"},
+      {"at": 1.36, "sound": "ranger.vfx.special.tide_charge", "volume": 0.59, "pitch": 1.21, "repeat": {"every": 0.091, "times": 2}, "follow": "muzzle"}
     ],
     "charge_full": [
-      {"at": 0, "fx": "ranger/vfx/charge_full_flare", "scale": 1.36, "tint": "glow", "follow": "muzzle"},
-      {"at": 0, "sound": "ranger.vfx.bubble.charge_full", "volume": 0.85, "pitch": 0.766, "follow": "muzzle"},
-      {"at": 0.3, "fx": "ranger/vfx/charge_core", "scale": 1.36, "tint": "core", "follow": "muzzle", "repeat": {"every": 0.4, "times": 10}, "min_quality": "medium"},
-      {"at": 0.02, "fx": "ranger/vfx/charge_full_rings", "scale": 1.36, "tint": "accent", "follow": "muzzle", "min_quality": "medium"}
+      {"at": 0, "fx": "ranger/vfx/tide/full_flare", "follow": "muzzle"},
+      {"at": 0, "sound": "ranger.vfx.special.tide_full", "volume": 0.7, "pitch": 1, "follow": "muzzle"},
+      {"at": 0.1, "fx": "ranger/vfx/tide/full_mass", "follow": "muzzle", "repeat": {"every": 0.3, "times": 12}},
+      {"at": 0.02, "fx": "ranger/vfx/charge_full_rings", "tint": "accent", "follow": "muzzle", "min_quality": "medium"}
     ],
     "release": [
       {"at": 0, "fx": "ranger/vfx/form_shell", "scale": 1.088, "tint": "core", "follow": "muzzle"},
