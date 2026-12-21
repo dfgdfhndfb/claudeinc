@@ -376,7 +376,10 @@ public final class VfxShowcase {
         }
     }
 
-    /** Turns the player to look at one of the dummies (the {@code pick}-th of them, round the list). */
+    /**
+     * Turns the player to look at one of the dummies: the {@code pick}-th of them (round the list), or the farthest
+     * for {@link #FARTHEST}.
+     */
     private static void aimAtDummy(ServerPlayerEntity player, int pick) {
         List<LivingEntity> targets = new ArrayList<>(dummies(player.getServerWorld(), player.getBlockPos(), 64.0));
         if (targets.isEmpty()) {
