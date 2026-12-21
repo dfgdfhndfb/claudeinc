@@ -79,6 +79,8 @@ public final class VfxShowcase {
 
     /** Ticks between the legendary weapons' shots (beyond the line of ten) and the next one. */
     private static final int LEGENDARY_GAP = 90;
+    /** {@link #aimAtDummy}'s pick for the dummy farthest away. */
+    private static final int FARTHEST = -1;
     private static final Deque<Step> STEPS = new ArrayDeque<>();
     @Nullable
     private static UUID actor;
@@ -206,7 +208,8 @@ public final class VfxShowcase {
                 RangerWeaponItem weapon = RangerItems.weapon(entry.id());
                 if (weapon != null) {
                     hold(shooter, weapon);
-                    aimAtDummy(shooter, entry.order());
+                    // A legendary shot's burst is watched from afar: it goes to the farthest dummy.
+                    aimAtDummy(shooter, entry.order() > 10 ? FARTHEST : entry.order());
                     RangerCombat.demoShot(shooter, weapon, AmmoKind.base(entry.category()));
                 }
                 return true;
@@ -379,8 +382,13 @@ public final class VfxShowcase {
         if (targets.isEmpty()) {
             return;
         }
-        targets.sort(Comparator.comparingDouble(entity -> entity.getX() * 31.0 + entity.getZ()));
-        LivingEntity target = targets.get(Math.floorMod(pick, targets.size()));
+        LivingEntity target;
+        if (pick == FARTHEST) {
+            target = targets.stream().max(Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+        } else {
+            targets.sort(Comparator.comparingDouble(entity -> entity.getX() * 31.0 + entity.getZ()));
+            target = targets.get(Math.floorMod(pick, targets.size()));
+        }
         Vec3d eye = player.getEyePos();
         Vec3d to = target.getBoundingBox().getCenter().subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
