@@ -82,10 +82,12 @@ FACES = ("north", "east", "south", "west", "up", "down")
 
 def template() -> dict:
     """The two-cube model every soapy block uses: the vanilla block and the soap film over it."""
-    def cube(low: float, high: float, side: str, top: str, bottom: str) -> dict:
+    def cube(low: float, high: float, side: str, top: str, bottom: str | None) -> dict:
         faces = {}
         for face in FACES:
             texture = top if face == "up" else bottom if face == "down" else side
+            if texture is None:
+                continue
             faces[face] = {"uv": [0, 0, 16, 16], "texture": texture, "cullface": face}
         return {"from": [low, low, low], "to": [high, high, high], "faces": faces}
 
@@ -94,7 +96,8 @@ def template() -> dict:
         "textures": {"particle": "#side"},
         "elements": [
             cube(0, 16, "#side", "#top", "#bottom"),
-            cube(-FILM_INFLATE, 16 + FILM_INFLATE, "#film", "#film_top", "#film"),
+            # No film underneath: the side film's drip strip would show along one edge of the bottom face.
+            cube(-FILM_INFLATE, 16 + FILM_INFLATE, "#film", "#film_top", None),
         ],
     }
 

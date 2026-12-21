@@ -139,16 +139,6 @@
           ],
           "texture": "#film_top",
           "cullface": "up"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#film",
-          "cullface": "down"
         }
       }
     }
