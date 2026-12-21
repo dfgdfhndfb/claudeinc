@@ -122,6 +122,7 @@ public final class ProjectileTraits {
     private final int markTicks;
     private final int starfall;
     private final float starfallShare;
+    private final float soak;
     @Nullable
     private final Split hitSplit;
     @Nullable
@@ -166,6 +167,7 @@ public final class ProjectileTraits {
         this.markTicks = b.markTicks;
         this.starfall = b.starfall;
         this.starfallShare = b.starfallShare;
+        this.soak = b.soak;
         this.hitSplit = b.hitSplit;
         this.flightSplit = b.flightSplit;
         this.flightSplitDelay = b.flightSplitDelay;
@@ -231,6 +233,7 @@ public final class ProjectileTraits {
         b.markTicks = Math.max(markTicks, other.markTicks);
         b.starfall = Math.max(starfall, other.starfall);
         b.starfallShare = Math.max(starfallShare, other.starfallShare);
+        b.soak = Math.max(soak, other.soak);
         b.hitSplit = bigger(hitSplit, other.hitSplit);
         b.flightSplit = bigger(flightSplit, other.flightSplit);
         b.flightSplitDelay = other.flightSplit != null && b.flightSplit == other.flightSplit
@@ -260,6 +263,8 @@ public final class ProjectileTraits {
         b.fields.clear();
         b.critters.clear();
         b.starfall = 0;
+        // A child's burst floods a smaller patch than its parent's.
+        b.soak = soak * 0.4f;
         b.flightSplit = null;
         b.flightSplitDelay = 0;
         b.innerShots = 0;
@@ -469,6 +474,15 @@ public final class ProjectileTraits {
         return starfallShare;
     }
 
+    /**
+     * How far round where it lands it floods the ground with soap, blocks (0: not at all). A projectile that soaks
+     * the ground leaves the mod's soap puddles there, and the first of a shot also spills soap that runs over the
+     * floor around.
+     */
+    public float soak() {
+        return soak;
+    }
+
     /** How it splits when it hits, or {@code null}. */
     @Nullable
     public Split hitSplit() {
@@ -624,6 +638,7 @@ public final class ProjectileTraits {
         private int markTicks;
         private int starfall;
         private float starfallShare;
+        private float soak;
         @Nullable
         private Split hitSplit;
         @Nullable
@@ -671,6 +686,7 @@ public final class ProjectileTraits {
             this.markTicks = t.markTicks;
             this.starfall = t.starfall;
             this.starfallShare = t.starfallShare;
+            this.soak = t.soak;
             this.hitSplit = t.hitSplit;
             this.flightSplit = t.flightSplit;
             this.flightSplitDelay = t.flightSplitDelay;
@@ -839,6 +855,15 @@ public final class ProjectileTraits {
             requireShare(share, "starfall share");
             this.starfall = stars;
             this.starfallShare = share;
+            return this;
+        }
+
+        /** Floods the ground round where it lands with soap, {@code radius} blocks out. */
+        public Builder soak(float radius) {
+            if (!(radius >= 0.0f) || !Float.isFinite(radius)) {
+                throw new IllegalArgumentException("a soak radius must be finite and not negative, was " + radius);
+            }
+            this.soak = radius;
             return this;
         }
 

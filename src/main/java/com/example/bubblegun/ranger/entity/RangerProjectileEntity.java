@@ -1,5 +1,6 @@
 package com.example.bubblegun.ranger.entity;
 
+import com.example.bubblegun.entity.SoapPuddles;
 import com.example.bubblegun.ranger.RangerCombat;
 import com.example.bubblegun.ranger.RangerHits;
 import com.example.bubblegun.ranger.RangerHits.HitSource;
@@ -17,6 +18,7 @@ import com.example.bubblegun.ranger.core.RangerLimits;
 import com.example.bubblegun.ranger.core.SplitBudget;
 import com.example.bubblegun.ranger.core.SpreadModel;
 import com.example.bubblegun.ranger.net.RangerImpactPayload;
+import com.example.bubblegun.ultimate.world.Spills;
 import com.example.bubblegun.visual.BubbleParticles;
 import com.example.bubblegun.visual.VisualFx;
 import net.minecraft.entity.Entity;
@@ -95,6 +97,8 @@ public class RangerProjectileEntity extends ProjectileEntity {
     private static final double BOUNCE_KEEP = 0.8;
     /** A struck body this many blocks wide or tall looks struck like a boss to clients. */
     private static final float BIG_BODY = 2.5f;
+    /** Spilled soap: puddle cells per square block of a soaking projectile's radius. */
+    private static final float SPILL_PER_SQUARE = 7.0f;
     private static final double SPLIT_SPEED = 1.2;
     private static final int SPLIT_LIFETIME = 24;
     private static final double SPLIT_SEEK_RANGE = 10.0;
@@ -656,12 +660,29 @@ public class RangerProjectileEntity extends ProjectileEntity {
             RangerFieldEntity.open(world, owner, field, at, damage * field.share(), traits.element(), weapon,
                     field.kind() == FieldKind.TIME_MARK ? struck : null);
         }
+        soak(world, at);
         hatch(world, owner, at, false);
         starfall(world, owner, at, struck);
         splitOnHit(world, owner, at, struck);
         miniBubbles(world, owner, at, struck);
         innerShots(world, owner, at, struck);
         pop(world);
+    }
+
+    /**
+     * Floods the ground round where it landed with soap: the mod's own puddles, and for the first projectile of a
+     * shot a spill that runs out over the floor (never uphill, hollows first) and dries like any puddle.
+     */
+    private void soak(ServerWorld world, Vec3d at) {
+        float radius = traits.soak();
+        if (radius <= 0.0f) {
+            return;
+        }
+        SoapPuddles.spread(world, at, radius);
+        if (generation == 0) {
+            Spills.spill(world, at.add(0.0, 0.5, 0.0), Math.round(radius * radius * SPILL_PER_SQUARE),
+                    radius * 2.2);
+        }
     }
 
     /**
@@ -761,6 +782,8 @@ public class RangerProjectileEntity extends ProjectileEntity {
     private ProjectileVisual splitVisual() {
         return switch (visual()) {
             case ARROW, BOLT, FOAM_BOLT, DRAGON_BOLT, STAR -> visual();
+            // The spear's burst throws large bubbles, each with a small water core; they burst again.
+            case TIDEBREAKER_SPEAR -> ProjectileVisual.GIANT_BUBBLE;
             default -> ProjectileVisual.MINI_BUBBLE;
         };
     }

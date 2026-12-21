@@ -26,6 +26,7 @@ public final class RangerLooks {
             Map.entry("celestial_starbow", new int[] {0xFFE38A, 0xFFFFFF}),
             Map.entry("draconic_annihilator", new int[] {0xFF4A2E, 0xFFD45A}),
             Map.entry("bubble_singularity_bow", new int[] {0xFFD45A, 0x2A3A9E}),
+            Map.entry("divine_tidebreaker", new int[] {0x3FE6E0, 0x7A4BFF}),
             Map.entry("foam_repeater", new int[] {0xF4F8FC, 0x5ADCEB}),
             Map.entry("twinshot_crossbow", new int[] {0x5ADCEB, 0xFF9632}),
             Map.entry("hydra_crossbow", new int[] {0x5AF5B0, 0x2E7C5A}),

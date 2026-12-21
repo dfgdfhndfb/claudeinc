@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate the data files of the ranger class: the damage type and its tags, item tags, the crafting recipes of
-all fifty weapons, the 31 kinds of ammunition (in packs), the six armour sets and the new materials, the
+all fifty-one weapons, the 31 kinds of ammunition (in packs), the six armour sets and the new materials, the
 advancements that unlock each recipe once the player gets its key material, the flat item models of the
 ammunition, materials and armour (the weapons' models come from tools/ranger_weapons), and the English and Russian
 translations (merged into the existing language files, other keys untouched).
@@ -153,6 +153,9 @@ WEAPONS: tuple[Weapon, ...] = (
     W("bubble_singularity_bow", "bow", 5, THREAD, SINGULARITY,
       ("Bubble Singularity", "Rings of energy round a rainbow heart.", "A full draw makes a singularity that pulls foes in, then bursts. Special: at once."),
       ("Пузырьковая сингулярность", "Кольца энергии вокруг радужной сердцевины.", "Полный заряд создаёт сингулярность: притягивает и взрывается. Особая: сразу.")),
+    W("divine_tidebreaker", "bow", 5, SOVEREIGN, mc("heart_of_the_sea"),
+      ("Divine Tidebreaker", "The Ocean's Wrath: limbs of living water round an abyssal vortex.", "A full draw looses the Tidebreaker Spear: it bursts like a bubble meteor, throws bubbles that burst again and floods the ground."),
+      ("Божественный Волнолом", "Гнев океана: плечи из живой воды вокруг бездонного вихря.", "Полный заряд — Копьё Волнолома: взрывается как пузырь-метеорит, разбрасывает лопающиеся пузыри и заливает землю.")),
     # Crossbows.
     W("foam_repeater", "crossbow", 1, F, C,
       ("Foam Repeater", "Compact, with a bubble magazine.", "Six foam bolts in quick succession; burst mode."),
@@ -632,8 +635,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     data = args.resources / "data"
     assets = args.resources / "assets" / MOD_ID
-    if len(WEAPONS) != 50 or len(AMMO) != 31:
-        print(f"error: expected 50 weapons and 31 kinds of ammunition, have {len(WEAPONS)} and {len(AMMO)}",
+    if len(WEAPONS) != 51 or len(AMMO) != 31:
+        print(f"error: expected 51 weapons and 31 kinds of ammunition, have {len(WEAPONS)} and {len(AMMO)}",
               file=sys.stderr)
         return 1
     try:

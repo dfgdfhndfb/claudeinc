@@ -1350,5 +1350,8 @@
   "subtitles.bubblegun.ultimate.singularity_pull": "Сингулярность затягивает всё вокруг",
   "subtitles.bubblegun.ultimate.singularity_collapse": "Сингулярность схлопывается",
   "subtitles.bubblegun.ultimate.singularity_release": "Бездонное извержение",
-  "subtitles.bubblegun.ultimate.fade": "Энергия затухает"
+  "subtitles.bubblegun.ultimate.fade": "Энергия затухает",
+  "item.bubblegun.divine_tidebreaker": "Божественный Волнолом",
+  "item.bubblegun.divine_tidebreaker.role": "Гнев океана: плечи из живой воды вокруг бездонного вихря.",
+  "item.bubblegun.divine_tidebreaker.special": "Полный заряд — Копьё Волнолома: взрывается как пузырь-метеорит, разбрасывает лопающиеся пузыри и заливает землю."
 }

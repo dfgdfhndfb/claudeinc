@@ -32,7 +32,9 @@ public enum ProjectileVisual {
     /** A dark orb with rainbow rings that becomes a singularity. */
     SINGULARITY_ORB,
     /** A glob of unstable foam. */
-    FOAM_GLOB;
+    FOAM_GLOB,
+    /** The Divine Tidebreaker's spear of compressed water and soap, wrapped in a rotating current. */
+    TIDEBREAKER_SPEAR;
 
     private static final ProjectileVisual[] VALUES = values();
 

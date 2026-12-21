@@ -21,7 +21,7 @@ class RangerSpecsTest {
 
     @Test
     void everyRosterWeaponHasExactlyOneSpecInRosterOrder() {
-        assertEquals(50, RangerRoster.ALL.size());
+        assertEquals(51, RangerRoster.ALL.size());
         assertEquals(RangerRoster.ALL.size(), RangerSpecs.ALL.size());
         for (int i = 0; i < RangerRoster.ALL.size(); i++) {
             RangerRoster.Entry entry = RangerRoster.ALL.get(i);

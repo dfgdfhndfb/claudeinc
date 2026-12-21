@@ -1350,5 +1350,8 @@
   "subtitles.bubblegun.ultimate.singularity_pull": "Singularity pulls everything in",
   "subtitles.bubblegun.ultimate.singularity_collapse": "Singularity collapses",
   "subtitles.bubblegun.ultimate.singularity_release": "Abyssal eruption",
-  "subtitles.bubblegun.ultimate.fade": "Energy fades"
+  "subtitles.bubblegun.ultimate.fade": "Energy fades",
+  "item.bubblegun.divine_tidebreaker": "Divine Tidebreaker",
+  "item.bubblegun.divine_tidebreaker.role": "The Ocean's Wrath: limbs of living water round an abyssal vortex.",
+  "item.bubblegun.divine_tidebreaker.special": "A full draw looses the Tidebreaker Spear: it bursts like a bubble meteor, throws bubbles that burst again and floods the ground."
 }

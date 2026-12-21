@@ -63,6 +63,7 @@ public final class RangerStyles {
             case STAR -> "celestial";
             case SINGULARITY_ORB -> "singularity";
             case FOAM_GLOB -> "explosive";
+            case TIDEBREAKER_SPEAR -> "tidal";
         };
         boolean plain = switch (visual) {
             case ARROW, BOLT, FOAM_BOLT, BUBBLE, MINI_BUBBLE, PEARL -> true;

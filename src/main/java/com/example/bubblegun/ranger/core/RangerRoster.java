@@ -16,12 +16,13 @@ public final class RangerRoster {
      * @param category its kind
      * @param rarity   its rarity
      * @param stage    progression stage 1..5
-     * @param order    its place within its category, 1 (first found) to 10 (the category's final weapon)
+     * @param order    its place within its category, 1 (first found) to 10 (the category's final weapon); the
+     *                 legendary Divine Tidebreaker stands beyond the bows' line as 11
      */
     public record Entry(String id, WeaponCategory category, RangerRarity rarity, int stage, int order) {
     }
 
-    /** Every weapon, by category (bows, crossbows, pistols, rifles, sniper rifles), each in progression order. */
+    /** Every weapon (fifty, plus the legendary Divine Tidebreaker), by category (bows, crossbows, pistols, rifles, sniper rifles), each in progression order. */
     public static final List<Entry> ALL = List.of(
             new Entry("bubblewood_bow", WeaponCategory.BOW, RangerRarity.COMMON, 1, 1),
             new Entry("serpent_longbow", WeaponCategory.BOW, RangerRarity.UNCOMMON, 1, 2),
@@ -33,6 +34,7 @@ public final class RangerRoster {
             new Entry("celestial_starbow", WeaponCategory.BOW, RangerRarity.LEGENDARY, 4, 8),
             new Entry("draconic_annihilator", WeaponCategory.BOW, RangerRarity.MYTHIC, 5, 9),
             new Entry("bubble_singularity_bow", WeaponCategory.BOW, RangerRarity.SUPREME, 5, 10),
+            new Entry("divine_tidebreaker", WeaponCategory.BOW, RangerRarity.SUPREME, 5, 11),
             new Entry("foam_repeater", WeaponCategory.CROSSBOW, RangerRarity.COMMON, 1, 1),
             new Entry("twinshot_crossbow", WeaponCategory.CROSSBOW, RangerRarity.UNCOMMON, 1, 2),
             new Entry("hydra_crossbow", WeaponCategory.CROSSBOW, RangerRarity.UNCOMMON, 2, 3),

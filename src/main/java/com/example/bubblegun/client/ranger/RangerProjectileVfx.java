@@ -52,6 +52,7 @@ public final class RangerProjectileVfx {
             case MINI_BUBBLE -> "bubble";
             case RAIL_BUBBLE -> "rail";
             case SINGULARITY_ORB -> "singularity";
+            case TIDEBREAKER_SPEAR -> "harpoon";
             default -> visual.name().toLowerCase(Locale.ROOT);
         };
     }

@@ -62,6 +62,7 @@ public final class ProjectileModels {
             case STAR -> new Look("star", 1.0f, 1.0f);
             case SINGULARITY_ORB -> new Look("singularity_core", 1.0f, 1.0f);
             case FOAM_GLOB -> new Look("bubble_round", 1.3f, 1.0f);
+            case TIDEBREAKER_SPEAR -> new Look("tidebreaker_spear", 1.0f, 1.0f);
         };
     }
 

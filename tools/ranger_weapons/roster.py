@@ -20,6 +20,7 @@ MODES: dict[str, tuple[str, ...]] = {
     "frostfoam_bow": ("charged",), "ember_bubble_bow": ("charged",), "hydra_splitter": ("charged",),
     "abyssal_eclipse_bow": ("charged",), "celestial_starbow": ("charged",),
     "draconic_annihilator": ("charged", "special"), "bubble_singularity_bow": ("charged", "special"),
+    "divine_tidebreaker": ("charged",),
     "foam_repeater": ("single", "burst"), "twinshot_crossbow": ("single", "burst"),
     "hydra_crossbow": ("single", "spread"), "bubble_harpoon": ("single",), "frostbite_launcher": ("single",),
     "explosive_foam_crossbow": ("single", "explosive"), "chain_reaper": ("single",), "phantom_bolt": ("single",),
