@@ -3,7 +3,10 @@ package com.example.bubblegun.ultimate;
 import com.example.bubblegun.BubbleGunMod;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -27,10 +30,17 @@ import java.nio.file.Path;
 public final class UltimateConfig {
 
     private static final String FILE_NAME = "bubblegun-ultimate.json";
+    /** The file layout written now; files from older versions are brought up to it on load ({@link #migrate}). */
+    static final int VERSION = 2;
+    /** The cooldowns version 1 shipped with, seconds: a file still holding them gets the new, shorter ones. */
+    private static final int OLD_APOCALYPSE_COOLDOWN = 180;
+    private static final int OLD_SINGULARITY_COOLDOWN = 120;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private static UltimateConfig current = new UltimateConfig().sanitized();
 
+    /** The file layout this config was written in (files from before versioning have none: version 1). */
+    public int version = VERSION;
     /** Whether players get the choice screen when they first join (they can always open it later). */
     public boolean promptOnJoin = true;
     /** Whether a player may switch to the other ultimate after choosing (cooldown is kept). */
@@ -67,7 +77,7 @@ public final class UltimateConfig {
         public double craterRadius = 10.0;
         public double craterDepth = 4.0;
         public double castRange = 72.0;
-        public int cooldownSeconds = 180;
+        public int cooldownSeconds = 60;
         public double prepareSeconds = 2.0;
         public double formSeconds = 2.0;
         public double fallSeconds = 2.5;
@@ -107,7 +117,7 @@ public final class UltimateConfig {
         public double hover = 4.0;
         public double craterRadius = 6.0;
         public double castRange = 56.0;
-        public int cooldownSeconds = 120;
+        public int cooldownSeconds = 45;
         public double seedSeconds = 0.8;
         public double growSeconds = 1.2;
         public double pullSeconds = 2.5;
@@ -140,11 +150,11 @@ public final class UltimateConfig {
         UltimateConfig loaded = new UltimateConfig();
         if (Files.exists(file)) {
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                UltimateConfig parsed = GSON.fromJson(reader, UltimateConfig.class);
-                if (parsed != null) {
-                    loaded = parsed;
+                JsonElement json = JsonParser.parseReader(reader);
+                if (json.isJsonObject()) {
+                    loaded = parse(json.getAsJsonObject());
                 }
-            } catch (IOException | JsonParseException exception) {
+            } catch (IOException | JsonParseException | IllegalStateException exception) {
                 BubbleGunMod.LOGGER.warn("Could not read {}, using the default ultimate settings", file, exception);
             }
         }
@@ -157,6 +167,31 @@ public final class UltimateConfig {
         } catch (IOException exception) {
             BubbleGunMod.LOGGER.warn("Could not write {}", file, exception);
         }
+    }
+
+    /** Reads a config file's contents, bringing an older file up to the current version. */
+    static UltimateConfig parse(JsonObject json) {
+        JsonElement versionField = json.get("version");
+        int fileVersion = versionField != null && versionField.isJsonPrimitive() ? versionField.getAsInt() : 1;
+        UltimateConfig parsed = GSON.fromJson(json, UltimateConfig.class);
+        return parsed.migrate(fileVersion);
+    }
+
+    /**
+     * Brings values written by an older version up to date. Version 2 shortened the cooldowns (3 and 2 minutes were
+     * too long): a file that still holds the old defaults gets the new ones, while a value someone set by hand stays.
+     */
+    UltimateConfig migrate(int fileVersion) {
+        if (fileVersion < 2) {
+            if (apocalypse != null && apocalypse.cooldownSeconds == OLD_APOCALYPSE_COOLDOWN) {
+                apocalypse.cooldownSeconds = new Apocalypse().cooldownSeconds;
+            }
+            if (singularity != null && singularity.cooldownSeconds == OLD_SINGULARITY_COOLDOWN) {
+                singularity.cooldownSeconds = new Singularity().cooldownSeconds;
+            }
+        }
+        version = VERSION;
+        return this;
     }
 
     /** This config with missing sections filled in and every value clamped to a sane range. */
