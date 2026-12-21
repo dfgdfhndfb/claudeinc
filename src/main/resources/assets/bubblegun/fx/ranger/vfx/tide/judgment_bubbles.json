@@ -1,0 +1,16 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "bubble", "lifetime": [1.5, 3.0], "size": [[0, 0.08], [0.25, 0.2], [1, 0.17]], "alpha": [[0, 1], [0.85, 1], [1, 0]], "speed": [3.0, 14.0], "direction": "random", "drag": 1.8, "turbulence": 0.8, "gravity": -0.6, "color": "#BFFAF6", "thickness": 480, "on_death": "ranger/pop"},
+      "count": 60
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": [2.0, 3.0], "size": [[0, 0.2], [0.2, 0.5], [1, 0.45]], "color": "#BFFAF6", "speed": [4.0, 10.0], "direction": "random", "gravity": -0.4, "drag": 1.6, "thickness": 480},
+      "count": 24
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": [2.5, 3.5], "size": [[0, 0.4], [0.2, 1.1], [1, 1.0]], "color": "#BFFAF6", "speed": [2.0, 5.0], "direction": "random", "gravity": -0.3, "drag": 1.2, "thickness": 480},
+      "count": 8
+    }
+  ]
+}

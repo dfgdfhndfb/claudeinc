@@ -1,0 +1,8 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "ribbon", "lifetime": 0.35, "texture": "trail", "material": "emissive", "glow": 2.2, "ribbon": {"length": 10, "width": 0.02}, "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 0.9], [0.7, 0.72], [1, 0]], "speed": [1.5, 1.8], "direction": "aim", "spread": 8, "speed_over_life": [[0, -1], [1, -1]]},
+      "count": 2
+    }
+  ]
+}

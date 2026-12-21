@@ -140,7 +140,7 @@ class ShippedProfilesTest {
             assertTrue(base != null, "missing base/" + archetype);
             assertTrue(base.archetype().equals(archetype), "base/" + archetype + " says it is " + base.archetype());
         }
-        assertTrue(RangerRoster.ALL.size() == 50, "the roster has its fifty weapons");
+        assertTrue(RangerRoster.ALL.size() == 51, "the roster has its fifty weapons and the Divine Tidebreaker");
         for (RangerRoster.Entry weapon : RangerRoster.ALL) {
             JsonObject file = files.get(weapon.id());
             assertTrue(file != null, "missing the profile of " + weapon.id());

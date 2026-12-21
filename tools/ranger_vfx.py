@@ -10,14 +10,17 @@ Writes, from one description, so that the profiles, effects, sprites and sounds 
   bursts (A), a piercing shot flashes and leaves a wake where it passes through (B), an explosion is staged from
   contact through core, shell, wave, fragments and cloud to fading embers (C), a homing shot marks its target (D),
   a splitter grows segments and opens (E), a living shot tears its membrane and forms a creature (F);
-* ``vfx/projectile/<weapon>.json`` for all fifty weapons of ``RangerRoster`` (and ``<weapon>_charged.json`` for the
-  six whose full charge flies as another shape): ``extends`` its base, the weapon's palette (``palette.py`` and the
+* ``vfx/projectile/<weapon>.json`` for every weapon of ``RangerRoster`` (and ``<weapon>_charged.json`` for those
+  whose full charge flies as another shape): ``extends`` its base, the weapon's palette (``palette.py`` and the
   server's ``RangerLooks``), its element's flavour and its rarity's layers - Common modest but complete, every
   rarity above adding shells, trail layers, cues and size, Supreme the full rainbow. Only what differs from the base
   is written; the generator checks that the merged profile is exactly what it described;
 * ``vfx/projectile/special/<attack>.json`` - the five cinematic attacks (docs/ranger/VFX.md section 6): what each
   stage the server sends plays (``stages``) and their virtual projectiles' trails; and
   ``vfx/projectile/sovereign_handcannon/<look>.json`` - the four looks of Gate of Bubbles' volley;
+* the Divine Tidebreaker's water arrow, its full draw's Tidebreaker Spear and the spear's two bubble looks
+  (``divine_tidebreaker/giant_bubble``, ``mini_bubble``), with their own effects (``fx/ranger/vfx/tide``) and
+  sounds (``ranger.vfx.special.tide_*``);
 * ``fx/ranger/vfx/**.json`` - the BubbleFX effects the cues play (charge vortices, release flashes, impact cores,
   shock rings, fragments, after-glows, lock marks, shell openings, split segments, transformations, explosion
   stages) and each element style's trail motes, bursts and residue;
@@ -46,7 +49,7 @@ import math
 import re
 import sys
 import zlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
@@ -689,6 +692,105 @@ def _flare() -> Image.Image:
     return image
 
 
+def _crest() -> Image.Image:
+    """An ocean wave's crest curling over: a thick band winding in on itself, foam-white on its outer edge, its
+    body lit and shaded, a heavy swell under it and spray flying off the curl."""
+    image = _image(32)
+    cx, cy = 15.0, 14.0
+    steps = 160
+    for index in range(steps):
+        t = index / (steps - 1)
+        angle = -0.15 * math.pi + t * 1.65 * math.pi
+        reach = 11.5 - 6.5 * t
+        width = 4.2 - 3.0 * t
+        x = cx + reach * math.cos(angle)
+        y = cy + reach * math.sin(angle) * 0.9
+        nx, ny = math.cos(angle), math.sin(angle)
+        for offset in range(-int(width * 2), int(width * 2) + 1):
+            depth = offset / 2.0
+            if abs(depth) > width:
+                continue
+            px, py = int(round(x + nx * depth)), int(round(y + ny * depth))
+            level = "4" if depth > width - 1.1 else "5" if depth < -width + 1.0 else "3"
+            if level == "3" or image.getpixel((min(31, max(0, px)), min(31, max(0, py))))[3] == 0:
+                _put(image, px, py, level)
+    for x in range(32):
+        top = 24 + round(1.5 * math.sin(x / 3.0))
+        for y in range(top, 30):
+            _put(image, x, y, "4" if y == top else "3" if y < top + 3 else "5")
+    for x, y in ((9, 4), (7, 6), (12, 3), (5, 9), (10, 7)):
+        _put(image, x, y, "4")
+        _put(image, x + 1, y, "2")
+    return image
+
+
+def _drop() -> Image.Image:
+    """A drop of water: a round belly drawn up to a point, lit at its upper left, shaded at its lower right, with
+    a glint."""
+    image = _image(16)
+    for y in range(16):
+        for x in range(16):
+            px, py = x + 0.5, y + 0.5
+            if py >= 9.5:
+                inside = math.hypot(px - 8.0, py - 9.5) <= 4.6
+            else:
+                half = 4.6 * max(0.0, (py - 1.5) / 8.0) ** 0.8
+                inside = abs(px - 8.0) <= half and py >= 1.5
+            if not inside:
+                continue
+            slope = (px - 8.0) + (py - 10.0)
+            _put(image, x, y, "5" if slope > 3.5 else "4" if slope < -4.0 else "3")
+    for x, y in ((6, 8), (6, 9), (7, 7)):
+        _put(image, x, y, "4")
+    return image
+
+
+def _tilt_ring() -> Image.Image:
+    """A ring of soap film seen at a slant: a tilted ellipse, its near half bright and thick, its far half thin,
+    with a few glints along it."""
+    image = _image(32)
+    tilt = math.radians(-20.0)
+    for y in range(32):
+        for x in range(32):
+            px, py = x + 0.5 - 16.0, y + 0.5 - 16.0
+            u = px * math.cos(tilt) - py * math.sin(tilt)
+            v = px * math.sin(tilt) + py * math.cos(tilt)
+            value = math.hypot(u / 14.0, v / 5.5)
+            near = v > 0
+            if abs(value - 1.0) < (0.11 if near else 0.06):
+                _put(image, x, y, "4" if near else "2")
+            elif near and abs(value - 0.86) < 0.05:
+                _put(image, x, y, "1")
+    for x, y in ((5, 19), (16, 22), (26, 15)):
+        _put(image, x, y, "4")
+    return image
+
+
+def _vortex() -> Image.Image:
+    """A whirlpool of water: three thick arms curling into a bright eye, foam beads at their outer tips."""
+    image = _image(32)
+    for arm in range(3):
+        start = arm * 2.0 * math.pi / 3.0
+        for index in range(150):
+            t = index / 149
+            angle = start + t * 1.7 * math.pi
+            reach = 2.0 + t * 12.5
+            width = 2.4 - 1.4 * t
+            x = 16.0 + reach * math.cos(angle)
+            y = 16.0 + reach * math.sin(angle)
+            for oy in range(-3, 4):
+                for ox in range(-3, 4):
+                    distance = math.hypot(ox, oy)
+                    if distance <= width:
+                        _put(image, int(x) + ox, int(y) + oy, "4" if distance < width * 0.45 else "3")
+        tip = start + 1.7 * math.pi
+        _put(image, int(16.0 + 15.0 * math.cos(tip)), int(16.0 + 15.0 * math.sin(tip)), "4")
+    for y in range(14, 18):
+        for x in range(14, 18):
+            _put(image, x, y, "4")
+    return image
+
+
 SPRITES: dict[str, Callable[[], Image.Image]] = {
     "shard": _shard,
     "ember": _ember,
@@ -706,6 +808,10 @@ SPRITES: dict[str, Callable[[], Image.Image]] = {
     "swirl": _swirl,
     "segment": _segment,
     "flare": _flare,
+    "crest": _crest,
+    "drop": _drop,
+    "tilt_ring": _tilt_ring,
+    "vortex": _vortex,
 }
 """Every sprite by name (``textures/fx/vfx/<name>.png``)."""
 
@@ -1488,6 +1594,7 @@ STYLES: dict[str, Style] = {style.name: style for style in (
     Style("rainbow", False, (RAINBOW, RAINBOW, "#6A5AB8"), "star", "drift", False, False, "radiant"),
     Style("phantom", False, ("#F4FAFF", "#B8D0FF", "#6A80C8"), "soft", "drift", False, True, "space"),
     Style("hydra", False, ("#E0FFF0", "#5AF5B0", "#0E4A30"), "scale", "orbit", True, False, "living"),
+    Style("tidal", False, ("#EFFFFD", "#3FE6E0", "#3A2A9E"), "drop", "fall", False, True, "bubble"),
 )}
 """Every element style by id."""
 
@@ -1650,10 +1757,12 @@ def all_effects() -> dict[str, Effect]:
     effects["trail_rainbow"] = rainbow_trail()
     effects["trail_glints"] = glint_trail()
     effects.update(special_effects())
+    effects.update(tide_effects())
     return effects
 
 
-TRAIL_EMITTERS = {"trail_rainbow", "trail_glints"} | {f"style/{name}_trail" for name in STYLES}
+TRAIL_EMITTERS = {"trail_rainbow", "trail_glints"} | {f"style/{name}_trail" for name in STYLES} | {
+    "tide/spear_wake", "tide/spear_vortex", "tide/bubble_core"}
 """Effects that run along a projectile's flight (their streams last while it flies); every other effect is a
 phase cue played once and must end by itself."""
 
@@ -1676,7 +1785,8 @@ def validate_effects(effects: dict[str, Effect], known: set[str]) -> None:
                 particle["texture"] = "soft"
             if name not in TRAIL_EMITTERS and emitter.get("mode") == "stream" and not emitter.get("duration"):
                 raise VfxError(f"{name}.emitters[{index}]: a phase effect's stream needs a duration")
-            if particle.get("type") == "ribbon":
+            if particle.get("type") == "ribbon" and not name.startswith("tide/"):
+                # The Tidebreaker's water streams trace their own flight; elsewhere ribbons are the trail renderer's.
                 raise VfxError(f"{name}: ribbons are the trail renderer's layers, not phase effects")
         for part in ("flash",):
             if effect.get(part, {}).get("loop"):
@@ -1700,7 +1810,7 @@ STYLE_OF_SIGNATURE = {
     "singularity": "singularity", "foam": "foam", "twin": "bubble", "harpoon": "bubble", "explosive": "foam",
     "chain": "electric", "phantom": "phantom", "beast": "living", "revolver": "bubble", "venom": "venom",
     "portal": "portal", "jelly": "electric", "sovereign": "celestial", "hive": "hive", "chaos": "chaos",
-    "pearl": "pearl", "rail": "electric", "time": "chrono",
+    "pearl": "pearl", "rail": "electric", "time": "chrono", "tidal": "tidal",
 }
 """Each weapon signature of ``ranger_fx.SIGNATURES`` played as an element style."""
 
@@ -1721,6 +1831,7 @@ ARCHETYPE_OF_WEAPON = {
     "pearlshot": "pearl", "frostbite_sniper": "explosive", "venom_longshot": "pearl", "bubble_rail": "rail",
     "portal_piercer": "homing", "celestial_longbow_rifle": "pearl", "abyssal_executioner": "piercing",
     "draconic_obliterator": "dragon_bolt", "timebreaker": "pearl", "bubble_singularity_cannon": "pearl",
+    "divine_tidebreaker": "arrow",
 }
 """Each weapon's archetype: its projectile's shape (``ProjectileVisual``) and what it does (homing, splitting,
 exploding, piercing, coming alive). Checked against the specs' visuals and traits in ``check_archetypes``."""
@@ -1729,6 +1840,7 @@ VISUAL_ARCHETYPE = {
     "ARROW": "arrow", "BOLT": "bolt", "FOAM_BOLT": "bolt", "BUBBLE": "bubble", "MINI_BUBBLE": "bubble",
     "GIANT_BUBBLE": "giant_bubble", "PEARL": "pearl", "HARPOON": "harpoon", "DRAGON_BOLT": "dragon_bolt",
     "RAIL_BUBBLE": "rail", "STAR": "star", "SINGULARITY_ORB": "singularity", "FOAM_GLOB": "foam_glob",
+    "TIDEBREAKER_SPEAR": "harpoon",
 }
 """The base of each ``ProjectileVisual`` when no trait asks for another archetype."""
 
@@ -1789,7 +1901,7 @@ def load_weapon_infos() -> list[WeaponInfo]:
         block = blocks.get(weapon.id)
         if block is None:
             raise VfxError(f"{weapon.id} has no spec in RangerSpecs")
-        if weapon.id not in WEAPON_PALETTES:
+        if weapon.id not in WEAPON_PALETTES and weapon.id not in OWN_PALETTES:
             raise VfxError(f"{weapon.id} has no palette in palette.py")
         visual_match = re.search(r"\.visual\(ProjectileVisual\.(\w+)", block)
         charged_match = re.search(r"\.fullChargeVisual\(ProjectileVisual\.(\w+)", block)
@@ -1845,6 +1957,8 @@ def check_archetypes(infos: list[WeaponInfo]) -> None:
 def weapon_palette(info: WeaponInfo) -> dict[str, str]:
     """A weapon's profile palette: ``core`` its hottest accent, ``shell`` and ``accent`` the colours the server
     gives its shots (``RangerLooks``), ``glow`` its energy colour and ``deep`` its deepest shade (palette.py)."""
+    if info.id in OWN_PALETTES:
+        return dict(OWN_PALETTES[info.id])
     colours = WEAPON_PALETTES[info.id]
     return {"core": _hex(colours.accent_hot), "shell": info.primary, "accent": info.secondary,
             "glow": _hex(colours.energy), "deep": _hex(colours.accent_deep)}
@@ -3037,6 +3151,9 @@ def catalogue_profiles(infos: list[WeaponInfo]) -> dict[str, Json]:
         files[f"special/{attack}"] = build()
     for form in GATE_FORMS:
         files[f"{GATE_WEAPON}/{form}"] = gate_form_profile(form, full_bases)
+    for info in infos:
+        if info.id == TIDE_WEAPON:
+            files.update(tide_profiles(info, full_bases))
     for profile_id in files:
         resolved = resolve(profile_id, files)
         expected = full_bases.get(profile_id[len("base/"):]) if profile_id.startswith("base/") else None
@@ -3314,9 +3431,20 @@ SPECIAL_SOUNDS: dict[str, tuple[int, str, str]] = {
     "armageddon_launch": (1, "Core launches", "Ядро срывается"),
     "armageddon_impact": (2, "Core strikes", "Удар ядра"),
     "armageddon_finale": (1, "Rainbow wave", "Радужная волна"),
+    "tide_awaken": (1, "The ocean awakens in the bow", "В луке пробуждается океан"),
+    "tide_charge": (1, "Water gathers on the arrow", "Вода собирается на стреле"),
+    "tide_full": (1, "The bow strains to hold the ocean", "Лук едва сдерживает океан"),
+    "tide_release": (2, "Tidebreaker Spear tears loose", "Копьё Волнолома срывается"),
+    "tide_flight": (1, "Spear roars like a current", "Копьё ревёт, как течение"),
+    "tide_judgment": (2, "The Ocean's Judgment", "Суд океана"),
+    "tide_scatter": (1, "Large bubbles burst out of the foam", "Из пены вырываются крупные пузыри"),
+    "tide_burst": (3, "Large bubble bursts", "Лопается крупный пузырь"),
+    "tide_pop": (4, "Small bubbles pop", "Лопаются мелкие пузыри"),
+    "tide_settle": (1, "Foam settles", "Оседает пена"),
+    "tide_arrow": (2, "Water arrow splashes", "Всплеск водяной стрелы"),
 }
 """Every special sound by name (``ranger.vfx.special.<name>``): its number of takes and its English and Russian
-subtitle."""
+subtitle. The Divine Tidebreaker's own sounds (``tide_*``) live here too."""
 
 
 def special_sound(name: str, at: float = 0.0, *, volume: float = 1.0, pitch: float = 1.0,
@@ -3647,6 +3775,597 @@ def gate_form_profile(form: str, full_bases: dict[str, Json]) -> Json:
     if merge(full_bases[base_name], {key: value for key, value in written.items() if key != "extends"}) != full:
         raise VfxError(f"{GATE_WEAPON}/{form} does not merge into its description")
     return written
+
+
+# ===============================================================================================================
+# Divine Tidebreaker - The Ocean's Wrath (fx/ranger/vfx/tide/*). A plain draw looses a water arrow; a full draw the
+# Tidebreaker Spear, which bursts in the Ocean's Judgment, throws out six large bubbles that burst and split into
+# small ones, and floods the ground. The client's code draws the frames (the huge sphere swelling and cracking, the
+# spherical shock wave, the tilted film rings, the big fragments, the spiral streams, the pressure wave; a small
+# sphere and rings for every large bubble); these effects and sounds go on top of them.
+# ===============================================================================================================
+
+TIDE_WEAPON = "divine_tidebreaker"
+TIDE_TEAL = "#3FE6E0"
+TIDE_VIOLET = "#7A4BFF"
+TIDE_PALETTE = {"core": "#EFFFFD", "shell": TIDE_TEAL, "rim": "#9AF4FF", "glow": "#5AF0FF", "accent": TIDE_VIOLET,
+                "foam": "#F2FBFF", "deep": "#123A6E"}
+"""The Ocean's Wrath: a white-hot core, the server's turquoise and violet (``RangerLooks``), a sky-blue rim, a
+bright water glow, pearl foam and the deep sea. The code colours the spear's frames from it."""
+TIDE_WATER = [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.6, TIDE_TEAL], [1, "#2A6AB8"]]
+"""Water over a particle's life: white spray to turquoise to deep blue."""
+TIDE_FILM = [[0, "#9AF4FF"], [0.3, TIDE_TEAL], [0.55, "#B49CFF"], [0.8, "#FF9FE0"], [1, "#FFE6A0"]]
+"""The film's rainbow, starting in the sea's colours."""
+PEARL_FOAM = [[0, "#FFFFFF"], [0.5, "#EAF4FF"], [1, "#C8D4EC"]]
+TIDE_FILM_THICKNESS = 480
+TIDE_CHARGE_SECONDS = 1.6
+"""The full draw (``RangerSpecs``: 32 ticks)."""
+TIDE_HOLD_SECONDS = 3.6
+"""How long the full draw's straining mass keeps going while the string is held."""
+TIDE_CHILDREN = ("giant_bubble", "mini_bubble")
+"""The spear's split looks (``ProjectileVisual`` in lower case): their profiles are ``divine_tidebreaker/<look>``."""
+MINI_RANK = 2
+"""The small bubbles come by the dozen: they are dressed with a Rare's few shells, not a Supreme's many."""
+OWN_PALETTES = {TIDE_WEAPON: TIDE_PALETTE}
+"""Weapons whose profiles carry a palette of their own rather than one built from palette.py."""
+
+
+def tide_area(radius: float, angle: float = 15.0) -> dict:
+    """A level disc filled evenly (a cone's base): particles born on it go out upwards within ``angle`` degrees."""
+    return {"type": "cone", "radius": radius, "angle": angle, "axis": [0, 1, 0]}
+
+
+def jet(count: int, speed: tuple[float, float], colour, *, life, width: float, length: int, direction="aim",
+        spread: float = 0.0, gravity: float = 0.0, drag: float = 0.0, shape: dict | None = None,
+        orbit: tuple[float, float] | None = None, speed_over_life=None, alpha: float = 0.85,
+        glow_power: float = 1.8, delay: float = 0.0, rate: float = 0.0, duration: float = 0.0) -> Emitter:
+    """Streams of water that trace their own flight (ribbons): jets, arcs, spirals (with ``orbit``)."""
+    if not 2 <= length <= ranger_fx.MAX_RIBBON:
+        raise VfxError(f"a jet's length must be 2..{ranger_fx.MAX_RIBBON}")
+    particle: dict = {"type": "ribbon", "lifetime": list(life) if isinstance(life, tuple) else life,
+                      "texture": "trail", "material": "emissive", "glow": glow_power,
+                      "ribbon": {"length": length, "width": width}, "color": colour,
+                      "alpha": [[0, alpha], [0.7, alpha * 0.8], [1, 0]], "speed": list(speed),
+                      "direction": direction}
+    for key, value in (("spread", spread), ("gravity", gravity), ("drag", drag)):
+        if value:
+            particle[key] = value
+    if orbit is not None:
+        particle["orbit"] = {"radius": orbit[0], "speed": orbit[1]}
+    if speed_over_life is not None:
+        particle["speed_over_life"] = speed_over_life
+    emitter: Emitter = {"particle": particle}
+    if shape is not None:
+        emitter["shape"] = shape
+    if rate:
+        emitter.update({"mode": "stream", "rate": rate})
+        if duration:
+            emitter["duration"] = duration
+    else:
+        emitter["count"] = count
+    if delay:
+        emitter["delay"] = delay
+    return emitter
+
+
+def with_pop(emitter: Emitter) -> Emitter:
+    """The emitter's soap bubbles end in the little splash every ranger bubble ends with (``ranger/pop``)."""
+    emitter["particle"]["on_death"] = f"{ranger_fx.FOLDER}/pop"
+    return emitter
+
+
+BACK = [[0, -1], [1, -1]]
+"""``speed_over_life`` that sends an aimed particle the other way (back at the bow)."""
+
+
+def water_drops(count: int, speed: tuple[float, float], *, size: float, life: tuple[float, float],
+                direction="aim", spread: float = 0.0, gravity: float = 9.0, shape: dict | None = None,
+                speed_over_life=None, orbit: tuple[float, float] | None = None, turbulence: float = 0.0,
+                colour=None, collide: bool = False, rate: float = 0.0, duration: float = 0.0,
+                delay: float = 0.0) -> Emitter:
+    """Water drops (``drop``): spray, a ring of drops circling, drops flung back."""
+    emitter = sprite(tex("drop"), life, [[0, size], [1, size * 0.6]], colour or TIDE_WATER, count=count,
+                     material="translucent", alpha=[[0, 0.95], [0.8, 0.85], [1, 0]], speed=speed,
+                     direction=direction, spread=spread, gravity=gravity, drag=0.8, turbulence=turbulence,
+                     shape=shape, speed_over_life=speed_over_life, orbit=orbit, collide=collide,
+                     bounce=0.3 if collide else 0.0, rate=rate, duration=duration, delay=delay)
+    return emitter
+
+
+def pearl_foam(count: int, *, size: float, life: tuple[float, float], speed: tuple[float, float],
+               direction="outward", shape: dict | None = None, gravity: float = -0.15, drag: float = 1.4,
+               alpha: float = 0.85, rate: float = 0.0, duration: float = 0.0, delay: float = 0.0) -> Emitter:
+    """Pearl foam lumps: they swell, drift and thin out, drawn translucent so they cover rather than glow."""
+    return sprite(tex("foam"), life, [[0, size * 0.35], [0.25, size * 0.8], [1, size]], PEARL_FOAM, count=count,
+                  material="translucent", alpha=[[0, alpha], [0.65, alpha * 0.7], [1, 0]], speed=speed,
+                  direction=direction, shape=shape, gravity=gravity, drag=drag, spin=(-40, 40), rate=rate,
+                  duration=duration, delay=delay)
+
+
+def _tide_charge() -> dict[str, Effect]:
+    return {
+        "awaken": {"emitters": [
+            water_drops(10, (0.0, 0.0), size=0.07, life=(0.7, 0.9), gravity=0.0, orbit=(0.35, 420)),
+            sprite("bubble", (0.4, 0.5), [[0, 0.02], [0.5, 0.05], [1, 0.03]], "#BFFAF6", count=8, kind="bubble",
+                   speed=(2.2, 2.6), direction="outward", speed_over_life=[[0, -1], [1, -1]],
+                   shape=sphere(1.1, True), film=TIDE_FILM_THICKNESS),
+            jet(2, (0.5, 0.8), TIDE_WATER, life=0.8, width=0.025, length=14, orbit=(0.22, 720), alpha=0.7),
+        ]},
+        "charge_swirl": {"emitters": [
+            water_drops(8, (0.0, 0.1), size=0.06, life=(0.4, 0.6), gravity=0.0, orbit=(0.3, 600)),
+            jet(2, (0.4, 0.7), TIDE_WATER, life=0.45, width=0.03, length=12, orbit=(0.2, -900), alpha=0.75),
+            sprite("bubble", 0.35, [[0, 0.02], [0.5, 0.05], [1, 0.02]], "#BFFAF6", count=5, kind="bubble",
+                   speed=(2.6, 3.0), direction="outward", speed_over_life=[[0, -1.2], [1, -1.6]],
+                   shape=sphere(0.9, True), film=TIDE_FILM_THICKNESS),
+        ]},
+        "charge_gather": {"emitters": [
+            sprite(tex("foam"), 0.45, [[0, 0.06], [0.6, 0.16], [1, 0.12]], PEARL_FOAM, count=3,
+                   material="translucent", alpha=[[0, 0], [0.3, 0.8], [1, 0]], shape=sphere(0.08),
+                   spin=(-90, 90)),
+            sprite("soft", 0.35, [[0, 0.15], [1, 0.35]], TIDE_TEAL, alpha=[[0, 0.45], [1, 0]], glow_power=2.0),
+        ]},
+        "charge_lines": {"emitters": [
+            jet(2, (1.5, 1.8), RAINBOW, life=0.35, width=0.02, length=10, spread=8, speed_over_life=BACK,
+                alpha=0.9, glow_power=2.2),
+        ]},
+        "full_flare": {"emitters": [
+            sprite(tex("tilt_ring"), 0.35, [[0, 0.2], [1, 1.4]], TIDE_FILM, alpha=[[0, 1], [1, 0]], spin=(-30, 30),
+                   glow_power=2.2),
+            sprite("ring", 0.3, [[0, 0.1], [1, 1.0]], TIDE_TEAL, alpha=[[0, 0.9], [1, 0]], glow_power=2.0),
+            water_drops(14, (1.0, 2.5), size=0.06, life=(0.3, 0.5), direction="random", gravity=4.0),
+        ], "flash": flash([[0, "#E0FFFFFF"], [0.4, argb(TIDE_TEAL, 160)], [1, argb(TIDE_VIOLET, 0)]],
+                          [[0, 0.3], [1, 1.0]], duration=0.15, glow_power=2.4),
+            "pulse": {"aberration": 0.2, "radius": 2, "duration": 0.25}},
+        "full_mass": {"emitters": [
+            sprite("bubble", 0.3, [[0, 0.5], [0.5, 0.75], [1, 0.55]], "#BFFAF6", kind="shell",
+                   alpha=[[0, 0.55], [1, 0.2]], film=TIDE_FILM_THICKNESS),
+            water_drops(8, (0.1, 0.3), size=0.05, life=(0.25, 0.35), direction="random", gravity=0.0,
+                        turbulence=6.0, orbit=(0.28, 900)),
+            sprite("spark", (0.15, 0.3), [[0, 0.05], [1, 0]], RAINBOW, count=4, speed=(0.5, 1.5),
+                   direction="random", glow_power=2.4),
+        ], "distortions": [distortion("sphere", 0.6, [[0, 0.15], [0.5, 0.28], [1, 0.15]], 0.3, noise=0.8)],
+            "shake": {"strength": 0.06, "radius": 2, "duration": 0.3}},
+    }
+
+
+def _tide_release() -> dict[str, Effect]:
+    return {
+        "release_blast": {"emitters": [
+            sprite(tex("shock"), 0.35, [[0, 0.3], [1, 3.2]], TIDE_FILM, alpha=[[0, 1], [1, 0]], glow_power=2.4),
+            sprite(tex("tilt_ring"), 0.4, [[0, 0.3], [1, 2.6]], TIDE_FILM, alpha=[[0, 0.9], [1, 0]], delay=0.04,
+                   spin=(-25, 25), glow_power=2.2),
+            sprite(tex("flare"), 0.14, [[0, 0.4], [0.3, 1.8], [1, 1.0]], "#E8FFFC", alpha=[[0, 1], [1, 0]],
+                   glow_power=3.0),
+            jet(8, (18.0, 26.0), TIDE_WATER, life=0.25, width=0.14, length=10, spread=12),
+            water_drops(30, (6.0, 12.0), size=0.09, life=(0.4, 0.7), spread=35, speed_over_life=BACK,
+                        gravity=6.0),
+            sprite("bubble", (0.5, 0.8), [[0, 0.04], [0.3, 0.1], [1, 0.08]], "#BFFAF6", count=16, kind="bubble",
+                   speed=(4.0, 8.0), direction="aim", spread=40, speed_over_life=BACK, drag=2.0,
+                   film=TIDE_FILM_THICKNESS),
+        ], "distortions": [distortion("ring_wave", [[0, 0.3], [1, 5.0]], [[0, 0.35], [1, 0]], 0.4, width=0.8),
+                           distortion("sphere", [[0, 0.3], [1, 1.6]], [[0, 0.3], [1, 0]], 0.3, noise=0.6)],
+            "flash": flash([[0, "#FFFFFFFF"], [0.3, argb(TIDE_TEAL, 220)], [1, argb(TIDE_VIOLET, 0)]],
+                           [[0, 0.8], [1, 3.0]], duration=0.2, glow_power=3.0),
+            "shake": {"strength": 0.25, "radius": 2, "duration": 0.35},
+            "fov": {"amount": -5, "radius": 2, "duration": 0.3},
+            "pulse": {"aberration": 0.35, "vignette": 0.15, "radius": 2, "duration": 0.35}},
+        "spear_wake": {"emitters": [
+            sprite("bubble", (0.8, 1.4), [[0, 0.05], [0.3, 0.14], [1, 0.11]], "#BFFAF6", kind="bubble", rate=30,
+                   shape=sphere(0.45, True), speed=(0.5, 1.5), direction="outward", drag=1.2, gravity=-0.3,
+                   film=TIDE_FILM_THICKNESS),
+            pearl_foam(0, size=0.8, life=(0.8, 1.3), speed=(0.1, 0.5), direction="random", shape=sphere(0.4),
+                       alpha=0.6, rate=14),
+            water_drops(0, (0.5, 1.5), size=0.08, life=(0.4, 0.7), direction="random", gravity=8.0,
+                        shape=sphere(0.4, True), rate=20),
+        ]},
+        "spear_vortex": {"emitters": [
+            sprite(tex("drop"), (0.5, 0.8), [[0, 0.1], [1, 0.04]], TIDE_FILM, material="emissive",
+                   glow_power=2.0, orbit=(0.6, 900), rate=24),
+            sprite(tex("tilt_ring"), 0.4, [[0, 0.3], [1, 1.2]], TIDE_FILM, alpha=[[0, 0.7], [1, 0]],
+                   spin=(-40, 40), rate=4, glow_power=2.0),
+        ]},
+        "flight_pulse": {"emitters": [
+            sprite(tex("shock"), 0.35, [[0, 0.6], [1, 2.4]], TIDE_TEAL, alpha=[[0, 0.6], [1, 0]], glow_power=1.8),
+        ], "distortions": [distortion("ring", 0.9, [[0, 0.2], [1, 0]], 0.3, width=0.4)]},
+        "impact_contact": {"emitters": [
+            sprite(tex("flare"), 0.16, [[0, 0.6], [0.3, 2.4], [1, 1.4]], "#E8FFFC", alpha=[[0, 1], [1, 0]],
+                   glow_power=3.0),
+            water_drops(24, (4.0, 9.0), size=0.12, life=(0.5, 0.9), spread=70, gravity=10.0, collide=True),
+            sprite("ring", 0.3, [[0, 0.3], [1, 2.5]], TIDE_TEAL, alpha=[[0, 0.9], [1, 0]], glow_power=2.0),
+        ]},
+    }
+
+
+def _tide_judgment() -> dict[str, Effect]:
+    blast = 5.5
+    return {
+        "judgment_flash": {"emitters": [
+            sprite(tex("flare"), 0.4, [[0, 3.0], [0.25, 12.0], [1, 7.0]], "#FFFFFF", alpha=[[0, 1], [1, 0]],
+                   glow_power=4.0),
+            sprite("soft", 0.7, [[0, 4.0], [1, 16.0]], [[0, "#FFFFFF"], [0.3, "#B8FFF8"], [1, TIDE_TEAL]],
+                   alpha=[[0, 0.9], [1, 0]], glow_power=3.5),
+        ], "flash": flash([[0, "#FFFFFFFF"], [0.3, argb(TIDE_TEAL, 220)], [1, argb("#123A6E", 0)]],
+                          [[0, 4.0], [1, 18.0]], duration=0.5, glow_power=4.0),
+            "distortions": [distortion("sphere", [[0, 2.0], [1, blast + 3.0]], [[0, 0.35], [1, 0]], 0.5, noise=0.6)],
+            "shake": {"strength": 0.75, "radius": 40, "duration": 1.1},
+            "pulse": {"aberration": 0.5, "vignette": 0.25, "radius": 40, "duration": 0.8},
+            "fov": {"amount": -6, "radius": 30, "duration": 0.5}},
+        "judgment_sphere": {"emitters": [
+            sprite("bubble", 0.7, [[0, 2.0], [1, blast * 2.6]], "#BFFAF6", kind="shell", alpha=[[0, 0.5], [1, 0]],
+                   film=TIDE_FILM_THICKNESS),
+            water_drops(80, (16.0, 22.0), size=0.2, life=(0.6, 1.0), direction="outward", gravity=6.0,
+                        shape=sphere(1.0, True)),
+            sprite(tex("shock"), 0.7, [[0, 1.0], [1, 20.0]], TIDE_FILM, alpha=[[0, 1], [1, 0]], glow_power=2.4),
+        ], "distortions": [distortion("ring_wave", [[0, 1.0], [1, 16.0]], [[0, 0.45], [1, 0]], 0.8, width=1.6)]},
+        "judgment_rings": {"emitters": [
+            sprite(tex("tilt_ring"), 0.7, [[0, 2.0], [1, 12.0 - 2.0 * index]], TIDE_FILM if index != 1 else RAINBOW,
+                   alpha=[[0, 1], [1, 0]], spin=(-40, 40), delay=0.08 * index, glow_power=2.4)
+            for index in range(3)
+        ] + [
+            sprite("ring", 0.6, [[0, 1.0], [1, 14.0]], RAINBOW, alpha=[[0, 0.8], [1, 0]], delay=0.05,
+                   glow_power=2.0),
+        ]},
+        "judgment_eruption": {"emitters": [
+            jet(14, (14.0, 22.0), TIDE_WATER, life=(1.4, 1.9), width=0.35, length=24, direction="outward",
+                gravity=14.0, shape=tide_area(1.5, 50.0)),
+            water_drops(70, (8.0, 16.0), size=0.16, life=(1.2, 1.8), direction=[0, 1, 0], spread=60,
+                        gravity=12.0, shape=tide_area(1.5), collide=True),
+            sprite(tex("crest"), (0.7, 1.0), [[0, 1.5], [0.4, 3.5], [1, 4.0]], TIDE_WATER, count=6,
+                   material="translucent", alpha=[[0, 0.9], [1, 0]], shape={"type": "ring", "radius": 1.0,
+                                                                              "axis": [0, 1, 0]},
+                   speed=(6.0, 9.0), direction="outward", drag=2.0),
+        ]},
+        "judgment_foam": {"emitters": [
+            pearl_foam(26, size=5.0, life=(2.5, 4.0), speed=(2.0, 6.0), shape=sphere(3.5), drag=1.2),
+            sprite(tex("foam"), (2.0, 3.0), [[0, 0.3], [1, 0.5]], PEARL_FOAM, count=40, material="translucent",
+                   shape=sphere(4.0), speed=(1.0, 4.0), direction=[0, 1, 0], spread=60, gravity=-0.3, drag=1.0,
+                   alpha=[[0, 0.9], [0.7, 0.7], [1, 0]], spin=(-60, 60)),
+        ]},
+        "judgment_bubbles": {"emitters": [
+            bubbles(60, (3.0, 14.0), size=0.2, life=(1.5, 3.0), direction="random", spread=0, drag=1.8,
+                    gravity=-0.6, colour="#BFFAF6", film=TIDE_FILM_THICKNESS),
+            sprite("bubble", (2.0, 3.0), [[0, 0.2], [0.2, 0.5], [1, 0.45]], "#BFFAF6", count=24, kind="bubble",
+                   speed=(4.0, 10.0), direction="random", drag=1.6, gravity=-0.4, film=TIDE_FILM_THICKNESS),
+            sprite("bubble", (2.5, 3.5), [[0, 0.4], [0.2, 1.1], [1, 1.0]], "#BFFAF6", count=8, kind="bubble",
+                   speed=(2.0, 5.0), direction="random", drag=1.2, gravity=-0.3, film=TIDE_FILM_THICKNESS),
+        ]},
+        "judgment_shards": {"emitters": [
+            sprite(tex("shard"), (1.0, 1.6), [[0, 0.8], [1, 0.4]], TIDE_FILM, count=30, material="translucent",
+                   shape=sphere(2.0, True), speed=(10.0, 18.0), direction="outward", gravity=8.0, drag=0.8,
+                   spin=(-360, 360), collide=True, bounce=0.3, alpha=[[0, 0.95], [0.75, 0.85], [1, 0]]),
+            sprite(tex("segment"), (1.2, 1.8), [[0, 1.6], [1, 1.0]], [[0, "#FFFFFF"], [0.4, "#B8FFF8"],
+                                                                         [1, TIDE_VIOLET]], count=10,
+                   shape=sphere(2.5, True), speed=(8.0, 14.0), direction="outward", gravity=8.0, drag=0.8,
+                   spin=(-240, 240), collide=True, bounce=0.3, alpha=[[0, 0.9], [0.75, 0.8], [1, 0]],
+                   glow_power=2.0),
+        ]},
+        "judgment_spirals": {"emitters": [
+            jet(6, (6.0, 9.0), TIDE_WATER, life=1.2, width=0.3, length=28, direction=[0, 1, 0],
+                orbit=(2.5, 300), drag=0.5),
+            jet(4, (4.0, 6.0), [[0, "#FFFFFF"], [0.5, "#B49CFF"], [1, TIDE_VIOLET]], life=1.4, width=0.22,
+                length=28, direction=[0, 1, 0], orbit=(4.0, -220), drag=0.5, delay=0.1),
+        ]},
+        "judgment_wave": {"emitters": [
+            pearl_foam(30, size=2.4, life=(1.6, 2.4), speed=(14.0, 18.0),
+                       shape={"type": "ring", "radius": 1.0, "axis": [0, 1, 0]}, drag=1.6, gravity=0.0),
+            water_drops(40, (14.0, 18.0), size=0.14, life=(0.8, 1.2), direction="outward", gravity=4.0,
+                        shape={"type": "ring", "radius": 1.0, "axis": [0, 1, 0]}),
+        ], "distortions": [distortion("ring_wave", [[0, 1.0], [1, 20.0]], [[0, 0.35], [1, 0]], 0.9, width=2.0)]},
+        "split_burst": {"emitters": [
+            sprite(tex("tilt_ring"), 0.35, [[0, 0.5], [1, 3.0]], TIDE_FILM, count=3, alpha=[[0, 1], [1, 0]],
+                   shape=sphere(1.5, True), spin=(-40, 40), glow_power=2.2),
+            bubbles(24, (6.0, 12.0), size=0.18, life=(0.8, 1.4), direction="random", spread=0, drag=2.0,
+                    colour="#BFFAF6", film=TIDE_FILM_THICKNESS),
+            pearl_foam(8, size=1.8, life=(1.0, 1.6), speed=(4.0, 8.0), direction="random", drag=2.0),
+            sprite("spark", (0.3, 0.6), [[0, 0.14], [1, 0]], TIDE_FILM, count=20, speed=(6.0, 12.0),
+                   direction="random", drag=2.5, glow_power=2.4),
+        ]},
+    }
+
+
+def _tide_after() -> dict[str, Effect]:
+    pool = 5.0
+    return {
+        "residue_pools": {"emitters": [
+            sprite("spark", (0.3, 0.6), [[0, 0.1], [1, 0]], RAINBOW, rate=8, duration=2.5, shape=tide_area(pool),
+                   speed=(0.1, 0.3), direction="outward", glow_power=2.4),
+            sprite("soft", (2.0, 2.5), [[0, 0.8], [1, 1.2]], TIDE_FILM, count=10, material="translucent",
+                   shape=tide_area(pool), alpha=[[0, 0], [0.3, 0.3], [0.8, 0.3], [1, 0]]),
+            with_pop(sprite("bubble", (2.0, 3.0), [[0, 0.05], [0.3, 0.16], [1, 0.12]], "#BFFAF6", kind="bubble",
+                            rate=6, duration=2.5, shape=tide_area(pool), speed=(0.2, 0.6), direction="outward",
+                            gravity=-0.3, drag=0.8, film=TIDE_FILM_THICKNESS)),
+            sprite(tex("foam"), (3.0, 4.0), [[0, 0.3], [1, 0.45]], PEARL_FOAM, count=16, material="translucent",
+                   shape=tide_area(pool), speed=(0.05, 0.2), direction="random", gravity=0.3,
+                   alpha=[[0, 0.8], [0.7, 0.6], [1, 0]], spin=(-30, 30)),
+        ]},
+        "residue_streams": {"emitters": [
+            jet(4, (1.5, 2.5), TIDE_WATER, life=2.0, width=0.18, length=24, direction="outward",
+                shape={"type": "ring", "radius": 1.0, "axis": [0, 1, 0]}, drag=0.5, alpha=0.5),
+            sprite("soft", 2.0, [[0, 5.0], [1, 6.0]], TIDE_TEAL, alpha=[[0, 0.3], [1, 0]], glow_power=1.8),
+        ]},
+    }
+
+
+def _tide_bubbles() -> dict[str, Effect]:
+    return {
+        "bubble_core": {"emitters": [
+            water_drops(0, (0.0, 0.0), size=0.07, life=(0.3, 0.45), gravity=0.0, orbit=(0.2, 900), rate=16,
+                        colour=TIDE_FILM),
+            sprite("soft", 0.3, [[0, 0.3], [1, 0.22]], TIDE_TEAL, alpha=[[0, 0.5], [1, 0]], glow_power=2.0,
+                   rate=6, follow=True),
+        ]},
+        "bubble_contact": {"emitters": [
+            water_drops(8, (2.0, 5.0), size=0.09, life=(0.4, 0.7), spread=70, gravity=9.0),
+            sprite("ring", 0.22, [[0, 0.2], [1, 1.2]], TIDE_TEAL, alpha=[[0, 0.9], [1, 0]], glow_power=2.0),
+        ]},
+        "bubble_burst": {"emitters": [
+            sprite(tex("flare"), 0.16, [[0, 0.4], [0.3, 1.8], [1, 1.0]], "#E8FFFC", alpha=[[0, 1], [1, 0]],
+                   glow_power=2.8),
+            sprite("bubble", 0.25, [[0, 1.0], [1, 3.0]], "#BFFAF6", kind="shell", alpha=[[0, 0.5], [1, 0]],
+                   film=TIDE_FILM_THICKNESS),
+            sprite(tex("tilt_ring"), 0.45, [[0, 0.4], [1, 4.0]], TIDE_FILM, alpha=[[0, 1], [1, 0]],
+                   spin=(-40, 40), glow_power=2.2),
+            bubbles(18, (2.0, 6.0), size=0.12, life=(0.8, 1.4), direction="random", spread=0, colour="#BFFAF6",
+                    film=TIDE_FILM_THICKNESS),
+            water_drops(18, (4.0, 8.0), size=0.1, life=(0.5, 0.9), direction="random", gravity=10.0),
+            pearl_foam(6, size=1.4, life=(0.9, 1.4), speed=(1.0, 3.0), direction="random", drag=2.0),
+            jet(3, (8.0, 12.0), TIDE_WATER, life=0.7, width=0.16, length=14, direction=[0, 1, 0], spread=35,
+                gravity=12.0),
+        ], "flash": flash([[0, "#E0FFFFFF"], [0.4, argb(TIDE_TEAL, 160)], [1, argb(TIDE_VIOLET, 0)]],
+                          [[0, 0.8], [1, 2.6]], duration=0.18, glow_power=2.8),
+            "distortions": [distortion("ring_wave", [[0, 0.4], [1, 5.0]], [[0, 0.28], [1, 0]], 0.4, width=0.9)],
+            "shake": {"strength": 0.15, "radius": 12, "duration": 0.3}},
+        "bubble_split": {"emitters": [
+            sprite("ring", 0.2, [[0, 0.2], [1, 1.4]], TIDE_FILM, alpha=[[0, 1], [1, 0]], glow_power=2.2),
+            bubbles(6, (2.0, 4.0), size=0.08, life=(0.5, 0.9), direction="random", spread=0, colour="#BFFAF6",
+                    film=TIDE_FILM_THICKNESS, pop=False),
+        ]},
+        "bubble_residue": {"emitters": [
+            sprite("spark", (0.3, 0.6), [[0, 0.08], [1, 0]], RAINBOW, rate=5, duration=1.5, shape=tide_area(2.0),
+                   speed=(0.1, 0.3), direction="outward", glow_power=2.2),
+            sprite(tex("foam"), (2.0, 3.0), [[0, 0.25], [1, 0.35]], PEARL_FOAM, count=5, material="translucent",
+                   shape=tide_area(2.0), speed=(0.05, 0.2), direction="random", gravity=0.3,
+                   alpha=[[0, 0.75], [1, 0]]),
+        ]},
+        "mini_contact": {"emitters": [
+            water_drops(4, (1.5, 3.0), size=0.06, life=(0.3, 0.5), spread=70, gravity=9.0),
+        ]},
+        "mini_pop": {"emitters": [
+            sprite("ring", 0.18, [[0, 0.1], [1, 0.7]], TIDE_FILM, alpha=[[0, 1], [1, 0]], glow_power=2.4),
+            water_drops(5, (1.5, 3.5), size=0.06, life=(0.3, 0.6), direction="random", gravity=9.0),
+            bubbles(2, (0.3, 0.8), size=0.05, life=(0.8, 1.4), direction=[0, 1, 0], spread=40, colour="#BFFAF6",
+                    gravity=-0.5, film=TIDE_FILM_THICKNESS, pop=False),
+            sprite("spark", 0.4, [[0, 0.07], [1, 0]], RAINBOW, count=2, speed=(0.3, 0.8), direction="random",
+                   glow_power=2.4),
+        ]},
+        "mini_glint": {"emitters": [
+            sprite("spark", (0.3, 0.5), [[0, 0.06], [1, 0]], RAINBOW, rate=3, duration=1.0, shape=tide_area(0.8),
+                   speed=(0.05, 0.2), direction="outward", glow_power=2.2),
+        ]},
+        "arrow_release": {"emitters": [
+            jet(3, (14.0, 18.0), TIDE_WATER, life=0.2, width=0.06, length=8, spread=8),
+            water_drops(10, (3.0, 6.0), size=0.06, life=(0.3, 0.5), spread=30, speed_over_life=BACK,
+                        gravity=5.0),
+            sprite("ring", 0.2, [[0, 0.1], [1, 0.9]], TIDE_TEAL, alpha=[[0, 0.9], [1, 0]], glow_power=2.0),
+        ]},
+        "arrow_splash": {"emitters": [
+            sprite(tex("crest"), 0.4, [[0, 0.4], [0.4, 1.0], [1, 1.2]], TIDE_WATER, material="translucent",
+                   alpha=[[0, 0.9], [1, 0]]),
+            water_drops(14, (2.5, 6.0), size=0.09, life=(0.5, 0.8), spread=70, gravity=10.0, collide=True),
+            bubbles(6, (1.0, 2.5), size=0.08, direction="random", spread=0, colour="#BFFAF6",
+                    film=TIDE_FILM_THICKNESS),
+        ]},
+    }
+
+
+def tide_effects() -> dict[str, Effect]:
+    """The Divine Tidebreaker's effects by name under ``fx/ranger/vfx`` (``tide/<name>``)."""
+    effects: dict[str, Effect] = {}
+    for part in (_tide_charge, _tide_release, _tide_judgment, _tide_after, _tide_bubbles):
+        for name, effect in part().items():
+            effects[f"tide/{name}"] = effect
+    return effects
+
+
+def tcue(at: float, name: str, **keys) -> Cue:
+    """A cue playing one of the Tidebreaker's effects (``tide/<name>``)."""
+    return cue(at, f"tide/{name}", **keys)
+
+
+def tide_sound(name: str, at: float = 0.0, **keys) -> Cue:
+    """A cue playing one of the Tidebreaker's sounds (``ranger.vfx.special.tide_<name>``)."""
+    return special_sound(f"tide_{name}", at, **keys)
+
+
+def _tide_charge_ticks() -> list[Cue]:
+    """The charge's water ticks at the arrow's tip: four steps, each quicker, higher and louder."""
+    cues = []
+    starts = (0.0, 0.3, 0.6, 0.85)
+    for index, start in enumerate(starts):
+        end = starts[index + 1] if index + 1 < len(starts) else 1.0
+        gap = max(0.05, (0.17 - 0.03 * index) * TIDE_CHARGE_SECONDS / 1.4)
+        times = max(1, int((end - start) * TIDE_CHARGE_SECONDS / gap))
+        cues.append(tide_sound("charge", start * TIDE_CHARGE_SECONDS, volume=0.35 + 0.08 * index,
+                               pitch=0.85 + 0.12 * index, repeat=(gap, times)))
+    for item in cues:
+        item["follow"] = "muzzle"
+    return cues
+
+
+def tide_ctx(rank_ctx: Ctx, *, size: float = 1.0, charged: bool = False) -> Ctx:
+    """The Tidebreaker's context for one of its looks: its palette and tidal style at its rarity."""
+    return replace(rank_ctx, palette=dict(TIDE_PALETTE), style=STYLES["tidal"], size=size, charged=charged)
+
+
+def _tide_file(base_name: str, full: Json, full_bases: dict[str, Json], profile_id: str) -> Json:
+    """A Tidebreaker profile as written: what it says over its base, checked to merge into what was described."""
+    written = {"extends": f"base/{base_name}", **diff(full, full_bases[base_name])}
+    written["palette"] = dict(full["palette"])
+    if merge(full_bases[base_name], {key: value for key, value in written.items() if key != "extends"}) != full:
+        raise VfxError(f"{profile_id} does not merge into its description")
+    return written
+
+
+def tide_arrow(ctx: Ctx, full_bases: dict[str, Json]) -> Json:
+    """The water arrow of a plain draw: the arrow's language at Supreme in the sea's colours, a jet of water at
+    the release with drops flung back, a curling splash where it lands."""
+    full = build_profile(ARCHETYPES["arrow"], ctx)
+    phases = full["phases"]
+    phases["release"].append(tcue(0.02, "arrow_release", follow="muzzle"))
+    for target in ("entity", "block", "liquid"):
+        phases["impact"][target].append(tcue(0.0, "arrow_splash"))
+        phases["impact"][target].append(tide_sound("arrow", 0.0, volume=0.8))
+    phases["impact"]["boss"] = boss_cues(phases["impact"]["entity"])
+    return _tide_file("arrow", full, full_bases, TIDE_WEAPON)
+
+
+def tide_spear(ctx: Ctx, full_bases: dict[str, Json]) -> Json:
+    """The Tidebreaker Spear (a full draw). The ocean awakens round the arrow's tip as the string is drawn - drops
+    circling, bubbles drawn in, thin jets spiralling, foam gathering, rainbow lines to the core in the grip - then
+    the arrow strains as a dense unstable mass; the release lashes out a pressure wave and flings water back; the
+    spear flies as an ocean missile wrapped in a turning vortex; where it lands the Ocean's Judgment bursts, the
+    large bubbles tear out of the foam, and the soaked ground glints, bubbles and settles."""
+    full = build_profile(ARCHETYPES["harpoon"], ctx)
+    full["model"] = {"scale": full["model"].get("scale", 1.0), "wobble": 0.03, "wobble_hertz": 4.0, "spin": 180}
+    full["shells"] = [
+        shell_spec(1.0, "iridescent", alpha=0.15, wobble=0.2, hertz=1.6, spin=-180),
+        shell_spec(0.7, "iridescent", alpha=0.3, wobble=0.15, hertz=3.0, spin=240),
+        shell_spec(0.42, "emissive", colour="glow", alpha=0.35, pulse=0.2, hertz=6.0),
+        shell_spec(0.2, "emissive", colour="core", alpha=0.8, pulse=0.25, hertz=9.0, spin=720),
+    ]
+    full["trail"] = {"length": 2.4, "layers": [
+        layer("core", width=taper(0.22, 0.03), colour="core", fade=0.6, material="emissive"),
+        layer("sheath", width=taper(1.2, 0.1, 0.9), colour="shell", alpha=0.55, fade=1.0, material="additive"),
+        layer("bands", width=0.06, colour="glow", alpha=0.9, fade=0.7, count=3, radius=0.6, twist=1080),
+        layer("bands", width=0.05, colour="accent", alpha=0.85, fade=0.6, count=2, radius=0.9, twist=-720),
+        layer("sheath", width=taper(1.6, 0.6), colour="deep", alpha=0.3, fade=1.6, material="translucent",
+              quality="medium"),
+        layer("bands", width=0.035, colour=RAINBOW_TINT, alpha=0.85, fade=0.8, count=2, radius=1.1, twist=540,
+              quality="medium"),
+        layer("sheath", width=taper(0.9, 1.4), colour="foam", alpha=0.35, fade=1.4, material="translucent",
+              quality="high"),
+        layer("afterimage", colour="rim", alpha=0.4, fade=0.3, every=0.04, quality="high"),
+    ], "emitters": [
+        tcue(0.0, "spear_wake"),
+        tcue(0.0, "spear_vortex", quality="medium"),
+        cue(0.0, "trail_rainbow", quality="high"),
+    ]}
+    phases = full["phases"]
+    phases["prepare"] = [
+        tcue(0.0, "awaken", follow="muzzle"),
+        tide_sound("awaken", volume=0.8),
+    ]
+    phases["prepare"][-1]["follow"] = "muzzle"
+    phases["charge"] = [
+        tcue(0.0, "charge_swirl", follow="muzzle", scale_by="charge", repeat=(0.2, 8)),
+        tcue(0.1, "charge_gather", follow="muzzle", scale_by="charge", repeat=(0.3, 6)),
+        tcue(0.3, "charge_lines", follow="muzzle", repeat=(0.25, 6), quality="medium"),
+        cue(TIDE_CHARGE_SECONDS * 0.5, "charge_distort", follow="muzzle", quality="high"),
+    ] + _tide_charge_ticks()
+    phases["charge_full"] = [
+        tcue(0.0, "full_flare", follow="muzzle"),
+        tide_sound("full", volume=1.0),
+        tcue(0.1, "full_mass", follow="muzzle", repeat=(0.3, round(TIDE_HOLD_SECONDS / 0.3))),
+        cue(0.02, "charge_full_rings", tint="accent", follow="muzzle", quality="medium"),
+    ]
+    phases["charge_full"][1]["follow"] = "muzzle"
+    phases["release"] = [
+        tcue(0.0, "release_blast", follow="muzzle"),
+        tide_sound("release", volume=1.3),
+        cue(0.02, "release_rainbow", follow="muzzle"),
+        cue(0.03, "release_pulse", tint="glow", follow="muzzle", strength=1.0, quality="medium"),
+    ]
+    phases["release"][1]["follow"] = "muzzle"
+    phases["flight"] = [
+        tide_sound("flight", 0.05, volume=0.9, repeat=(0.9, 4)),
+        tcue(0.1, "flight_pulse", follow="projectile", repeat=(0.2, 15), quality="medium"),
+    ]
+    phases["flight"][0]["follow"] = "projectile"
+    contact = [tcue(0.0, "impact_contact")]
+    phases["impact"] = {"entity": contact, "block": [dict(item) for item in contact],
+                        "liquid": [dict(item) for item in contact], "boss": boss_cues(contact)}
+    phases["explode"] = [
+        tcue(0.0, "judgment_flash"),
+        tide_sound("judgment", volume=1.5),
+        tcue(0.02, "judgment_sphere"),
+        tcue(0.03, "judgment_shards"),
+        tcue(0.05, "judgment_eruption"),
+        tcue(0.06, "judgment_rings", quality="medium"),
+        tcue(0.08, "judgment_spirals", quality="medium"),
+        tcue(0.1, "judgment_bubbles"),
+        tcue(0.12, "judgment_foam"),
+        tcue(0.15, "judgment_wave", quality="medium"),
+        cue(0.2, "impact_rainbow", scale=2.0, quality="high"),
+    ]
+    phases["split"] = [
+        tcue(0.25, "split_burst"),
+        tide_sound("scatter", 0.25, volume=1.0),
+    ]
+    phases["residue"] = [
+        tcue(1.0, "residue_pools", repeat=(2.5, 2)),
+        tide_sound("settle", 1.2, volume=0.8),
+        tcue(1.2, "residue_streams", quality="medium"),
+        cue(0.9, "residue_glow", tint="glow", scale=2.0, quality="high"),
+    ]
+    full["palette"] = dict(TIDE_PALETTE)
+    return _tide_file("harpoon", full, full_bases, f"{TIDE_WEAPON}_charged")
+
+
+def tide_giant_bubble(ctx: Ctx, full_bases: dict[str, Json]) -> Json:
+    """One of the six large bubbles the spear throws out: a small water core spinning inside its film, a film
+    trail; it bursts as a small Judgment (a flash, its own shock ring and tilted rainbow ring, bubbles, spray,
+    foam, a little eruption) and splits again."""
+    full = build_profile(ARCHETYPES["giant_bubble"], ctx)
+    full["trail"]["emitters"] = [tcue(0.0, "bubble_core"), cue(0.0, "style/tidal_trail", quality="medium")]
+    phases = full["phases"]
+    phases["flight"] = []
+    contact = [tcue(0.0, "bubble_contact")]
+    phases["impact"] = {"entity": contact, "block": [dict(item) for item in contact],
+                        "liquid": [dict(item) for item in contact], "boss": boss_cues(contact)}
+    phases["explode"] = [
+        tcue(0.0, "bubble_burst"),
+        tide_sound("burst", volume=1.0),
+    ]
+    phases["split"] = [
+        tcue(0.05, "bubble_split"),
+        tide_sound("scatter", 0.05, volume=0.6, pitch=1.35),
+    ]
+    phases["residue"] = [tcue(0.5, "bubble_residue", quality="medium")]
+    return _tide_file("giant_bubble", full, full_bases, f"{TIDE_WEAPON}/giant_bubble")
+
+
+def tide_mini_bubble(ctx: Ctx, full_bases: dict[str, Json]) -> Json:
+    """The last, small bubbles: a short trail, a small pop with a splash, a glint of the puddle it leaves."""
+    full = build_profile(ARCHETYPES["bubble"], ctx)
+    full["trail"] = {"length": 0.35, "layers": [
+        layer("core", width=taper(0.06, 0.01), colour="core", fade=0.2, material="emissive"),
+        layer("bands", width=0.025, colour=RAINBOW_TINT, alpha=0.9, fade=0.25, count=1, radius=0.08, twist=1440),
+    ], "emitters": []}
+    phases = full["phases"]
+    phases["flight"] = []
+    contact = [tcue(0.0, "mini_contact")]
+    phases["impact"] = {"entity": contact, "block": [dict(item) for item in contact],
+                        "liquid": [dict(item) for item in contact], "boss": boss_cues(contact)}
+    phases["explode"] = [
+        tcue(0.0, "mini_pop"),
+        tide_sound("pop", volume=0.45),
+    ]
+    phases["split"] = []
+    phases["residue"] = [tcue(0.3, "mini_glint", quality="medium")]
+    return _tide_file("bubble", full, full_bases, f"{TIDE_WEAPON}/mini_bubble")
+
+
+def tide_profiles(info: WeaponInfo, full_bases: dict[str, Json]) -> dict[str, Json]:
+    """The Divine Tidebreaker's profiles by id: its water arrow, its spear and the spear's two bubble looks."""
+    arrow_ctx = tide_ctx(weapon_ctx(info, ARCHETYPES["arrow"], charged=False))
+    spear_ctx = tide_ctx(weapon_ctx(info, ARCHETYPES["harpoon"], charged=True), charged=True)
+    bubble_ctx = tide_ctx(weapon_ctx(info, ARCHETYPES["giant_bubble"], charged=False))
+    return {
+        TIDE_WEAPON: tide_arrow(arrow_ctx, full_bases),
+        f"{TIDE_WEAPON}_charged": tide_spear(spear_ctx, full_bases),
+        f"{TIDE_WEAPON}/giant_bubble": tide_giant_bubble(bubble_ctx, full_bases),
+        f"{TIDE_WEAPON}/mini_bubble": tide_mini_bubble(replace(bubble_ctx, size=0.7, rank=MINI_RANK), full_bases),
+    }
 
 
 # ===============================================================================================================

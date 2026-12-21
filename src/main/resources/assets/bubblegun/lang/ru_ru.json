@@ -1353,5 +1353,16 @@
   "subtitles.bubblegun.ultimate.fade": "Энергия затухает",
   "item.bubblegun.divine_tidebreaker": "Божественный Волнолом",
   "item.bubblegun.divine_tidebreaker.role": "Гнев океана: плечи из живой воды вокруг бездонного вихря.",
-  "item.bubblegun.divine_tidebreaker.special": "Полный заряд — Копьё Волнолома: взрывается как пузырь-метеорит, разбрасывает лопающиеся пузыри и заливает землю."
+  "item.bubblegun.divine_tidebreaker.special": "Полный заряд — Копьё Волнолома: взрывается как пузырь-метеорит, разбрасывает лопающиеся пузыри и заливает землю.",
+  "subtitles.bubblegun.ranger.vfx.special.tide_awaken": "В луке пробуждается океан",
+  "subtitles.bubblegun.ranger.vfx.special.tide_charge": "Вода собирается на стреле",
+  "subtitles.bubblegun.ranger.vfx.special.tide_full": "Лук едва сдерживает океан",
+  "subtitles.bubblegun.ranger.vfx.special.tide_release": "Копьё Волнолома срывается",
+  "subtitles.bubblegun.ranger.vfx.special.tide_flight": "Копьё ревёт, как течение",
+  "subtitles.bubblegun.ranger.vfx.special.tide_judgment": "Суд океана",
+  "subtitles.bubblegun.ranger.vfx.special.tide_scatter": "Из пены вырываются крупные пузыри",
+  "subtitles.bubblegun.ranger.vfx.special.tide_burst": "Лопается крупный пузырь",
+  "subtitles.bubblegun.ranger.vfx.special.tide_pop": "Лопаются мелкие пузыри",
+  "subtitles.bubblegun.ranger.vfx.special.tide_settle": "Оседает пена",
+  "subtitles.bubblegun.ranger.vfx.special.tide_arrow": "Всплеск водяной стрелы"
 }
