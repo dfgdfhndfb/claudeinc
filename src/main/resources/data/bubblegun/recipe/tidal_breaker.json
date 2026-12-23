@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "HSH",
+    "NMN",
+    "QTQ"
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "S": {
+      "item": "bubblegun:sovereign_core"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "M": {
+      "item": "bubblegun:cataclysm_maul"
+    },
+    "Q": {
+      "item": "minecraft:nautilus_shell"
+    },
+    "T": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "id": "bubblegun:tidal_breaker",
+    "count": 1
+  }
+}

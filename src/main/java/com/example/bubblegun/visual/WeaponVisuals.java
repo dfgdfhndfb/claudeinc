@@ -78,7 +78,8 @@ public final class WeaponVisuals {
             Map.entry("serpent_chainblade", new Look(Family.BLADE, 0xAA64EB, 0x46EBDC)),
             Map.entry("eclipse_scythe", new Look(Family.BLADE, 0xAA64EB, 0x46EBDC)),
             Map.entry("quadruple_reaper", new Look(Family.BLADE, 0xE8285A, 0xFFC878)),
-            Map.entry("worldsplitter_greatblade", new Look(Family.BLADE, 0xFFF5FF, 0xFF78DC, true)));
+            Map.entry("worldsplitter_greatblade", new Look(Family.BLADE, 0xFFF5FF, 0xFF78DC, true)),
+            Map.entry("tidal_breaker", new Look(Family.BLUNT, 0x3FD8FF, 0x1E5AC8, true)));
 
     private WeaponVisuals() {
     }

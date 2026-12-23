@@ -536,6 +536,9 @@ public final class WarriorCombat {
         private final int masteryLevel;
         private int hits;
         private boolean killed;
+        /** The last creature this strike hit critically, if any. */
+        @Nullable
+        private LivingEntity lastCritical;
 
         private Context(ServerPlayerEntity player, ServerWorld world, State state, WarriorWeaponItem weapon,
                         WarriorMove move, int strike, boolean perfect) {
@@ -583,6 +586,22 @@ public final class WarriorCombat {
         /** Hits landed by this strike so far. */
         public int hits() {
             return hits;
+        }
+
+        /** The last creature this strike hit critically, or null if none of its hits was critical. */
+        @Nullable
+        public LivingEntity lastCritical() {
+            return lastCritical;
+        }
+
+        /**
+         * Keeps the player in this move for at least {@code ticks} more ticks: no other move may start until then
+         * (an ability that outlasts the move's own timing, raised and brought down later).
+         */
+        public void hold(int ticks) {
+            int until = clock(player) + Math.max(0, ticks);
+            state.readyAt = Math.max(state.readyAt, until);
+            state.moveEnd = Math.max(state.moveEnd, until);
         }
 
         /** The weapon making the move. */
@@ -770,6 +789,9 @@ public final class WarriorCombat {
             state.lastHitTick = clock(player);
             if (!target.isAlive()) {
                 killed = true;
+            }
+            if (critical) {
+                lastCritical = target;
             }
             effects(target, critical);
             int level = WarriorMastery.add(player, spec().id(), critical || perfect ? XP_PERFECT : XP_HIT);

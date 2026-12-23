@@ -33,6 +33,7 @@ import com.example.bubblegun.warrior.WarriorConfig;
 import com.example.bubblegun.warrior.WarriorEffects;
 import com.example.bubblegun.warrior.WarriorMastery;
 import com.example.bubblegun.warrior.WarriorNetworking;
+import com.example.bubblegun.warrior.tide.TideWeapons;
 import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -90,6 +91,7 @@ public final class BubbleGunMod implements ModInitializer {
         MopCombat.initialize();
         WarriorNetworking.initialize();
         WarriorCombat.initialize();
+        TideWeapons.initialize();
         CombatFx.initialize();
         EquipmentFx.initialize();
         PickupFx.initialize();
