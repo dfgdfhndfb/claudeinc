@@ -492,7 +492,7 @@ public final class UltimateVfx implements FxGeometry {
             return;
         }
         boolean reachable = UltimateInput.aimReachable();
-        int color = reachable ? (kind == UltimateKind.BUBBLE_APOCALYPSE ? 0xFF6FE6FF : 0xFFB46BFF) : 0xFFFF5A5A;
+        int color = reachable ? UltimateSelectScreen.colorOf(kind) : 0xFFFF5A5A;
         double radius = Math.max(2.0, UltimateClientState.radius());
         UltimateShapes.groundMark(writer, aim.x, aim.y, aim.z, radius, 1.0f, now * 0.6, color,
                 reachable ? 0xFFFFE6A0 : 0xFFFF9A9A, 0.7f);
