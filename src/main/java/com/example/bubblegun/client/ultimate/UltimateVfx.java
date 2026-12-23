@@ -7,6 +7,7 @@ import com.example.bubblegun.client.fx.FxQuality;
 import com.example.bubblegun.client.fx.game.FxEngine;
 import com.example.bubblegun.client.fx.render.FxGeometry;
 import com.example.bubblegun.client.fx.render.FxRenderer;
+import com.example.bubblegun.client.ultimate.expansion.ExpansionVfx;
 import com.example.bubblegun.client.ultimate.logic.UltimateShapes;
 import com.example.bubblegun.client.vfx.PerformanceManager;
 import com.example.bubblegun.client.vfx.SpecialShapes;
@@ -49,7 +50,8 @@ import java.util.Map;
  * pressure waves and shadow; the target mark and the caster's soap glyphs; the main blast's flash, shock rings,
  * sphere of force and flying shell fragments; the cascade bubbles' shells and cores; the final swarm's flights; and
  * the singularity's dark heart, accretion rings, spiralling streams, discharges, ground lines, collapse and
- * eruption. Between stages it works everything out from the cast's timings, the same ones the server runs.
+ * eruption. Between stages it works everything out from the cast's timings, the same ones the server runs. The
+ * expansion's four ultimates are forwarded to {@link ExpansionVfx}, which stages them with their own classes.
  *
  * <p>Detail follows the effects quality (Low keeps every stage readable with fewer pieces; Ultra draws every layer).
  */
@@ -191,6 +193,7 @@ public final class UltimateVfx implements FxGeometry {
         });
         VfxDirector.get().setVolumeScale(profile -> INSTANCE.isOwn(profile)
                 ? UltimateClientConfig.get().loudness() : 1.0);
+        ExpansionVfx.register();
     }
 
     // --------------------------------------------------------------------------------------------- Messages.
@@ -200,6 +203,11 @@ public final class UltimateVfx implements FxGeometry {
         UltimateKind kind = payload.ultimateKind();
         UltimateStage stage = payload.ultimateStage();
         if (kind == null || stage == null || client.world == null) {
+            return;
+        }
+        if (ExpansionVfx.handles(kind)) {
+            // The expansion's four have timelines and looks of their own.
+            ExpansionVfx.get().onStage(client, payload);
             return;
         }
         float now = VfxDirector.get().now();
@@ -426,7 +434,7 @@ public final class UltimateVfx implements FxGeometry {
      * while it holds it), lowered again once the meteor falls or the singularity erupts.
      */
     public float castingPose(int entityId, float now) {
-        float best = 0.0f;
+        float best = ExpansionVfx.get().castingPose(entityId, now);
         for (Cast cast : casts.values()) {
             if (cast.casterId != entityId || cast.endedAt >= 0.0f) {
                 continue;
@@ -990,7 +998,8 @@ public final class UltimateVfx implements FxGeometry {
     /** Whether a profile is one of the ultimates' (their sounds follow the ultimates' volume setting). */
     private boolean isOwn(VfxProfile profile) {
         VfxDirector director = VfxDirector.get();
-        return profile == director.profile("ultimate/bubble_apocalypse")
+        return ExpansionVfx.get().isOwn(profile)
+                || profile == director.profile("ultimate/bubble_apocalypse")
                 || profile == director.profile("ultimate/abyssal_singularity")
                 || profile == director.profile("ultimate/cascade_large")
                 || profile == director.profile("ultimate/cascade_large_prism")

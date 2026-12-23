@@ -1,7 +1,9 @@
 package com.example.bubblegun.client.ultimate;
 
 import com.example.bubblegun.ModBlocks;
+import com.example.bubblegun.client.ultimate.expansion.ExpansionVfx;
 import com.example.bubblegun.ultimate.entity.UltimateEntities;
+import com.example.bubblegun.ultimate.net.UltimatePlanPayload;
 import com.example.bubblegun.ultimate.net.UltimateStagePayload;
 import com.example.bubblegun.ultimate.net.UltimateStatePayload;
 import com.example.bubblegun.ultimate.net.UltimateSwarmPayload;
@@ -36,6 +38,7 @@ public final class UltimateClient {
     public static void register() {
         UltimateClientConfig.load();
         UltimateInput.register();
+        UltimateClientCommand.register();
         UltimateVfx.register();
         EntityRendererRegistry.register(UltimateEntities.CASCADE_BUBBLE, EmptyEntityRenderer::new);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(), ModBlocks.HARDENED_BUBBLE,
@@ -51,6 +54,8 @@ public final class UltimateClient {
                 (payload, context) -> UltimateVfx.get().onStage(context.client(), payload));
         ClientPlayNetworking.registerGlobalReceiver(UltimateSwarmPayload.ID,
                 (payload, context) -> UltimateVfx.get().onSwarm(context.client(), payload));
+        ClientPlayNetworking.registerGlobalReceiver(UltimatePlanPayload.ID,
+                (payload, context) -> ExpansionVfx.get().onPlan(context.client(), payload));
         ClientTickEvents.END_CLIENT_TICK.register(UltimateClient::tick);
         HudRenderCallback.EVENT.register(UltimateHud::render);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
