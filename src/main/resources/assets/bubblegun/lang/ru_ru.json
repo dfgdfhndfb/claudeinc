@@ -1447,5 +1447,7 @@
   "subtitles.bubblegun.ultimate.abyss_hands.motion": "Движется водяная рука",
   "subtitles.bubblegun.ultimate.abyss_hands.impact": "Рука обрушивается",
   "subtitles.bubblegun.ultimate.abyss_hands.secondary": "Руки смыкаются",
-  "subtitles.bubblegun.ultimate.abyss_hands.ending": "Руки погружаются обратно"
+  "subtitles.bubblegun.ultimate.abyss_hands.ending": "Руки погружаются обратно",
+  "command.bubblegun.fx.ultimate_intensity": "Интенсивность эффектов новых ультимейтов: %s (/bubblefx ultimate intensity 0.25-1)",
+  "command.bubblegun.fx.ultimate_intensity_set": "Интенсивность эффектов новых ультимейтов: теперь %s"
 }

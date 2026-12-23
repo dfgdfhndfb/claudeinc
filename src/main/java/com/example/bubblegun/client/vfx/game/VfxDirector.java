@@ -71,6 +71,7 @@ public final class VfxDirector {
     private float now;
 
     private ToDoubleFunction<VfxProfile> volumeScale = profile -> 1.0;
+    private ToDoubleFunction<VfxProfile> densityScale = profile -> 1.0;
 
     private VfxDirector() {
     }
@@ -260,7 +261,8 @@ public final class VfxDirector {
             if (id != null) {
                 FxParams params = FxParams.DEFAULT.withScale(cue.scale() * sizeFactor(cue, subject, timeline))
                         .withTint(profile.color(cue.tint(), now + occurrence * RAINBOW_STEP))
-                        .withStrength(cue.strength());
+                        .withStrength(cue.strength())
+                        .withDensity(density(profile));
                 Vec3d facing = subject.direction();
                 if (facing.lengthSquared() > 1.0e-6) {
                     params = params.withDirection((float) facing.x, (float) facing.y, (float) facing.z);
@@ -288,6 +290,20 @@ public final class VfxDirector {
      */
     public void setVolumeScale(ToDoubleFunction<VfxProfile> scale) {
         volumeScale = scale == null ? profile -> 1.0 : scale;
+    }
+
+    /**
+     * Sets how many of each profile's particles are emitted on top of the effects quality (1 for most; a feature
+     * with its own intensity setting, like the expansion's ultimates, answers for its profiles).
+     */
+    public void setDensityScale(ToDoubleFunction<VfxProfile> scale) {
+        densityScale = scale == null ? profile -> 1.0 : scale;
+    }
+
+    /** A profile's particle density, 0 to 1 (anything else from the scale is clamped). */
+    private float density(VfxProfile profile) {
+        double scale = densityScale.applyAsDouble(profile);
+        return Double.isFinite(scale) ? (float) Math.max(0.0, Math.min(1.0, scale)) : 1.0f;
     }
 
     private void playSound(VfxCue cue, Vec3d at, VfxSubject subject, VfxProfile profile) {

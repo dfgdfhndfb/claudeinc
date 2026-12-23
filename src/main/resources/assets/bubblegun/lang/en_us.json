@@ -1447,5 +1447,7 @@
   "subtitles.bubblegun.ultimate.abyss_hands.motion": "A hand of water moves",
   "subtitles.bubblegun.ultimate.abyss_hands.impact": "A hand slams down",
   "subtitles.bubblegun.ultimate.abyss_hands.secondary": "The hands crush together",
-  "subtitles.bubblegun.ultimate.abyss_hands.ending": "The hands sink away"
+  "subtitles.bubblegun.ultimate.abyss_hands.ending": "The hands sink away",
+  "command.bubblegun.fx.ultimate_intensity": "Expansion ultimates' effect intensity: %s (/bubblefx ultimate intensity 0.25-1)",
+  "command.bubblegun.fx.ultimate_intensity_set": "Expansion ultimates' effect intensity set to %s"
 }
