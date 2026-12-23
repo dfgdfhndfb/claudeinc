@@ -81,10 +81,11 @@ public final class SoapCraters {
 
     /**
      * What a block lining the crater turns into: its soapy version, else (for other terrain such as netherrack or
-     * terracotta) the ultimates' bubble blocks; plants, leaves and anything not a full block are blown away.
+     * terracotta) the ultimates' bubble blocks; plants, leaves and anything not a full block are blown away. A
+     * {@link Craters.Lining}, also used by the expansion's ultimates for the ground they soak.
      */
     @Nullable
-    static BlockState soaped(ServerWorld world, BlockPos pos, BlockState state, double pick) {
+    public static BlockState soaped(ServerWorld world, BlockPos pos, BlockState state, double pick) {
         if (state.isIn(BlockTags.LEAVES) || !state.isFullCube(world, pos)) {
             return null;
         }
