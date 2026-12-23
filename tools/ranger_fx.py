@@ -183,9 +183,13 @@ PALETTES: dict[str, Palette] = {
     "gate_foam": Palette("#FFFFFF", "#EAF4FF", "#8CA0C0", 300),
     "gate_homing": Palette("#FFFFFF", "#7FF0C8", "#1F4A86", 420),
     "gate_cluster": Palette("#FFFFFF", "#C8A8FF", "#4A3A9E", 460),
+    "tide_arrow": Palette("#F2FFFE", "#40E8D8", "#0E3A7A", 480),
+    "prismatic_tide": Palette("#FFFFFF", "#9AF4FF", "#3A2A9E", 560),
+    "abyssal_pierce": Palette("#C8F4FF", "#2A6AD0", "#0A1E4A", 620),
 }
 """Element colours. ``rainbow`` effects add a whole rainbow over the life of their particles; the ``gate_*`` styles
-are the six shots of Gate of a Thousand Bubbles."""
+are the six shots of Gate of a Thousand Bubbles; ``tide_arrow``, ``prismatic_tide`` and ``abyssal_pierce`` the Divine
+Tidebreaker's three charged arrows."""
 
 RAINBOW = [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]]
 """Colour curve sweeping the rainbow over a particle's life."""
@@ -891,6 +895,25 @@ def trail(style: str) -> Effect:
             _orbit_stream("#FFD45A", 0.14, 540, 8, size=0.05),
             _orbit_stream(c.main, 0.14, -540, 8, size=0.05),
         ],
+        # Divine Tidebreaker's arrows: a tide arrow's thin rainbow line in a sheath of bubbles; a prismatic tide's
+        # rainbow shell shedding bubbles; an abyssal pierce's narrow dark line round a bright energy thread.
+        "tide_arrow": lambda c: [
+            ribbon(RAINBOW, 0.05, 26, alpha=0.75, glow_power=1.6),
+            ribbon([[0, c.hot], [1, c.main]], 0.1, 14, alpha=0.5, glow_power=1.0),
+            bubbles(0, (0.05, 0.3), size=0.04, life=(0.3, 0.6), direction="random", spread=0, mode="stream",
+                    rate=14, film=c.film),
+        ],
+        "prismatic_tide": lambda c: [
+            ribbon(RAINBOW, 0.22, 20, alpha=0.65, glow_power=1.5),
+            ribbon([[0, c.hot], [1, c.main]], 0.08, 14, alpha=0.8, glow_power=1.8),
+            bubbles(0, (0.1, 0.5), size=0.07, life=(0.5, 0.9), direction="random", spread=0, mode="stream",
+                    rate=16, film=c.film),
+        ],
+        "abyssal_pierce": lambda c: [
+            ribbon([[0, c.hot], [0.3, c.main], [1, c.dark]], 0.05, 32, alpha=0.95, glow_power=2.2),
+            stream(puff(1, c.dark, size=0.22, life=(0.4, 0.7), speed=(0.05, 0.2), direction="random", spread=0,
+                        alpha=0.45, gravity=0.0), 12, follow=False),
+        ],
         "time": lambda c: [
             ribbon([[0, c.hot], [1, c.dark]], 0.1, 18, alpha=0.75, glow_power=1.6),
             {"mode": "stream", "rate": 8, "particle": {
@@ -904,7 +927,7 @@ def trail(style: str) -> Effect:
 TRAIL_STYLES = ["foam", "bolt", "bubble", "pearl", "frost", "ember", "venom", "electric", "abyssal", "celestial",
                 "rainbow", "draconic", "chain", "phantom", "gravity", "homing", "sticky", "explosive", "rail",
                 "singularity", "time", "tidal", "gate_lance", "gate_prism", "gate_abyss", "gate_foam", "gate_homing",
-                "gate_cluster"]
+                "gate_cluster", "tide_arrow", "prismatic_tide", "abyssal_pierce"]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1127,6 +1150,35 @@ def hit(style: str) -> Effect:
                            duration=0.3, glow_power=3.0),
             "shake": {"strength": 0.45, "radius": 20, "duration": 0.5},
             "pulse": {"aberration": 0.4, "vignette": 0.15, "radius": 16, "duration": 0.45}}
+    if style == "tide_arrow":
+        return {"emitters": [
+            droplets(14, (2.0, 5.0), [[0, c.hot], [1, c.main]], spread=70),
+            ring(1.0, c.main, life=0.3, alpha=0.8, start=0.1),
+            bubbles(8, (0.8, 2.2), size=0.06, direction="random", spread=0, film=c.film),
+        ], "flash": flash([[0, argb(c.hot, 200)], [1, argb(c.main, 0)]], [[0, 0.3], [1, 0.8]], duration=0.1)}
+    if style == "prismatic_tide":
+        return {"emitters": [
+            ring(2.2, RAINBOW, life=0.4, alpha=0.85, start=0.05),
+            shell(1.8, c.hot, life=0.3, alpha=0.5, film=c.film),
+            bubbles(14, (1.5, 4.0), size=0.12, life=(0.7, 1.3), direction="random", spread=0, film=c.film),
+            puff(8, "#F4FBFF", size=0.7, life=(0.8, 1.4), speed=(0.5, 2.0), direction="random", spread=0,
+                 alpha=0.45),
+            droplets(16, (2.5, 5.5), c.main, spread=90),
+        ], "distortions": [wave(2.4, 0.18, duration=0.4, width=0.8)],
+            "flash": flash([[0, "#D0FFFFFF"], [0.4, "#909AF4FF"], [1, "#00B49CFF"]], [[0, 0.5], [1, 1.6]],
+                           duration=0.16)}
+    if style == "abyssal_pierce":
+        return {"emitters": [
+            sparks(26, (7.0, 13.0), [[0, c.hot], [1, c.main]], size=0.09, direction="aim", spread=20,
+                   life=(0.15, 0.35)),
+            {"count": 1, "particle": {
+                "type": "sprite", "texture": "soft", "material": "translucent", "lifetime": 0.6,
+                "size": [[0, 0.3], [0.3, 1.4], [1, 0.5]], "color": c.dark, "alpha": [[0, 0.7], [1, 0]]}},
+            ring(1.6, c.main, life=0.35, alpha=0.9, start=0.1),
+            droplets(10, (3.0, 6.0), c.hot, spread=50),
+        ], "distortions": [wave(2.0, 0.25, duration=0.3, width=0.6)],
+            "flash": flash([[0, argb(c.hot, 230)], [1, argb(c.dark, 0)]], [[0, 0.4], [1, 1.2]], duration=0.12),
+            "shake": {"strength": 0.15, "radius": 8, "duration": 0.2}}
     if style == "gate_lance":
         return {"emitters": [
             sparks(20, (6.0, 12.0), [[0, c.hot], [1, c.main]], size=0.08, direction="aim", spread=25,

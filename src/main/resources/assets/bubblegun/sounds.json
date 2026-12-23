@@ -11572,5 +11572,117 @@
         "attenuation_distance": 96
       }
     ]
+  },
+  "warrior.tidal_breaker.equip": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/equip",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.tidal_breaker.swing": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.swing",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/swing_1",
+        "stream": false,
+        "pitch": 0.95
+      },
+      {
+        "name": "bubblegun:warrior/tidal_breaker/swing_2",
+        "stream": false,
+        "pitch": 1.0
+      },
+      {
+        "name": "bubblegun:warrior/tidal_breaker/swing_3",
+        "stream": false,
+        "pitch": 1.06
+      }
+    ]
+  },
+  "warrior.tidal_breaker.hit": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.hit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/hit_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/tidal_breaker/hit_2",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:warrior/tidal_breaker/hit_3",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.tidal_breaker.miss": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.miss",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/miss",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.tidal_breaker.crit": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.crit",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/crit",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "warrior.tidal_breaker.charge": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/charge",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.tidal_breaker.charged": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/charged",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "warrior.tidal_breaker.special": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.special",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/special",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "warrior.tidal_breaker.block": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.block",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/block",
+        "stream": false
+      }
+    ]
+  },
+  "warrior.tidal_breaker.parry": {
+    "subtitle": "subtitles.bubblegun.warrior.tidal_breaker.parry",
+    "sounds": [
+      {
+        "name": "bubblegun:warrior/tidal_breaker/parry",
+        "stream": false
+      }
+    ]
   }
 }

@@ -44,49 +44,71 @@ PEAK = 0.8
 
 SOUNDS: dict[str, Sound] = {
     # Tidal Breaker
-    "hammer.equip": Sound(2, "Tidal Breaker hefted", "Взят Сокрушитель приливов", 16),
-    "hammer.idle": Sound(1, "Tidal Breaker hums with the sea", "Сокрушитель приливов гудит морем", 12),
-    "hammer.light_swing": Sound(3, "Hammer swings through water", "Молот рассекает воду", 16, (0.95, 1.0, 1.08)),
-    "hammer.heavy_swing": Sound(2, "Hammer heaves overhead", "Молот заносится над головой", 20),
-    "hammer.ground_impact": Sound(3, "Hammer slams the ground", "Молот бьёт о землю", 32),
-    "hammer.critical": Sound(2, "Deep water pulse", "Глубинный водяной импульс", 32),
-    "hammer.charge": Sound(1, "Whirlpool gathers round the hammer", "Вокруг молота собирается водоворот", 20),
-    "hammer.charged": Sound(1, "Hammer's water shell throbs", "Водяная оболочка молота пульсирует", 20),
-    "hammer.landing": Sound(2, "Landing wave", "Волна приземления", 24),
-    "hammer.pressure": Sound(3, "Ocean Pressure builds", "Нарастает Давление океана", 12, (1.0, 1.12, 1.26)),
-    "hammer.tidal_impact": Sound(2, "Tidal Impact", "Приливный удар", 48),
-    "hammer.ocean_breaker": Sound(1, "A crested wave rolls forward", "Вперёд катится волна с гребнем", 48),
-    "hammer.breaker_burst": Sound(2, "The wave bursts into bubbles", "Волна взрывается пузырями", 40),
-    "hammer.world_gather": Sound(1, "The sea gathers over the arena", "Над ареной собирается море", 96),
-    "hammer.world_impact": Sound(1, "World Tidebreaker strikes", "Удар Сокрушителя мира", 96),
-    "hammer.world_secondary": Sound(3, "Secondary tide blast", "Вторичный приливный взрыв", 48),
-    "hammer.soap_jet": Sound(3, "Soap solution jets up", "Взлетает струя мыльного раствора", 20),
+    "tide.hammer.equip": Sound(2, "Tidal Breaker hefted", "Взят Сокрушитель приливов", 16),
+    "tide.hammer.idle": Sound(1, "Tidal Breaker hums with the sea", "Сокрушитель приливов гудит морем", 12),
+    "tide.hammer.light_swing": Sound(3, "Hammer swings through water", "Молот рассекает воду", 16, (0.95, 1.0, 1.08)),
+    "tide.hammer.heavy_swing": Sound(2, "Hammer heaves overhead", "Молот заносится над головой", 20),
+    "tide.hammer.ground_impact": Sound(3, "Hammer slams the ground", "Молот бьёт о землю", 32),
+    "tide.hammer.critical": Sound(2, "Deep water pulse", "Глубинный водяной импульс", 32),
+    "tide.hammer.charge": Sound(1, "Whirlpool gathers round the hammer", "Вокруг молота собирается водоворот", 20),
+    "tide.hammer.charged": Sound(1, "Hammer's water shell throbs", "Водяная оболочка молота пульсирует", 20),
+    "tide.hammer.landing": Sound(2, "Landing wave", "Волна приземления", 24),
+    "tide.hammer.pressure": Sound(3, "Ocean Pressure builds", "Нарастает Давление океана", 12, (1.0, 1.12, 1.26)),
+    "tide.hammer.tidal_impact": Sound(2, "Tidal Impact", "Приливный удар", 48),
+    "tide.hammer.ocean_breaker": Sound(1, "A crested wave rolls forward", "Вперёд катится волна с гребнем", 48),
+    "tide.hammer.breaker_burst": Sound(2, "The wave bursts into bubbles", "Волна взрывается пузырями", 40),
+    "tide.hammer.world_gather": Sound(1, "The sea gathers over the arena", "Над ареной собирается море", 96),
+    "tide.hammer.world_impact": Sound(1, "World Tidebreaker strikes", "Удар Сокрушителя мира", 96),
+    "tide.hammer.world_secondary": Sound(3, "Secondary tide blast", "Вторичный приливный взрыв", 48),
+    "tide.hammer.soap_jet": Sound(3, "Soap solution jets up", "Взлетает струя мыльного раствора", 20),
     # Divine Tidebreaker
-    "bow.equip": Sound(2, "Divine Tidebreaker drawn", "Взят Божественный сокрушитель приливов", 16),
-    "bow.string_form": Sound(1, "A bowstring of water forms", "Формируется водяная тетива", 16),
-    "bow.draw": Sound(1, "Water bowstring creaks", "Скрипит водяная тетива", 16),
-    "bow.stage_condensation": Sound(1, "Water condenses on the arrow", "На стреле конденсируется вода", 16),
-    "bow.stage_bubbles": Sound(1, "A bubble sheath forms", "Формируется оболочка из пузырей", 16),
-    "bow.stage_compression": Sound(1, "Tide compresses into the arrow", "Прилив сжимается в стреле", 20),
-    "bow.stage_abyssal": Sound(1, "Abyssal pressure swells", "Нарастает давление бездны", 24),
-    "bow.stage_divine": Sound(1, "Divine awakening", "Божественное пробуждение", 32),
-    "bow.max_charge": Sound(1, "The tide is fully drawn", "Прилив натянут до предела", 32),
-    "bow.release": Sound(2, "Water arrow released", "Выпущена водяная стрела", 24),
-    "bow.release_full": Sound(1, "The tide spear is loosed", "Выпущено копьё прилива", 48),
-    "bow.flight": Sound(3, "Water arrow whistles", "Свистит водяная стрела", 16, (0.94, 1.0, 1.1)),
-    "bow.spear_flight": Sound(1, "Tide spear roars past", "Проносится копьё прилива", 48),
-    "bow.impact": Sound(3, "Water arrow hits", "Попадание водяной стрелы", 20),
-    "bow.prismatic_burst": Sound(2, "Prismatic tide bursts", "Взрыв призматического прилива", 24),
-    "bow.abyssal_hit": Sound(2, "Abyssal arrow pierces", "Пронзает стрела бездны", 24),
-    "bow.cataclysm": Sound(1, "Oceanic Cataclysm", "Океанический катаклизм", 96),
-    "bow.cataclysm_secondary": Sound(3, "Cataclysm aftershock", "Отголосок катаклизма", 48),
-    "bow.leviathan_form": Sound(1, "A leviathan of water forms", "Формируется левиафан из воды", 64),
-    "bow.leviathan_roar": Sound(1, "The leviathan roars", "Ревёт левиафан", 96),
-    "bow.leviathan_pass": Sound(3, "The leviathan surges through", "Левиафан прорывается насквозь", 40),
-    "bow.leviathan_jaws": Sound(1, "Water torrent from the jaws", "Поток воды из пасти", 64),
-    "bow.leviathan_break": Sound(1, "The leviathan bursts into bubbles", "Левиафан взрывается пузырями", 96),
+    "tide.bow.equip": Sound(2, "Divine Tidebreaker drawn", "Взят Божественный сокрушитель приливов", 16),
+    "tide.bow.string_form": Sound(1, "A bowstring of water forms", "Формируется водяная тетива", 16),
+    "tide.bow.draw": Sound(1, "Water bowstring creaks", "Скрипит водяная тетива", 16),
+    "tide.bow.stage_condensation": Sound(1, "Water condenses on the arrow", "На стреле конденсируется вода", 16),
+    "tide.bow.stage_bubbles": Sound(1, "A bubble sheath forms", "Формируется оболочка из пузырей", 16),
+    "tide.bow.stage_compression": Sound(1, "Tide compresses into the arrow", "Прилив сжимается в стреле", 20),
+    "tide.bow.stage_abyssal": Sound(1, "Abyssal pressure swells", "Нарастает давление бездны", 24),
+    "tide.bow.stage_divine": Sound(1, "Divine awakening", "Божественное пробуждение", 32),
+    "tide.bow.max_charge": Sound(1, "The tide is fully drawn", "Прилив натянут до предела", 32),
+    "tide.bow.release": Sound(2, "Water arrow released", "Выпущена водяная стрела", 24),
+    "tide.bow.release_full": Sound(1, "The tide spear is loosed", "Выпущено копьё прилива", 48),
+    "tide.bow.flight": Sound(3, "Water arrow whistles", "Свистит водяная стрела", 16, (0.94, 1.0, 1.1)),
+    "tide.bow.spear_flight": Sound(1, "Tide spear roars past", "Проносится копьё прилива", 48),
+    "tide.bow.impact": Sound(3, "Water arrow hits", "Попадание водяной стрелы", 20),
+    "tide.bow.prismatic_burst": Sound(2, "Prismatic tide bursts", "Взрыв призматического прилива", 24),
+    "tide.bow.abyssal_hit": Sound(2, "Abyssal arrow pierces", "Пронзает стрела бездны", 24),
+    "tide.bow.cataclysm": Sound(1, "Oceanic Cataclysm", "Океанический катаклизм", 96),
+    "tide.bow.cataclysm_secondary": Sound(3, "Cataclysm aftershock", "Отголосок катаклизма", 48),
+    "tide.bow.leviathan_form": Sound(1, "A leviathan of water forms", "Формируется левиафан из воды", 64),
+    "tide.bow.leviathan_roar": Sound(1, "The leviathan roars", "Ревёт левиафан", 96),
+    "tide.bow.leviathan_pass": Sound(3, "The leviathan surges through", "Левиафан прорывается насквозь", 40),
+    "tide.bow.leviathan_jaws": Sound(1, "Water torrent from the jaws", "Поток воды из пасти", 64),
+    "tide.bow.leviathan_break": Sound(1, "The leviathan bursts into bubbles", "Левиафан взрывается пузырями", 96),
+    # The hammer's warrior-framework sounds (WeaponSounds.register("tidal_breaker"))
+    "warrior.tidal_breaker.equip": Sound(1, "Tidal Breaker drawn", "Сокрушитель приливов в руке", 16),
+    "warrior.tidal_breaker.swing": Sound(3, "Tidal Breaker swings", "Взмах Сокрушителя приливов", 16,
+                                         (0.95, 1.0, 1.06)),
+    "warrior.tidal_breaker.hit": Sound(3, "Tidal Breaker hits", "Удар Сокрушителя приливов", 16),
+    "warrior.tidal_breaker.miss": Sound(1, "Tidal Breaker misses", "Сокрушитель приливов промахивается", 16),
+    "warrior.tidal_breaker.crit": Sound(1, "Tidal Breaker strikes critically", "Критический удар Сокрушителя "
+                                                                                 "приливов", 24),
+    "warrior.tidal_breaker.charge": Sound(1, "Tidal Breaker charges", "Сокрушитель приливов заряжается", 16),
+    "warrior.tidal_breaker.charged": Sound(1, "Tidal Breaker unleashes", "Сокрушитель приливов обрушивается", 24),
+    "warrior.tidal_breaker.special": Sound(1, "Tidal Breaker special", "Особый удар Сокрушителя приливов", 32),
+    "warrior.tidal_breaker.block": Sound(1, "Tidal Breaker blocks", "Сокрушитель приливов блокирует", 16),
+    "warrior.tidal_breaker.parry": Sound(1, "Tidal Breaker parries", "Сокрушитель приливов парирует", 16),
 }
-"""Every sound by name (event ``tide.<name>``)."""
+"""Every sound by its event id (without the namespace): the two tide sets (``tide.hammer.*``, ``tide.bow.*``) and the
+hammer's warrior-framework set (``warrior.tidal_breaker.*``, registered by ``WeaponSounds``)."""
+
+WEAPON_KIT: dict[str, tuple[str, float]] = {
+    "equip": ("equip", 1.0), "swing": ("light_swing", 1.0), "hit": ("ground_impact", 1.1),
+    "miss": ("light_swing", 0.9), "crit": ("critical", 1.0), "charge": ("charge", 1.0),
+    "charged": ("ground_impact", 0.85), "special": ("tidal_impact", 1.0), "block": ("landing", 1.15),
+    "parry": ("pressure", 0.9),
+}
+"""The hammer's framework sounds, each made by one of the hammer's voices played at a pitch (a resampling)."""
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -418,10 +440,26 @@ def _stage(stage: str, rng: np.random.Generator) -> Signal:
     return finish(reverb(out, 0.9, rng, 0.3), PEAK)
 
 
+def _synth(name: str, rng: np.random.Generator, take: int) -> Signal:
+    """One take of a sound by its event id."""
+    if name.startswith("tide.hammer."):
+        return _hammer(name[len("tide.hammer."):], rng, take)
+    if name.startswith("tide.bow."):
+        return _bow(name[len("tide.bow."):], rng, take)
+    voice, pitch = WEAPON_KIT[name.rsplit(".", 1)[1]]
+    return repitch(_hammer(voice, rng, take), pitch)
+
+
+def repitch(signal: Signal, pitch: float) -> Signal:
+    """The signal played faster (higher, shorter) or slower (lower, longer) by ``pitch``."""
+    if abs(pitch - 1.0) < 1e-6 or len(signal) < 2:
+        return signal
+    positions = np.arange(0.0, len(signal) - 1, pitch)
+    return np.interp(positions, np.arange(len(signal)), signal)
+
+
 SYNTHS: dict[str, Callable[[np.random.Generator, int], Signal]] = {
-    name: (lambda rng, take, name=name: (_hammer if name.startswith("hammer.") else _bow)(
-        name.split(".", 1)[1], rng, take))
-    for name in SOUNDS
+    name: (lambda rng, take, name=name: _synth(name, rng, take)) for name in SOUNDS
 }
 """How each sound is made, by name: a function of a seeded generator and the take (1-based)."""
 
@@ -431,19 +469,20 @@ SYNTHS: dict[str, Callable[[np.random.Generator, int], Signal]] = {
 # ---------------------------------------------------------------------------------------------------------------
 
 def event_id(name: str) -> str:
-    """A sound's event id without the namespace (``tide.hammer.equip``)."""
-    return f"{PREFIX}.{name}"
+    """A sound's event id without the namespace (the table's key, ``tide.hammer.equip``)."""
+    return name
 
 
 def subtitle_key(name: str) -> str:
     """A sound's subtitle key."""
-    return f"subtitles.{MOD_ID}.{PREFIX}.{name}"
+    return f"subtitles.{MOD_ID}.{name}"
 
 
 def sound_files(name: str) -> list[str]:
-    """A sound's files under ``sounds/`` (without ``.ogg``): ``tide/hammer/<cue>`` or ``tide/bow/<cue>``."""
+    """A sound's files under ``sounds/`` (without ``.ogg``): ``tide/hammer/<cue>``, ``tide/bow/<cue>`` or
+    ``warrior/tidal_breaker/<kind>``."""
     takes = SOUNDS[name].takes
-    path = f"{PREFIX}/{name.replace('.', '/')}"
+    path = name.replace(".", "/")
     return [path] if takes == 1 else [f"{path}_{take}" for take in range(1, takes + 1)]
 
 
@@ -477,9 +516,9 @@ def sounds_json_entry(name: str) -> dict:
 
 
 def update_sounds_json(path: Path) -> None:
-    """Add (or replace) the tide events in sounds.json, drop tide events no longer made, keep the rest."""
+    """Add (or replace) these events in sounds.json, drop ``tide.*`` events no longer made, keep the rest."""
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    for key in [key for key in data if key.startswith(PREFIX + ".") and key[len(PREFIX) + 1:] not in SOUNDS]:
+    for key in [key for key in data if key.startswith(PREFIX + ".") and key not in SOUNDS]:
         del data[key]
     for name in SOUNDS:
         data[event_id(name)] = sounds_json_entry(name)

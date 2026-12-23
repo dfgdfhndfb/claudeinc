@@ -72,6 +72,8 @@ final class SwingTrail {
     private final List<Frame> frames = new ArrayList<>();
     private double lastSeen;
     private final Vector3f tipVelocity = new Vector3f();
+    /** How much wider the world's view is than the held item's, as last drawn (first person; 1 otherwise). */
+    private float stretch = 1.0f;
 
     /** A trail whose positions are kept relative to {@code origin} (a point near the weapon). */
     /** When fragments were last thrown off along this trail (see {@code SwingSparks}), and the share left over. */
@@ -95,6 +97,16 @@ final class SwingTrail {
     /** Sets how the blade's tip is moving now (blocks per tick, in the world). */
     void tipVelocity(Vector3f velocity) {
         tipVelocity.set(velocity);
+    }
+
+    /** How much wider the world's view was than the held item's when it was last drawn (1 in third person). */
+    float stretch() {
+        return stretch;
+    }
+
+    /** Sets how much wider the world's view is than the held item's (first person; 1 otherwise). */
+    void stretch(float value) {
+        stretch = Float.isFinite(value) && value > 0.0f ? value : 1.0f;
     }
 
     /** When the weapon was last drawn, in ticks of the {@link SlashClock}. */

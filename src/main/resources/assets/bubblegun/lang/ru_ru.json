@@ -1491,5 +1491,15 @@
   "subtitles.bubblegun.tide.bow.leviathan_roar": "Ревёт левиафан",
   "subtitles.bubblegun.tide.bow.leviathan_pass": "Левиафан прорывается насквозь",
   "subtitles.bubblegun.tide.bow.leviathan_jaws": "Поток воды из пасти",
-  "subtitles.bubblegun.tide.bow.leviathan_break": "Левиафан взрывается пузырями"
+  "subtitles.bubblegun.tide.bow.leviathan_break": "Левиафан взрывается пузырями",
+  "subtitles.bubblegun.warrior.tidal_breaker.equip": "Сокрушитель приливов в руке",
+  "subtitles.bubblegun.warrior.tidal_breaker.swing": "Взмах Сокрушителя приливов",
+  "subtitles.bubblegun.warrior.tidal_breaker.hit": "Удар Сокрушителя приливов",
+  "subtitles.bubblegun.warrior.tidal_breaker.miss": "Сокрушитель приливов промахивается",
+  "subtitles.bubblegun.warrior.tidal_breaker.crit": "Критический удар Сокрушителя приливов",
+  "subtitles.bubblegun.warrior.tidal_breaker.charge": "Сокрушитель приливов заряжается",
+  "subtitles.bubblegun.warrior.tidal_breaker.charged": "Сокрушитель приливов обрушивается",
+  "subtitles.bubblegun.warrior.tidal_breaker.special": "Особый удар Сокрушителя приливов",
+  "subtitles.bubblegun.warrior.tidal_breaker.block": "Сокрушитель приливов блокирует",
+  "subtitles.bubblegun.warrior.tidal_breaker.parry": "Сокрушитель приливов парирует"
 }

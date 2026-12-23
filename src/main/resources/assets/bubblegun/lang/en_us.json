@@ -1491,5 +1491,15 @@
   "subtitles.bubblegun.tide.bow.leviathan_roar": "The leviathan roars",
   "subtitles.bubblegun.tide.bow.leviathan_pass": "The leviathan surges through",
   "subtitles.bubblegun.tide.bow.leviathan_jaws": "Water torrent from the jaws",
-  "subtitles.bubblegun.tide.bow.leviathan_break": "The leviathan bursts into bubbles"
+  "subtitles.bubblegun.tide.bow.leviathan_break": "The leviathan bursts into bubbles",
+  "subtitles.bubblegun.warrior.tidal_breaker.equip": "Tidal Breaker drawn",
+  "subtitles.bubblegun.warrior.tidal_breaker.swing": "Tidal Breaker swings",
+  "subtitles.bubblegun.warrior.tidal_breaker.hit": "Tidal Breaker hits",
+  "subtitles.bubblegun.warrior.tidal_breaker.miss": "Tidal Breaker misses",
+  "subtitles.bubblegun.warrior.tidal_breaker.crit": "Tidal Breaker strikes critically",
+  "subtitles.bubblegun.warrior.tidal_breaker.charge": "Tidal Breaker charges",
+  "subtitles.bubblegun.warrior.tidal_breaker.charged": "Tidal Breaker unleashes",
+  "subtitles.bubblegun.warrior.tidal_breaker.special": "Tidal Breaker special",
+  "subtitles.bubblegun.warrior.tidal_breaker.block": "Tidal Breaker blocks",
+  "subtitles.bubblegun.warrior.tidal_breaker.parry": "Tidal Breaker parries"
 }

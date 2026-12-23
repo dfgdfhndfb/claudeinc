@@ -95,6 +95,7 @@ public final class WeaponSlashes {
         SlashRenderer.Scale scale = scale(config.intensity());
         trail.prune(now, style.life() * scale.life() * 1.5f + 2.0f);
         float stretch = firstPerson ? stretch(client) : 1.0f;
+        trail.stretch(stretch);
         Matrix4f worldToLocal = new Matrix4f(model).invert().mul(baseFromWorld(trail.origin(), camera, firstPerson,
                 stretch));
         Vector3f velocity = tipVelocity(trail, anchors, stretch);
@@ -160,6 +161,32 @@ public final class WeaponSlashes {
         }
         Vector3f direction = new Vector3f(best.tipVelocity()).normalize();
         return new Vec3d(direction.x, direction.y, direction.z);
+    }
+
+    /**
+     * Where a point of an entity's main-hand warrior weapon is in the world as it was drawn last (in either view;
+     * in first person, where it shows on screen), for effects that sit on the weapon (a glowing core, a whirlpool
+     * round its head). Only weapons with a swing style are followed, and only while trails are on.
+     *
+     * @param x the point in the weapon's model space, blocks (the grip at the origin, the blade along −z)
+     * @return the point, or {@code null} if the weapon has not been drawn in the last two ticks
+     */
+    @Nullable
+    public static Vec3d weaponPoint(int entityId, float x, float y, float z) {
+        SwingTrail best = null;
+        for (long key : new long[] {entityId * 4L, entityId * 4L + 2L}) {
+            SwingTrail trail = TRAILS.get(key);
+            if (trail != null && trail.drawable() && (best == null || trail.lastSeen() > best.lastSeen())) {
+                best = trail;
+            }
+        }
+        if (best == null || SlashClock.now() - best.lastSeen() > 2.0) {
+            return null;
+        }
+        SwingTrail.Placement pose = new SwingTrail.Placement();
+        best.placement(best.newest(), pose);
+        Vector3f world = SwingTrail.toWorld(pose, new Vector3f(x, y, z), best.stretch(), new Vector3f());
+        return best.origin().add(world.x, world.y, world.z);
     }
 
     /** How fast and which way the blade's tip moves at the newest frame (blocks per tick, in the world). */

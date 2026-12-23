@@ -1843,7 +1843,8 @@ VISUAL_ARCHETYPE = {
     "RAIL_BUBBLE": "rail", "STAR": "star", "SINGULARITY_ORB": "singularity", "FOAM_GLOB": "foam_glob",
     "TIDEBREAKER_SPEAR": "harpoon", "BUBBLE_LANCE": "gate_lance", "PRISMATIC_ORB": "gate_prism",
     "ABYSSAL_SPHERE": "gate_abyss", "FOAM_BOMB": "gate_foam", "HOMING_BUBBLE": "gate_homing",
-    "CLUSTER_BUBBLE": "gate_cluster",
+    "CLUSTER_BUBBLE": "gate_cluster", "TIDE_ARROW": "tide_arrow", "PRISMATIC_TIDE": "prismatic_tide",
+    "ABYSSAL_PIERCE": "abyssal_pierce",
 }
 """The base of each ``ProjectileVisual`` when no trait asks for another archetype."""
 
@@ -2949,6 +2950,39 @@ def look_gate_cluster(ctx: Ctx) -> Look:
     return replace(look, model={"scale": 1.0, "wobble": 0.08, "wobble_hertz": 4.0, "spin": 540}, length=0.6)
 
 
+def look_tide_arrow(ctx: Ctx) -> Look:
+    """The Divine Tidebreaker's tide arrow (a draw under 40 %): an elongated arrow of dense water in a sheath of
+    small bubbles, flying straight, a thin rainbow line behind it."""
+    look = look_piercing(ctx)
+    return replace(look, model={"scale": 1.0, "wobble": 0.01, "wobble_hertz": 5.0, "spin": 0}, length=1.0,
+                   layers=[layer("core", width=taper(0.025, 0.004), colour="core", fade=0.5, material="emissive"),
+                           layer("sheath", width=taper(0.08, 0.01), colour="shell", alpha=0.5, fade=0.45,
+                                 material="additive"),
+                           layer("bands", width=0.015, colour=RAINBOW_TINT, alpha=0.8, fade=0.6, count=1,
+                                 radius=0.05, twist=360, quality="medium")])
+
+
+def look_prismatic_tide(ctx: Ctx) -> Look:
+    """The prismatic tide (40-80 %): a rainbow-shelled arrow of water; it bursts in a small blast with bubbles and
+    a film of foam."""
+    look = look_piercing(ctx)
+    return replace(look, model={"scale": 1.1, "wobble": 0.04, "wobble_hertz": 3.0, "spin": 180}, length=0.9,
+                   layers=_gate_layers(0.045, 0.22) + [layer("bands", width=0.025, colour=RAINBOW_TINT, alpha=0.85,
+                                                             fade=0.5, count=2, radius=0.2, twist=-540)])
+
+
+def look_abyssal_pierce(ctx: Ctx) -> Look:
+    """The abyssal pierce (80-99 %): a dense dark-blue arrow, faster, piercing; a narrow line of energy behind it,
+    a heavy hit."""
+    look = look_piercing(ctx)
+    return replace(look, model={"scale": 1.05, "wobble": 0.0, "wobble_hertz": 0.0, "spin": 0}, length=1.5,
+                   layers=[layer("core", width=taper(0.02, 0.004), colour="glow", fade=0.7, material="emissive"),
+                           layer("sheath", width=taper(0.07, 0.01), colour="deep", alpha=0.6, fade=0.5,
+                                 material="additive"),
+                           layer("afterimage", colour="shell", alpha=0.35, fade=0.15, every=0.03,
+                                 quality="medium")])
+
+
 GATE_SHOTS = ("gate_lance", "gate_prism", "gate_abyss", "gate_foam", "gate_homing", "gate_cluster")
 """The six shots of Gate of a Thousand Bubbles (``ProjectileVisual`` BUBBLE_LANCE .. CLUSTER_BUBBLE)."""
 
@@ -3004,6 +3038,14 @@ ARCHETYPES: dict[str, Archetype] = {archetype.name: archetype for archetype in (
     Archetype("gate_cluster", "splitter", look_gate_cluster, "bubble", "bubble",
               {"core": "#FFFFFF", "shell": "#C8A8FF", "accent": "#FFD45A", "glow": "#E8DCFF", "deep": "#4A3A9E"},
               hit_fx=("gate/cluster_flash",)),
+    Archetype("tide_arrow", "piercing", look_tide_arrow, "tidal", "bubble",
+              {"core": "#F2FFFE", "shell": "#40E8D8", "accent": "#9AF4FF", "glow": "#5ADCEB", "deep": "#0E3A7A"},
+              trail_fx=("trail_rainbow",)),
+    Archetype("prismatic_tide", "piercing", look_prismatic_tide, "rainbow", "radiant",
+              {"core": "#FFFFFF", "shell": "#9AF4FF", "accent": "#FF9FE0", "glow": "#B49CFF", "deep": "#3A2A9E"},
+              trail_fx=("trail_rainbow",)),
+    Archetype("abyssal_pierce", "piercing", look_abyssal_pierce, "abyssal", "space",
+              {"core": "#C8F4FF", "shell": "#2A6AD0", "accent": "#5ADCEB", "glow": "#9AF4FF", "deep": "#0A1E4A"}),
 )}
 """Every base profile, the brief's archetypes A-F first."""
 
@@ -3271,9 +3313,11 @@ def _weapon_file(archetype: Archetype, ctx: Ctx, full_bases: dict[str, Json]) ->
 # frames (rings, portals, pillars, the crown, waves) in code; the particles and sounds of each stage are these.
 # ===============================================================================================================
 
-SPECIAL_STAGES = ["begin", "launch", "impact", "pillar", "wave", "pull", "collapse", "merge", "portal_open", "end"]
+SPECIAL_STAGES = ["begin", "launch", "impact", "pillar", "wave", "pull", "collapse", "merge", "portal_open", "emerge",
+                  "breath", "burst", "end"]
 """``SpecialStage`` in lower case: the stage names a special profile may dress."""
-SPECIAL_ATTACKS = ("phoenix_fuga", "infinity_bubble", "purple_collapse", "gate_of_bubbles", "bubble_armageddon")
+SPECIAL_ATTACKS = ("phoenix_fuga", "infinity_bubble", "purple_collapse", "gate_of_bubbles", "bubble_armageddon",
+                   "leviathan_tide")
 """``SpecialKind.id()`` of every attack: its profile is ``vfx/projectile/special/<id>.json``."""
 SPECIAL_SOUND = f"{SOUND_PREFIX}.special"
 
@@ -3543,10 +3587,46 @@ def _fx_gate() -> dict[str, Effect]:
     }
 
 
+def _fx_leviathan() -> dict[str, Effect]:
+    """Leviathan Tide's particles: water gathering at the bow, the emerging splash, the bursts it makes in foes,
+    the torrent from its jaws, the huge bubbles of its body exploding and the foam it leaves."""
+    sea = [[0, "#FFFFFF"], [0.3, "#9AF4FF"], [0.7, "#40E8D8"], [1, "#0E3A7A"]]
+    return {
+        "leviathan_begin": {"emitters": [
+            inward("soft", 18, 3.0, 0.7, 0.12, sea),
+            bubbles(10, (0.4, 1.2), size=0.08, life=(0.6, 1.0), direction="random", spread=0, film=480),
+        ]},
+        "leviathan_emerge": {"emitters": [
+            droplets(40, (4.0, 9.0), sea, size=0.14, life=(0.7, 1.2), direction="random", spread=0, gravity=10.0),
+            bubbles(24, (1.5, 5.0), size=0.16, life=(0.8, 1.6), direction="random", spread=0, film=480),
+            puff(10, "#F4FBFF", size=1.0, life=(0.8, 1.4), speed=(1.0, 3.0), direction="random", spread=0,
+                 alpha=0.5),
+        ], "flash": flash([[0, "#C0E6FFFF"], [1, "#0040E8D8"]], [[0, 0.8], [1, 2.4]], duration=0.18)},
+        "leviathan_hit": {"emitters": [
+            droplets(24, (3.0, 7.0), sea, size=0.12, life=(0.5, 0.9), direction="random", spread=0, gravity=9.0),
+            bubbles(12, (1.0, 3.0), size=0.12, life=(0.6, 1.1), direction="random", spread=0, film=480),
+        ]},
+        "leviathan_breath": {"emitters": [
+            droplets(60, (8.0, 14.0), sea, size=0.14, life=(0.6, 1.0), direction="aim", spread=28, gravity=6.0),
+            bubbles(20, (3.0, 7.0), size=0.12, life=(0.6, 1.2), direction="aim", spread=30, film=480),
+        ]},
+        "leviathan_burst": {"emitters": [
+            shell(3.2, "#E6FFFB", life=0.3, alpha=0.5, film=520),
+            bubbles(30, (2.0, 6.0), size=0.18, life=(0.8, 1.6), direction="random", spread=0, film=520),
+            droplets(30, (3.0, 7.0), sea, size=0.12, life=(0.6, 1.1), direction="random", spread=0, gravity=9.0),
+        ], "flash": flash([[0, "#A0FFFFFF"], [1, "#009AF4FF"]], [[0, 1.0], [1, 3.0]], duration=0.14)},
+        "leviathan_foam": {"emitters": [
+            puff(24, "#F4FBFF", size=1.6, life=(1.6, 2.8), speed=(1.0, 4.0), direction="random", spread=0,
+                 alpha=0.55, gravity=-0.1),
+            bubbles(30, (0.5, 2.0), size=0.12, life=(1.2, 2.4), direction="random", spread=0, film=480),
+        ]},
+    }
+
+
 def special_effects() -> dict[str, Effect]:
     """Every special attack effect by its name under ``fx/ranger/vfx`` (``special/<name>``)."""
     effects: dict[str, Effect] = {}
-    for part in (_fx_fuga, _fx_infinity_and_purple, _fx_gate_and_armageddon):
+    for part in (_fx_fuga, _fx_infinity_and_purple, _fx_gate_and_armageddon, _fx_leviathan):
         for name, effect in part().items():
             effects[f"special/{name}"] = effect
     return effects
@@ -3873,9 +3953,53 @@ def bubble_armageddon() -> Json:
     }
 
 
+def leviathan_tide() -> Json:
+    """Leviathan Tide: the drawn bow's core opens with a surge of water; the sea dragon bursts out of a splash and
+    roars; every foe it passes through bursts in water; it opens its jaws in a torrent; its body breaks into huge
+    bubbles that explode one after another, and foam spreads where it fell. Its sounds are the bow's own
+    (``tide.bow.leviathan_*``); its water round the model is drawn in code (``LeviathanShapes``)."""
+    return {
+        "archetype": "special",
+        "palette": {"core": "#F2FFFE", "shell": "#40E8D8", "accent": "#2A6AD0", "glow": "#9AF4FF",
+                    "deep": "#0A1E4A"},
+        "trail": {"length": 1.2, "layers": [
+            layer("core", width=taper(0.1, 0.02), colour="core", fade=0.4, material="emissive"),
+            layer("sheath", width=taper(0.45, 0.04), colour="shell", alpha=0.55, fade=0.5, material="additive"),
+            layer("bands", width=0.04, colour="glow", alpha=0.8, fade=0.45, count=2, radius=0.3, twist=540)]},
+        "stages": {
+            "begin": [
+                fx_cue(0.0, "leviathan_begin"),
+                cue(0.0, sound="tide.bow.leviathan_form", volume=1.0),
+            ],
+            "emerge": [
+                fx_cue(0.0, "leviathan_emerge"),
+                cue(0.0, sound="tide.bow.leviathan_roar", volume=1.2),
+            ],
+            "impact": [
+                fx_cue(0.0, "leviathan_hit"),
+                cue(0.0, sound="tide.bow.leviathan_pass", volume=0.9),
+            ],
+            "breath": [
+                fx_cue(0.0, "leviathan_breath"),
+                cue(0.0, sound="tide.bow.leviathan_jaws", volume=1.1),
+            ],
+            "burst": [
+                fx_cue(0.0, "leviathan_burst"),
+                cue(0.0, sound="tide.bow.cataclysm_secondary", volume=0.9),
+            ],
+            "wave": [
+                fx_cue(0.0, "leviathan_foam"),
+                cue(0.0, sound="tide.bow.leviathan_break", volume=1.2),
+                cue(0.1, "blast_wave", tint="shell", scale=1.6, strength=0.8),
+            ],
+            "end": [cue(0.0, "residue_glow", tint="shell", scale=1.2, quality="medium")],
+        },
+    }
+
+
 SPECIAL_PROFILES: dict[str, Callable[[], Json]] = {
     "phoenix_fuga": phoenix_fuga, "infinity_bubble": infinity_bubble, "purple_collapse": purple_collapse,
-    "gate_of_bubbles": gate_of_bubbles, "bubble_armageddon": bubble_armageddon,
+    "gate_of_bubbles": gate_of_bubbles, "bubble_armageddon": bubble_armageddon, "leviathan_tide": leviathan_tide,
 }
 
 GATE_WEAPON = "sovereign_handcannon"
@@ -4725,6 +4849,20 @@ def existing_effects(resources: Path) -> set[str]:
     return {path.relative_to(folder).with_suffix("").as_posix() for path in folder.rglob("*.json")}
 
 
+def registered_sounds(resources: Path) -> set[str]:
+    """The sound events other tools already registered in sounds.json (``tide.bow.leviathan_form``, written by
+    ``tools/tide_sounds.py``), so profiles may cue them; a missing or broken file registers nothing."""
+    path = resources / "assets" / MOD_ID / "sounds.json"
+    if not path.exists():
+        return set()
+    try:
+        events = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        print(f"warning: {path} is not valid JSON ({error}); only this tool's sounds can be cued", file=sys.stderr)
+        return set()
+    return set(events) if isinstance(events, dict) else set()
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(description="Write the ranger's projectile VFX profiles, effects, sprites "
@@ -4746,7 +4884,7 @@ def _outputs(resources: Path) -> tuple[dict[Path, str], dict[Path, Image.Image]]
     infos = load_weapon_infos()
     profiles = catalogue_profiles(infos)
     effect_ids = {f"{FX_FOLDER}/{name}" for name in effects} | existing_effects(resources)
-    sound_ids = set(sound_events())
+    sound_ids = set(sound_events()) | registered_sounds(resources)
     for profile_id in profiles:
         validate_profile(profile_id, resolve(profile_id, profiles), effect_ids, sound_ids)
     texts: dict[Path, str] = {}

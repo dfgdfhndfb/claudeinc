@@ -1,0 +1,55 @@
+{
+  "extends": "base/piercing",
+  "archetype": "prismatic_tide",
+  "palette": {"shell": "#9AF4FF", "accent": "#FF9FE0", "glow": "#B49CFF", "deep": "#3A2A9E"},
+  "model": {"scale": 1.1, "wobble": 0.04, "wobble_hertz": 3.0, "spin": 180},
+  "trail": {
+    "length": 0.9,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.045], [1, 0.009]], "color": "core", "fade": 0.35, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.22], [1, 0.033]], "color": "shell", "alpha": 0.45, "fade": 0.45, "material": "additive"},
+      {"kind": "bands", "width": 0.02, "color": "accent", "alpha": 0.8, "fade": 0.35, "count": 2, "radius": 0.154, "twist": 720, "min_quality": "medium"},
+      {"kind": "afterimage", "color": "glow", "alpha": 0.35, "fade": 0.2, "every": 0.05, "min_quality": "high"},
+      {"kind": "bands", "width": 0.025, "color": "rainbow", "alpha": 0.85, "fade": 0.5, "count": 2, "radius": 0.2, "twist": -540}
+    ],
+    "emitters": [{"at": 0, "fx": "ranger/vfx/style/rainbow_trail"}, {"at": 0, "fx": "ranger/vfx/trail_rainbow"}]
+  },
+  "phases": {
+    "pierce": [
+      {"at": 0, "fx": "ranger/vfx/pierce_flash", "scale": 1.2, "tint": "core", "scale_by": "target_size"},
+      {"at": 0, "fx": "ranger/vfx/pierce_flex", "tint": "shell", "follow": "projectile"},
+      {"at": 0, "sound": "ranger.vfx.pierce", "volume": 0.9, "pitch": 1},
+      {"at": 0.02, "fx": "ranger/vfx/pierce_wake", "tint": "glow"},
+      {"at": 0.03, "fx": "ranger/vfx/impact_ring", "scale": 0.6, "tint": "shell", "min_quality": "medium"},
+      {"at": 0.04, "fx": "ranger/vfx/style/rainbow_burst", "scale": 0.5, "min_quality": "medium"}
+    ],
+    "impact": {
+      "entity": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.radiant.impact", "volume": 0.9, "pitch": 1},
+        {"at": 0.01, "fx": "ranger/vfx/impact_core", "scale": 0.8, "tint": "glow", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_ring", "scale": 0.9, "tint": "shell", "scale_by": "target_size"},
+        {"at": 0.03, "fx": "ranger/vfx/style/rainbow_burst", "scale": 0.8, "scale_by": "target_size"},
+        {"at": 0.1, "fx": "ranger/vfx/impact_glow", "scale": 0.8, "tint": "glow", "min_quality": "medium"}
+      ],
+      "boss": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.radiant.impact", "volume": 1.035, "pitch": 0.85},
+        {"at": 0.01, "fx": "ranger/vfx/impact_core", "scale": 0.8, "tint": "glow", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_ring", "scale": 0.9, "tint": "shell", "scale_by": "target_size"},
+        {"at": 0.03, "fx": "ranger/vfx/style/rainbow_burst", "scale": 0.8, "scale_by": "target_size"}
+      ],
+      "block": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.radiant.impact", "volume": 0.85, "pitch": 0.95},
+        {"at": 0.02, "fx": "ranger/vfx/impact_debris", "tint": "shell"},
+        {"at": 0.03, "fx": "ranger/vfx/style/rainbow_burst", "scale": 0.8}
+      ]
+    },
+    "residue": [
+      {"at": 0, "fx": "ranger/vfx/style/rainbow_residue", "min_quality": "medium"},
+      {"at": 0.05, "fx": "ranger/vfx/residue_glow", "scale": 0.9, "tint": "glow", "min_quality": "medium"},
+      {"at": 0.05, "sound": "ranger.vfx.radiant.residue", "volume": 0.4, "pitch": 1}
+    ]
+  }
+}
