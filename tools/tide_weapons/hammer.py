@@ -146,26 +146,26 @@ def _core(root: Part) -> Part:
     # Small fish silhouettes inside the water. Their bodies, tails and eyes are distinct 3D parts; idle animation
     # makes them drift slowly through the block instead of looking like flat decals.
     fish_specs = (
-        ((cx - 2.15, cy + 1.35, cz - 1.6), 0.78, 1),
-        ((cx + 2.05, cy - 1.45, cz + 1.7), 0.68, -1),
-        ((cx - 0.45, cy + 2.25, cz + 2.55), 0.52, 1),
+        ((cx - 3.0, cy + 1.7, cz - 1.8), 1.10, 1),
+        ((cx + 3.0, cy - 1.6, cz + 1.7), 1.00, -1),
+        ((cx - 0.7, cy + 3.0, cz + 2.6), 0.82, 1),
     )
     for index, (point, scale, direction) in enumerate(fish_specs):
         fx, fy, fz = point
         fish = head.sub(f"fish_{index}", point)
-        fish.box(point, (1.55 * scale, 0.52 * scale, 0.34 * scale), "pearl",
+        fish.box(point, (2.0 * scale, 0.66 * scale, 0.42 * scale), "pearl",
                  rotation=(0.0, 0.0, 8.0 * direction))
-        fish.rod((fx + direction * 0.68 * scale, fy, fz),
-                 (fx + direction * 1.12 * scale, fy + 0.34 * scale, fz), 0.48 * scale, 0.16 * scale,
+        fish.rod((fx + direction * 0.86 * scale, fy, fz),
+                 (fx + direction * 1.38 * scale, fy + 0.38 * scale, fz), 0.44 * scale, 0.18 * scale,
                  "crystal", seed=index * 4)
-        fish.rod((fx + direction * 0.68 * scale, fy, fz),
-                 (fx + direction * 1.12 * scale, fy - 0.34 * scale, fz), 0.48 * scale, 0.16 * scale,
+        fish.rod((fx + direction * 0.86 * scale, fy, fz),
+                 (fx + direction * 1.38 * scale, fy - 0.38 * scale, fz), 0.44 * scale, 0.18 * scale,
                  "crystal", seed=index * 4 + 1)
-        fish.rod((fx - direction * 0.05 * scale, fy + 0.20 * scale, fz),
-                 (fx - direction * 0.32 * scale, fy + 0.48 * scale, fz), 0.22 * scale, 0.12 * scale,
+        fish.rod((fx - direction * 0.12 * scale, fy + 0.25 * scale, fz),
+                 (fx - direction * 0.38 * scale, fy + 0.58 * scale, fz), 0.24 * scale, 0.14 * scale,
                  "channel", seed=index * 4 + 2)
-        fish.orb(f"orb_fish_eye_{index}", (fx - direction * 0.48 * scale, fy + 0.08 * scale,
-                                            fz - 0.19 * scale), 0.10 * scale)
+        fish.orb(f"orb_fish_eye_{index}", (fx - direction * 0.66 * scale, fy + 0.10 * scale,
+                                            fz - 0.24 * scale), 0.12 * scale)
 
     # Free bubbles are trapped at different depths inside the chamber, in addition to the orbiting outer bubbles.
     for index, (point, radius) in enumerate((((cx - 3.5, cy - 2.6, cz - 2.0), 0.32),
@@ -215,6 +215,17 @@ def _tide(head: Part) -> None:
     face.sweep(wave_points, 0.48, 0.24, "crystal", overlap=0.16, seed=40)
     face.sweep([(x, y - 0.32, z + 0.04) for x, y, z in wave_points], 0.14, 0.16, "channel",
                overlap=0.16, seed=50)
+
+    # A second wave glyph lies directly on the impact face: a raised, faceted ice ridge with a luminous seam
+    # trapped inside it. The line bends across the striking plate rather than sitting flat like a decal.
+    impact_wave = [(cx - 3.0, FACE_Y + 0.56, cz - 0.9), (cx - 1.9, FACE_Y + 0.56, cz + 0.05),
+                   (cx - 0.8, FACE_Y + 0.56, cz + 0.95), (cx + 0.35, FACE_Y + 0.56, cz + 0.9),
+                   (cx + 1.55, FACE_Y + 0.56, cz - 0.05), (cx + 2.85, FACE_Y + 0.56, cz - 0.95)]
+    for index in range(len(impact_wave) - 1):
+        face.rod(impact_wave[index], impact_wave[index + 1], 0.42, 0.22, "crystal", seed=60 + index)
+        a, b = impact_wave[index], impact_wave[index + 1]
+        face.rod((a[0], a[1] + 0.07, a[2]), (b[0], b[1] + 0.07, b[2]),
+                 0.12, 0.10, "channel", seed=70 + index)
 
     # Tiny frozen corals grow from the striking rim. They are faceted crystals, not coloured blobs.
     for index, (x, z, length, width, tilt) in enumerate(((-3.5, -2.8, 2.3, 0.72, -24.0),
