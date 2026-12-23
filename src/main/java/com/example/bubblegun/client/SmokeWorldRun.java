@@ -22,6 +22,7 @@ import com.example.bubblegun.ultimate.core.UltimateKind;
 import com.example.bubblegun.ultimate.entity.CascadeBubbleEntity;
 import com.example.bubblegun.ultimate.world.Spills;
 import com.example.bubblegun.ultimate.world.WorldWork;
+import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.block.BlockState;
