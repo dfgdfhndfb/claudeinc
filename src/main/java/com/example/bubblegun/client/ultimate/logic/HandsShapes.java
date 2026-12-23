@@ -24,7 +24,7 @@ public final class HandsShapes {
     public static final LayerSpec FINGERS = new LayerSpec(1.0f, 1.3f, 0.0f, 0.65f, 1.2f, Colors.MAGENTA, 0.5f,
             5.0f);
     /** The liquid round a hand: foam at its base, bubbles rising inside at 1.5 blocks/s, drips. */
-    public static final LayerSpec LIQUID = new LayerSpec(1.0f, 1.0f, 1.5f, 0.6f, 1.0f, Colors.VIOLET, 0.45f, 2.0f);
+    public static final LayerSpec LIQUID = new LayerSpec(1.0f, 1.0f, 1.5f, 0.85f, 1.0f, Colors.VIOLET, 0.45f, 3.0f);
     /** A splash (emergence, slam): 0.9 s. */
     public static final LayerSpec SPLASH = new LayerSpec(0.9f, 1.0f, 0.0f, 0.7f, 1.0f, Colors.VIOLET, 1.0f, 1.0f);
     /** The spray of a throw: 0.7 s, 10 blocks/s. */
@@ -167,7 +167,7 @@ public final class HandsShapes {
         float alpha = detail.alpha(LIQUID.alpha() * fade);
         double reach = width * 0.75;
         WaterShapes.foamTinted(writer, WaterShapes.ring(bx, by + 0.1, bz, WaterShapes.Plane.GROUND, reach,
-                        reach * 0.08, 4, time * 2.0, 0.0, 1.0), detail.count(10, 4), width * 0.45, width * 0.25,
+                        reach * 0.08, 4, time * 2.0, 0.0, 1.0), detail.count(12, 5), width * 0.6, width * 0.3,
                 FOAM_TINT, alpha, time, seed);
         WaterShapes.ripples(writer, bx, by + 0.05, bz, WaterShapes.Plane.GROUND, width * 1.6, detail.count(2, 1),
                 time, 1.2, 0.05, Colors.LILAC, alpha * 0.7f, seed + 1);
@@ -182,7 +182,7 @@ public final class HandsShapes {
                 float fadeIn = (float) Math.min(1.0, Math.min(share * 5.0, (1.0 - share) * 5.0));
                 writer.bubble(bx + (tx - bx) * share + Math.cos(angle) * reachIn, by + height * share,
                         bz + (tz - bz) * share + Math.sin(angle) * reachIn,
-                        (float) (width * (0.08 + 0.1 * UltimateShapes.noise(seed, bubble + 90))),
+                        (float) (width * (0.12 + 0.14 * UltimateShapes.noise(seed, bubble + 90))),
                         Colors.alpha(Colors.LILAC, alpha * fadeIn), bubble);
             }
         }
@@ -216,10 +216,10 @@ public final class HandsShapes {
             return;
         }
         float alpha = detail.alpha(SPLASH.alpha() * fade) * (float) (1.0 - share * share);
-        WaterShapes.crown(writer, x, y, z, Math.max(0.4, radius * 0.4), radius * 0.9, Math.min(0.99, share * 1.3),
+        WaterShapes.crown(writer, x, y, z, Math.max(0.4, radius * 0.4), radius * 1.4, Math.min(0.99, share * 1.3),
                 detail.count(10, 5), Colors.VIOLET, Colors.LILAC, alpha, seed);
         double reach = radius * 1.6 * (1.0 - (1.0 - share) * (1.0 - share));
-        WaterShapes.wall(writer, x, y, z, Math.max(0.4, reach), radius * 0.35 * (1.0 - share),
+        WaterShapes.wall(writer, x, y, z, Math.max(0.4, reach), radius * 0.5 * (1.0 - share),
                 detail.count((int) Math.ceil(reach * 4.0), 10), Colors.INK, FOAM_TINT, alpha, time, seed + 1);
         WaterShapes.foamTinted(writer, WaterShapes.ring(x, y + 0.1, z, WaterShapes.Plane.GROUND, Math.max(0.3, reach),
                 0.0, 0, 0.0, 0.0, 1.0), detail.count(10, 4), radius * 0.22, radius * 0.25, FOAM_TINT, alpha * 0.7f,

@@ -18,15 +18,15 @@ import com.example.bubblegun.ultimate.core.ThousandGatePlan;
 public final class GateShapes {
 
     /** A portal's concentric rings: 0.9 rad/s, alternating. */
-    public static final LayerSpec RINGS = new LayerSpec(1.0f, 1.0f, 0.9f, 0.55f, 1.2f, Colors.PEARL, 1.0f, 0.0f);
-    /** A portal's membrane: 0.6 of its radius. */
-    public static final LayerSpec MEMBRANE = new LayerSpec(1.0f, 1.0f, 0.7f, 0.65f, 1.0f, Colors.SKY, 0.6f, 0.0f);
+    public static final LayerSpec RINGS = new LayerSpec(1.0f, 1.0f, 0.9f, 0.5f, 1.1f, Colors.CYAN, 1.0f, 0.0f);
+    /** A portal's membrane: it fills the portal to its rim. */
+    public static final LayerSpec MEMBRANE = new LayerSpec(1.0f, 1.0f, 0.7f, 0.85f, 1.0f, Colors.SKY, 0.95f, 0.0f);
     /** A portal's turning elements (runes, petals, orbits, crescents): 1.4 rad/s. */
-    public static final LayerSpec ELEMENTS = new LayerSpec(1.0f, 1.0f, 1.4f, 0.8f, 1.5f, 0xFFFFE6A0, 1.0f, 6.0f);
+    public static final LayerSpec ELEMENTS = new LayerSpec(1.0f, 1.0f, 1.4f, 0.5f, 1.2f, 0xFFFFE6A0, 1.0f, 6.0f);
     /** The charge: rings drawn in every 0.6 s, light streaming in from 2.2 radii. */
     public static final LayerSpec CHARGE = new LayerSpec(0.6f, 1.0f, 0.0f, 0.8f, 1.8f, 0xFFFFD45A, 2.2f, 10.0f);
     /** The synchronized release: a ring flying out of each portal at 14 blocks/s for 0.7 s. */
-    public static final LayerSpec RELEASE = new LayerSpec(0.7f, 1.0f, 14.0f, 0.85f, 1.8f, Colors.PEARL, 1.0f,
+    public static final LayerSpec RELEASE = new LayerSpec(0.7f, 1.0f, 14.0f, 0.55f, 1.4f, Colors.SKY, 1.0f,
             0.0f);
     /** A judgment burst: 0.9 s, 5.5 blocks out, with bubbles splitting. */
     public static final LayerSpec BLOOM = new LayerSpec(0.9f, 1.0f, 6.0f, 0.8f, 1.5f, Colors.MAGENTA, 5.5f, 6.0f);
@@ -65,11 +65,12 @@ public final class GateShapes {
         double radius = portal.radius() * (0.25 + 0.75 * backOut(opening));
         double spin = portal.spin() < 0 ? -1.0 : 1.0;
         long seed = portal.index() * 7919L + portal.variant();
-        float glow = (float) (1.0 + 0.5 * Math.max(0.0, Math.min(1.0, charge)));
-        // Concentric rings, each opening after the one outside it.
-        double[] reaches = portal.large() ? new double[] {1.16, 1.0, 0.82, 0.62} : new double[] {1.0, 0.8, 0.6};
-        int[] colors = portal.large() ? new int[] {GOLD, Colors.CYAN, Colors.SKY, PINK}
-                : new int[] {Colors.CYAN, Colors.SKY, Colors.LILAC};
+        float glow = (float) (1.0 + 0.35 * Math.max(0.0, Math.min(1.0, charge)));
+        // Concentric rings, each opening after the one outside it: the rim and the innermost ring are thin bright
+        // lines in the portal's colours, the rings between them bands of see-through water.
+        double[] reaches = portal.large() ? new double[] {1.0, 0.86, 0.72, 0.5} : new double[] {1.0, 0.78, 0.5};
+        int[] colors = portal.large() ? new int[] {GOLD, Colors.CYAN, Colors.TURQUOISE, PINK}
+                : new int[] {Colors.CYAN, Colors.TURQUOISE, Colors.LILAC};
         for (int ring = 0; ring < reaches.length; ring++) {
             double arc = Math.max(0.0, Math.min(1.0, opening * 1.8 - ring * 0.25));
             if (arc <= 0.0) {
@@ -77,21 +78,27 @@ public final class GateShapes {
             }
             double reach = radius * reaches[ring];
             double turn = time * RINGS.speed() * spin * (ring % 2 == 0 ? 1.0 : -1.4) + ring * 1.3;
-            WaterShapes.line(writer, WaterShapes.ring(c.x(), c.y(), c.z(), plane, reach, 0.0, 0, 0.0, turn, arc),
-                    WaterShapes.ringSteps(reach), (float) Math.max(0.04, reach * 0.035),
-                    RINGS.tint(colors[ring], detail, fade * glow), RINGS.tint(colors[ring], detail, fade * glow * 0.8f),
-                    FxEffect.Material.EMISSIVE, RINGS.intensity() * glow);
+            WaterShapes.Path path = WaterShapes.ring(c.x(), c.y(), c.z(), plane, reach, 0.0, 0, 0.0, turn, arc);
+            boolean bright = ring == 0 || ring == reaches.length - 1;
+            if (bright) {
+                WaterShapes.line(writer, path, WaterShapes.ringSteps(reach), (float) Math.max(0.04, reach * 0.025),
+                        RINGS.tint(colors[ring], detail, fade * glow), RINGS.tint(colors[ring], detail,
+                                fade * glow * 0.7f), FxEffect.Material.EMISSIVE, RINGS.intensity() * glow);
+            } else {
+                WaterShapes.band(writer, path, WaterShapes.ringSteps(reach), (float) Math.max(0.15, reach * 0.12),
+                        colors[ring], Colors.DEEP, detail.alpha(0.55f * fade), false, 0.15f);
+            }
         }
         // A soft water rim under the outer ring.
         WaterShapes.line(writer, WaterShapes.ring(c.x(), c.y(), c.z(), plane, radius, radius * 0.02, 6, time * 2.0,
                         0.0, Math.min(1.0, opening * 1.4)), WaterShapes.ringSteps(radius),
-                (float) Math.max(0.2, radius * 0.16), Colors.alpha(Colors.SKY, detail.alpha(0.22f * fade)),
-                Colors.alpha(Colors.SKY, detail.alpha(0.22f * fade)), FxEffect.Material.TRANSLUCENT, 0.0f);
-        // The rainbow membrane, once the rings are round.
+                (float) Math.max(0.25, radius * 0.18), Colors.alpha(Colors.TURQUOISE, detail.alpha(0.35f * fade)),
+                Colors.alpha(Colors.DEEP, detail.alpha(0.35f * fade)), FxEffect.Material.TRANSLUCENT, 0.0f);
+        // The rainbow soap membrane filling the portal, once the rings are round.
         float film = (float) Math.max(0.0, Math.min(1.0, (opening - 0.45) / 0.45));
         WaterShapes.membrane(writer, c.x(), c.y(), c.z(), plane, radius * MEMBRANE.radius(),
                 time * MEMBRANE.speed() * spin, detail.alpha(MEMBRANE.alpha() * film * fade * glow),
-                detail.count(portal.large() ? 5 : 3, 2), detail.has(FxQuality.MEDIUM) ? 2 : 1, seed);
+                detail.count(portal.large() ? 6 : 4, 2), portal.large() && detail.has(FxQuality.HIGH) ? 1 : 0, seed);
         float elements = (float) Math.max(0.0, Math.min(1.0, (opening - 0.3) / 0.4)) * fade;
         if (elements > 0.0f) {
             switch (Math.floorMod(portal.variant(), ThousandGatePlan.VARIANTS)) {
@@ -226,7 +233,7 @@ public final class GateShapes {
             double reach = radius * (1.3 - 0.75 * phase);
             WaterShapes.line(writer, WaterShapes.ring(c.x(), c.y(), c.z(), plane, reach, 0.0, 0, 0.0, 0.0, 1.0),
                     WaterShapes.ringSteps(reach), (float) Math.max(0.04, radius * 0.03),
-                    CHARGE.color(detail, lit * (float) phase), CHARGE.color(detail, lit * (float) phase),
+                    CHARGE.color(detail, 0.5f * lit * (float) phase), CHARGE.color(detail, 0.5f * lit * (float) phase),
                     FxEffect.Material.EMISSIVE, CHARGE.intensity());
         }
         if (writer.accepts(FxEffect.Material.EMISSIVE)) {
@@ -308,8 +315,8 @@ public final class GateShapes {
                 RELEASE.color(detail, left), Colors.alpha(Colors.soap(portal.index() * 0.11), detail.alpha(left)),
                 FxEffect.Material.EMISSIVE, RELEASE.intensity());
         if (age < 0.2 && writer.accepts(FxEffect.Material.ADDITIVE)) {
-            writer.glow(c.x(), c.y(), c.z(), (float) (portal.radius() * 2.8), Colors.alpha(Colors.PEARL,
-                    detail.alpha((float) (0.5 * (1.0 - age / 0.2)) * fade)), FxEffect.Material.ADDITIVE, 1.0f);
+            writer.glow(c.x(), c.y(), c.z(), (float) (portal.radius() * 2.4), Colors.alpha(Colors.SKY,
+                    detail.alpha((float) (0.25 * (1.0 - age / 0.2)) * fade)), FxEffect.Material.ADDITIVE, 1.0f);
         }
     }
 

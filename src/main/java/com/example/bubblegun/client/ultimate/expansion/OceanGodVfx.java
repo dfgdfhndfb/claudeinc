@@ -44,6 +44,8 @@ final class OceanGodVfx extends AbilityVfx<OceanGodVfx.Cast> {
     private static final int DEFAULT_COLLAPSE = 20;
     /** Secondary jets assumed for the settle timing until they come. */
     private static final int DEFAULT_JETS = 5;
+    /** The circle follows its caster this far from where the awakening began, blocks. */
+    private static final double FOLLOW_REACH = 4.0;
     /** Crest spray every this many ticks; wake foam every this many. */
     private static final int SPRAY_EVERY = 2;
     private static final int WAKE_EVERY = 4;
@@ -64,8 +66,10 @@ final class OceanGodVfx extends AbilityVfx<OceanGodVfx.Cast> {
         final Point start;
         final Point travel;
         final OceanShapes.WaveFrame frame;
-        /** Where the caster stood (their feet), until the awakening stage says. */
+        /** Where the circle is drawn: at the caster's feet, following small steps (not a teleport or a dash). */
         Vec3d feet;
+        /** Where the server said the caster stood when the awakening began. */
+        Vec3d awakenedAt;
         @Nullable
         Event broke;
         @Nullable
@@ -82,6 +86,7 @@ final class OceanGodVfx extends AbilityVfx<OceanGodVfx.Cast> {
             this.frame = new OceanShapes.WaveFrame(start.x(), start.y(), start.z(), heading.x(), heading.z(),
                     timeline.width(), timeline.height());
             this.feet = new Vec3d(payload.x(), payload.y(), payload.z());
+            this.awakenedAt = feet;
             int settle = timeline.plannedBreakTick() + OceanTimeline.settleDelay(DEFAULT_JETS, DEFAULT_COLLAPSE);
             this.clock = new PhaseClock(timeline.gateTick(), timeline.surgeTick(), timeline.plannedBreakTick(),
                     settle, settle + residueTicks());
@@ -94,7 +99,10 @@ final class OceanGodVfx extends AbilityVfx<OceanGodVfx.Cast> {
         @Override
         void onStage(Event event, float now) {
             switch (event.stage()) {
-                case OCEAN_AWAKEN -> feet = event.at();
+                case OCEAN_AWAKEN -> {
+                    feet = event.at();
+                    awakenedAt = event.at();
+                }
                 case OCEAN_BREAK -> {
                     if (broke == null) {
                         broke = event;
@@ -153,7 +161,8 @@ final class OceanGodVfx extends AbilityVfx<OceanGodVfx.Cast> {
             double ticks = ticks(now);
             long tick = (long) ticks;
             Entity caster = client.world == null ? null : client.world.getEntityById(casterId);
-            if (caster != null && ticks < timeline.surgeTick()) {
+            if (caster != null && ticks < timeline.surgeTick()
+                    && caster.getPos().squaredDistanceTo(awakenedAt) <= FOLLOW_REACH * FOLLOW_REACH) {
                 feet = caster.getPos();
             }
             double since = sinceBreak(ticks);

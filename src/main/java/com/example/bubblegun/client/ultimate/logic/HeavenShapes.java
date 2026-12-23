@@ -76,7 +76,7 @@ public final class HeavenShapes {
         double reach = radius * (0.2 + 0.8 * grow);
         float alpha = detail.alpha(DOME.alpha() * left);
         // The water surface seen from below: a faint sheet, ripples and rainbow rings opening from the middle.
-        WaterShapes.pool(writer, x, y, z, reach, Colors.mix(Colors.SKY, Colors.DEEP, 0.3f), alpha * 0.5f,
+        WaterShapes.pool(writer, x, y, z, reach, Colors.mix(Colors.TURQUOISE, Colors.DEEP, 0.35f), alpha * 0.95f,
                 detail.count(7, 3));
         WaterShapes.ripples(writer, x, y - 0.05, z, WaterShapes.Plane.GROUND, reach, detail.count(4, 2), time, 3.5,
                 0.015, Colors.PEARL, alpha, seed);
@@ -89,14 +89,31 @@ public final class HeavenShapes {
             }
             double ringReach = reach * ringShare * 0.95;
             int color = Colors.soap(time * 0.05 + ringShare * 0.8);
-            WaterShapes.line(writer, WaterShapes.ring(x, y - 0.1, z, WaterShapes.Plane.GROUND, ringReach,
-                            ringReach * 0.01, 7, time * 0.7 + ring, time * DOME.speed() * (ring % 2 == 0 ? 1 : -1),
-                            open), WaterShapes.ringSteps(ringReach), (float) Math.max(0.12, radius * 0.012),
-                    Colors.alpha(color, alpha * 0.8f), Colors.alpha(Colors.soap(time * 0.05 + ringShare * 0.8 + 0.3),
-                            alpha * 0.8f), FxEffect.Material.EMISSIVE, DOME.intensity());
+            int next = Colors.soap(time * 0.05 + ringShare * 0.8 + 0.3);
+            WaterShapes.Path path = WaterShapes.ring(x, y - 0.1, z, WaterShapes.Plane.GROUND, ringReach,
+                    ringReach * 0.01, 7, time * 0.7 + ring, time * DOME.speed() * (ring % 2 == 0 ? 1 : -1), open);
+            // Each rainbow ring is a wide band of tinted water with a thin bright edge.
+            WaterShapes.line(writer, path, WaterShapes.ringSteps(ringReach), (float) Math.max(0.6, radius * 0.06),
+                    Colors.alpha(color, alpha * 0.5f), Colors.alpha(next, alpha * 0.5f),
+                    FxEffect.Material.TRANSLUCENT, 0.0f);
+            WaterShapes.line(writer, path, WaterShapes.ringSteps(ringReach), (float) Math.max(0.12, radius * 0.01),
+                    Colors.alpha(color, alpha * 0.5f), Colors.alpha(next, alpha * 0.5f), FxEffect.Material.EMISSIVE,
+                    DOME.intensity());
         }
         // The cap: latitude rings and thin energy lines with pulses running up them to the top.
         double cap = reach * 0.55;
+        // The cap's water: see-through bands of sky-blue water from the rim to the top, a body seen from below.
+        if (writer.accepts(FxEffect.Material.TRANSLUCENT)) {
+            int shells = detail.count(6, 3);
+            for (int shell = 0; shell < shells; shell++) {
+                double angle = Math.PI * 0.5 * (shell + 0.5) / shells;
+                double across = reach * Math.cos(angle);
+                WaterShapes.line(writer, WaterShapes.ring(x, y + cap * Math.sin(angle), z, WaterShapes.Plane.GROUND,
+                                across, across * 0.02, 5, time + shell, 0.0, grow), WaterShapes.ringSteps(across),
+                        (float) (reach * 0.9 / shells), Colors.alpha(Colors.SKY, alpha * 0.3f),
+                        Colors.alpha(Colors.TURQUOISE, alpha * 0.3f), FxEffect.Material.TRANSLUCENT, 0.0f);
+            }
+        }
         int latitudes = detail.count(4, 2);
         for (int latitude = 1; latitude <= latitudes; latitude++) {
             double angle = Math.PI * 0.5 * latitude / (latitudes + 1.0);
@@ -209,12 +226,12 @@ public final class HeavenShapes {
     /** A meteor's radius as drawn: its blast radius is wide; the meteor itself is a fraction of it by size. */
     public static double meteorRadius(int size, double blastRadius) {
         double share = switch (size) {
-            case SMALL -> 0.22;
-            case MEDIUM -> 0.26;
-            case LARGE -> 0.3;
-            default -> 0.32;
+            case SMALL -> 0.35;
+            case MEDIUM -> 0.4;
+            case LARGE -> 0.48;
+            default -> 0.52;
         };
-        return Math.max(0.35, Math.max(0.5, blastRadius) * share);
+        return Math.max(0.6, Math.max(0.5, blastRadius) * share);
     }
 
     /**
@@ -283,7 +300,13 @@ public final class HeavenShapes {
             out[0] = x + ux * trail * t;
             out[1] = y + uy * trail * t;
             out[2] = z + uz * trail * t;
-        }, 10, (float) (radius * 1.5), Colors.mix(accent, Colors.PEARL, 0.4f), accent, alpha, false, 0.6f);
+        }, 10, (float) (radius * 2.4), Colors.mix(accent, Colors.PEARL, 0.4f), Colors.DEEP, alpha, false, 0.4f);
+        WaterShapes.foam(writer, (t, out) -> {
+            double s = t * 0.6;
+            out[0] = x + ux * trail * s;
+            out[1] = y + uy * trail * s;
+            out[2] = z + uz * trail * s;
+        }, detail.count(6, 2), radius * 0.9, radius * 0.8, alpha * 0.8f, time, seed + 5);
         if (variant == 2 && detail.has(FxQuality.MEDIUM)) {
             WaterShapes.Plane plane = WaterShapes.Plane.across(ux, uy, uz);
             for (int side = -1; side <= 1; side += 2) {
@@ -326,7 +349,7 @@ public final class HeavenShapes {
         }
         // The body: soap shell, water halo, glowing core.
         if (writer.accepts(FxEffect.Material.IRIDESCENT)) {
-            writer.bubble(x, y, z, (float) (radius * 2.0), Colors.alpha(0xFFFFFFFF, alpha * 1.2f), (float) seed);
+            writer.bubble(x, y, z, (float) (radius * 2.4), Colors.alpha(0xFFFFFFFF, alpha * 1.2f), (float) seed);
         }
         if (writer.accepts(FxEffect.Material.TRANSLUCENT)) {
             writer.glow(x, y, z, (float) (radius * 2.6), Colors.alpha(Colors.mix(accent, Colors.DEEP, 0.3f),
@@ -336,7 +359,7 @@ public final class HeavenShapes {
             float pulse = 0.85f + 0.15f * (float) Math.sin(time * 9.0 + seed);
             writer.glow(x, y, z, (float) (radius * 0.7 * pulse), Colors.alpha(Colors.PEARL, alpha),
                     FxEffect.Material.EMISSIVE, METEOR.intensity());
-            writer.glow(x, y, z, (float) (radius * 1.3), Colors.alpha(accent, alpha * 0.45f),
+            writer.glow(x, y, z, (float) (radius * 2.2), Colors.alpha(accent, alpha * 0.45f),
                     FxEffect.Material.EMISSIVE, 1.0f);
         }
     }
@@ -353,15 +376,19 @@ public final class HeavenShapes {
             return;
         }
         double ground = y + 0.06;
-        int color = size == SPECIAL ? Colors.MAGENTA : size == LARGE ? Colors.PEARL : WARNING.color();
+        int color = size == SPECIAL ? Colors.MAGENTA : size == LARGE ? Colors.SKY : WARNING.color();
         double beat = Math.abs(Math.sin(time * Math.PI * (1.5 + 6.0 * share)));
         float alpha = detail.alpha(WARNING.alpha() * fade * (float) (0.55 + 0.45 * beat));
-        float width = (float) Math.max(0.08, radius * 0.03);
+        float width = (float) Math.max(0.18, radius * 0.05);
         WaterShapes.line(writer, WaterShapes.ring(x, ground, z, WaterShapes.Plane.GROUND, radius, 0.0, 0, 0.0, 0.0,
                 Math.min(1.0, share * 4.0)), WaterShapes.ringSteps(radius), width, Colors.alpha(color, alpha),
                 Colors.alpha(Colors.PEARL, alpha), FxEffect.Material.EMISSIVE, WARNING.intensity());
         WaterShapes.pool(writer, x, ground - 0.02, z, Math.max(0.1, radius * share), Colors.alpha(color, 0xFF),
-                detail.alpha(0.3f * fade), detail.count(3, 1));
+                detail.alpha(0.45f * fade), detail.count(3, 1));
+        WaterShapes.line(writer, WaterShapes.ring(x, ground - 0.01, z, WaterShapes.Plane.GROUND, radius * 0.92, 0.0,
+                        0, 0.0, 0.0, 1.0), WaterShapes.ringSteps(radius), (float) (radius * 0.16),
+                Colors.alpha(color, detail.alpha(0.25f * fade)), Colors.alpha(color, detail.alpha(0.25f * fade)),
+                FxEffect.Material.TRANSLUCENT, 0.0f);
         for (int dash = 0; dash < 8; dash++) {
             WaterShapes.line(writer, WaterShapes.ring(x, ground, z, WaterShapes.Plane.GROUND, radius * 0.7, 0.0, 0,
                             0.0, dash * TAU / 8.0 + time * (0.6 + 3.0 * share), 0.06), 3, width * 0.8f,
@@ -459,7 +486,7 @@ public final class HeavenShapes {
         if (writer.accepts(FxEffect.Material.TRANSLUCENT)) {
             for (int layer = 0; layer < 3; layer++) {
                 writer.glow(x, y, z, (float) (size * (2.0 + layer * 0.35)), Colors.alpha(Colors.water(0.3f
-                        + layer * 0.2f), alpha * (0.3f - layer * 0.07f)), FxEffect.Material.TRANSLUCENT, 0.0f);
+                        + layer * 0.2f), alpha * (0.6f - layer * 0.15f)), FxEffect.Material.TRANSLUCENT, 0.0f);
             }
         }
         if (writer.accepts(FxEffect.Material.IRIDESCENT)) {
@@ -467,9 +494,9 @@ public final class HeavenShapes {
         }
         if (writer.accepts(FxEffect.Material.EMISSIVE)) {
             float beat = 0.85f + 0.15f * (float) Math.sin(time * 5.0);
-            writer.glow(x, y, z, (float) (size * 0.55 * beat), Colors.alpha(Colors.PEARL, alpha),
+            writer.glow(x, y, z, (float) (size * 0.7 * beat), Colors.alpha(Colors.PEARL, alpha),
                     FxEffect.Material.EMISSIVE, DIVINE.intensity());
-            writer.glow(x, y, z, (float) (size * 1.2), Colors.alpha(Colors.SKY, alpha * 0.4f),
+            writer.glow(x, y, z, (float) (size * 1.6), Colors.alpha(Colors.SKY, alpha * 0.5f),
                     FxEffect.Material.EMISSIVE, 1.2f);
         }
         for (int ring = 0; ring < 3; ring++) {
@@ -479,8 +506,8 @@ public final class HeavenShapes {
                     Math.sin(tilt) * Math.sin(spin * 0.2));
             double reach = size * (1.35 + ring * 0.25);
             WaterShapes.band(writer, WaterShapes.ring(x, y, z, plane, reach, reach * 0.03, 5, time * 3.0, spin,
-                    0.8), WaterShapes.ringSteps(reach), (float) Math.max(0.15, size * 0.12), Colors.TURQUOISE,
-                    Colors.SKY, alpha, false);
+                    0.8), WaterShapes.ringSteps(reach), (float) Math.max(0.3, size * 0.2), Colors.TURQUOISE,
+                    Colors.DEEP, alpha, false, 0.4f);
         }
         UltimateShapes.orbiters(writer, x, y, z, size * 1.9, detail.count(10, 4), time * 0.9, size * 0.25, seed + 3,
                 alpha);

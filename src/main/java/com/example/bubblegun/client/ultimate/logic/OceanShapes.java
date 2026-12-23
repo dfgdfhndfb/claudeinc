@@ -33,27 +33,27 @@ public final class OceanShapes {
     /** Drops streaming in from 7 blocks out. */
     public static final LayerSpec AWAKEN_INFLOW = new LayerSpec(1.2f, 1.0f, 6.0f, 0.6f, 1.0f, Colors.SKY, 7.0f,
             10.0f);
-    /** The gate's arch: three see-through layers of water 2.4 blocks thick. */
-    public static final LayerSpec GATE_ARCH = new LayerSpec(1.8f, 2.4f, 0.0f, 0.55f, 1.0f, Colors.TURQUOISE, 1.0f,
+    /** The gate's arch: a mass of water 0.45 wave heights thick, in up to three see-through layers. */
+    public static final LayerSpec GATE_ARCH = new LayerSpec(1.8f, 2.4f, 0.0f, 0.6f, 1.0f, Colors.TURQUOISE, 0.45f,
             0.0f);
     /** The water rings turning in the gate: 0.35 rad/s. */
-    public static final LayerSpec GATE_RINGS = new LayerSpec(1.8f, 0.7f, 0.35f, 0.6f, 1.0f, Colors.CYAN, 0.85f,
+    public static final LayerSpec GATE_RINGS = new LayerSpec(1.8f, 1.0f, 0.35f, 0.5f, 1.0f, Colors.CYAN, 0.85f,
             0.0f);
-    /** The rainbow membrane filling the gate: half the arch's width. */
-    public static final LayerSpec GATE_MEMBRANE = new LayerSpec(1.8f, 1.0f, 0.5f, 0.7f, 1.0f, Colors.SKY, 0.55f,
+    /** The rainbow membrane filling the gate's opening: three quarters of the arch's half-width. */
+    public static final LayerSpec GATE_MEMBRANE = new LayerSpec(1.8f, 1.0f, 0.5f, 0.8f, 1.0f, Colors.SKY, 0.75f,
             0.0f);
     /** The glowing bubble cores drifting in the membrane. */
     public static final LayerSpec GATE_CORES = new LayerSpec(4.0f, 1.3f, 0.4f, 0.8f, 1.6f, Colors.SKY, 0.45f,
             7.0f);
     /** The streams pouring down from the arch: one per 2.5 blocks of width. */
-    public static final LayerSpec GATE_STREAMS = new LayerSpec(1.0f, 0.5f, 1.4f, 0.55f, 1.0f, Colors.TURQUOISE,
+    public static final LayerSpec GATE_STREAMS = new LayerSpec(1.0f, 0.8f, 1.4f, 0.55f, 1.0f, Colors.TURQUOISE,
             1.0f, 0.4f);
     /** The wave's body: slices across its width. */
-    public static final LayerSpec WAVE_BODY = new LayerSpec(1.0f, 1.0f, 0.0f, 0.5f, 1.0f, Colors.TURQUOISE, 1.0f,
+    public static final LayerSpec WAVE_BODY = new LayerSpec(1.0f, 1.0f, 0.0f, 0.75f, 1.0f, Colors.TURQUOISE, 1.0f,
             1.1f);
     /** The foam along the crest: clumps per block of width. */
-    public static final LayerSpec WAVE_FOAM = new LayerSpec(1.0f, 0.9f, 0.0f, 0.75f, 1.0f, Colors.PEARL, 1.0f,
-            1.7f);
+    public static final LayerSpec WAVE_FOAM = new LayerSpec(1.0f, 1.5f, 0.0f, 0.85f, 1.0f, Colors.PEARL, 1.0f,
+            2.2f);
     /** The whirlpools inside the wave: 2.2 rad/s. */
     public static final LayerSpec WAVE_WHIRLS = new LayerSpec(1.0f, 1.0f, 2.2f, 0.55f, 1.2f, Colors.CYAN, 0.22f,
             0.0f);
@@ -211,8 +211,8 @@ public final class OceanShapes {
         for (int ribbon = 0; ribbon < ribbons; ribbon++) {
             double turn = time * AWAKEN_RIBBONS.speed() + ribbon * TAU / ribbons;
             WaterShapes.band(writer, WaterShapes.helix(x, y + 0.2, z, AWAKEN_RIBBONS.radius(),
-                            AWAKEN_RIBBONS.scale() * (0.3 + 0.7 * grow), 1.1, turn), 18, 0.32f, Colors.TURQUOISE,
-                    Colors.SKY, detail.alpha(AWAKEN_RIBBONS.alpha() * lit), true);
+                            AWAKEN_RIBBONS.scale() * (0.3 + 0.7 * grow), 1.1, turn), 18, 0.4f, Colors.TURQUOISE,
+                    Colors.SKY, detail.alpha(AWAKEN_RIBBONS.alpha() * lit), true, 0.5f);
         }
         // Drops and bubbles circling, and drops streaming in from all round.
         UltimateShapes.orbiters(writer, x, y + 1.2, z, 1.9, detail.count(10, 4), time * 1.3, 0.32, seed + 3,
@@ -248,8 +248,8 @@ public final class OceanShapes {
                         0.0f);
             }
             if (light) {
-                writer.segment(tx, y + lift * 1.05, tz, 0.02f, Colors.alpha(Colors.PEARL, 0.0f), hx, y + lift, hz,
-                        0.05f, Colors.alpha(Colors.PEARL, alpha * 0.7f * fadeIn), FxEffect.Material.EMISSIVE,
+                writer.segment(tx, y + lift * 1.05, tz, 0.02f, Colors.alpha(Colors.SKY, 0.0f), hx, y + lift, hz,
+                        0.05f, Colors.alpha(Colors.SKY, alpha * 0.35f * fadeIn), FxEffect.Material.EMISSIVE,
                         WaterShapes.HIGHLIGHT_GLOW);
             }
         }
@@ -272,24 +272,35 @@ public final class OceanShapes {
         double apex = frame.height() * ARCH_RISE;
         double[] centre = new double[3];
         frame.place(0.0, 0.0, apex * 0.45, centre);
-        // The arch: three see-through layers of water, rising from both feet to meet at the top.
-        double[] depths = {-1.2, 0.0, 1.2};
-        for (int layer = 0; layer < depths.length; layer++) {
-            if (layer != 1 && !detail.has(FxQuality.MEDIUM)) {
-                continue;
-            }
-            double depth = depths[layer] + Math.sin(time * 0.9 + layer) * 0.15;
-            double reach = Math.PI * 0.5 * grow;
-            for (int side = 0; side < 2; side++) {
-                double from = side == 0 ? 0.0 : Math.PI;
-                double to = side == 0 ? reach : Math.PI - reach;
-                int layerIndex = layer;
-                WaterShapes.band(writer, (t, out) -> {
-                    double angle = from + (to - from) * t;
-                    double sway = Math.sin(angle * 3.0 + time * 1.4 + layerIndex) * 0.25;
-                    frame.place(depth + sway, Math.cos(angle) * half, Math.sin(angle) * apex, out);
-                }, 14, GATE_ARCH.scale() * (layer == 1 ? 1.0f : 0.75f), Colors.DEEP, Colors.TURQUOISE,
-                        detail.alpha(GATE_ARCH.alpha() * left * (layer == 1 ? 1.0f : 0.6f)), false);
+        // The arch: a thick mass of held water in see-through layers (deep blue outside, turquoise inside, a second
+        // and third layer behind and before it at Medium and up), rising from both feet to meet at the top. Only
+        // its outer skin catches the light.
+        double thickness = frame.height() * GATE_ARCH.radius();
+        int bands = detail.count(5, 3);
+        double[] depths = detail.has(FxQuality.MEDIUM) ? new double[] {-1.4, 0.0, 1.4} : new double[] {0.0};
+        double sweep = Math.PI * 0.5 * grow;
+        for (double layerDepth : depths) {
+            boolean middle = layerDepth == 0.0;
+            for (int band = 0; band < bands; band++) {
+                double across = (band + 0.5) / bands - 0.5;
+                double offset = across * thickness * (middle ? 1.0 : 0.7);
+                float deep = (float) (band / (double) Math.max(1, bands - 1));
+                int outer = Colors.mix(Colors.TURQUOISE, Colors.DEEP, deep);
+                int inner = Colors.mix(Colors.CYAN, Colors.DEEP, deep * 0.6f);
+                float shine = band == bands - 1 && middle ? 0.5f : 0.0f;
+                double depth = layerDepth + Math.sin(time * 0.9 + band + layerDepth) * 0.15;
+                for (int side = 0; side < 2; side++) {
+                    double from = side == 0 ? 0.0 : Math.PI;
+                    double to = side == 0 ? sweep : Math.PI - sweep;
+                    int bandIndex = band;
+                    WaterShapes.band(writer, (t, out) -> {
+                        double angle = from + (to - from) * t;
+                        double sway = Math.sin(angle * 3.0 + time * 1.4 + bandIndex) * 0.2;
+                        frame.place(depth + sway, Math.cos(angle) * (half + offset),
+                                Math.sin(angle) * (apex + offset), out);
+                    }, 14, (float) (thickness / bands * 1.5), inner, outer,
+                            detail.alpha(GATE_ARCH.alpha() * left * (middle ? 1.0f : 0.5f)), false, shine);
+                }
             }
         }
         // Water rings turning inside the arch, square to the heading.
@@ -300,14 +311,15 @@ public final class OceanShapes {
                     * (1.0 + 0.4 * release);
             double turn = time * GATE_RINGS.speed() * (ring % 2 == 0 ? 1.0 : -1.3) + ring * 2.0;
             WaterShapes.band(writer, WaterShapes.ring(centre[0], centre[1], centre[2], facing, reach, reach * 0.04,
-                            4, time * 1.5 + ring, turn, 0.62 + 0.12 * ring), 30, GATE_RINGS.scale(), Colors.CYAN,
-                    Colors.TURQUOISE, detail.alpha(GATE_RINGS.alpha() * left), false);
+                            4, time * 1.5 + ring, turn, 0.62 + 0.12 * ring), 30, GATE_RINGS.scale(), Colors.TURQUOISE,
+                    Colors.DEEP, detail.alpha(GATE_RINGS.alpha() * left), false, 0.3f);
         }
         // The rainbow membrane, with glowing bubble cores drifting in it.
         double membrane = half * GATE_MEMBRANE.radius() * grow;
         float sheet = left * (float) Math.max(0.0, grow * 1.4 - 0.4);
         WaterShapes.membrane(writer, centre[0], centre[1], centre[2], facing, membrane, time * GATE_MEMBRANE.speed(),
-                detail.alpha(GATE_MEMBRANE.alpha() * sheet), detail.count(6, 3), detail.count(3, 1), seed + 5);
+                detail.alpha(GATE_MEMBRANE.alpha() * sheet), detail.count(6, 3), detail.has(FxQuality.HIGH) ? 2 : 1,
+                seed + 5);
         int cores = detail.count((int) GATE_CORES.childRate(), 3);
         for (int core = 0; core < cores; core++) {
             double a = time * GATE_CORES.speed() * (0.6 + UltimateShapes.noise(seed, core)) + core * 1.7;
@@ -336,8 +348,8 @@ public final class OceanShapes {
             frame.place(0.9 + UltimateShapes.noise(seed, stream + 80), Math.cos(angle) * half * 0.8, 0.0, foot);
             WaterShapes.Path pour = WaterShapes.pour(top[0], top[1], top[2], foot[0], foot[1], foot[2],
                     frame.hx() * 0.5, frame.hz() * 0.5, time, seed + stream);
-            WaterShapes.band(writer, pour, 12, GATE_STREAMS.scale(), Colors.TURQUOISE, Colors.PEARL,
-                    detail.alpha(GATE_STREAMS.alpha() * left * (float) grow), true);
+            WaterShapes.band(writer, pour, 12, GATE_STREAMS.scale(), Colors.TURQUOISE, Colors.SKY,
+                    detail.alpha(GATE_STREAMS.alpha() * left * (float) grow), true, 0.3f);
             drops(writer, pour, detail.count(4, 1), time * GATE_STREAMS.speed(), 0.22f,
                     detail.alpha(0.7f * left), seed + stream * 7L);
             WaterShapes.foam(writer, WaterShapes.ring(foot[0], foot[1] + 0.1, foot[2], WaterShapes.Plane.GROUND, 0.6,
@@ -382,7 +394,7 @@ public final class OceanShapes {
     public static void wave(FxGeometry.Writer writer, WaveFrame frame, double standing, double curl, double rear,
                             double drop, double time, ExpansionDetail detail, long seed, float fade) {
         double fall = Math.max(0.0, Math.min(1.0, drop));
-        double height = frame.height() * Math.max(0.0, Math.min(1.0, standing)) * (1.0 + 0.35 * rear)
+        double height = frame.height() * Math.max(0.0, Math.min(1.0, standing)) * (1.0 + 0.5 * rear)
                 * Math.pow(1.0 - fall, 1.1);
         if (!(height > 0.15) || !(fade > 0.0f)) {
             return;
@@ -397,7 +409,7 @@ public final class OceanShapes {
             double lag = lag(across, frame.width(), frame.height());
             double wobble = Math.sin(time * 1.3 + slice * 0.9) * 0.2;
             // Every third slice catches the light; the others are the see-through body between them.
-            float shine = slice % 3 == 1 ? 0.45f : 0.0f;
+            float shine = slice % 3 == 1 ? 0.25f : 0.0f;
             WaterShapes.band(writer, (t, out) -> {
                 double[] cut = new double[2];
                 profile(t, sliceHeight, curl, cut);
@@ -405,17 +417,18 @@ public final class OceanShapes {
             }, 14, (float) (spacing * 1.35), Colors.DEEP, Colors.mix(Colors.TURQUOISE, Colors.PEARL, 0.35f), body,
                     false, shine);
         }
-        // Lines across the face: the surface's shape, and the bright crest.
-        double[] marks = {0.3, 0.5, 0.62, CREST_AT, 0.86};
-        for (double mark : marks) {
-            boolean crest = mark == CREST_AT;
-            WaterShapes.Path across = acrossPath(frame, height, curl, push, mark, time);
-            WaterShapes.line(writer, across, Math.max(6, slices), crest ? 0.14f : 0.3f,
-                    Colors.alpha(crest ? Colors.PEARL : Colors.SKY, body * (crest ? 0.9f : 0.3f)),
-                    Colors.alpha(crest ? Colors.PEARL : Colors.SKY, body * (crest ? 0.9f : 0.3f)),
-                    crest ? FxEffect.Material.EMISSIVE : FxEffect.Material.TRANSLUCENT,
-                    crest ? WaterShapes.HIGHLIGHT_GLOW : 0.0f);
+        // The face filled across its width: see-through bands of water from the foot to the lip, one bright crest.
+        int fills = detail.count(9, 4);
+        for (int fill = 0; fill < fills; fill++) {
+            double mark = 0.12 + 0.84 * fill / Math.max(1, fills - 1);
+            float depth = (float) Math.min(1.0, mark / CREST_AT);
+            WaterShapes.line(writer, acrossPath(frame, height, curl, push, mark, time), Math.max(6, slices),
+                    (float) (height * 0.22), Colors.alpha(Colors.water(depth * 0.7f), body * 0.45f),
+                    Colors.alpha(Colors.water(depth * 0.7f), body * 0.45f), FxEffect.Material.TRANSLUCENT, 0.0f);
         }
+        WaterShapes.line(writer, acrossPath(frame, height, curl, push, CREST_AT, time), Math.max(6, slices), 0.12f,
+                Colors.alpha(Colors.SKY, body * 0.5f), Colors.alpha(Colors.SKY, body * 0.5f),
+                FxEffect.Material.EMISSIVE, WaterShapes.HIGHLIGHT_GLOW);
         // Foam riding the crest and the lip.
         WaterShapes.foam(writer, acrossPath(frame, height, curl, push, CREST_AT + 0.05, time),
                 WAVE_FOAM.children(frame.width(), detail), WAVE_FOAM.scale() * (0.6 + 0.4 * height / frame.height()),
@@ -448,7 +461,8 @@ public final class OceanShapes {
             WaterShapes.band(writer, (t, out) -> {
                 double s = phase * t;
                 frame.place(startAlong + reach * s * 2.0, across, Math.max(0.0, startUp - 9.0 * s * s), out);
-            }, 6, 0.3f, Colors.TURQUOISE, Colors.PEARL, detail.alpha(0.6f * fade * (float) (1.0 - phase)), true);
+            }, 6, 0.4f, Colors.TURQUOISE, Colors.PEARL, detail.alpha(0.6f * fade * (float) (1.0 - phase)), true,
+                    0.4f);
         }
     }
 
@@ -471,12 +485,12 @@ public final class OceanShapes {
             for (int arm = 0; arm < 3; arm++) {
                 WaterShapes.line(writer, WaterShapes.spiral(centre[0], centre[1], centre[2], plane, radius * 0.1,
                                 radius, 1.2, turn + arm * TAU / 3.0), 16, 0.09f,
-                        WAVE_WHIRLS.color(detail, 0.9f * fade), Colors.alpha(Colors.PEARL, 0.0f),
+                        WAVE_WHIRLS.color(detail, 0.45f * fade), Colors.alpha(Colors.TURQUOISE, 0.0f),
                         FxEffect.Material.EMISSIVE, WAVE_WHIRLS.intensity());
                 WaterShapes.line(writer, WaterShapes.spiral(centre[0], centre[1], centre[2], plane, radius * 0.15,
-                                radius * 1.1, 1.1, turn + arm * TAU / 3.0 + 0.3), 12, 0.35f,
-                        Colors.alpha(Colors.SKY, detail.alpha(0.18f * fade)), Colors.alpha(Colors.SKY, 0.0f),
-                        FxEffect.Material.ADDITIVE, 1.0f);
+                                radius * 1.1, 1.1, turn + arm * TAU / 3.0 + 0.3), 12, (float) (radius * 0.35),
+                        Colors.alpha(Colors.DEEP, detail.alpha(0.45f * fade)), Colors.alpha(Colors.TURQUOISE, 0.0f),
+                        FxEffect.Material.TRANSLUCENT, 0.0f);
             }
         }
     }
@@ -538,7 +552,7 @@ public final class OceanShapes {
                 frame.place(-back * 0.4, across, 0.05, near);
                 frame.place(-back * 0.4 - length, across, 0.05, far);
                 writer.segment(near[0], near[1], near[2], (float) (frame.width() / strips * 1.3),
-                        Colors.alpha(Colors.TURQUOISE, detail.alpha(0.3f * fade)), far[0], far[1], far[2],
+                        Colors.alpha(Colors.TURQUOISE, detail.alpha(0.12f * fade)), far[0], far[1], far[2],
                         (float) (frame.width() / strips), Colors.alpha(Colors.TURQUOISE, 0.0f),
                         FxEffect.Material.TRANSLUCENT, 0.0f);
             }

@@ -125,12 +125,12 @@ def _ocean() -> dict[str, Effect]:
             inward(tex("orb"), 0, 8.0, 0.8, 0.14, SEA, rate=36, duration=0.4),
         ]},
         "gate_form": {"emitters": [
-            inward_streaks(8, 18.0, 0.9, SEA, width=0.3, length=16),
+            inward_streaks(4, 18.0, 0.9, SEA, width=0.3, length=10),
             sprite(tex("splash"), 0.8, [[0, 1.0], [1, 3.0]], SEA, count=4, material="translucent",
                    shape=sphere(6.0), alpha=[[0, 0.6], [1, 0]]),
         ]},
         "gate_pour": {"emitters": [
-            streak(6, (1.0, 2.0), SEA, life=(1.0, 1.4), width=0.35, length=20, direction=[0, -1, 0], spread=8,
+            streak(2, (1.0, 2.0), SEA, life=(0.8, 1.1), width=0.45, length=10, direction=[0, -1, 0], spread=8,
                    gravity=12.0, shape=area(6.0, 5.0)),
             droplet_spray(16, (0.5, 2.0), "#BFF4FF", size=0.12, life=(0.8, 1.2), direction=[0, -1, 0], spread=20,
                           gravity=12.0, shape=area(6.0)),

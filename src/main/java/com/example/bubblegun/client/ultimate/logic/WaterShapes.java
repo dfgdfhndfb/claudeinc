@@ -17,6 +17,13 @@ public final class WaterShapes {
 
     /** Bloom strength of the thin highlights. */
     public static final float HIGHLIGHT_GLOW = 1.2f;
+    /**
+     * A water ribbon's layers, as shares of its alpha: the see-through body carries it (water reads as a filled,
+     * tinted surface), the sheen and the thin highlight only touch it up (bright linework must not dominate).
+     */
+    static final float BODY = 0.75f;
+    static final float SHEEN = 0.14f;
+    static final float HIGHLIGHT = 0.22f;
     /** The most segments one curve is drawn with. */
     public static final int MAX_STEPS = 48;
     /** The fewest segments a closed ring is drawn with. */
@@ -131,23 +138,23 @@ public final class WaterShapes {
             int colorB = Colors.mix(start, end, (float) t);
             if (body) {
                 writer.segment(previous[0], previous[1], previous[2], width * Math.max(0.15f, previousShape),
-                        Colors.alpha(colorA, alpha * 0.5f * previousShape), point[0], point[1], point[2],
-                        width * Math.max(0.15f, shape), Colors.alpha(colorB, alpha * 0.5f * shape),
+                        Colors.alpha(colorA, alpha * BODY * previousShape), point[0], point[1], point[2],
+                        width * Math.max(0.15f, shape), Colors.alpha(colorB, alpha * BODY * shape),
                         FxEffect.Material.TRANSLUCENT, 0.0f);
             }
             if (sheen) {
                 writer.segment(previous[0], previous[1], previous[2], width * 0.55f * previousShape,
-                        Colors.alpha(Colors.mix(colorA, Colors.PEARL, 0.35f), alpha * 0.22f * lit * previousShape),
+                        Colors.alpha(Colors.mix(colorA, Colors.PEARL, 0.35f), alpha * SHEEN * lit * previousShape),
                         point[0], point[1], point[2], width * 0.55f * shape,
-                        Colors.alpha(Colors.mix(colorB, Colors.PEARL, 0.35f), alpha * 0.22f * lit * shape),
+                        Colors.alpha(Colors.mix(colorB, Colors.PEARL, 0.35f), alpha * SHEEN * lit * shape),
                         FxEffect.Material.ADDITIVE, 1.0f);
             }
             if (highlight) {
-                float thin = Math.max(0.03f, width * 0.1f);
+                float thin = Math.max(0.03f, width * 0.06f);
                 writer.segment(previous[0], previous[1], previous[2], thin * previousShape,
-                        Colors.alpha(Colors.mix(colorA, Colors.PEARL, 0.6f), alpha * 0.6f * lit * previousShape),
+                        Colors.alpha(Colors.mix(colorA, Colors.PEARL, 0.3f), alpha * HIGHLIGHT * lit * previousShape),
                         point[0], point[1], point[2], thin * shape,
-                        Colors.alpha(Colors.mix(colorB, Colors.PEARL, 0.6f), alpha * 0.6f * lit * shape),
+                        Colors.alpha(Colors.mix(colorB, Colors.PEARL, 0.3f), alpha * HIGHLIGHT * lit * shape),
                         FxEffect.Material.EMISSIVE, HIGHLIGHT_GLOW);
             }
             double[] swap = previous;
@@ -254,20 +261,26 @@ public final class WaterShapes {
         }
         int count = Math.max(2, Math.min(8, rings));
         double spacing = radius / count;
+        // The film itself: a filled, faintly tinted surface whose colours drift with the sheen.
         if (writer.accepts(FxEffect.Material.TRANSLUCENT)) {
+            writer.glow(cx, cy, cz, (float) (spacing * 1.8), Colors.alpha(Colors.mix(Colors.SKY, Colors.soap(time
+                    * 0.1), 0.4f), alpha * 0.3f), FxEffect.Material.TRANSLUCENT, 0.0f);
             for (int ring = 1; ring <= count; ring++) {
                 double reach = spacing * (ring - 0.5);
-                line(writer, ring(cx, cy, cz, plane, reach, 0.0, 0, 0.0, 0.0, 1.0), ringSteps(reach),
-                        (float) (spacing * 1.15), Colors.alpha(Colors.SKY, alpha * 0.1f),
-                        Colors.alpha(Colors.SKY, alpha * 0.1f), FxEffect.Material.TRANSLUCENT, 0.0f);
+                int tint = Colors.mix(Colors.SKY, Colors.soap(time * 0.1 + ring * 0.19 + UltimateShapes.noise(seed,
+                        ring) * 0.3), 0.55f);
+                line(writer, ring(cx, cy, cz, plane, reach, spacing * 0.1, 3, time * 0.9 + ring, 0.0, 1.0),
+                        ringSteps(reach), (float) (spacing * 1.2), Colors.alpha(tint, alpha * 0.28f),
+                        Colors.alpha(Colors.mix(tint, Colors.soap(time * 0.1 + ring * 0.19 + 0.4), 0.5f),
+                                alpha * 0.28f), FxEffect.Material.TRANSLUCENT, 0.0f);
             }
         }
         if (writer.accepts(FxEffect.Material.ADDITIVE)) {
             for (int ring = 1; ring <= count; ring++) {
                 double reach = spacing * (ring - 0.25);
                 double flow = time * 0.12 + ring * 0.17 + UltimateShapes.noise(seed, ring) * 0.3;
-                int color = Colors.alpha(Colors.soap(flow), alpha * 0.2f);
-                int next = Colors.alpha(Colors.soap(flow + 0.35), alpha * 0.2f);
+                int color = Colors.alpha(Colors.soap(flow), alpha * 0.14f);
+                int next = Colors.alpha(Colors.soap(flow + 0.35), alpha * 0.14f);
                 line(writer, ring(cx, cy, cz, plane, reach, spacing * 0.18, 3, time * 0.9 + ring, time * 0.2, 1.0),
                         ringSteps(reach), (float) (spacing * 0.7), color, next, FxEffect.Material.ADDITIVE, 1.0f);
             }
@@ -276,13 +289,13 @@ public final class WaterShapes {
             for (int swirl = 0; swirl < Math.max(0, swirls); swirl++) {
                 double turn = time * 0.6 + swirl * TAU / Math.max(1, swirls);
                 line(writer, spiral(cx, cy, cz, plane, radius * 0.08, radius * 0.92, 0.85, turn), 20,
-                        (float) Math.max(0.03, radius * 0.012), Colors.alpha(Colors.soap(time * 0.1 + swirl * 0.3),
-                                alpha * 0.05f), Colors.alpha(Colors.soap(time * 0.1 + swirl * 0.3 + 0.5),
-                                alpha * 0.45f), FxEffect.Material.EMISSIVE, HIGHLIGHT_GLOW);
+                        (float) Math.max(0.03, radius * 0.01), Colors.alpha(Colors.soap(time * 0.1 + swirl * 0.3),
+                                0.0f), Colors.alpha(Colors.soap(time * 0.1 + swirl * 0.3 + 0.5), alpha * 0.18f),
+                        FxEffect.Material.EMISSIVE, HIGHLIGHT_GLOW);
             }
             line(writer, ring(cx, cy, cz, plane, radius, radius * 0.015, 5, time * 1.3, time * 0.4, 1.0),
-                    ringSteps(radius), (float) Math.max(0.04, radius * 0.02), Colors.alpha(Colors.soap(time * 0.15),
-                            alpha * 0.75f), Colors.alpha(Colors.soap(time * 0.15 + 0.5), alpha * 0.75f),
+                    ringSteps(radius), (float) Math.max(0.04, radius * 0.015), Colors.alpha(Colors.soap(time * 0.15),
+                            alpha * 0.45f), Colors.alpha(Colors.soap(time * 0.15 + 0.5), alpha * 0.45f),
                     FxEffect.Material.EMISSIVE, HIGHLIGHT_GLOW);
         }
     }
