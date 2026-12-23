@@ -9,6 +9,7 @@ import com.example.bubblegun.client.ultimate.UltimateClientState;
 import com.example.bubblegun.client.ultimate.UltimateCutscene;
 import com.example.bubblegun.client.ultimate.UltimateSelectScreen;
 import com.example.bubblegun.client.ultimate.UltimateVfx;
+import com.example.bubblegun.client.ultimate.expansion.ExpansionVfx;
 import com.example.bubblegun.client.vfx.game.ProjectileTrailRenderer;
 import com.example.bubblegun.client.vfx.game.VfxDirector;
 import com.example.bubblegun.client.vfx.game.VfxOverlay;
@@ -55,8 +56,9 @@ import java.util.Locale;
  * its water flame at several stages of the pull and held full, in first person and from the front, and looses it.
  * Then it tests the ultimates: builds their arena, photographs the choice screen, chooses
  * one (and checks it is saved on the server), casts Bubble Apocalypse (its cutscene photographed shot by shot) and
- * Abyssal Singularity, counts what the meteor left (bubble blocks, puddles, the protected chest untouched) and
- * checks that both ended cleanly. It logs {@value #PASSED} or {@value #FAILED} with the reasons, then quits.
+ * Abyssal Singularity, counts what the meteor left (bubble blocks, puddles, the protected chest untouched), shows
+ * the expansion's four ultimates stage by stage ({@link ExpansionShowcase}) and checks that all of them ended
+ * cleanly. It logs {@value #PASSED} or {@value #FAILED} with the reasons, then quits.
  */
 @Environment(EnvType.CLIENT)
 public final class SmokeWorldRun {
@@ -75,7 +77,7 @@ public final class SmokeWorldRun {
     /** Ticks after the stress for everything to end (the longest phase is 15 s). */
     private static final int QUIET_TICKS = 360;
     /** The whole run gives up after this many ticks in the world. */
-    private static final int TIMEOUT_TICKS = 20 * 60 * 8;
+    private static final int TIMEOUT_TICKS = 20 * 60 * 11;
     /** Screenshots of the Divine Tidebreaker's full-draw shot, ticks after it is loosed. */
     private static final int[] TIDEBREAKER_SHOTS = {3, 7, 11, 15, 22, 32, 50, 80};
     private static final String TIDEBREAKER_STEP = "weapon divine_tidebreaker";
@@ -105,7 +107,7 @@ public final class SmokeWorldRun {
     private static final int WEAPON_SHOT_DELAY = 4;
 
     private enum Stage { CREATE, ENTER, SETUP, SHOWCASE, STRESS, QUIET, TIDE_DRAW, ULTIMATE_ARENA, ULTIMATE_MENU,
-        APOCALYPSE, SINGULARITY, ULTIMATE_QUIET, DONE }
+        APOCALYPSE, SINGULARITY, EXPANSION, ULTIMATE_QUIET, DONE }
 
     private static Stage stage = Stage.CREATE;
     private static int ticks;
@@ -244,6 +246,12 @@ public final class SmokeWorldRun {
                     }
                 }
                 if (inStage > 60 && Ultimates.active() == 0) {
+                    next(Stage.EXPANSION);
+                }
+            }
+            case EXPANSION -> {
+                if (ExpansionShowcase.tick(client, name -> screenshot(client, name), line -> command(client, line),
+                        ULTIMATE_PROBLEMS)) {
                     next(Stage.ULTIMATE_QUIET);
                 }
             }
@@ -452,6 +460,9 @@ public final class SmokeWorldRun {
         }
         if (UltimateVfx.get().count() != 0) {
             problems.add(UltimateVfx.get().count() + " ultimates still staged");
+        }
+        if (ExpansionVfx.get().count() != 0) {
+            problems.add(ExpansionVfx.get().count() + " expansion ultimates still staged");
         }
         if (UltimateCutscene.get().active()) {
             problems.add("the cutscene never ended");
