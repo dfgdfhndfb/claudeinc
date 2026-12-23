@@ -28,6 +28,8 @@ public record ShotPlan(List<Projectile> projectiles, AmmoKind ammo, boolean char
     private static final float MIN_DRAW_SPEED = 0.45f;
     /** Bows scatter more when barely drawn: up to this many times the cone. */
     private static final float WEAK_DRAW_SPREAD = 2.0f;
+    /** No projectile flies faster than this, blocks per tick (a charge tier's speed-up stops here). */
+    private static final float MAX_SPEED = 12.0f;
 
     /**
      * One projectile of the shot.
@@ -88,8 +90,12 @@ public record ShotPlan(List<Projectile> projectiles, AmmoKind ammo, boolean char
             traits = traits.merge(ammo.traits());
         }
         traits = traits.merge(spec.modeTraits(mode));
+        // A draw below full may loose another arrow than the plain one (the Divine Tidebreaker's stages).
+        RangerWeaponSpec.ChargeTier tier = charged && !full ? spec.chargeTier(power) : null;
         if (full) {
             traits = traits.merge(spec.fullChargeTraits());
+        } else if (tier != null) {
+            traits = traits.merge(tier.traits());
         }
         float damage = spec.damage() * chargeMultiplier(spec, charged, power) * traits.damage() * stats.rangedDamage()
                 * (ammo.isSpecial() ? stats.specialAmmoDamage() : 1.0f) * (charged ? stats.chargedShotDamage() : 1.0f);
@@ -105,12 +111,15 @@ public record ShotPlan(List<Projectile> projectiles, AmmoKind ammo, boolean char
         if (spec.category() == WeaponCategory.BOW) {
             speed *= MIN_DRAW_SPEED + (1.0f - MIN_DRAW_SPEED) * power;
         }
+        if (tier != null) {
+            speed = Math.min(MAX_SPEED, speed * tier.speedScale());
+        }
         float cone = SpreadModel.coneRadius(spec, request.aiming(), request.moving(), request.airborne(),
                 request.bloom(), stats.accuracy());
         if (spec.category() == WeaponCategory.BOW) {
             cone *= 1.0f + (WEAK_DRAW_SPREAD - 1.0f) * (1.0f - power);
         }
-        ProjectileVisual visual = full ? spec.fullChargeVisual() : spec.visual();
+        ProjectileVisual visual = full ? spec.fullChargeVisual() : tier != null ? tier.visual() : spec.visual();
         float scale = spec.projectileScale() * shotTraits.scale();
         float gravity = spec.gravity() * shotTraits.gravityScale();
         int lifetime = lifetime(spec.range(), speed);

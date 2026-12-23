@@ -124,6 +124,7 @@ public final class ProjectileTraits {
     private final float starfallShare;
     private final float soak;
     private final float crater;
+    private final boolean cataclysm;
     @Nullable
     private final Split hitSplit;
     @Nullable
@@ -170,6 +171,7 @@ public final class ProjectileTraits {
         this.starfallShare = b.starfallShare;
         this.soak = b.soak;
         this.crater = b.crater;
+        this.cataclysm = b.cataclysm;
         this.hitSplit = b.hitSplit;
         this.flightSplit = b.flightSplit;
         this.flightSplitDelay = b.flightSplitDelay;
@@ -237,6 +239,7 @@ public final class ProjectileTraits {
         b.starfallShare = Math.max(starfallShare, other.starfallShare);
         b.soak = Math.max(soak, other.soak);
         b.crater = Math.max(crater, other.crater);
+        b.cataclysm = cataclysm || other.cataclysm;
         b.hitSplit = bigger(hitSplit, other.hitSplit);
         b.flightSplit = bigger(flightSplit, other.flightSplit);
         b.flightSplitDelay = other.flightSplit != null && b.flightSplit == other.flightSplit
@@ -270,6 +273,8 @@ public final class ProjectileTraits {
         b.soak = soak * 0.4f;
         // Only the shot's own projectile digs a crater: a dozen splits would turn the ground into a quarry.
         b.crater = 0.0f;
+        // Only the spear itself sets off the cataclysm, never the bubbles it bursts into.
+        b.cataclysm = false;
         b.flightSplit = null;
         b.flightSplitDelay = 0;
         b.innerShots = 0;
@@ -497,6 +502,15 @@ public final class ProjectileTraits {
         return crater;
     }
 
+    /**
+     * Whether its landing sets off the Oceanic Cataclysm (the Divine Tidebreaker's spear): a water column and
+     * secondary blasts round the impact, after its own burst. Only the shot's own projectile carries it
+     * ({@link #forChildren} drops it).
+     */
+    public boolean cataclysm() {
+        return cataclysm;
+    }
+
     /** How it splits when it hits, or {@code null}. */
     @Nullable
     public Split hitSplit() {
@@ -654,6 +668,7 @@ public final class ProjectileTraits {
         private float starfallShare;
         private float soak;
         private float crater;
+        private boolean cataclysm;
         @Nullable
         private Split hitSplit;
         @Nullable
@@ -703,6 +718,7 @@ public final class ProjectileTraits {
             this.starfallShare = t.starfallShare;
             this.soak = t.soak;
             this.crater = t.crater;
+            this.cataclysm = t.cataclysm;
             this.hitSplit = t.hitSplit;
             this.flightSplit = t.flightSplit;
             this.flightSplitDelay = t.flightSplitDelay;
@@ -889,6 +905,12 @@ public final class ProjectileTraits {
                 throw new IllegalArgumentException("a crater radius must be finite and not negative, was " + radius);
             }
             this.crater = radius;
+            return this;
+        }
+
+        /** Its landing sets off the Oceanic Cataclysm ({@link ProjectileTraits#cataclysm()}). */
+        public Builder cataclysm() {
+            this.cataclysm = true;
             return this;
         }
 

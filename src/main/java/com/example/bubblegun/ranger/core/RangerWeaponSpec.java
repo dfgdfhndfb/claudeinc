@@ -2,7 +2,9 @@ package com.example.bubblegun.ranger.core;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +73,22 @@ public final class RangerWeaponSpec {
     private final ProjectileTraits traits;
     private final ProjectileTraits fullChargeTraits;
     private final Map<RangerFireMode, ProjectileTraits> modeTraits;
+    private final int chargeStages;
+    private final int overholdTicks;
+    private final float overholdFallback;
+    private final boolean specialAtFullCharge;
+    private final List<ChargeTier> chargeTiers;
+
+    /**
+     * What a draw from {@code from} on (below full) looses instead of the weapon's plain projectile.
+     *
+     * @param from       the least draw, 0..1
+     * @param visual     what the projectile looks like
+     * @param traits     what it does besides the weapon's traits
+     * @param speedScale its speed, as a share of the plain projectile's
+     */
+    public record ChargeTier(float from, ProjectileVisual visual, ProjectileTraits traits, float speedScale) {
+    }
 
     private RangerWeaponSpec(Builder b) {
         this.id = b.id;
@@ -118,6 +136,13 @@ public final class RangerWeaponSpec {
         this.traits = b.traits;
         this.fullChargeTraits = b.fullChargeTraits;
         this.modeTraits = Collections.unmodifiableMap(new EnumMap<>(b.modeTraits));
+        this.chargeStages = b.chargeStages;
+        this.overholdTicks = b.overholdTicks;
+        this.overholdFallback = b.overholdFallback;
+        this.specialAtFullCharge = b.specialAtFullCharge;
+        List<ChargeTier> tiers = new ArrayList<>(b.chargeTiers);
+        tiers.sort(Comparator.comparingDouble(ChargeTier::from));
+        this.chargeTiers = List.copyOf(tiers);
     }
 
     /** Durability of a weapon that does not set its own: grows with the stage; quick-firing weapons get more. */
@@ -305,6 +330,46 @@ public final class RangerWeaponSpec {
         return specialCooldownTicks > 0;
     }
 
+    /** Whether its special attack can only be used at full draw (it spends the drawn arrow). */
+    public boolean specialAtFullCharge() {
+        return specialAtFullCharge;
+    }
+
+    /**
+     * How many equal stages its draw is split into (each change is reported as {@link RangerEvent#CHARGE_STAGE});
+     * 0 for none.
+     */
+    public int chargeStages() {
+        return chargeStages;
+    }
+
+    /** How long it may be held at full draw before the charge spills, ticks; 0 if it never spills. */
+    public int overholdTicks() {
+        return overholdTicks;
+    }
+
+    /** The draw a spilled charge falls back to and is held at until release, 0..1. */
+    public float overholdFallback() {
+        return overholdFallback;
+    }
+
+    /** What draws below full loose instead of the plain projectile, by the least draw, lowest first. */
+    public List<ChargeTier> chargeTiers() {
+        return chargeTiers;
+    }
+
+    /** The tier a draw below full looses (the highest whose least draw it reaches), or null for the plain one. */
+    @Nullable
+    public ChargeTier chargeTier(float power) {
+        ChargeTier found = null;
+        for (ChargeTier tier : chargeTiers) {
+            if (power + 1.0e-6f >= tier.from()) {
+                found = tier;
+            }
+        }
+        return found;
+    }
+
     /** How it kicks. */
     public RecoilProfile recoil() {
         return recoil;
@@ -458,6 +523,11 @@ public final class RangerWeaponSpec {
         private ProjectileTraits traits = ProjectileTraits.NONE;
         private ProjectileTraits fullChargeTraits = ProjectileTraits.NONE;
         private final EnumMap<RangerFireMode, ProjectileTraits> modeTraits = new EnumMap<>(RangerFireMode.class);
+        private int chargeStages;
+        private int overholdTicks;
+        private float overholdFallback = 1.0f;
+        private boolean specialAtFullCharge;
+        private final List<ChargeTier> chargeTiers = new ArrayList<>();
 
         private Builder(RangerRoster.Entry entry) {
             this.id = entry.id();
@@ -760,6 +830,34 @@ public final class RangerWeaponSpec {
             return this;
         }
 
+        /** Splits the draw into {@code stages} equal stages, each change reported to clients. */
+        public Builder chargeStages(int stages) {
+            this.chargeStages = stages;
+            return this;
+        }
+
+        /**
+         * Lets the charge spill when held at full for longer than {@code ticks}: the draw falls back to
+         * {@code fallback} and stays there until release.
+         */
+        public Builder overhold(int ticks, float fallback) {
+            this.overholdTicks = ticks;
+            this.overholdFallback = fallback;
+            return this;
+        }
+
+        /** The special attack can only be used at full draw. */
+        public Builder specialAtFullCharge() {
+            this.specialAtFullCharge = true;
+            return this;
+        }
+
+        /** What draws from {@code from} on (below full) loose instead of the plain projectile. */
+        public Builder chargeTier(float from, ProjectileVisual visual, ProjectileTraits traits, float speedScale) {
+            this.chargeTiers.add(new ChargeTier(from, visual, traits, speedScale));
+            return this;
+        }
+
         /**
          * The spec.
          *
@@ -808,6 +906,18 @@ public final class RangerWeaponSpec {
             check(Float.isFinite(projectileScale) && projectileScale > 0.0f && projectileScale <= 4.0f,
                     "projectile scale must be 0..4");
             check(traits != null && fullChargeTraits != null, "traits must not be null");
+            check(chargeStages >= 0 && chargeStages <= 10, "charge stages must be 0..10");
+            check(overholdTicks >= 0, "overhold must not be negative");
+            check(overholdTicks == 0 || overholdFallback >= minCharge && overholdFallback < FULL_CHARGE,
+                    "a spilled charge must fall back below full and still fire");
+            check(!specialAtFullCharge || specialCooldownTicks > 0, "a full-draw special needs a special");
+            for (ChargeTier tier : chargeTiers) {
+                check(tier.visual() != null && tier.traits() != null, "a charge tier needs a look and traits");
+                check(Float.isFinite(tier.from()) && tier.from() > 0.0f && tier.from() < FULL_CHARGE,
+                        "a charge tier starts between no draw and full");
+                check(Float.isFinite(tier.speedScale()) && tier.speedScale() > 0.0f && tier.speedScale() <= 3.0f,
+                        "a charge tier's speed scale must be 0..3");
+            }
             return new RangerWeaponSpec(this);
         }
 

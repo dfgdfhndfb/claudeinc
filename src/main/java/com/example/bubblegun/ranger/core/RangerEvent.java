@@ -7,7 +7,13 @@ package com.example.bubblegun.ranger.core;
  */
 public enum RangerEvent {
     EQUIP, UNEQUIP, FIRE, FIRE_CHARGED, CRITICAL, DRAW_START, CHARGE_FULL, CHARGE_CANCEL, RELOAD_START,
-    RELOAD_END, EMPTY, JAM, MODE_SWITCH, AMMO_SWITCH, INSPECT, SPECIAL;
+    RELOAD_END, EMPTY, JAM, MODE_SWITCH, AMMO_SWITCH, INSPECT, SPECIAL,
+    /**
+     * A drawn weapon with charge stages ({@link RangerWeaponSpec#chargeStages()}) entered another stage: variant =
+     * the stage index, power = the draw. A lower stage than the last one means the charge spilled
+     * ({@link TideChargeStages}). The first stage is implied by {@link #DRAW_START}.
+     */
+    CHARGE_STAGE;
 
     private static final RangerEvent[] VALUES = values();
 

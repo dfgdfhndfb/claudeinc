@@ -25,7 +25,19 @@ public enum SpecialStage {
     /** A portal opens: position its centre, direction the way it faces, index which portal, value its form. */
     PORTAL_OPEN,
     /** The attack ends: clients let go of everything left of it. */
-    END;
+    END,
+    /**
+     * A creature of the attack sets off (it is an entity, drawn from its own state): position its head, direction
+     * its velocity (blocks a tick), index its entity id, value how far it will go at most.
+     */
+    EMERGE,
+    /**
+     * A creature breathes out a cone of water: position its mouth, direction the cone's axis scaled to its reach
+     * (blocks), value the cone's half-angle in degrees.
+     */
+    BREATH,
+    /** A huge bubble bursts: position where, index which one (from 0), value its radius. */
+    BURST;
 
     private static final SpecialStage[] VALUES = values();
 

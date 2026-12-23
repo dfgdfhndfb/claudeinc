@@ -56,6 +56,12 @@ public final class FireController {
     /** Real ticks the current charge has been held. */
     private int chargeHeldTicks;
     private boolean chargeFullAnnounced;
+    /** Ticks the current charge has been held at full (for weapons whose charge spills). */
+    private int fullHeldTicks;
+    /** Whether the current charge spilled and is held at the spec's fallback until release. */
+    private boolean spilled;
+    /** The charge stage last reported ({@link RangerEvent#CHARGE_STAGE}); -1 when not charging. */
+    private int reportedStage = -1;
     private boolean triggerHeld;
     private int bufferedPress;
     private int burstLeft;
@@ -183,13 +189,17 @@ public final class FireController {
     }
 
     /**
-     * The player uses the special attack: allowed when the weapon has one, it is off cooldown and no reload runs.
+     * The player uses the special attack: allowed when the weapon has one, it is off cooldown and no reload runs
+     * (and, for a weapon whose special spends its drawn arrow, at full draw).
      *
      * @param cooldownScale multiplier of the cooldown (armour bonuses), 0.1..2
      * @return whether it was used (the caller then makes it happen)
      */
     public boolean trySpecial(float cooldownScale, List<Output> out) {
         if (!spec.hasSpecial() || specialLeft > 0 || reloading() || jammed) {
+            return false;
+        }
+        if (spec.specialAtFullCharge() && !fullyCharged()) {
             return false;
         }
         float scale = Float.isFinite(cooldownScale) ? Math.max(0.1f, Math.min(2.0f, cooldownScale)) : 1.0f;
@@ -276,10 +286,32 @@ public final class FireController {
             return;
         }
         chargeHeldTicks++;
-        chargeProgress = Math.min(spec.chargeTicks(), chargeProgress + stats.drawSpeed());
+        float limit = spilled ? spec.chargeTicks() * spec.overholdFallback() : spec.chargeTicks();
+        chargeProgress = Math.min(limit, chargeProgress + stats.drawSpeed());
         if (!chargeFullAnnounced && chargeProgress >= spec.chargeTicks()) {
             chargeFullAnnounced = true;
             out.add(new Output(RangerEvent.CHARGE_FULL, 1.0f, 0));
+        }
+        if (!spilled && spec.overholdTicks() > 0 && chargeProgress >= spec.chargeTicks()) {
+            fullHeldTicks++;
+            if (fullHeldTicks > spec.overholdTicks()) {
+                // Held too long: the overcharged charge spills back and cannot grow again before release.
+                spilled = true;
+                chargeProgress = spec.chargeTicks() * spec.overholdFallback();
+            }
+        }
+        reportStage(out);
+    }
+
+    /** Reports the charge's stage when it changed (weapons with charge stages only). */
+    private void reportStage(List<Output> out) {
+        if (spec.chargeStages() <= 0) {
+            return;
+        }
+        int stage = TideChargeStages.stageIndex(charge(), spec.chargeStages());
+        if (stage != reportedStage) {
+            reportedStage = stage;
+            out.add(new Output(RangerEvent.CHARGE_STAGE, charge(), stage));
         }
     }
 
@@ -349,6 +381,9 @@ public final class FireController {
         chargeProgress = 0.0f;
         chargeHeldTicks = 0;
         chargeFullAnnounced = false;
+        fullHeldTicks = 0;
+        spilled = false;
+        reportedStage = 0;
         out.add(new Output(RangerEvent.DRAW_START, 0.0f, 0));
     }
 
@@ -364,6 +399,9 @@ public final class FireController {
         chargeProgress = -1.0f;
         chargeHeldTicks = 0;
         chargeFullAnnounced = false;
+        fullHeldTicks = 0;
+        spilled = false;
+        reportedStage = -1;
     }
 
     private void startReload(RangerStats stats, List<Output> out) {
@@ -452,6 +490,16 @@ public final class FireController {
     /** Whether the bow is drawn or the weapon charging. */
     public boolean charging() {
         return chargeProgress >= 0.0f;
+    }
+
+    /** Whether the weapon is charging and fully drawn (a spilled charge is not). */
+    public boolean fullyCharged() {
+        return charging() && charge() >= RangerWeaponSpec.FULL_CHARGE;
+    }
+
+    /** Whether the current charge spilled (held at full too long) and is held back until release. */
+    public boolean spilled() {
+        return spilled;
     }
 
     /** Draw or charge 0..1; 0 when not charging. */

@@ -21,6 +21,7 @@ import com.example.bubblegun.ranger.core.GateForm;
 import com.example.bubblegun.ranger.core.SpecialGeometry;
 import com.example.bubblegun.ranger.core.SpecialKind;
 import com.example.bubblegun.ranger.core.SpecialStage;
+import com.example.bubblegun.ranger.entity.LeviathanEntity;
 import com.example.bubblegun.ranger.net.RangerSpecialPayload;
 import com.example.bubblegun.visual.VisualConfig;
 import com.google.gson.JsonParser;
@@ -29,6 +30,7 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
@@ -284,6 +286,7 @@ public final class RangerSpecialVfx implements FxGeometry {
                 case PURPLE_COLLAPSE -> purple(writer, attack, profile, age, now, fade);
                 case GATE_OF_BUBBLES -> gate(writer, attack, profile, now, fade);
                 case BUBBLE_ARMAGEDDON -> armageddon(writer, attack, profile, age, now, fade, quality);
+                case LEVIATHAN_TIDE -> leviathan(writer, attack, profile, now, fade);
             }
             flights(writer, attack, profile, now, quality);
             waves(writer, attack, profile, now, fade);
@@ -292,6 +295,8 @@ public final class RangerSpecialVfx implements FxGeometry {
 
     // ------------------------------------------------------------------------------------------ The attacks.
 
+    /** The sea dragon's turquoise eyes. */
+    private static final int LEVIATHAN_EYES = 0xFF40FFF0;
     private static final float[] PHOENIX_FORM = {14 * TICK, 20 * TICK, 28 * TICK};
 
     private void phoenix(FxGeometry.Writer writer, Attack attack, VfxProfile profile, float age, float now,
@@ -478,6 +483,51 @@ public final class RangerSpecialVfx implements FxGeometry {
         SpecialShapes.orb(writer, point.x, point.y, point.z, 0.14f * open, tip);
     }
 
+    /**
+     * Leviathan Tide's sea dragon, drawn in code along the path its head entity ({@link LeviathanEntity}) has come:
+     * a glowing head with turquoise eyes, a body of shrinking water cores and turning rings every few segments.
+     * A model renderer of the entity may draw over it; this keeps the dragon readable at every quality.
+     */
+    private static void leviathan(FxGeometry.Writer writer, Attack attack, VfxProfile profile, float now,
+                                  float fade) {
+        ClientWorld world = MinecraftClient.getInstance().world;
+        if (world == null || fade <= 0.0f) {
+            return;
+        }
+        int shell = SpecialShapes.fade(color(profile, "shell", 0xFF3FE6E0), fade);
+        int accent = SpecialShapes.fade(color(profile, "accent", 0xFF7A4BFF), fade);
+        int eyes = SpecialShapes.fade(LEVIATHAN_EYES, fade);
+        for (Entity entity : world.getEntities()) {
+            if (!(entity instanceof LeviathanEntity dragon) || dragon.attackId() != attack.id) {
+                continue;
+            }
+            float size = dragon.size();
+            Vec3d head = dragon.getPos();
+            Vec3d facing = dragon.getRotationVec(1.0f);
+            SpecialShapes.orb(writer, head.x, head.y, head.z, 0.55f * size, shell);
+            Vec3d side = facing.crossProduct(new Vec3d(0.0, 1.0, 0.0));
+            side = side.lengthSquared() < 1.0e-6 ? new Vec3d(1.0, 0.0, 0.0) : side.normalize();
+            Vec3d brow = head.add(facing.multiply(0.4 * size)).add(0.0, 0.2 * size, 0.0);
+            for (int eye = -1; eye <= 1; eye += 2) {
+                Vec3d at = brow.add(side.multiply(0.3 * size * eye));
+                SpecialShapes.orb(writer, at.x, at.y, at.z, 0.1f * size, eyes);
+            }
+            List<Vec3d> body = dragon.bodySegments();
+            Vec3d previous = head;
+            for (int index = 0; index < body.size(); index++) {
+                Vec3d segment = body.get(index);
+                float radius = 0.5f * size * (1.0f - index / (float) (body.size() + 2));
+                SpecialShapes.orb(writer, segment.x, segment.y, segment.z, radius, shell);
+                Vec3d along = previous.subtract(segment);
+                if (index % 3 == 1 && along.lengthSquared() > 1.0e-6) {
+                    SpecialShapes.ring(writer, segment.x, segment.y, segment.z, along.x, along.y, along.z,
+                            radius * 1.7, 0.05f * size, accent, now * 4.0 + index, 1.0);
+                }
+                previous = segment;
+            }
+        }
+    }
+
     private void armageddon(FxGeometry.Writer writer, Attack attack, VfxProfile profile, float age, float now,
                             float fade, FxQuality quality) {
         if (attack.shooter == null) {
@@ -660,6 +710,7 @@ public final class RangerSpecialVfx implements FxGeometry {
                     case PURPLE_COLLAPSE -> FALLBACK_TRAIL.formatted("#FFFFFFFF", "#FFB04DFF", "#FFFF3D6E");
                     case GATE_OF_BUBBLES -> FALLBACK_TRAIL.formatted("#FFFFFFFF", "#FFFFC84A", "#FF3DE0D0");
                     case BUBBLE_ARMAGEDDON -> FALLBACK_TRAIL.formatted("#FFFFFFFF", "#FFC77DFF", "#FF7DF9FF");
+                    case LEVIATHAN_TIDE -> FALLBACK_TRAIL.formatted("#FFE6FFFF", "#FF3FE6E0", "#FF7A4BFF");
                 }).getAsJsonObject(), name -> null, warning -> { }));
     }
 
