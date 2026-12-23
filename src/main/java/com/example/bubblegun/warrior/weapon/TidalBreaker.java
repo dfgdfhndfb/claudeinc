@@ -188,6 +188,7 @@ public final class TidalBreaker implements WeaponBehavior {
         Vec3d point = TideHits.onGround(hit.world(), HeavyMoves.groundAhead(player, 2.0));
         boolean enhanced = TidePressure.held(player) >= TideRules.HEAVY_ENHANCED;
         double radius = enhanced ? HEAVY_ENHANCED_WAVE : HEAVY_WAVE;
+        WarriorFx.groundBurst(hit.world(), point, radius, enhanced ? 3 : 2, player.getRandom().nextLong());
         ring(hit, point, radius, HEAVY_WAVE_TICKS, WarriorFx.dust(WATER, 1.2f));
         if (enhanced) {
             TideHits.ringWave(player, WarriorMove.COMBO_4, point, radius, HEAVY_WAVE_TICKS, HEAVY_WAVE_BLOW,
@@ -205,6 +206,8 @@ public final class TidalBreaker implements WeaponBehavior {
         Vec3d landing = hit.player().getPos();
         List<LivingEntity> struck = HeavyMoves.strike(hit, hit.around(landing, PLUNGE_RADIUS), PLUNGE_DAMAGE, 0.9,
                 0.2f);
+        WarriorFx.groundBurst(hit.world(), landing, PLUNGE_RADIUS + 0.5, 2,
+                hit.player().getRandom().nextLong());
         ring(hit, landing, PLUNGE_RADIUS + 0.5, 8, WarriorFx.dust(WATER, 1.1f));
         hit.shake(0.5f);
         landed(hit, WarriorMove.AIR, struck);
@@ -221,6 +224,7 @@ public final class TidalBreaker implements WeaponBehavior {
         }
         Vec3d point = TideHits.onGround(hit.world(), HeavyMoves.groundAhead(player, 1.5));
         double radius = 2.5 + 1.5 * power;
+        WarriorFx.groundBurst(hit.world(), point, radius, power >= 0.85f ? 3 : 2, player.getRandom().nextLong());
         List<LivingEntity> struck = HeavyMoves.strike(hit, hit.around(point, radius), 1.2f + 1.6f * power,
                 1.0 + 0.6 * power, 0.3f * power);
         TideHits.Blow slow = new TideHits.Blow(0.0f, 0.0, 0.0, Math.round(40 * power), 1);
@@ -266,6 +270,8 @@ public final class TidalBreaker implements WeaponBehavior {
     private static void breakerEnd(ServerPlayerEntity player, Vec3d start, Vec3d facing, double length, int variant) {
         ServerWorld world = player.getServerWorld();
         Vec3d end = TideHits.onGround(world, start.add(facing.multiply(length)));
+        WarriorFx.groundBurst(world, end, BREAKER_END_RADIUS, Math.min(3, variant + 1),
+                player.getRandom().nextLong());
         TideHits.blast(player, WarriorMove.CHARGED, end.add(0.0, 0.8, 0.0), BREAKER_END_RADIUS, BREAKER_END,
                 new HashSet<>());
         WarriorFx.burst(world, end.add(0.0, 1.0, 0.0), ModParticles.SOAP_BUBBLE, 30, 1.5, 0.3);
@@ -313,6 +319,7 @@ public final class TidalBreaker implements WeaponBehavior {
         ServerWorld world = hit.world();
         double radius = TideRules.tidalRadius(TidePressure.held(player));
         Vec3d point = TideHits.onGround(world, HeavyMoves.groundAhead(player, 1.5));
+        WarriorFx.groundBurst(world, point, Math.min(4.5, radius * 0.7), 3, Integer.toUnsignedLong(seed));
         List<LivingEntity> struck = HeavyMoves.strike(hit, hit.around(point, TIDAL_CORE), TIDAL_CORE_DAMAGE, 1.0,
                 0.3f);
         for (LivingEntity target : struck) {
@@ -344,7 +351,9 @@ public final class TidalBreaker implements WeaponBehavior {
         TideMessages.send(player, TideStage.TIDAL_JET, at, index, (float) TIDAL_JET_RADIUS);
         TideHits.blast(player, WarriorMove.SPECIAL, at.add(0.0, 0.8, 0.0), TIDAL_JET_RADIUS, TIDAL_JET,
                 new HashSet<>());
-        WarriorFx.burst(player.getServerWorld(), at.add(0.0, 1.2, 0.0), ParticleTypes.SPLASH, 12, 0.3, 0.35);
+        WarriorFx.groundBurst(player.getServerWorld(), at, TIDAL_JET_RADIUS, 1,
+                Integer.toUnsignedLong(index) ^ player.getUuid().getLeastSignificantBits());
+        WarriorFx.burst(player.getServerWorld(), at.add(0.0, 0.12, 0.0), ParticleTypes.SPLASH, 4, 0.12, 0.08);
     }
 
     /**
@@ -362,6 +371,8 @@ public final class TidalBreaker implements WeaponBehavior {
         ShockwaveEntity.start(player.getServerWorld(), player, feet, new ShockwaveEntity.Wave(
                 ShockwaveEntity.Shape.RING, LANDING_RADIUS + 0.5, 0.0, 8, 0.0f, 0.0f, 0.0, 0.0, 0, 0,
                 WarriorFx.dust(WATER, 1.0f)));
+        WarriorFx.groundBurst(player.getServerWorld(), feet, LANDING_RADIUS, Math.min(3, 1 + (int) fallDistance / 6),
+                player.getRandom().nextLong());
         TideMessages.send(player, TideStage.LANDING_WAVE, feet, pressure, (float) LANDING_RADIUS);
         TideWeaponEvents.BIG_IMPACT.invoker().onBigImpact(player, TideStage.LANDING_WAVE, feet, LANDING_RADIUS);
         TideSynergies.onImpact(player, feet, LANDING_RADIUS);
