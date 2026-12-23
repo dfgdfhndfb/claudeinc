@@ -18,7 +18,12 @@ public enum SpecialKind {
     /** Portals open behind the shooter and loose a volley of different weapons (five modes). */
     GATE_OF_BUBBLES("sovereign_handcannon"),
     /** A crown of bubble cores gathers over the shooter and is let loose all at once. */
-    BUBBLE_ARMAGEDDON("draconic_cataclysm");
+    BUBBLE_ARMAGEDDON("draconic_cataclysm"),
+    /**
+     * A sea dragon of water forms out of the opened core, swims along the aim through foes, breathes a stream of
+     * water at the end of its run and bursts into huge bubbles ({@code LeviathanEntity}).
+     */
+    LEVIATHAN_TIDE("divine_tidebreaker");
 
     private static final SpecialKind[] VALUES = values();
 

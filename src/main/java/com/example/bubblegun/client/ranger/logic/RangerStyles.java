@@ -70,6 +70,9 @@ public final class RangerStyles {
             case FOAM_BOMB -> "gate_foam";
             case HOMING_BUBBLE -> "gate_homing";
             case CLUSTER_BUBBLE -> "gate_cluster";
+            case TIDE_ARROW -> "tide_arrow";
+            case PRISMATIC_TIDE -> "prismatic_tide";
+            case ABYSSAL_PIERCE -> "abyssal_pierce";
         };
         boolean plain = switch (visual) {
             case ARROW, BOLT, FOAM_BOLT, BUBBLE, MINI_BUBBLE, PEARL -> true;

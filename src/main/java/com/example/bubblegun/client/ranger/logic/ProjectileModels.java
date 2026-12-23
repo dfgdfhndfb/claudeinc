@@ -69,6 +69,9 @@ public final class ProjectileModels {
             case FOAM_BOMB -> new Look("gate_foam_bomb", 1.0f, 1.0f);
             case HOMING_BUBBLE -> new Look("gate_homing_bubble", 1.0f, 1.0f);
             case CLUSTER_BUBBLE -> new Look("gate_cluster_bubble", 1.0f, 1.0f);
+            case TIDE_ARROW -> new Look("tide_arrow", 1.0f, 1.0f);
+            case PRISMATIC_TIDE -> new Look("prismatic_tide", 1.0f, 1.0f);
+            case ABYSSAL_PIERCE -> new Look("abyssal_pierce", 1.0f, 1.0f);
         };
     }
 

@@ -1167,6 +1167,7 @@
   "entity.bubblegun.ranger_projectile": "Снаряд стрелка",
   "entity.bubblegun.ranger_field": "Поле стрелка",
   "entity.bubblegun.ranger_critter": "Пузырьковое существо",
+  "entity.bubblegun.leviathan_tide": "Прилив Левиафана",
   "death.attack.bubblegun.ranger_shot": "%1$s изрешечён пузырями: стрелял %2$s",
   "death.attack.bubblegun.ranger_shot.player": "%1$s изрешечён пузырями в бою с %2$s",
   "death.attack.bubblegun.ranger_shot.item": "%1$s подстрелен игроком %2$s из оружия %3$s",

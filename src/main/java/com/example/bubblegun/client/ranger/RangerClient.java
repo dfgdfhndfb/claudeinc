@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.entity.EmptyEntityRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
@@ -48,6 +49,8 @@ public final class RangerClient {
         EntityRendererRegistry.register(RangerEntities.PROJECTILE, RangerProjectileRenderer::new);
         EntityRendererRegistry.register(RangerEntities.FIELD, RangerFieldRenderer::new);
         EntityRendererRegistry.register(RangerEntities.CRITTER, RangerCritterRenderer::new);
+        // The sea dragon is drawn by its attack's effects (RangerSpecialVfx) along its path, not as a model.
+        EntityRendererRegistry.register(RangerEntities.LEVIATHAN, EmptyEntityRenderer::new);
         ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> RangerEntityFx.onLoad(entity));
         ClientEntityEvents.ENTITY_UNLOAD.register(RangerEntityFx::onUnload);
         RangerInput.register();
