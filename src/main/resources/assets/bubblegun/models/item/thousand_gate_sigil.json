@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bubblegun:item/thousand_gate_sigil"
+  }
+}

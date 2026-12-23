@@ -24,7 +24,8 @@ class ProjectileModelsTest {
     private static final Set<String> MODELS = Set.of("foam_arrow", "bolt", "bubble_round", "pearl_round", "harpoon",
             "dragon_bolt", "star", "singularity_core", "portal_ring", "bubble_bee", "foam_hound", "jellyfish",
             "soapworm_head", "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun",
-            "tidebreaker_spear");
+            "tidebreaker_spear", "gate_lance", "gate_prism_orb", "gate_abyss_sphere", "gate_foam_bomb",
+            "gate_homing_bubble", "gate_cluster_bubble");
 
     @Test
     void everyShapeHasAModelAndASensibleSize() {

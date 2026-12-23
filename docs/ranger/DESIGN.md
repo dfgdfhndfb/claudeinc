@@ -286,6 +286,9 @@ ice, lens, inclusion — iridescent), `film_<кость>` (film, bubble — irid
 и `vortex_1` крутятся навстречу, спиральные струи `current_<n>` бегут вдоль, стержень `rod` пульсирует, хвостовые
 ленты `ribbon_<n>` качаются. Свой снаряд лука (`shot/divine_tidebreaker`) — то же копьё без украшений
 (`tidal.spear(rich=False)`): клиент рисует его и для полного натяжения, `tidebreaker_spear` — запасная модель.
+Шесть снарядов Врат тысячи пузырей (`tools/ranger_weapons/gate.py`, палитры `palette.EXPANSION_PALETTES`):
+`gate_lance`, `gate_prism_orb`, `gate_abyss_sphere`, `gate_foam_bomb`, `gate_homing_bubble`, `gate_cluster_bubble` —
+у каждого цикл `fly`.
 
 **Свой снаряд у каждого оружия** (`tools/ranger_weapons/shots.py`): модель `ranger/projectile/shot/<id>`
 (`geo/ranger/projectile/shot/<id>.geo.json` + `.layers.json`), текстура `textures/entity/ranger/shot/<id>.png`,

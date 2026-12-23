@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,7 +36,8 @@ class RangerWeaponModelsTest {
     private static final List<String> PROJECTILES = List.of("foam_arrow", "bolt", "bubble_round", "pearl_round",
             "harpoon", "dragon_bolt", "star", "bubble_bee", "foam_hound", "jellyfish", "soapworm_head",
             "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun", "singularity_core",
-            "portal_ring", "tidebreaker_spear");
+            "portal_ring", "tidebreaker_spear", "gate_lance", "gate_prism_orb", "gate_abyss_sphere", "gate_foam_bomb",
+            "gate_homing_bubble", "gate_cluster_bubble");
     /**
      * Bones whose scale shows or hides them (0 is hidden): bolts and arrows, magazines swapped on a reload, rounds,
      * lamps, eyes (they blink shut), the serpent's arc and the glow of a bowstring that lights as it is drawn.
@@ -330,6 +332,43 @@ class RangerWeaponModelsTest {
         GeoModel arrow = load("ranger/projectile/", "foam_arrow", new ArrayList<>());
         assertTrue(extent(spear, 2) > extent(arrow, 2) * 0.8f && extent(spear, 0) > extent(arrow, 0) * 2.0f,
                 "the spear is far bulkier than an arrow before its own scale of two");
+    }
+
+    @Test
+    void theGatesWeaponsEachHaveTheirOwnSilhouette() throws IOException {
+        Map<String, float[]> sizes = new LinkedHashMap<>();
+        for (String name : List.of("gate_lance", "gate_prism_orb", "gate_abyss_sphere", "gate_foam_bomb",
+                "gate_homing_bubble", "gate_cluster_bubble")) {
+            List<String> warnings = new ArrayList<>();
+            GeoModel model = load("ranger/projectile/", name, warnings);
+            assertTrue(warnings.isEmpty(), name + ": " + warnings);
+            float[] size = {extent(model, 0), extent(model, 1), extent(model, 2)};
+            float spheres = 0.0f;
+            for (GeoBone bone : model.bones()) {
+                if (bone.sphere() != null) {
+                    spheres = Math.max(spheres, 2.0f * bone.sphere().radius());
+                }
+            }
+            for (int axis = 0; axis < 3; axis++) {
+                size[axis] = Math.max(size[axis], spheres);
+                assertTrue(size[axis] > 2.0f && size[axis] < 20.0f, name + " is " + size[axis] + " pixels across");
+            }
+            Map<String, GeoAnimation> animations = animations("ranger/projectile/" + name, warnings);
+            GeoAnimation fly = animations.get("animation.ranger.projectile." + name + ".fly");
+            assertNotNull(fly, name + " flies");
+            assertEquals(LoopMode.LOOP, fly.loop(), name + " fly loops");
+            sizes.put(name, size);
+        }
+        float[] lance = sizes.get("gate_lance");
+        assertTrue(lance[2] > 3.0f * Math.max(lance[0], lance[1]), "the lance is long and thin");
+        float[] homing = sizes.get("gate_homing_bubble");
+        assertTrue(homing[2] > 1.8f * homing[0], "the homing bubble trails its tail");
+        for (String round : List.of("gate_prism_orb", "gate_abyss_sphere", "gate_foam_bomb", "gate_cluster_bubble")) {
+            float[] size = sizes.get(round);
+            assertTrue(size[2] < 1.4f * Math.max(size[0], size[1]), round + " is round");
+        }
+        assertTrue(sizes.get("gate_prism_orb")[0] > sizes.get("gate_abyss_sphere")[0],
+                "the prismatic orb is the largest sphere");
     }
 
     @Test

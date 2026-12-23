@@ -10,7 +10,8 @@ borrows the palette of the weapon it comes from. Animations (``animation.ranger.
 * ``mimic``: ``hop`` and ``bite``; ``hydra_head``: ``fly`` and ``bite``;
 * ``arsenal_gun``: ``fly`` (turning on its carousel) and ``fire``;
 * ``singularity_core``: ``fly`` and ``collapse``; ``portal_ring``: ``open`` and ``fly`` (its turning);
-* ``tidebreaker_spear``: ``fly`` (its whirl and spiral jets turning, its rod beating, its tail ribbons swaying).
+* ``tidebreaker_spear``: ``fly`` (its whirl and spiral jets turning, its rod beating, its tail ribbons swaying);
+* the Gate of a Thousand Bubbles' six weapons ``gate_*`` (``gate.py``): ``fly``.
 """
 
 from __future__ import annotations
@@ -22,7 +23,8 @@ from tools.summoner_armor.geometry import Model
 
 from .clips import IDLE_LENGTH, ONE, ZERO, Clip, kick, pulse, spin, uniform, wave
 from .kit import Built
-from .palette import WeaponPalette, palette_for
+from . import gate
+from .palette import WeaponPalette, any_palette
 from .parts import Part, Rig
 from .tidal import SpearParts, spear, spear_flight
 
@@ -35,6 +37,7 @@ PALETTE_OF = {
     "mimic": "mimic_maw", "hydra_head": "hydra_crossbow", "bubble_beast": "bubble_beast_launcher",
     "arsenal_gun": "tri_bubble_rifle", "singularity_core": "bubble_singularity_cannon",
     "portal_ring": "portal_pistol", "tidebreaker_spear": "divine_tidebreaker",
+    **{name: name for name in gate.BUILDERS},
 }
 
 FLY_LENGTH = 1.0
@@ -46,7 +49,7 @@ def palette_of(name: str) -> WeaponPalette:
     :raises KeyError: for an unknown model
     """
     try:
-        return palette_for(PALETTE_OF[name])
+        return any_palette(PALETTE_OF[name])
     except KeyError:
         raise KeyError(f"no palette for projectile {name}") from None
 
@@ -352,7 +355,7 @@ BUILDERS: dict[str, Callable[[WeaponPalette], Built]] = {
     "foam_hound": foam_hound, "jellyfish": jellyfish, "soapworm_head": soapworm_head,
     "soapworm_segment": soapworm_segment, "mimic": mimic, "hydra_head": hydra_head,
     "bubble_beast": bubble_beast, "arsenal_gun": arsenal_gun, "singularity_core": singularity_core,
-    "portal_ring": portal_ring, "tidebreaker_spear": tidebreaker_spear,
+    "portal_ring": portal_ring, "tidebreaker_spear": tidebreaker_spear, **gate.BUILDERS,
 }
 
 
@@ -362,7 +365,8 @@ BUILDERS: dict[str, Callable[[WeaponPalette], Built]] = {
 
 def _clips(name: str, built: Built) -> dict[str, Clip]:
     """The model's clips, by its kind."""
-    bones = {bone.name for bone in built.model.bones}
+    # In the model's order, so the files come out the same on every run.
+    bones = [bone.name for bone in built.model.bones]
     clips: dict[str, Clip] = {}
     fly = Clip(FLY_LENGTH, True)
     spin_axis = 2
@@ -480,6 +484,8 @@ def _clips(name: str, built: Built) -> dict[str, Clip]:
         for bone in sorted(bones):
             if bone.startswith("orb_"):
                 fly.scale(bone, wave(FLY_LENGTH, 0.5, (0.08, 0.08, 0.08), rest=ONE))
+    elif name in gate.BUILDERS:
+        fly = gate.fly(name, built)
     elif name == "portal_ring":
         fly.rot("ring_0", spin(FLY_LENGTH, 0.5, 2))
         fly.scale("film_portal", wave(FLY_LENGTH, 0.5, (0.03, 0.03, 0.0), rest=ONE))
