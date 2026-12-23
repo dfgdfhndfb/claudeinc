@@ -81,6 +81,8 @@ public final class WarriorClient {
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.WORLDSPLITTER_GREATBLADE,
                 new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("worldsplitter_greatblade", 53.0f, 28.0f,
                         0.27f, 22.0f)));
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.TIDAL_BREAKER,
+                new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("tidal_breaker", 39.0f, 31.0f, 0.34f, 8.0f)));
         EntityRendererRegistry.register(WarriorWeapons.HARVEST_WISP, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(WarriorWeapons.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(WarriorWeapons.CHAKRAM, ChakramRenderer::new);
