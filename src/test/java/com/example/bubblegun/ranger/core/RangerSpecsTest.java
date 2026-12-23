@@ -17,7 +17,7 @@ class RangerSpecsTest {
     /** Weapons whose design gives them a special attack. */
     private static final Set<String> WITH_SPECIAL = Set.of("draconic_annihilator", "bubble_singularity_bow",
             "draconic_cataclysm", "sovereign_handcannon", "draconic_assault", "chaotic_bubble_rifle",
-            "draconic_obliterator", "bubble_singularity_cannon");
+            "draconic_obliterator", "bubble_singularity_cannon", "divine_tidebreaker");
 
     @Test
     void everyRosterWeaponHasExactlyOneSpecInRosterOrder() {

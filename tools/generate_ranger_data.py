@@ -154,8 +154,8 @@ WEAPONS: tuple[Weapon, ...] = (
       ("Bubble Singularity", "Rings of energy round a rainbow heart.", "A full draw makes a singularity that pulls foes in, then bursts. Special: at once."),
       ("Пузырьковая сингулярность", "Кольца энергии вокруг радужной сердцевины.", "Полный заряд создаёт сингулярность: притягивает и взрывается. Особая: сразу.")),
     W("divine_tidebreaker", "bow", 5, SOVEREIGN, mc("heart_of_the_sea"),
-      ("Divine Tidebreaker", "The Ocean's Wrath: limbs of living water round an abyssal vortex.", "A full draw looses the Tidebreaker Spear: it bursts like a bubble meteor, throws bubbles that burst again and floods the ground."),
-      ("Божественный Волнолом", "Гнев океана: плечи из живой воды вокруг бездонного вихря.", "Полный заряд — Копьё Волнолома: взрывается как пузырь-метеорит, разбрасывает лопающиеся пузыри и заливает землю.")),
+      ("Divine Tidebreaker", "The Ocean's Wrath: limbs of living water round an abyssal vortex.", "The draw grows through five stages and looses a tide arrow, a prismatic tide that bursts in bubbles, an abyssal pierce, or at full draw the Tidebreaker Spear and its Oceanic Cataclysm. Special at full draw: the Leviathan Tide, a sea dragon of water."),
+      ("Божественный Волнолом", "Гнев океана: плечи из живой воды вокруг бездонного вихря.", "Натяжение проходит пять стадий: приливная стрела, призматический прилив с пузырями, бездонное пронзание, а на полном заряде — Копьё Волнолома и Океанский катаклизм. Особая атака на полном натяжении: Прилив Левиафана — морской дракон из воды.")),
     # Crossbows.
     W("foam_repeater", "crossbow", 1, F, C,
       ("Foam Repeater", "Compact, with a bubble magazine.", "Six foam bolts in quick succession; burst mode."),

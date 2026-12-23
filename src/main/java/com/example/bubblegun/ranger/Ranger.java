@@ -27,6 +27,7 @@ public final class Ranger {
         RangerNetworking.initialize();
         RangerCombat.initialize();
         SpecialAttacks.initialize();
+        OceanicCataclysm.initialize();
         VfxShowcase.initialize();
         BubbleGunMod.LOGGER.info("Ranger class ready: {} weapons, {} kinds of ammunition, {} armour pieces",
                 RangerItems.WEAPONS.size(), RangerItems.AMMO.size(), RangerArmor.ALL.size());
