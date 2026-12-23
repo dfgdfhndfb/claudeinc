@@ -254,9 +254,10 @@ public final class TideHammerShapes {
             double length = reach * (0.62 + 0.58 * noise);
             double side = (UltimateShapes.noise(seed, lobe * 5 + 2) - 0.5) * radius * 0.22;
             double arcHeight = lift * (0.72 + 0.28 * UltimateShapes.noise(seed, lobe * 5 + 3));
+            int lobeIndex = lobe;
             WaterShapes.Path fan = (t, out) -> {
                 double arc = Math.sin(Math.PI * t);
-                double flutter = Math.sin(t * 5.0 + time * 2.2 + lobe * 0.7) * 0.025 * t;
+                double flutter = Math.sin(t * 5.0 + time * 2.2 + lobeIndex * 0.7) * 0.025 * t;
                 out[0] = x + Math.cos(angle) * length * t - Math.sin(angle) * (side * arc + flutter);
                 out[1] = y + 0.045 + arcHeight * arc;
                 out[2] = z + Math.sin(angle) * length * t + Math.cos(angle) * (side * arc + flutter);
