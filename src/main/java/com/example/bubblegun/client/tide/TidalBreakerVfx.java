@@ -9,9 +9,10 @@ import com.example.bubblegun.client.tide.logic.TideHammerShapes;
 import com.example.bubblegun.client.ultimate.logic.BudgetWriter;
 import com.example.bubblegun.client.ultimate.logic.ExpansionDetail;
 import com.example.bubblegun.client.ultimate.logic.OceanShapes;
+import com.example.bubblegun.client.vfx.game.VfxDirector;
+import com.example.bubblegun.client.warrior.TideStageReceiver;
 import com.example.bubblegun.client.warrior.WarriorAnimations;
 import com.example.bubblegun.client.warrior.WarriorInput;
-import com.example.bubblegun.client.vfx.game.VfxDirector;
 import com.example.bubblegun.warrior.WarriorMove;
 import com.example.bubblegun.warrior.WarriorWeaponItem;
 import com.example.bubblegun.warrior.tide.OceanPressure;
@@ -23,7 +24,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -125,8 +125,8 @@ public final class TidalBreakerVfx implements FxGeometry {
     /** Hooks it into the effects renderer, the network and the game. Call once from the client entrypoint. */
     public static void register() {
         FxRenderer.addGeometry(INSTANCE);
-        ClientPlayNetworking.registerGlobalReceiver(TidalBreakerPayload.ID,
-                (payload, context) -> INSTANCE.onStage(context.client(), payload));
+        // One receiver for the hammer's stages is shared with the model's animations (TideStageReceiver).
+        TideStageReceiver.listen(INSTANCE::onStage);
         ClientTickEvents.END_CLIENT_TICK.register(INSTANCE::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(INSTANCE::clear));
     }
