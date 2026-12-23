@@ -112,10 +112,10 @@ def _core(root: Part) -> Part:
     for sx in (-1, 1):
         for sy in (-1, 1):
             head.span((cx + sx * 9.35, cy + sy * 5.15, cz - 5.85),
-                      (cx + sx * 8.35, cy + sy * 5.15, cz + 5.85), 0.42, 0.42, "trim", seed=10 + sx + sy)
+                      (cx + sx * 9.35, cy + sy * 5.15, cz + 5.85), 0.42, 0.42, "trim", seed=10 + sx + sy)
         for sz in (-1, 1):
-            head.span((cx + sx * 8.35, cy - 5.15, cz + sz * 5.85),
-                      (cx + sx * 8.35, cy + 5.15, cz + sz * 5.85), 0.42, 0.42, "trim", seed=20 + sx + sz)
+            head.span((cx + sx * 9.35, cy - 5.15, cz + sz * 5.85),
+                      (cx + sx * 9.35, cy + 5.15, cz + sz * 5.85), 0.42, 0.42, "trim", seed=20 + sx + sz)
     for sy in (-1, 1):
         for sz in (-1, 1):
             head.span((cx - 9.35, cy + sy * 5.15, cz + sz * 5.85),
