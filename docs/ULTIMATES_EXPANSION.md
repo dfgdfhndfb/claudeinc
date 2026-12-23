@@ -44,9 +44,12 @@ everything between stages from these numbers with the ability's **pure timeline 
 - S = target − heading × length × 0.6; heading = caster → target, horizontal.
 - `OCEAN_AWAKEN` (t 0, caster's feet), `OCEAN_GATE` (t a, gate centre = S + up·height·0.9), `OCEAN_SURGE` (t a+b),
   `OCEAN_BREAK` (when the front stops: end or an obstacle ≥ 3 blocks high across its middle; at = front position;
-  value = collapse radius) — may come before the planned end, clients then freeze the front there; `OCEAN_JET`
-  ×n (index = jet, value = radius) during the collapse; `SETTLE`; `END`.
-- Front position at tick t of travel: S + (E − S) × smoothstep-free linear t/c.
+  value = collapse radius, index = collapse ticks) — may come before the planned end, clients then freeze the
+  front there; the crash comes `OceanTimeline.crashDelay(index)` ticks later; `OCEAN_JET` ×n (index = jet, value =
+  radius) during the collapse; `SHATTER_LAUNCH` + the cascade's `SHATTER_HIT`s for the big bubbles the crash flings
+  out (cascade bubbles of kind `OCEAN_GOD`); `SETTLE`; `END`.
+- Front position at tick t of travel: S + (E − S) × smoothstep-free linear t/c (`OceanTimeline.front`,
+  `OceanWave.frontDistance` with the stop).
 
 ### Gate of a Thousand Bubbles (`ThousandGatePlan`)
 - `CAST`: at = caster eye, direction = target − eye (unnormalised), index = seed (int), a = pattern ticks,
@@ -76,6 +79,9 @@ everything between stages from these numbers with the ability's **pure timeline 
   d = area radius, e = hands.
 - `HANDS_MARK` (index = hands, value = radius), then the hands are **entities** (below); `HANDS_CLUTCH` (value =
   radius), `HANDS_CRUSH` (value = radius), `SETTLE`, `END`.
+- The dark circles: one `UltimatePlanPayload` on `HandsTimeline.CHANNEL_MARKS` (1) per wave of grasps (the cast's
+  first, then each batch of newcomers), records of `HandsTimeline.MARK_FIELDS` (6) floats: x, y, z (the ground the
+  hand rises from), circle radius, role (`HandRole` id), the cast tick it rises at.
 
 ## The abyss hand entity (WP-A server, WP-D model and renderer, WP-C liquid layers)
 
@@ -92,7 +98,10 @@ entity with a real hitbox (about 1.8 × 5.0 blocks × `scale`), no gravity, move
 | `TARGET` | int | entity id held or reached for, −1 for none |
 | `SCALE` | float | size (1.0 ≈ 5 blocks tall) |
 
-Yaw: facing its target (or the centre). Animations (geo, WP-D): `emerge` 0.6 s, `idle` loop, `grab` 0.35 s,
+Yaw: facing its target (or the centre). The server moves the entity itself for the big motions (up through `lift`,
+down into the ground through `slam`, towards the partner through `clash`, gathering, rising and closing for the
+clutch); animations are the hand's gestures on top. Crushing hands (roles 4, 5) immobilise with `hold`. Byte values:
+`HandAction`, `HandRole` in `ultimate/core`. Animations (geo, WP-D): `emerge` 0.6 s, `idle` loop, `grab` 0.35 s,
 `hold` loop, `lift` 0.8 s, `slam` 0.5 s, `throw` 0.6 s, `clash` 0.5 s, `clutch_raise` 0.8 s, `clutch_close` 0.4 s,
 `sink` 1.0 s, `break` 0.8 s. Bones at least: `root`, `wrist`, `palm`, `thumb_0..2`, `index_0..2`, `middle_0..2`,
 `ring_0..2`, `pinky_0..2`, plus `shell` (outer translucent liquid layer) and `core` (dark energy spine).

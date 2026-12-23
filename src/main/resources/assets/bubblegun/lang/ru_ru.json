@@ -1287,6 +1287,7 @@
   "block.bubblegun.rainbow_foam": "Радужная пена",
   "block.bubblegun.wet_soap": "Мокрое мыло",
   "entity.bubblegun.cascade_bubble": "Каскадный пузырь",
+  "entity.bubblegun.abyss_hand": "Рука Бездны",
   "death.attack.bubblegun.ultimate": "%1$s поглощён пузырьковым катаклизмом",
   "death.attack.bubblegun.ultimate.player": "%1$s поглощён пузырьковым катаклизмом игрока %2$s",
   "ultimate.bubblegun.bubble_apocalypse.name": "BUBBLE APOCALYPSE",

@@ -1287,6 +1287,7 @@
   "block.bubblegun.rainbow_foam": "Rainbow Foam",
   "block.bubblegun.wet_soap": "Wet Soap",
   "entity.bubblegun.cascade_bubble": "Cascade Bubble",
+  "entity.bubblegun.abyss_hand": "Hand of the Abyss",
   "death.attack.bubblegun.ultimate": "%1$s was swallowed by a bubble cataclysm",
   "death.attack.bubblegun.ultimate.player": "%1$s was swallowed by %2$s's bubble cataclysm",
   "ultimate.bubblegun.bubble_apocalypse.name": "BUBBLE APOCALYPSE",
