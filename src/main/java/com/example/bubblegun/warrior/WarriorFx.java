@@ -1,11 +1,18 @@
 package com.example.bubblegun.warrior;
 
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.entity.player.PlayerEntity;
 import com.example.bubblegun.visual.BubbleParticles;
 import com.example.bubblegun.visual.VisualPalette;
+import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+
+import java.util.Random;
 
 /**
  * Shared particle shapes for the warrior weapons' moves (rings, lines, bursts), all spawned on the server with the
@@ -55,6 +62,63 @@ public final class WarriorFx {
             Vec3d at = from.add(step.multiply(i / (double) Math.max(1, count)));
             world.spawnParticles(particle, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
+    }
+
+    /**
+     * A short-lived ground burst: real block-textured fragments kick out in a low radial fan, then fall under
+     * Minecraft's ordinary particle gravity. Only client particles are created; no block or world state is changed.
+     *
+     * @param radius the visual spread of the burst, in blocks
+     * @param force  1..3, the relative impact strength
+     */
+    public static void groundBurst(ServerWorld world, Vec3d center, double radius, int force, long seed) {
+        int strength = Math.max(1, Math.min(3, force));
+        double spread = Double.isFinite(radius) ? Math.max(0.45, Math.min(6.0, radius)) : 1.0;
+        int count = WarriorConfig.get().particles(17 + strength * 8);
+        if (count <= 0) {
+            return;
+        }
+        Random random = new Random(seed);
+        BlockPos centrePos = BlockPos.ofFloored(center.x, center.y - 0.03, center.z);
+        BlockState fallback = terrain(world, centrePos);
+        double tau = Math.PI * 2.0;
+        for (int index = 0; index < count; index++) {
+            double angle = tau * (index + random.nextDouble() * 0.32) / count
+                    + (random.nextDouble() - 0.5) * 0.12;
+            double start = spread * (0.04 + random.nextDouble() * 0.24);
+            double x = center.x + Math.cos(angle) * start;
+            double z = center.z + Math.sin(angle) * start;
+            BlockPos sample = BlockPos.ofFloored(x, center.y - 0.03, z);
+            BlockState ground = world.isChunkLoaded(sample) ? terrain(world, sample) : fallback;
+            if (ground.isAir()) {
+                ground = fallback;
+            }
+            boolean fine = random.nextFloat() < 0.28f;
+            BlockStateParticleEffect fragment = new BlockStateParticleEffect(
+                    fine ? ParticleTypes.FALLING_DUST : ParticleTypes.BLOCK, ground);
+            double horizontal = 0.12 + random.nextDouble() * 0.14 + strength * 0.025
+                    + Math.min(0.05, spread * 0.012);
+            double tangent = (random.nextDouble() - 0.5) * 0.12;
+            double vx = Math.cos(angle) * horizontal - Math.sin(angle) * tangent;
+            double vz = Math.sin(angle) * horizontal + Math.cos(angle) * tangent;
+            double vy = 0.12 + random.nextDouble() * 0.18 + strength * 0.035;
+            world.spawnParticles(fragment, x, center.y + 0.025, z, 0, vx, vy, vz, 1.0);
+        }
+    }
+
+    /** Finds the nearest solid, dry block under a fragment's launch point. */
+    private static BlockState terrain(ServerWorld world, BlockPos position) {
+        for (int depth = 0; depth < 3; depth++) {
+            BlockPos sample = position.down(depth);
+            if (!world.isChunkLoaded(sample)) {
+                continue;
+            }
+            BlockState state = world.getBlockState(sample);
+            if (!state.isAir() && state.getFluidState().isEmpty() && state.isSolidBlock(world, sample)) {
+                return state;
+            }
+        }
+        return Blocks.DIRT.getDefaultState();
     }
 
     /** A burst of particles at a point. */
