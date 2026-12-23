@@ -212,7 +212,7 @@ public final class TideHammerShapes {
             return;
         }
         float alpha = detail.alpha(SPLASH.alpha() * fade);
-        WaterShapes.crown(writer, x, y, z, 0.3 * size, 1.1 * size, Math.min(0.99, share * 1.2),
+        WaterShapes.crown(writer, x, y, z, 0.42 * size, 0.52 * size, Math.min(0.99, share * 1.2),
                 detail.count((int) SPLASH.childRate(), 4), Colors.TURQUOISE, alpha, seed);
         WaterShapes.ripples(writer, x, y + 0.05, z, WaterShapes.Plane.GROUND, 1.4 * size, 1, age,
                 SPLASH.seconds(), 0.03, Colors.SKY, alpha, seed + 1);
@@ -226,10 +226,52 @@ public final class TideHammerShapes {
             return;
         }
         double reach = WAVE.radius() * size * (1.0 - (1.0 - share) * (1.0 - share));
-        WaterShapes.wall(writer, x, y, z, Math.max(0.3, reach), WAVE.scale() * size * (1.0 - share),
+        WaterShapes.wall(writer, x, y, z, Math.max(0.3, reach), 0.58 * size * (1.0 - share),
                 detail.count((int) Math.ceil(reach * TAU * WAVE.childRate()), 10), Colors.DEEP,
                 detail.alpha(WAVE.alpha() * fade * (float) (1.0 - share * 0.5)), time, seed);
         splash(writer, x, y, z, size * 1.3, age, detail, seed + 1, fade);
+    }
+
+    /**
+     * A shallow ground surge: broken sheets of water fan out across the surface, curl briefly, then collapse.
+     * The low, separated arcs read as a wave scattering material rather than a vertical geyser.
+     */
+    public static void groundSurge(FxGeometry.Writer writer, double x, double y, double z, double radius,
+                                   double age, double time, ExpansionDetail detail, long seed, float fade) {
+        double share = age / 1.0;
+        if (!(share >= 0.0) || share >= 1.0 || !(fade > 0.0f) || !(radius > 0.05)) {
+            return;
+        }
+        double ease = 1.0 - (1.0 - share) * (1.0 - share);
+        double reach = radius * (0.28 + 0.82 * ease);
+        double lift = Math.min(0.46, Math.max(0.12, radius * 0.22)) * Math.sin(Math.PI * (0.18 + share * 0.62));
+        float left = (float) Math.pow(1.0 - share, 1.35) * fade;
+        float alpha = detail.alpha(0.62f * left);
+        int lobes = detail.count(7, 4);
+        for (int lobe = 0; lobe < lobes; lobe++) {
+            double noise = UltimateShapes.noise(seed, lobe * 5 + 1);
+            double angle = lobe * TAU / lobes + (UltimateShapes.noise(seed, lobe * 5) - 0.5) * 0.34;
+            double length = reach * (0.62 + 0.58 * noise);
+            double side = (UltimateShapes.noise(seed, lobe * 5 + 2) - 0.5) * radius * 0.22;
+            double arcHeight = lift * (0.72 + 0.28 * UltimateShapes.noise(seed, lobe * 5 + 3));
+            WaterShapes.Path fan = (t, out) -> {
+                double arc = Math.sin(Math.PI * t);
+                double flutter = Math.sin(t * 5.0 + time * 2.2 + lobe * 0.7) * 0.025 * t;
+                out[0] = x + Math.cos(angle) * length * t - Math.sin(angle) * (side * arc + flutter);
+                out[1] = y + 0.045 + arcHeight * arc;
+                out[2] = z + Math.sin(angle) * length * t + Math.cos(angle) * (side * arc + flutter);
+            };
+            WaterShapes.band(writer, fan, 7, (float) (0.07 + radius * 0.035), Colors.DEEP, Colors.TURQUOISE,
+                    alpha, false, 0.0f);
+            WaterShapes.line(writer, fan, 7, 0.025f, Colors.alpha(Colors.PEARL, alpha * 0.8f),
+                    Colors.alpha(Colors.SKY, 0.0f), FxEffect.Material.EMISSIVE, WaterShapes.HIGHLIGHT_GLOW);
+        }
+        WaterShapes.foam(writer, WaterShapes.ring(x, y + 0.055, z, WaterShapes.Plane.GROUND, reach * 0.86,
+                        reach * 0.055, 4, time * 1.1, time * 0.2, 1.0), detail.count(8, 4),
+                Math.max(0.12, radius * 0.16), Math.max(0.18, radius * 0.22), detail.alpha(0.66f * left),
+                time, seed + 7);
+        WaterShapes.ripples(writer, x, y + 0.045, z, WaterShapes.Plane.GROUND, Math.max(0.5, reach * 1.55),
+                detail.count(2, 1), age, 0.95, 0.025, Colors.SKY, detail.alpha(0.48f * left), seed + 11);
     }
 
     /**
@@ -256,7 +298,7 @@ public final class TideHammerShapes {
             writer.glow(x, y, z, 1.6f, Colors.alpha(Colors.CYAN, detail.alpha((float) (0.6 * (1.0 - age / 0.15))
                     * fade)), FxEffect.Material.EMISSIVE, PULSE.intensity());
         }
-        OceanShapes.jet(writer, x, y, z, 0.6, age, age, detail, seed, fade);
+        groundSurge(writer, x, y, z, 0.75, age, age, detail, seed, fade);
     }
 
     /** The landing wave, {@code age} seconds after a heavy landing: a ring of water and spray round the feet. */
@@ -305,7 +347,7 @@ public final class TideHammerShapes {
         double wave = Math.min(1.0, age / 0.7);
         if (wave < 1.0) {
             double reach = radius * (1.0 - (1.0 - wave) * (1.0 - wave));
-            WaterShapes.wall(writer, x, y, z, Math.max(0.4, reach), 1.6 * (1.0 - wave),
+            WaterShapes.wall(writer, x, y, z, Math.max(0.4, reach), 0.78 * (1.0 - wave),
                     detail.count((int) Math.ceil(reach * 4.0), 12), Colors.DEEP, alpha * (float) (1.0 - wave * 0.5),
                     time, seed);
         }
@@ -329,7 +371,7 @@ public final class TideHammerShapes {
             if (spread >= 1.0) {
                 double[] end = new double[3];
                 path.point(1.0, end);
-                OceanShapes.jet(writer, end[0], y, end[2], 0.5, age - 0.45, time, detail, crackSeed, fade);
+                groundSurge(writer, end[0], y, end[2], 0.65, age - 0.45, time, detail, crackSeed, fade);
             }
         }
         // Big bubbles rising and popping, a soap film over the ground.
@@ -445,7 +487,7 @@ public final class TideHammerShapes {
         for (int column = 0; column < columns; column++) {
             double angle = column * TAU / columns + 0.3;
             double reach = radius * (0.55 + 0.25 * UltimateShapes.noise(seed, column));
-            OceanShapes.jet(writer, x + Math.cos(angle) * reach, y, z + Math.sin(angle) * reach, 1.4,
+            groundSurge(writer, x + Math.cos(angle) * reach, y, z + Math.sin(angle) * reach, 1.1,
                     age - 0.3 - column * 0.06, time, detail, seed + column * 7L, fade);
         }
         int blasts = detail.count(10, 4);
