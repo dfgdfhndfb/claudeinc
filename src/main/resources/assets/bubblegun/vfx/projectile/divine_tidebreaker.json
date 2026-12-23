@@ -82,7 +82,7 @@
       {"at": 0, "sound": "ranger.vfx.ricochet", "volume": 0.75, "pitch": 0.766}
     ],
     "split": [
-      {"at": 0, "fx": "ranger/vfx/split_open_5", "scale": 1.36, "tint": "shell"},
+      {"at": 0, "fx": "ranger/vfx/split_open_3", "scale": 1.36, "tint": "shell"},
       {"at": 0, "fx": "ranger/vfx/split_core", "scale": 1.224, "tint": "core"},
       {"at": 0, "sound": "ranger.vfx.split", "volume": 0.85, "pitch": 0.766}
     ],

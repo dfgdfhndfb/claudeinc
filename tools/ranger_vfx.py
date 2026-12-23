@@ -1832,7 +1832,7 @@ ARCHETYPE_OF_WEAPON = {
     "pearlshot": "pearl", "frostbite_sniper": "explosive", "venom_longshot": "pearl", "bubble_rail": "rail",
     "portal_piercer": "homing", "celestial_longbow_rifle": "pearl", "abyssal_executioner": "piercing",
     "draconic_obliterator": "dragon_bolt", "timebreaker": "pearl", "bubble_singularity_cannon": "pearl",
-    "divine_tidebreaker": "arrow",
+    "divine_tidebreaker": "tide_arrow",
 }
 """Each weapon's archetype: its projectile's shape (``ProjectileVisual``) and what it does (homing, splitting,
 exploding, piercing, coming alive). Checked against the specs' visuals and traits in ``check_archetypes``."""
