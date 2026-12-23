@@ -57,8 +57,9 @@ import java.util.Locale;
  * Then it tests the ultimates: builds their arena, photographs the choice screen, chooses
  * one (and checks it is saved on the server), casts Bubble Apocalypse (its cutscene photographed shot by shot) and
  * Abyssal Singularity, counts what the meteor left (bubble blocks, puddles, the protected chest untouched), shows
- * the expansion's four ultimates stage by stage ({@link ExpansionShowcase}) and checks that all of them ended
- * cleanly. It logs {@value #PASSED} or {@value #FAILED} with the reasons, then quits.
+ * the expansion's four ultimates stage by stage ({@link ExpansionShowcase}), plays the tide weapons' moves and
+ * abilities ({@link TideShowcase}) and checks that all of them ended cleanly. It logs {@value #PASSED} or
+ * {@value #FAILED} with the reasons, then quits.
  */
 @Environment(EnvType.CLIENT)
 public final class SmokeWorldRun {
@@ -77,7 +78,7 @@ public final class SmokeWorldRun {
     /** Ticks after the stress for everything to end (the longest phase is 15 s). */
     private static final int QUIET_TICKS = 360;
     /** The whole run gives up after this many ticks in the world. */
-    private static final int TIMEOUT_TICKS = 20 * 60 * 11;
+    private static final int TIMEOUT_TICKS = 20 * 60 * 13;
     /** Screenshots of the Divine Tidebreaker's full-draw shot, ticks after it is loosed. */
     private static final int[] TIDEBREAKER_SHOTS = {3, 7, 11, 15, 22, 32, 50, 80};
     private static final String TIDEBREAKER_STEP = "weapon divine_tidebreaker";
@@ -107,7 +108,7 @@ public final class SmokeWorldRun {
     private static final int WEAPON_SHOT_DELAY = 4;
 
     private enum Stage { CREATE, ENTER, SETUP, SHOWCASE, STRESS, QUIET, TIDE_DRAW, ULTIMATE_ARENA, ULTIMATE_MENU,
-        APOCALYPSE, SINGULARITY, EXPANSION, ULTIMATE_QUIET, DONE }
+        APOCALYPSE, SINGULARITY, EXPANSION, TIDE, ULTIMATE_QUIET, DONE }
 
     private static Stage stage = Stage.CREATE;
     private static int ticks;
@@ -251,6 +252,12 @@ public final class SmokeWorldRun {
             }
             case EXPANSION -> {
                 if (ExpansionShowcase.tick(client, name -> screenshot(client, name), line -> command(client, line),
+                        ULTIMATE_PROBLEMS)) {
+                    next(Stage.TIDE);
+                }
+            }
+            case TIDE -> {
+                if (TideShowcase.tick(client, name -> screenshot(client, name), line -> command(client, line),
                         ULTIMATE_PROBLEMS)) {
                     next(Stage.ULTIMATE_QUIET);
                 }

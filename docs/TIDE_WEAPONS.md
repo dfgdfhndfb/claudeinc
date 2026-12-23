@@ -200,3 +200,29 @@ on a ring 4 blocks out (radius 2.4 each, never overlapping). Bosses take 60 % of
 `ranger/core/TideSynergy`: `register(Augment)` lets a future system (Living Projectiles) change a released arrow's
 traits by its `Arrow`; at most `MAX_AUGMENTS`, and the result is capped against the arrow's own traits (damage and
 size ≤ 1.5×, extra projectiles ≤ 8). `fusionBoost(requested)` clamps a Bubble Fusion multiplier to 1..1.5.
+
+## Effects and sounds (WP-C client)
+
+- **Hammer** — `client/tide/TidalBreakerVfx` draws every `TidalBreakerPayload` moment as layered water
+  (`client/tide/logic/TideHammerShapes`) and Ocean Pressure on each held hammer's core (first person scaled down);
+  the swings' water arcs are the `tidal_breaker` swing style (`SlashStyles`), the head and core follow the drawn
+  weapon (`WeaponSlashes.weaponPoint`). Heavy swings, pressure gains and the wielder's hum are heard from the
+  animations and the item component (no extra messages). From `WORLD_RAISE` the local wielder's weapon inputs wait
+  `level + WORLD_RECOVERY_TICKS` (`WarriorInput.holdFor`), released on `WORLD_CANCEL`; movement is not held.
+- **Bow** — `TidebreakerDrawFx` layers the five stages on the nocked arrow (`TideBowShapes.charge`; first person up
+  to Abyssal Pressure, fainter) and plays the stage sounds from `CHARGE_STAGE`; a lower stage while drawing is the
+  spill (sound + splash, the drawn draw held at the reported power). `client/tide/TideBowVfx` follows the four
+  arrows in flight and draws their hits (tide splash, prismatic blast with three bubbles and a foam film, abyssal
+  heavy hit) and the equip splash. `TidebreakerBlast` adds the Oceanic Cataclysm's ten steps
+  (`CataclysmShapes`) under the spear's burst.
+- **Cataclysm ring** — `ranger/core/CataclysmRing` (shared): the secondary blasts' turn is a hash of the impact
+  point, which the server already sends with the impact, so the server's three blasts (`OceanicCataclysm`) and the
+  client's water and sounds land at the same places and ticks (7/11/15).
+- **Leviathan Tide** — `client/tide/LeviathanVfx` layers water round `LeviathanEntity` (formation head → body →
+  fins → rings → eyes, skin, wake from the recorded path) and plays the special's `IMPACT`, `BREATH` and `BURST`
+  stages where the server reported them; the profile `special/leviathan_tide` carries its particles and sounds.
+- **Sounds** — `tools/tide_sounds.py` writes `tide.hammer.*`, `tide.bow.*` and the framework's
+  `warrior.tidal_breaker.*` (with en/ru subtitles); `client/tide/TideAudio` plays them (at most 4 a tick, delayed
+  ones bounded).
+- **CI** — `client/TideShowcase` plays both weapons with real inputs after the expansion's showcase and saves
+  `tide_*` screenshots.

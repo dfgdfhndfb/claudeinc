@@ -20,8 +20,12 @@ import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * The Divine Tidebreaker's arrows and small moments, as every client draws them: the three arrows' flights (the
@@ -147,6 +151,8 @@ public final class TideBowVfx implements FxGeometry {
     private final List<Candidate> candidates = new ArrayList<>();
     private final List<Flight> flights = new ArrayList<>();
     private final List<Moment> moments = new ArrayList<>();
+    /** The arrow names (tide, prismatic, abyssal, spear) seen flying since joining the world (for the CI run). */
+    private final Set<String> flown = new TreeSet<>();
     private final BudgetWriter budget = new BudgetWriter();
     private long ticks;
 
@@ -210,11 +216,17 @@ public final class TideBowVfx implements FxGeometry {
         return flights.size() + moments.size();
     }
 
+    /** The arrows seen flying since joining the world, by name ({@code abyssal, prismatic, spear, tide}). */
+    public Set<String> flown() {
+        return Collections.unmodifiableSet(flown);
+    }
+
     /** Forgets everything (a world change). */
     public void clear() {
         candidates.clear();
         flights.clear();
         moments.clear();
+        flown.clear();
     }
 
     private void add(Moment moment) {
@@ -252,8 +264,11 @@ public final class TideBowVfx implements FxGeometry {
             }
             waiting.remove();
             Look look = Look.of(projectile.visual());
-            if (look != null && flights.size() < MAX_FLIGHTS) {
-                flights.add(new Flight(projectile, look));
+            if (look != null) {
+                flown.add(look.name().toLowerCase(Locale.ROOT));
+                if (flights.size() < MAX_FLIGHTS) {
+                    flights.add(new Flight(projectile, look));
+                }
             }
         }
         float now = VfxDirector.get().now();

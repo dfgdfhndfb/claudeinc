@@ -417,8 +417,8 @@ public final class TideBowShapes {
         WaterShapes.Plane across = WaterShapes.Plane.across(ux, uy, uz);
         switch (arrow) {
             case TIDE, PRISMATIC -> {
-                WaterShapes.crown(writer, x, y, z, 0.2, 0.7, Math.min(0.99, share * 1.3), detail.count(8, 4),
-                        Colors.TURQUOISE, alpha, seed);
+                spray(writer, x, y, z, 0.15, 0.7, Math.min(0.99, share * 1.3), detail.count(8, 4), 0.06f, alpha,
+                        seed);
                 WaterShapes.line(writer, WaterShapes.ring(x, y, z, across, 0.2 + 0.7 * share, 0.0, 0, 0.0,
                                 time, 1.0), WaterShapes.MIN_RING_STEPS, 0.04f,
                         Colors.alpha(Colors.soap(time * 0.3), alpha * left),
@@ -512,13 +512,46 @@ public final class TideBowShapes {
             return;
         }
         float alpha = detail.alpha(0.7f * fade);
-        WaterShapes.crown(writer, x, y - 0.15 * size, z, 0.18 * size, 0.6 * size, Math.min(0.99, share * 1.2),
-                detail.count(10, 4), Colors.TURQUOISE, alpha, seed);
+        spray(writer, x, y - 0.15 * size, z, 0.12 * size, 0.6 * size, Math.min(0.99, share * 1.2),
+                detail.count(10, 4), (float) (0.05 * size), alpha, seed);
         WaterShapes.burst(writer, x, y, z, detail.count(4, 2), age, 1.6 * size, 0.08 * size, 0.4, SPLASH_SECONDS,
                 0xFFFFFFFF, alpha, seed + 1);
         if (share < 0.3 && writer.accepts(FxEffect.Material.ADDITIVE)) {
             writer.glow(x, y, z, (float) (0.5 * size), Colors.alpha(Colors.soap(time * 0.3), alpha * 0.4f
                     * (float) (1.0 - share / 0.3)), FxEffect.Material.ADDITIVE, 1.0f);
+        }
+    }
+
+    /**
+     * A small spray: {@code count} thin jets of water leaping out and up from a ring of {@code radius} and falling
+     * back, {@code share} of the way through, each with a drop at its tip (a splash crown too small for
+     * {@link WaterShapes#crown}'s wide jets).
+     */
+    private static void spray(FxGeometry.Writer writer, double x, double y, double z, double radius, double height,
+                              double share, int count, float width, float alpha, long seed) {
+        if (count <= 0 || !(share > 0.0) || share >= 1.0) {
+            return;
+        }
+        float life = (float) (1.0 - share * share);
+        double[] end = new double[3];
+        for (int jet = 0; jet < count; jet++) {
+            double angle = jet * TAU / count + UltimateShapes.noise(seed, jet) * 0.5;
+            double reach = radius * (1.5 + 2.0 * UltimateShapes.noise(seed, jet + 50));
+            double lift = height * (0.6 + 0.4 * UltimateShapes.noise(seed, jet + 100));
+            double ca = Math.cos(angle);
+            double sa = Math.sin(angle);
+            WaterShapes.Path arc = (t, out) -> {
+                double s = share * t;
+                out[0] = x + ca * (radius + reach * s);
+                out[1] = y + lift * 4.0 * s * (1.0 - s);
+                out[2] = z + sa * (radius + reach * s);
+            };
+            WaterShapes.band(writer, arc, 6, width, Colors.TURQUOISE, Colors.PEARL, alpha * life, false, 0.4f);
+            if (writer.accepts(FxEffect.Material.TRANSLUCENT)) {
+                arc.point(1.0, end);
+                writer.glow(end[0], end[1], end[2], width * 1.6f, Colors.alpha(Colors.PEARL, alpha * 0.7f * life),
+                        FxEffect.Material.TRANSLUCENT, 0.0f);
+            }
         }
     }
 }

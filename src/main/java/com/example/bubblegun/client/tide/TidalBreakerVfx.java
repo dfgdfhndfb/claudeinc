@@ -107,6 +107,8 @@ public final class TidalBreakerVfx implements FxGeometry {
 
     private final List<Moment> moments = new ArrayList<>();
     private final Map<Integer, Holder> holders = new HashMap<>();
+    /** Every kind of moment heard since joining the world (for the CI run's checks). */
+    private final Set<TideStage> heard = EnumSet.noneOf(TideStage.class);
     private final BudgetWriter budget = new BudgetWriter();
     private long ticks;
     /** Whether anyone in the world holds the hammer (its Ocean Pressure may show), refreshed every tick. */
@@ -146,6 +148,7 @@ public final class TidalBreakerVfx implements FxGeometry {
             moments.remove(0);
         }
         moments.add(moment);
+        heard.add(stage);
         sound(moment);
         holdWielder(client, moment);
     }
@@ -435,7 +438,13 @@ public final class TidalBreakerVfx implements FxGeometry {
     public void clear() {
         moments.clear();
         holders.clear();
+        heard.clear();
         held = false;
+    }
+
+    /** Whether a moment of this kind has been heard since joining the world. */
+    public boolean heard(TideStage stage) {
+        return heard.contains(stage);
     }
 
     /** Moments drawn now (for the CI run and statistics). */
