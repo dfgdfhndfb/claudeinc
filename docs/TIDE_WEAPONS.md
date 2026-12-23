@@ -115,6 +115,20 @@ blasts `worldBlastDelay(i)` at `worldBlast(seed, i, n)`; World Tidebreaker raise
 wielder can make no other move until the slam plus `WORLD_RECOVERY_TICKS`: clients should hold the player's own
 inputs (and play the raised pose) from `WORLD_RAISE` until then, or until `WORLD_CANCEL`. The landing wave is the AIR
 slam's landing: play the AIR move's impact pose on `LANDING_WAVE`.
+
+**Server behaviour (for balance reviews and tests)** — multiples of the weapon's damage through the framework's hit
+pipeline (momentum, mastery, enchantments, crits); every blow hits each creature once (`TideHits` struck sets);
+waves away from the head are `ShockwaveEntity` looks only (damage 0) plus `TideHits` bands. Light 0.75× (splash
+0.3× from 2 stacks), heavy 1.6× (+ wave 0.6× from 3 stacks), air 1.4×, charged 1.2–2.8× + slowness, Ocean Breaker
+1.6× strike, wave 1.5/1.75/2.0×, end blast 1.2×; crit pulse 0.4× (0.6× from 4 stacks) on others round the foe;
+landing wave 0.9×; Tidal Impact core 1.8× + stun, ring 1.0× + slowness II 3 s, 5 jets 0.35×; World Tidebreaker
+primary 3.5×, ring 1.4× + slowness III 4 s, 6 columns 0.6×, 6 blasts 0.7×, soap zone (24 sources, dries). Bosses:
+control halved and at most level I, never lifted, stuns only weaker creatures (`HeavyMoves.stun`). World Tidebreaker
+also starts the special's own cooldown (it is the special). Synergies: `TideSynergies` (Ocean God: `OCEAN_SURGE`
+index = extra crest layers, each 25 % of the crest's damage; soap solution / puddles under an impact: up to 3 jets
+0.3× and a small foam puddle), events `TideWeaponEvents.COMBO_HIT` / `BIG_IMPACT`. Recipe: heart of the sea ×2,
+sovereign core, netherite ×2, Cataclysm Maul, nautilus shell ×2, nether star (unlocked by a sovereign core).
+
 ## Divine Tidebreaker messages (WP-B server → WP-C effects, WP-D models)
 
 ### Draw stages (`ranger/core/TideChargeStages`, shared)

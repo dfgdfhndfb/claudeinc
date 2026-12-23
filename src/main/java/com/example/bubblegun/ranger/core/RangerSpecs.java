@@ -60,12 +60,22 @@ public final class RangerSpecs {
             RangerWeaponSpec.builder("bubble_singularity_bow").damage(23.5f).charge(28).special(500).recoil(1.2f)
                     .fullCharge(t().field(new FieldSpawn(FieldKind.SINGULARITY, 6.0f, 40, 0.9f)).build())
                     .fullChargeVisual(ProjectileVisual.SINGULARITY_ORB).build(),
-            // The Ocean's Wrath: a full draw looses the Tidebreaker Spear, which bursts like a bubble meteor, throws
-            // a cascade of large bubbles (which burst again), floods the ground with soap and, landing on the ground,
-            // blows a small crater lined with soapy blocks with a pool of soap solution at its bottom.
-            RangerWeaponSpec.builder("divine_tidebreaker").damage(27.0f).charge(32).recoil(1.4f)
+            // The Ocean's Wrath. The draw goes through five stages (TideChargeStages) and looses one of four arrows by
+            // how far it went: a tide arrow, a prismatic tide that bursts in a few bubbles and leaves a short foam
+            // film, a fast abyssal pierce, and at full draw the Tidebreaker Spear: it bursts like a bubble meteor,
+            // throws a cascade of large bubbles (which burst again), floods the ground with soap, blows a small
+            // crater with a pool of soap solution and sets off the Oceanic Cataclysm. Held full too long, the charge
+            // spills back. Its special, the Leviathan Tide, spends a full draw.
+            RangerWeaponSpec.builder("divine_tidebreaker").damage(27.0f).charge(32).recoil(1.4f).special(600)
+                    .specialAtFullCharge().visual(ProjectileVisual.TIDE_ARROW, 1.0f)
+                    .chargeStages(TideChargeStages.STAGES)
+                    .overhold(TideChargeStages.OVERHOLD_TICKS, TideChargeStages.SPILL_POWER)
+                    .chargeTier(TideChargeStages.PRISMATIC_FROM, ProjectileVisual.PRISMATIC_TIDE,
+                            t().explosion(2.0f, 0.5f).hitSplit(3, 0.2f, 1).soak(1.0f).build(), 1.0f)
+                    .chargeTier(TideChargeStages.ABYSSAL_FROM, ProjectileVisual.ABYSSAL_PIERCE,
+                            t().pierce(3, 0.1f).knockback(0.5f).gravityScale(0.0f).build(), 1.3f)
                     .fullCharge(t().scale(2.0f).explosion(5.5f, 1.0f).hitSplit(6, 0.3f, 2).soak(5.0f).crater(3.0f)
-                            .build())
+                            .cataclysm().build())
                     .fullChargeVisual(ProjectileVisual.TIDEBREAKER_SPEAR).build(),
 
             // ------------------------------------------------- Crossbows: cock, load, fire, the mechanism returns.

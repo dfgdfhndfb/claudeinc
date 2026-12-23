@@ -1,5 +1,6 @@
 package com.example.bubblegun.ultimate;
 
+import com.example.bubblegun.entity.Bosses;
 import com.example.bubblegun.entity.SoapPuddles;
 import com.example.bubblegun.ranger.RangerHits;
 import com.example.bubblegun.ultimate.core.GraspPlan;
@@ -18,20 +19,14 @@ import com.example.bubblegun.ultimate.entity.AbyssHandEntity;
 import com.example.bubblegun.ultimate.world.Craters;
 import com.example.bubblegun.ultimate.world.SolutionPools;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.boss.WitherEntity;
-import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.DamageTypeTags;
-import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -65,11 +60,6 @@ import java.util.Set;
  */
 public final class AbyssHands extends ActiveUltimate {
 
-    /** Entity types of other mods' bosses (the conventional tag). */
-    private static final TagKey<EntityType<?>> BOSSES = TagKey.of(RegistryKeys.ENTITY_TYPE,
-            Identifier.of("c", "bosses"));
-    /** A creature with this much health or more counts as a boss. */
-    private static final float BOSS_HEALTH = 150.0f;
     /** How long a common hold lasts, ticks (crushing hands hold twice as long, a clash half). */
     private static final int HOLD_TICKS = 24;
     /** How high a lift raises a hand, blocks. */
@@ -1199,10 +1189,9 @@ public final class AbyssHands extends ActiveUltimate {
         return boss(creature) ? GraspTarget.BOSS : GraspTarget.CREATURE;
     }
 
-    /** Whether a creature is a boss: the dragon, the wither, other mods' bosses, anything with a boss's health. */
+    /** Whether a creature is a boss ({@link Bosses}). */
     private static boolean boss(LivingEntity creature) {
-        return creature instanceof EnderDragonEntity || creature instanceof WitherEntity
-                || creature.getType().isIn(BOSSES) || creature.getMaxHealth() >= BOSS_HEALTH;
+        return Bosses.isBoss(creature);
     }
 
     /** Hurts a foe, unless something of this cast already hurt it on this tick. */

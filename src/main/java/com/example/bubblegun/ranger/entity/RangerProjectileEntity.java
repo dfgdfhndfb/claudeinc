@@ -1,6 +1,7 @@
 package com.example.bubblegun.ranger.entity;
 
 import com.example.bubblegun.entity.SoapPuddles;
+import com.example.bubblegun.ranger.OceanicCataclysm;
 import com.example.bubblegun.ranger.RangerCombat;
 import com.example.bubblegun.ranger.RangerHits.HitSource;
 import com.example.bubblegun.ranger.RangerHits;
@@ -663,6 +664,9 @@ public class RangerProjectileEntity extends ProjectileEntity {
         }
         if (!dig(world, owner, at)) {
             soak(world, at);
+        }
+        if (traits.cataclysm() && generation == 0) {
+            OceanicCataclysm.start(world, owner, at, damage, weapon, traits);
         }
         hatch(world, owner, at, false);
         starfall(world, owner, at, struck);

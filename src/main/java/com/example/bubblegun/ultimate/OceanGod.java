@@ -108,6 +108,11 @@ public final class OceanGod extends ActiveUltimate {
     private static final int SALT_SOAK = 2;
     private static final int SALT_SOAK_LOOK = 3;
     private static final int SALT_POOL = 4;
+    /** Extra crest layers from other systems (the Tidal Breaker's Ocean Pressure): at most, damage share, push. */
+    public static final int MAX_TIDE_LAYERS = 2;
+    private static final float LAYER_DAMAGE_SHARE = 0.25f;
+    private static final double LAYER_PUSH_SHARE = 0.4;
+    private static final double LAYER_LIFT = 0.1;
     /** Extra ticks it may run past its plan, so a late bubble still bursts with its damage. */
     private static final int SLACK_TICKS = 40;
 
@@ -129,6 +134,9 @@ public final class OceanGod extends ActiveUltimate {
     private final int maxTicks;
     private final TickHits tickHits = new TickHits();
     private int waveStrike = -1;
+    /** Extra crest layers rolling behind the first, and the blow of each. */
+    private int tideLayers;
+    private int[] layerStrikes = new int[0];
     /** How far ahead walls have been looked for, and how far the swept ground has been soaked, blocks. */
     private double checkedTo;
     private int soakedRows;
@@ -213,7 +221,11 @@ public final class OceanGod extends ActiveUltimate {
         }
         if (age == timeline.surgeTick()) {
             waveStrike = newStrike();
-            send(UltimateStage.OCEAN_SURGE, start, heading, 0, (float) length);
+            layerStrikes = new int[tideLayers];
+            for (int layer = 0; layer < tideLayers; layer++) {
+                layerStrikes[layer] = newStrike();
+            }
+            send(UltimateStage.OCEAN_SURGE, start, heading, tideLayers, (float) length);
         }
         if (waveStrike >= 0 && stopTick < 0) {
             roll();
@@ -300,19 +312,45 @@ public final class OceanGod extends ActiveUltimate {
         return true;
     }
 
-    /** The crest's blow on every foe under it that it has not struck yet. */
+    /**
+     * Adds extra crest layers rolling right behind the first (the caster's Ocean Pressure, through the Tidal
+     * Breaker's synergy): each strikes every foe once more for a quarter of the crest's damage. Only before the wave
+     * surges (clients learn the count from {@link UltimateStage#OCEAN_SURGE}'s index).
+     *
+     * @return whether they were taken (false once the wave is rolling)
+     */
+    public boolean addTideLayers(int layers) {
+        if (waveStrike >= 0 || layers <= 0) {
+            return false;
+        }
+        tideLayers = Math.min(MAX_TIDE_LAYERS, tideLayers + layers);
+        return true;
+    }
+
+    /** The crest's blow (and its extra layers') on every foe under it that it has not struck yet. */
     private void sweep(double front) {
-        Box band = band(front - OceanWave.FRONT_DEPTH - 1.0, front + 1.0, timeline.height());
+        double back = front - OceanWave.FRONT_DEPTH * (layerStrikes.length + 1) - 1.0;
+        Box band = band(back, front + 1.0, timeline.height());
         for (LivingEntity foe : world.getEntitiesByClass(LivingEntity.class, band,
                 entity -> RangerHits.isFoe(owner, entity))) {
             OceanWave.Local local = OceanWave.local(foe.getX() - start.x, foe.getZ() - start.z, headingPoint);
-            if (!OceanWave.underCrest(local, front, halfWidth, foe.getWidth() * 0.5)
-                    || !withinHeight(foe, timeline.height()) || !ledger.first(waveStrike, foe.getId())) {
+            if (!withinHeight(foe, timeline.height())) {
                 continue;
             }
-            hurt(foe, config.waveDamage);
-            push(foe, heading, config.knockback, WAVE_LIFT);
-            slow(foe);
+            if (OceanWave.underCrest(local, front, halfWidth, foe.getWidth() * 0.5)
+                    && ledger.first(waveStrike, foe.getId())) {
+                hurt(foe, config.waveDamage);
+                push(foe, heading, config.knockback, WAVE_LIFT);
+                slow(foe);
+            }
+            for (int layer = 0; layer < layerStrikes.length; layer++) {
+                double layerFront = front - OceanWave.FRONT_DEPTH * (layer + 1);
+                if (OceanWave.underCrest(local, layerFront, halfWidth, foe.getWidth() * 0.5)
+                        && ledger.first(layerStrikes[layer], foe.getId())) {
+                    hurt(foe, config.waveDamage * LAYER_DAMAGE_SHARE);
+                    push(foe, heading, config.knockback * LAYER_PUSH_SHARE, LAYER_LIFT);
+                }
+            }
         }
     }
 

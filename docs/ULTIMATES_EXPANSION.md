@@ -42,7 +42,8 @@ everything between stages from these numbers with the ability's **pure timeline 
 - `CAST`: at = wave start S (ground, centre of its width), direction = E − S (unnormalised: heading × length),
   index = seed (int), a = awaken ticks, b = gate ticks, c = travel ticks (full length), d = width, e = height.
 - S = target − heading × length × 0.6; heading = caster → target, horizontal.
-- `OCEAN_AWAKEN` (t 0, caster's feet), `OCEAN_GATE` (t a, gate centre = S + up·height·0.9), `OCEAN_SURGE` (t a+b),
+- `OCEAN_AWAKEN` (t 0, caster's feet), `OCEAN_GATE` (t a, gate centre = S + up·height·0.9), `OCEAN_SURGE` (t a+b;
+  index = extra crest layers 0..2 rolling `OceanWave.FRONT_DEPTH` apart behind the first, from the Tidal Breaker),
   `OCEAN_BREAK` (when the front stops: end or an obstacle ≥ 3 blocks high across its middle; at = front position;
   value = collapse radius, index = collapse ticks) — may come before the planned end, clients then freeze the
   front there; the crash comes `OceanTimeline.crashDelay(index)` ticks later; `OCEAN_JET` ×n (index = jet, value =
