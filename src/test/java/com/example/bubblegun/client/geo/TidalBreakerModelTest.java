@@ -127,7 +127,10 @@ class TidalBreakerModelTest {
         assertEquals(0.0f, weaponY(core), 1.0e-3f, "the core sits on the shaft's line");
         float tip = Math.abs(anchors.getAsJsonArray("blade_tip").get(2).getAsFloat());
         assertTrue(tip > -core.pivotZ() && tip < -core.pivotZ() + 10.0f, "the tip is just past the core");
-        assertTrue(weaponY(bone(model, "face")) > 5.0f, "the tide face strikes along +y");
+        float tideFaceY = weaponY(bone(model, "face"));
+        assertTrue(tideFaceY > 4.0f && tideFaceY < 5.5f,
+                "the tide face is attached to the head's +y surface, not floating beyond it");
+        assertTrue(!model.hasBone("film_head"), "the head has one outer shell, not a duplicate full-size film shell");
         assertTrue(weaponY(bone(model, "crest")) < 0.0f, "the crest strikes along -y");
         JsonArray edges = anchors.getAsJsonArray("blades").get(0).getAsJsonObject().getAsJsonArray("edges");
         float faceEdge = edges.get(0).getAsJsonObject().getAsJsonArray("points").get(0).getAsJsonArray().get(1)
