@@ -37,8 +37,11 @@ import java.util.List;
  */
 public final class LeviathanTide extends ActiveSpecial {
 
-    /** How big the dragon is. */
-    private static final float SIZE = 1.0f;
+    /**
+     * How big the dragon is: the brief asks for a huge sea dragon — at 2.4 its head is a few blocks across and its
+     * body runs some 30 blocks along its wake. Its strike lane, breath and body spacing all scale with it.
+     */
+    private static final float SIZE = 2.4f;
     /** It forms this far in front of the shooter's eyes and drifts forward this fast while forming. */
     private static final double FORM_AHEAD = 2.0;
     private static final double FORM_DRIFT = 0.06;
