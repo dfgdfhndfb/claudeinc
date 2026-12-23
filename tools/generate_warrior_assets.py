@@ -535,7 +535,7 @@ def tidal_breaker() -> Weapon:
                  [straight_edge((0.0, -6.5, -39.0), (0.0, -6.5, -29.0), (0.0, -1.0, 0.0), 4),
                   straight_edge((0.0, 6.5, -39.0), (0.0, 6.5, -29.0), (0.0, 1.0, 0.0), 4)])
     anchors = Anchors(pivot=(0.0, 0.0, -19.0), support=(0.0, 0.0, 5.0), blades=[head])
-    return Weapon("tidal_breaker", boxes, materials, atlas=(128, 128), anchors=anchors)
+    return Weapon("tidal_breaker", boxes, materials, atlas=(256, 128), anchors=anchors)
 
 
 # ---------------------------------------------------------------------------------------------------------------
