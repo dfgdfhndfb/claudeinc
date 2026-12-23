@@ -32,7 +32,10 @@ from dataclasses import dataclass
 
 from tools.summoner_armor.geometry import Model, Vec3
 
+import numpy as np
+
 from tools.ranger_weapons.clips import IDLE_LENGTH, ONE, ZERO, Clip, Value, uniform, wave
+from tools.ranger_weapons.display import file_rotation
 from tools.ranger_weapons.kit import Built
 from tools.ranger_weapons.palette import WeaponPalette
 from tools.ranger_weapons.parts import Part, Rig
@@ -308,12 +311,17 @@ def shudder(start: float, end: float, amount: float, seed: int, *, base: Pose, b
     return keys
 
 
-#: The poses the actions meet in: open at rest, holding something, raised with it, clutching from above.
+#: The poses the actions meet in: open at rest; holding something with the fist closed round the point the server
+#: holds it at (``AbyssHandEntity.palm()``: 0.8 of the hand's 80-pixel height, over its base), the hand risen a
+#: block to bring it there; presenting it once lifted (the server lifts the whole hand); clawing over the clutch
+#: and closed on it (the server raises and gathers the hands itself).
 REST = hand()
-HELD = hand(curl=0.86, lean=10.0, palm=6.0)
-LIFTED = hand(curl=0.9, lean=-4.0, palm=-12.0, rise=22.0)
-RAISED = hand(claw=1.0, spread=16.0, lean=-4.0, palm=-24.0, rise=17.0)
-CLUTCHED = hand(curl=1.0, thumb=1.0, lean=12.0, palm=10.0, rise=10.0)
+HELD = hand(curl=0.86, lean=4.0, palm=-18.0, rise=16.0)
+LIFTED = hand(curl=0.9, lean=0.0, palm=-24.0, rise=16.0)
+RAISED = hand(claw=1.0, spread=16.0, lean=-4.0, palm=-24.0, rise=4.0)
+CLUTCHED = hand(curl=1.0, thumb=1.0, lean=12.0, palm=10.0, rise=4.0)
+#: Where the server holds a creature, file pixels: over the hand's base at 0.8 of its height.
+HOLD_POINT = (0.0, 64.0, 0.0)
 
 
 def _scales(**bones: Value) -> Pose:
@@ -369,8 +377,8 @@ def _grab() -> Clip:
     clip = Clip(LENGTHS["grab"], HOLD)
     keyed(clip, [
         (0.0, REST, "catmullrom"),
-        (0.12, hand(curl=-0.15, spread=14.0, lean=16.0, palm=10.0, forward=3.0), "linear"),
-        (0.24, hand(curl=0.95, lean=17.0, palm=8.0, forward=2.0), "linear"),
+        (0.12, hand(curl=-0.15, spread=14.0, lean=12.0, palm=0.0, rise=6.0), "linear"),
+        (0.24, hand(curl=0.95, lean=6.0, palm=-14.0, rise=15.0), "linear"),
         (0.35, HELD, "catmullrom"),
     ])
     return clip
@@ -378,7 +386,7 @@ def _grab() -> Clip:
 
 def _hold() -> Clip:
     clip = Clip(LENGTHS["hold"], True)
-    tight = hand(curl=0.96, lean=10.5, palm=7.0)
+    tight = hand(curl=0.96, lean=4.5, palm=-17.0, rise=16.0)
     keyed(clip, [(0.0, HELD, "catmullrom"), (0.25, tight, "catmullrom"), (0.5, HELD, "catmullrom"),
                  (0.75, tight, "catmullrom"), (1.0, HELD, "catmullrom")])
     clip.scale("shell", wave(1.0, 0.5, (0.035, -0.01, 0.035), rest=ONE))
@@ -388,11 +396,12 @@ def _hold() -> Clip:
 
 
 def _lift() -> Clip:
+    """The server lifts the whole hand; the hand draws its fist back and up as if hoisting a weight."""
     clip = Clip(LENGTHS["lift"], HOLD)
     keyed(clip, [
         (0.0, HELD, "catmullrom"),
-        (0.2, hand(curl=0.88, lean=14.0, palm=8.0, rise=-2.0), "catmullrom"),
-        (0.6, hand(curl=0.9, lean=-6.0, palm=-14.0, rise=24.0), "catmullrom"),
+        (0.2, hand(curl=0.88, lean=8.0, palm=-10.0, rise=15.0), "catmullrom"),
+        (0.6, hand(curl=0.92, lean=-2.0, palm=-26.0, rise=17.0), "catmullrom"),
         (0.8, LIFTED, "catmullrom"),
     ])
     clip.scale("splash", [(0.0, ONE), (0.25, uniform(1.3)), (0.8, ONE)])
@@ -400,14 +409,14 @@ def _lift() -> Clip:
 
 
 def _slam() -> Clip:
+    """The server drives the hand down until the fist meets the ground; the hand winds back and hammers forwards
+    with it, and the blow shakes it."""
     clip = Clip(LENGTHS["slam"], HOLD)
-    # The fist comes down like a hammer: the limb leans in and bends at the wrist and palm until the fist meets
-    # the ground about three blocks ahead, the arm sinking back into the ground as it does.
-    landed = hand(curl=0.9, lean=48.0, wrist=40.0, palm=28.0, rise=2.0)
+    landed = hand(curl=0.92, lean=10.0, palm=4.0, rise=16.0)
     keyed(clip, [
         (0.0, LIFTED, "catmullrom"),
-        (0.08, hand(curl=0.9, lean=-12.0, wrist=-10.0, palm=-20.0, rise=23.0), "linear"),
-        (0.2, hand(curl=0.92, lean=52.0, wrist=44.0, palm=30.0, rise=3.0), "linear"),
+        (0.08, hand(curl=0.9, lean=-8.0, palm=-32.0, rise=17.0), "linear"),
+        (0.2, hand(curl=0.94, lean=16.0, palm=12.0, rise=15.0), "linear"),
         *shudder(0.2, 0.34, 4.0, 5, base=landed),
         (0.5, landed, "catmullrom"),
     ])
@@ -420,25 +429,26 @@ def _throw() -> Clip:
     clip = Clip(LENGTHS["throw"], HOLD)
     keyed(clip, [
         (0.0, LIFTED, "catmullrom"),
-        (0.22, hand(curl=0.92, lean=-24.0, palm=-18.0, rise=20.0), "linear"),
-        (0.36, hand(curl=0.6, lean=40.0, palm=24.0, rise=16.0), "linear"),
-        (0.42, hand(curl=-0.14, spread=18.0, lean=48.0, palm=20.0, rise=14.0), "catmullrom"),
-        (0.6, hand(curl=0.05, spread=6.0, lean=18.0, palm=4.0, rise=8.0), "catmullrom"),
+        (0.22, hand(curl=0.92, lean=-20.0, palm=-30.0, rise=16.0), "linear"),
+        (0.36, hand(curl=0.6, lean=26.0, palm=16.0, rise=15.0), "linear"),
+        (0.42, hand(curl=-0.14, spread=18.0, lean=32.0, palm=14.0, rise=14.0), "catmullrom"),
+        (0.6, hand(curl=0.05, spread=6.0, lean=14.0, palm=4.0, rise=10.0), "catmullrom"),
     ])
     return clip
 
 
 def _clash() -> Clip:
+    """The server swings the two hands into each other; each jolts forwards with its fist on the blow and shakes."""
     clip = Clip(LENGTHS["clash"], HOLD)
-    struck = hand(curl=-0.08, spread=8.0, lean=30.0, palm=12.0, forward=3.0)
+    struck = hand(curl=0.9, lean=14.0, palm=-6.0, rise=16.0)
     keyed(clip, [
-        (0.0, REST, "catmullrom"),
-        (0.14, hand(curl=0.2, lean=-12.0, palm=-10.0), "linear"),
-        (0.24, hand(curl=-0.12, spread=12.0, lean=34.0, palm=14.0, forward=4.0), "linear"),
-        *shudder(0.24, 0.36, 5.0, 9, base=struck),
-        (0.5, hand(curl=0.0, spread=6.0, lean=14.0, palm=6.0, forward=1.0), "catmullrom"),
+        (0.0, HELD, "catmullrom"),
+        (0.12, hand(curl=0.88, lean=-4.0, palm=-26.0, rise=16.0), "linear"),
+        (0.22, hand(curl=0.95, lean=18.0, palm=-4.0, rise=16.0), "linear"),
+        *shudder(0.22, 0.36, 5.0, 9, base=struck),
+        (0.5, HELD, "catmullrom"),
     ])
-    clip.scale("shell", [(0.0, ONE, "linear"), (0.24, ONE, "linear"), (0.28, (0.9, 1.08, 1.14), "linear"),
+    clip.scale("shell", [(0.0, ONE, "linear"), (0.22, ONE, "linear"), (0.26, (0.9, 1.08, 1.14), "linear"),
                          (0.5, ONE)])
     return clip
 
@@ -447,8 +457,8 @@ def _clutch_raise() -> Clip:
     clip = Clip(LENGTHS["clutch_raise"], HOLD)
     keyed(clip, [
         (0.0, REST, "catmullrom"),
-        (0.3, hand(claw=0.4, spread=8.0, lean=6.0, palm=-6.0, rise=6.0), "catmullrom"),
-        (0.62, hand(claw=1.05, spread=18.0, lean=-6.0, palm=-26.0, rise=19.0), "catmullrom"),
+        (0.3, hand(claw=0.4, spread=8.0, lean=6.0, palm=-6.0, rise=2.0), "catmullrom"),
+        (0.62, hand(claw=1.05, spread=18.0, lean=-6.0, palm=-26.0, rise=5.0), "catmullrom"),
         (0.8, RAISED, "catmullrom"),
     ])
     clip.scale("eye", [(0.0, ONE), (0.6, uniform(1.3)), (0.8, uniform(1.2))])
@@ -459,7 +469,7 @@ def _clutch_close() -> Clip:
     clip = Clip(LENGTHS["clutch_close"], HOLD)
     keyed(clip, [
         (0.0, RAISED, "linear"),
-        (0.14, hand(curl=1.05, thumb=1.0, lean=14.0, palm=12.0, rise=11.0), "linear"),
+        (0.14, hand(curl=1.05, thumb=1.0, lean=14.0, palm=12.0, rise=5.0), "linear"),
         *shudder(0.14, 0.3, 3.0, 13, base=CLUTCHED),
         (0.4, CLUTCHED, "catmullrom"),
     ])
@@ -517,11 +527,38 @@ BUILDERS = {"emerge": _emerge, "idle": _idle, "grab": _grab, "hold": _hold, "lif
 """Every animation, in the order of the entity's actions (``AbyssHandEntity.ACTION`` 0..11)."""
 
 
+def fist_centre(model: Model, pose: Pose) -> np.ndarray:
+    """Where a pose puts the middle of the fist, file pixels: the mean of the fingers' middle joints and the palm's
+    middle, each bone turned (rest turn plus the pose's) about its pivot and moved by the pose, down the chain."""
+    matrices: dict[str, np.ndarray] = {}
+    for bone in model.bones:
+        turn = np.eye(4)
+        turn[:3, :3] = file_rotation(tuple(a + b for a, b in zip(bone.rotation, pose.get((bone.name, "rotation"),
+                                                                                         ZERO))))
+        to_pivot, back = np.eye(4), np.eye(4)
+        to_pivot[:3, 3] = np.array(bone.pivot) + np.array(pose.get((bone.name, "position"), ZERO))
+        back[:3, 3] = -np.array(bone.pivot)
+        local = to_pivot @ turn @ back
+        matrices[bone.name] = matrices[bone.parent] @ local if bone.parent is not None else local
+    points = [matrices[f"{finger.name}_1"] @ np.array([*model.get(f"{finger.name}_1").pivot, 1.0])
+              for finger in FINGERS]
+    points.append(matrices["palm"] @ np.array([0.0, (PALM_Y + PALM_TOP) / 2.0, 0.5, 1.0]))
+    return np.mean(points, axis=0)[:3]
+
+
+#: How far the held fist may lie from the point the server holds a creature at, pixels.
+HOLD_TOLERANCE = 4.0
+
+
 def animations(built: Built) -> dict:
     """The hand's animation file.
 
-    :raises ValueError: if an animation is not the length the contract gives, or moves a bone the model lacks
+    :raises ValueError: if an animation is not the length the contract gives, or moves a bone the model lacks, or
+        the fist does not close round the point the server holds creatures at
     """
+    fist = fist_centre(built.model, HELD)
+    if np.linalg.norm(fist - np.array(HOLD_POINT)) > HOLD_TOLERANCE:
+        raise ValueError(f"the held fist is at {fist.round(1)}, not round {HOLD_POINT} where the server holds")
     bones = {bone.name for bone in built.model.bones}
     entries = {}
     for name, build in BUILDERS.items():

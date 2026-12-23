@@ -1,10 +1,15 @@
 package com.example.bubblegun.client.ultimate.logic;
 
+import com.example.bubblegun.ultimate.core.HandAction;
+import com.example.bubblegun.ultimate.core.HandRole;
+
+import java.util.Locale;
+
 /**
  * How an abyss hand of the Hands of the Abyss is drawn from what the server tracks on it
- * ({@code docs/ULTIMATES_EXPANSION.md}, "The abyss hand entity"): which of its model's animations its action plays and
- * how far into it the hand is, whether it is a left hand (the model is a right one, mirrored for the left roles),
- * and how a new action blends in over the last.
+ * ({@code docs/ULTIMATES_EXPANSION.md}, "The abyss hand entity"): which of its model's animations its action
+ * ({@link HandAction}) plays and how far into it the hand is, whether it is a left hand (the model is a right one,
+ * mirrored for the left roles), and how a new action blends in over the last.
  *
  * <p>The model is {@code geo/ultimate/abyss_hand.geo.json} ({@code tools/ultimate_models/hand.py}): pixels with the
  * ground at its origin, about five blocks tall at scale 1, the palm facing -z, the thumb on +x. Its animations are
@@ -24,82 +29,35 @@ public final class AbyssHandLook {
     /** How far the model reaches out of its hitbox when it swings (a slam, a throw), in its heights. */
     public static final float REACH = 0.8f;
 
+    /** One cycle of the idle loop (its sway), seconds. */
+    public static final float IDLE_SECONDS = 6.0f;
+    /** One cycle of the hold loop (its squeeze), seconds. */
+    public static final float HOLD_SECONDS = 1.0f;
+
     private static final float TICKS_PER_SECOND = 20.0f;
-    /** The roles whose hands are left hands: the twin left (1) and the crushing left (4). */
-    private static final int TWIN_LEFT = 1;
-    private static final int CRUSHING_LEFT = 4;
 
     private AbyssHandLook() {
     }
 
-    /** The hand's actions, in the order of the entity's {@code ACTION} values, with their animations. */
-    public enum Action {
-        /** Rising wrist-first out of the ground. */
-        EMERGE("emerge", 0.6f, false),
-        /** Swaying, its fingers flexing (a loop). */
-        IDLE("idle", 6.0f, true),
-        /** Reaching for its target and closing on it. */
-        GRAB("grab", 0.35f, false),
-        /** Squeezing what it holds (a loop). */
-        HOLD("hold", 1.0f, true),
-        /** Lifting what it holds up out of reach. */
-        LIFT("lift", 0.8f, false),
-        /** Hammering it into the ground. */
-        SLAM("slam", 0.5f, false),
-        /** Hurling it away. */
-        THROW("throw", 0.6f, false),
-        /** Striking forwards into its twin. */
-        CLASH("clash", 0.5f, false),
-        /** Rising over the clutch with its fingers hooked. */
-        CLUTCH_RAISE("clutch_raise", 0.8f, false),
-        /** Snapping shut on the clutch. */
-        CLUTCH_CLOSE("clutch_close", 0.4f, false),
-        /** Sinking back into the ground. */
-        SINK("sink", 1.0f, false),
-        /** Coming apart into water when it is broken. */
-        BREAK("break", 0.8f, false);
-
-        private static final Action[] VALUES = values();
-
-        private final String name;
-        private final float seconds;
-        private final boolean loops;
-
-        Action(String name, float seconds, boolean loops) {
-            this.name = name;
-            this.seconds = seconds;
-            this.loops = loops;
-        }
-
-        /** The animation's short name ({@code emerge}, {@code idle}...). */
-        public String shortName() {
-            return name;
-        }
-
-        /** The animation's full name in the model's animation file. */
-        public String animation() {
-            return ANIMATION_PREFIX + name;
-        }
-
-        /** The animation's length, seconds (one cycle for a loop). */
-        public float seconds() {
-            return seconds;
-        }
-
-        /** Whether it loops (otherwise it holds its last frame). */
-        public boolean loops() {
-            return loops;
-        }
-
-        /** The action of a tracked {@code ACTION} value; an unknown value is taken as {@link #IDLE}. */
-        public static Action of(int id) {
-            return id >= 0 && id < VALUES.length ? VALUES[id] : IDLE;
-        }
+    /** The name of an action's animation in the model's animation file ({@code ...abyss_hand.clutch_raise}). */
+    public static String animation(HandAction action) {
+        return ANIMATION_PREFIX + action.name().toLowerCase(Locale.ROOT);
     }
 
-    /** Whether the hand of a tracked {@code ROLE} is a left hand, drawn mirrored. */
-    public static boolean mirrored(int role) {
-        return role == TWIN_LEFT || role == CRUSHING_LEFT;
+    /**
+     * How long an action's animation is, seconds: as long as the server runs the action, or one cycle of a loop
+     * ({@link #IDLE_SECONDS}, {@link #HOLD_SECONDS}).
+     */
+    public static float animationSeconds(HandAction action) {
+        if (action.loops()) {
+            return action == HandAction.HOLD ? HOLD_SECONDS : IDLE_SECONDS;
+        }
+        return action.ticks() / TICKS_PER_SECOND;
+    }
+
+    /** Whether a hand of this role is a left hand, drawn mirrored (the twin and the crushing left ones). */
+    public static boolean mirrored(HandRole role) {
+        return role == HandRole.TWIN_LEFT || role == HandRole.CRUSHING_LEFT;
     }
 
     /**

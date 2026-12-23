@@ -1,6 +1,8 @@
 package com.example.bubblegun.client.geo;
 
 import com.example.bubblegun.client.ultimate.logic.AbyssHandLook;
+import com.example.bubblegun.ultimate.core.HandAction;
+import com.example.bubblegun.ultimate.core.HandRole;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
@@ -31,8 +33,7 @@ class AbyssHandModelTest {
     private static final Path ASSETS = Path.of("src/main/resources/assets/bubblegun");
     private static final List<String> FINGERS = List.of("thumb", "index", "middle", "ring", "pinky");
     /** Animations in which parts may shrink away: the hand sinks, breaks apart, or is still under the ground. */
-    private static final Set<AbyssHandLook.Action> VANISHING = Set.of(AbyssHandLook.Action.BREAK,
-            AbyssHandLook.Action.SINK, AbyssHandLook.Action.EMERGE);
+    private static final Set<HandAction> VANISHING = Set.of(HandAction.BREAK, HandAction.SINK, HandAction.EMERGE);
 
     private static GeoModel model(List<String> warnings) throws IOException {
         Path geo = ASSETS.resolve("geo/" + AbyssHandLook.MODEL + ".geo.json");
@@ -121,13 +122,17 @@ class AbyssHandModelTest {
         for (GeoBone bone : model(new ArrayList<>()).bones()) {
             bones.add(bone.name());
         }
-        assertEquals(AbyssHandLook.Action.values().length, animations.size(), "one animation per action");
+        assertEquals(HandAction.values().length, animations.size(), "one animation per action");
         float[] sample = new float[3];
         float[] last = new float[3];
-        for (AbyssHandLook.Action action : AbyssHandLook.Action.values()) {
-            GeoAnimation animation = animations.get(action.animation());
+        for (HandAction action : HandAction.values()) {
+            GeoAnimation animation = animations.get(AbyssHandLook.animation(action));
             assertNotNull(animation, action + " has its animation");
-            assertEquals(action.seconds(), animation.length(), 1.0e-4f, action + " length");
+            // A one-shot runs exactly as long as the server keeps the hand at it.
+            assertEquals(AbyssHandLook.animationSeconds(action), animation.length(), 1.0e-4f, action + " length");
+            if (!action.loops()) {
+                assertEquals(action.ticks() / 20.0f, animation.length(), 1.0e-4f, action + " matches the server");
+            }
             assertEquals(action.loops() ? LoopMode.LOOP : LoopMode.HOLD_ON_LAST_FRAME, animation.loop(),
                     action + " loops or holds");
             assertFalse(animation.bones().isEmpty(), action + " moves something");
@@ -164,13 +169,11 @@ class AbyssHandModelTest {
     }
 
     @Test
-    void theHandsActionsRolesAndBlendsFollowTheTrackedData() {
-        assertEquals(AbyssHandLook.Action.EMERGE, AbyssHandLook.Action.of(0));
-        assertEquals(AbyssHandLook.Action.BREAK, AbyssHandLook.Action.of(11));
-        assertEquals(AbyssHandLook.Action.IDLE, AbyssHandLook.Action.of(42), "an unknown action idles");
-        assertEquals(AbyssHandLook.Action.IDLE, AbyssHandLook.Action.of(-1));
-        for (int role = 0; role <= 6; role++) {
-            assertEquals(role == 1 || role == 4, AbyssHandLook.mirrored(role), "role " + role);
+    void theHandsAnimationsRolesAndBlendsFollowTheTrackedData() {
+        assertEquals("animation.ultimate.abyss_hand.clutch_raise", AbyssHandLook.animation(HandAction.CLUTCH_RAISE));
+        for (HandRole role : HandRole.values()) {
+            assertEquals(role == HandRole.TWIN_LEFT || role == HandRole.CRUSHING_LEFT, AbyssHandLook.mirrored(role),
+                    role.toString());
         }
         assertEquals(0.525f, AbyssHandLook.seconds(30, 20, 0.5f), 1.0e-5f);
         assertEquals(0.0f, AbyssHandLook.seconds(10, 20, 0.5f), 1.0e-5f, "a start not reached yet is now");

@@ -117,11 +117,13 @@ forearm runs 40 pixels under the ground, so a lifted hand still has an arm. Pivo
 (sways, leans, rises), `core` and `shell` (the forearm's dark spine and its water) and `splash` (foam where it
 leaves the ground) under it; `wrist` (0, 20, 0.5) with its foam `cuff`; `palm` (0, 22, 0.5) with the `eye` (violet
 core sphere `orb_core_abyss` at (0, 34, -4)); fingers `<finger>_0..2` pivot at their joints, knuckles at y ≈ 44–47,
-the thumb's base at (8.8, 26.5, -1). One-shots hold their last frame; each starts from the pose its usual
-predecessor ends in (grab → hold → lift → slam/throw, clutch_raise → clutch_close), and the renderer blends any
-other change over 0.15 s. `emerge` starts and `sink` ends 88 pixels down (all of it under the ground); `break`
-shrinks every part to nothing. The pure mapping (actions, lengths, roles, blend) is
-`client/ultimate/logic/AbyssHandLook`.
+the thumb's base at (8.8, 26.5, -1). The held fist closes round `AbyssHandEntity.palm()` (0.8 of the height over the
+base, checked by the generator); the server's own moves (the lift, the slam's drop, the clash's swing, the clutch's
+gather and rise) are not repeated in the animations, which only gesture on top of them. One-shots hold their last
+frame; each starts from the pose its usual predecessor ends in (grab → hold → lift → slam/throw, clutch_raise →
+clutch_close), and the renderer blends any other change over 0.15 s. `emerge` starts and `sink` ends 88 pixels down
+(all of it under the ground); `break` shrinks every part to nothing. The pure mapping (actions, lengths, roles,
+blend) is `client/ultimate/logic/AbyssHandLook`.
 
 The gate projectiles are ranger projectile models (`tools/ranger_weapons/gate.py`, built with `python3 -m
 tools.ranger_weapons.build --only gate_lance ...`), each with a `fly` loop; the sigils' icons are
