@@ -221,12 +221,8 @@ def _tide(head: Part) -> None:
         face.crystal(f"crystal_tide_coral_{index}", (cx + x, FACE_Y + 0.45, cz + z), length, width,
                      (0.0, 0.0, tilt), material="ice")
 
-    liquid_face = face.sub("liquid_face", (cx, FACE_Y + 0.2, cz))
-    liquid_face.box((cx, FACE_Y + 0.35, cz), (6.8, 0.12, 7.2), "liquid")
-    pearl_face = face.sub("pearl_face", (cx, FACE_Y + 0.2, cz))
-    pearl_face.box((cx, FACE_Y + 0.44, cz), (5.4, 0.08, 5.8), "pearl")
-    channel_face = face.sub("channel_face", (cx, FACE_Y + 0.2, cz))
-    channel_face.ring((cx, FACE_Y + 0.5, cz), 2.8, 0.12, 0.1, "channel", axis="y", count=12)
+    face.box((cx, FACE_Y + 0.44, cz), (5.4, 0.08, 5.8), "pearl")
+    face.ring((cx, FACE_Y + 0.5, cz), 2.8, 0.12, 0.1, "channel", axis="y", count=12)
     face.orb("orb_face", (cx + 1.2, FACE_Y + 0.5, cz + 2.2), 0.42)
 
     # Animated veins run from the core into the frozen striking plate.
