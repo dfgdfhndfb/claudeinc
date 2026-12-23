@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * {@link ExpansionDetail} (shares of pieces, brightness, a budget per pass).
  */
 @Environment(EnvType.CLIENT)
-final class TideDetail {
+public final class TideDetail {
 
     /** The visual intensity's share of the designed detail: low, standard, max. */
     private static final float LOW = 0.45f;
@@ -27,7 +27,7 @@ final class TideDetail {
 
     /** The detail of something at {@code at} seen from the camera, or null beyond {@code reach} blocks. */
     @Nullable
-    static ExpansionDetail at(Vec3d at, double reach) {
+    public static ExpansionDetail at(Vec3d at, double reach) {
         Vec3d camera = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
         double distance = camera.distanceTo(at);
         if (!ExpansionDetail.visible(distance, reach)) {
@@ -37,7 +37,7 @@ final class TideDetail {
     }
 
     /** The visual intensity setting as a share of the designed detail. */
-    static float intensity() {
+    public static float intensity() {
         return switch (VisualConfig.get().intensity()) {
             case LOW -> LOW;
             case STANDARD -> STANDARD;

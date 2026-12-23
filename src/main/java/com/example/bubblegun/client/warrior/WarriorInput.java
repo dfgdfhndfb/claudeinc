@@ -218,6 +218,24 @@ public final class WarriorInput {
         }
     }
 
+    /**
+     * Holds the local player's weapon inputs for a number of ticks while the server carries a move on by itself
+     * (the Tidal Breaker's World Tidebreaker): attacks are swallowed and no charge, block or special starts until
+     * then. A charge or block already held is let go silently; the server has ended it.
+     */
+    public static void holdFor(ClientPlayerEntity player, int ticks) {
+        holding = null;
+        readyAge = Math.max(readyAge, player.age + Math.max(0, ticks));
+        moveEndAge = readyAge;
+        comboStep = 0;
+    }
+
+    /** Ends a {@link #holdFor} early (the move was called off): the weapon answers again at once. */
+    public static void releaseHold(ClientPlayerEntity player) {
+        readyAge = Math.min(readyAge, player.age);
+        moveEndAge = Math.min(moveEndAge, player.age);
+    }
+
     /** Clears everything, e.g. when joining a world (ages start over). */
     public static void reset() {
         holding = null;

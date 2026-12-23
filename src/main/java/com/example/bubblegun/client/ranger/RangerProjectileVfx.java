@@ -3,6 +3,7 @@ package com.example.bubblegun.client.ranger;
 import com.example.bubblegun.client.fx.BubbleFX;
 import com.example.bubblegun.client.fx.FxParams;
 import com.example.bubblegun.client.fx.game.FxEngine;
+import com.example.bubblegun.client.tide.TideBowVfx;
 import com.example.bubblegun.client.vfx.PerformanceManager;
 import com.example.bubblegun.client.vfx.VfxCue;
 import com.example.bubblegun.client.vfx.VfxPhase;
@@ -149,6 +150,7 @@ public final class RangerProjectileVfx {
         if (payload.has(RangerImpactPayload.EXPLODED)) {
             TidebreakerBlast.get().onBurst(projectile, at);
         }
+        TideBowVfx.get().onImpact(projectile, at, direction, payload.has(RangerImpactPayload.EXPLODED));
         if (payload.has(RangerImpactPayload.SPLIT) && kind != ImpactKind.SPLIT) {
             director.start(profile, VfxPhase.SPLIT, subject);
         }

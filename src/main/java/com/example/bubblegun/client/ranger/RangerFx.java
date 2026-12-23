@@ -75,6 +75,9 @@ public final class RangerFx {
         WeaponCategory category = weapon.entry().category();
         Vec3d aim = shooter.getRotationVec(1.0f);
         VfxProfile profile = profile(weapon);
+        if (TidebreakerBlast.WEAPON.equals(weapon.id())) {
+            TidebreakerDrawFx.get().onEvent(shooter, event, power);
+        }
         switch (event) {
             case FIRE, FIRE_CHARGED -> {
                 boolean charged = event == RangerEvent.FIRE_CHARGED && power >= FULL;

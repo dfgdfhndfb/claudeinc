@@ -32,11 +32,11 @@ public final class LeviathanShapes {
     public static final LayerSpec EYES = new LayerSpec(1.0f, 0.35f, 0.0f, 0.9f, 2.0f, Colors.TURQUOISE, 0.45f, 0.0f);
     /** The wake: foam and a ribbon of water 2 blocks wide behind the tail. */
     public static final LayerSpec WAKE = new LayerSpec(1.0f, 2.0f, 0.0f, 0.55f, 1.0f, Colors.PEARL, 1.0f, 12.0f);
-    /** The jaws' stream: 1.2 s, 10 blocks long. */
-    public static final LayerSpec JAWS = new LayerSpec(1.2f, 0.9f, 14.0f, 0.7f, 1.2f, Colors.TURQUOISE, 10.0f,
+    /** The jaws' stream: 1.2 s, 7 blocks long (the server's breath reach). */
+    public static final LayerSpec JAWS = new LayerSpec(1.2f, 0.9f, 14.0f, 0.7f, 1.2f, Colors.TURQUOISE, 7.0f,
             10.0f);
-    /** Breaking apart: bursts down the body 0.12 s apart, a foam area lasting 4 s. */
-    public static final LayerSpec BREAK = new LayerSpec(4.0f, 1.0f, 0.12f, 0.8f, 1.2f, Colors.PEARL, 1.0f, 8.0f);
+    /** Breaking apart: six bursts down the body 0.15 s apart (the server's three ticks), foam lasting 4 s. */
+    public static final LayerSpec BREAK = new LayerSpec(4.0f, 1.0f, 0.15f, 0.8f, 1.2f, Colors.PEARL, 1.0f, 6.0f);
 
     /** The formation's parts, as shares of it: the head, the body, the fins, the rings, the eyes, in turn. */
     public static final double HEAD_DONE = 0.2;

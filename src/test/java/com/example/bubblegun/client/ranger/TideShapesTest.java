@@ -63,9 +63,19 @@ class TideShapesTest {
                 }
             }),
             new Scene("spear", 10, (w, d) -> TideBowShapes.spearTrail(w, FLIGHT, 16, 0.7, 1.0, d, 3, 1f)),
+            new Scene("arrow hits", 4, (w, d) -> {
+                TideBowShapes.hit(w, TideBowShapes.Arrow.TIDE, 0, 64, 0, 0, 0, 1, 0.2, 1.0, d, 3, 1f);
+                TideBowShapes.hit(w, TideBowShapes.Arrow.ABYSSAL, 0, 64, 0, 0, 0, 1, 0.2, 1.0, d, 3, 1f);
+            }),
+            new Scene("prismatic blast", 5, (w, d) -> TideBowShapes.prismaticBlast(w, 0, 64.5, 0, 0.2, 1.0, d, 3,
+                    1f)),
+            new Scene("equip splash and spill", 3, (w, d) -> {
+                TideBowShapes.splash(w, 0, 65, 0, 1.0, 0.2, 1.0, d, 3, 1f);
+                TideBowShapes.splash(w, 0, 65, 0, 1.4, 0.3, 1.0, d, 4, 1f);
+            }),
             new Scene("cataclysm", 24, (w, d) -> {
                 for (double age = 0.05; age < CataclysmShapes.LENGTH; age += 0.4) {
-                    CataclysmShapes.draw(w, 0, 64, 0, 12, age, age, d, 3, 1f);
+                    CataclysmShapes.draw(w, 0, 64, 0, 12, 0.7, age, age, d, 3, 1f);
                 }
             }),
             new Scene("leviathan", 30, (w, d) -> {
@@ -130,11 +140,15 @@ class TideShapesTest {
         TideHammerShapes.pressure(checker, 0, 64, 0, 0, 1, 0, 0, 1.0, 1.0, FULL, 1f);
         TideHammerShapes.tidalImpact(checker, 0, 64, 0, 6, 0.0, -1.0, 1.0, FULL, 1, 1f);
         TideHammerShapes.worldGather(checker, 0, 64, 0, 16, 0, 67, 0, 0.0, 1.0, FULL, 1, 1f);
-        CataclysmShapes.draw(checker, 0, 64, 0, 12, CataclysmShapes.LENGTH + 0.1, 1.0, FULL, 1, 1f);
-        CataclysmShapes.draw(checker, 0, 64, 0, 12, -0.1, 1.0, FULL, 1, 1f);
+        CataclysmShapes.draw(checker, 0, 64, 0, 12, 0.7, CataclysmShapes.LENGTH + 0.1, 1.0, FULL, 1, 1f);
+        CataclysmShapes.draw(checker, 0, 64, 0, 12, 0.7, -0.1, 1.0, FULL, 1, 1f);
         LeviathanShapes.body(checker, SPINE, 24, 0.0, 1.0, FULL, 1, 1f);
         LeviathanShapes.jaws(checker, 0, 70, 0, 0, 0, 1, 5.0, 1.0, FULL, 1, 1f);
         TideBowShapes.charge(checker, 0, 64, 0, 0, 64, 0, 2, 0.5, false, 1.0, FULL, 1, 1f);
+        TideBowShapes.hit(checker, TideBowShapes.Arrow.ABYSSAL, 0, 64, 0, 0, 0, 1, TideBowShapes.HIT_SECONDS, 1.0,
+                FULL, 1, 1f);
+        TideBowShapes.prismaticBlast(checker, 0, 64, 0, TideBowShapes.PRISMATIC_SECONDS + 0.1, 1.0, FULL, 1, 1f);
+        TideBowShapes.splash(checker, 0, 64, 0, 1.0, -0.1, 1.0, FULL, 1, 1f);
         assertEquals(0, checker.pieces, "nothing drawn");
     }
 
@@ -168,6 +182,8 @@ class TideShapesTest {
         assertTrue(CataclysmShapes.Step.COMPRESS.showing(0.0) && !CataclysmShapes.Step.FOAM.showing(0.0));
         assertTrue(CataclysmShapes.secondaryTime(CataclysmShapes.SECONDARY_BLASTS - 1)
                 < CataclysmShapes.Step.SECONDARY.end());
+        assertEquals(CataclysmShapes.Step.SECONDARY.start(), CataclysmShapes.secondaryTime(0), 1.0e-9,
+                "the secondary step opens with the server's first blast");
     }
 
     @Test

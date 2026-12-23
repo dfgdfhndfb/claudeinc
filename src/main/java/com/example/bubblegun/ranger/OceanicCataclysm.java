@@ -1,5 +1,6 @@
 package com.example.bubblegun.ranger;
 
+import com.example.bubblegun.ranger.core.CataclysmRing;
 import com.example.bubblegun.ranger.core.ProjectileTraits;
 import com.example.bubblegun.summoner.whip.WhipTargets;
 import com.example.bubblegun.visual.BubbleParticles;
@@ -31,7 +32,7 @@ public final class OceanicCataclysm {
     /** The most cataclysms running at once on the whole server; more are not started. */
     public static final int MAX_RUNNING = 16;
     /** The water column: when it rises (ticks after the impact), how wide and high it is (blocks). */
-    public static final int COLUMN_DELAY = 3;
+    public static final int COLUMN_DELAY = CataclysmRing.COLUMN_DELAY_TICKS;
     public static final double COLUMN_RADIUS = 2.0;
     public static final double COLUMN_HEIGHT = 8.0;
     /** The column's damage as a share of the spear's, and its lift (blocks a tick, before knockback resistance). */
@@ -40,8 +41,9 @@ public final class OceanicCataclysm {
     /** Bosses take this share of the column. */
     public static final float BOSS_SHARE = 0.6f;
     /** The secondary blasts: when each goes off (ticks after the impact), how far out, how big, how hard. */
-    private static final int[] BLAST_DELAYS = {7, 11, 15};
-    public static final double BLAST_RING = 4.0;
+    private static final int[] BLAST_DELAYS = {CataclysmRing.blastDelayTicks(0), CataclysmRing.blastDelayTicks(1),
+        CataclysmRing.blastDelayTicks(2)};
+    public static final double BLAST_RING = CataclysmRing.RADIUS;
     public static final float BLAST_RADIUS = 2.4f;
     public static final float BLAST_SHARE = 0.35f;
     private static final int COLUMN_PARTICLE_LAYERS = 6;
@@ -94,7 +96,8 @@ public final class OceanicCataclysm {
         if (RUNNING.size() >= MAX_RUNNING || !(damage > 0.0f) || !Float.isFinite(damage)) {
             return false;
         }
-        double turn = world.getRandom().nextDouble() * Math.PI * 2.0;
+        // Clients place the blasts' water from the impact point they were sent, so the turn comes from it too.
+        double turn = CataclysmRing.turn(at.x, at.y, at.z);
         RUNNING.add(new Cataclysm(world, owner, at, damage, weaponId, traits, turn));
         return true;
     }
@@ -167,7 +170,7 @@ public final class OceanicCataclysm {
 
     /** One secondary blast on the ring (the ring's three blasts are a third of a turn apart, never overlapping). */
     private static void blast(Cataclysm cataclysm, int index) {
-        double angle = cataclysm.turn + Math.PI * 2.0 * index / BLAST_DELAYS.length;
+        double angle = CataclysmRing.angle(cataclysm.turn, index);
         Vec3d point = cataclysm.at.add(Math.cos(angle) * BLAST_RING, 0.5, Math.sin(angle) * BLAST_RING);
         RangerHits.HitSource source = new RangerHits.HitSource(cataclysm.world, cataclysm.owner, null, point,
                 cataclysm.weaponId, cataclysm.traits, 0.0f);

@@ -6,9 +6,18 @@ import com.example.bubblegun.client.fx.game.FxEngine;
 import com.example.bubblegun.client.fx.render.FxGeometry;
 import com.example.bubblegun.client.fx.render.FxRenderer;
 import com.example.bubblegun.client.ranger.logic.TideCorona;
+import com.example.bubblegun.client.tide.TideAudio;
+import com.example.bubblegun.client.tide.TideBowVfx;
+import com.example.bubblegun.client.tide.TideDetail;
+import com.example.bubblegun.client.tide.logic.TideBowShapes;
+import com.example.bubblegun.client.ultimate.logic.BudgetWriter;
+import com.example.bubblegun.client.ultimate.logic.ExpansionDetail;
 import com.example.bubblegun.client.vfx.VfxProfile;
 import com.example.bubblegun.client.vfx.VfxTint;
 import com.example.bubblegun.client.vfx.game.VfxDirector;
+import com.example.bubblegun.ranger.core.RangerEvent;
+import com.example.bubblegun.ranger.core.RangerWeaponSpec;
+import com.example.bubblegun.ranger.core.TideChargeStages;
 import com.example.bubblegun.visual.VisualConfig;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -21,6 +30,7 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.client.sound.MovingSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
@@ -80,6 +90,21 @@ public final class TidebreakerDrawFx implements FxGeometry {
     /** How fast the roar dies away once the draw ends, loudness per tick. */
     private static final float ROAR_FADE = 0.08f;
     private static final float FLARE_VOLUME = 0.85f;
+    /** The draw's sounds play this far below the eyes, blocks (at the bow). */
+    private static final double SOUND_DROP = 0.3;
+    /** The first stage's sound follows the string's forming by this long, ticks. */
+    private static final int STAGE_SOUND_DELAY_TICKS = 3;
+    /** A loosed arrow is heard whistling off this long after the release, ticks. */
+    private static final int FLIGHT_SOUND_DELAY_TICKS = 2;
+    /** The spill's pitch: the Abyssal Pressure stage heard low, as the charge sinks back. */
+    private static final float SPILL_PITCH = 0.75f;
+    /** Each stage's sound ({@code tide.bow.*}), by stage index. */
+    private static final String[] STAGE_SOUNDS = {"bow.stage_condensation", "bow.stage_bubbles",
+        "bow.stage_compression", "bow.stage_abyssal", "bow.stage_divine"};
+    /** In first person the arrow's layers are drawn up to this stage only, and fainter (the halo would fill the
+     * view; the corona's flare marks the full draw there). */
+    private static final int FIRST_PERSON_TOP_STAGE = TideBowShapes.ABYSSAL_PRESSURE;
+    private static final float FIRST_PERSON_FADE = 0.55f;
 
     private static final SoundEvent ROAR = SoundEvent.of(Identifier.of("bubblegun",
             "ranger.vfx.special.tide_draw_roar"));
@@ -99,6 +124,10 @@ public final class TidebreakerDrawFx implements FxGeometry {
         private boolean flared;
         private boolean forgotten;
         private boolean nearby;
+        /** The last charge stage heard (−1: none yet this draw). */
+        private int stage = -1;
+        /** The draw a spilled charge was held back to, or −1 while it has not spilled. */
+        private float spilled = -1.0f;
 
         Drawer(AbstractClientPlayerEntity player) {
             this.player = player;
@@ -106,6 +135,7 @@ public final class TidebreakerDrawFx implements FxGeometry {
     }
 
     private final Map<Integer, Drawer> drawers = new HashMap<>();
+    private final BudgetWriter layerBudget = new BudgetWriter();
     private final int[] palette = new int[7];
     private final double[] found = new double[3];
     @Nullable
@@ -150,6 +180,56 @@ public final class TidebreakerDrawFx implements FxGeometry {
         MinecraftClient client = MinecraftClient.getInstance();
         Drawer drawer = client.player == null ? null : drawers.get(client.player.getId());
         return drawer == null ? null : drawer.state;
+    }
+
+    /**
+     * An event of a Tidebreaker held by {@code shooter} (predicted for the local player, from the server for
+     * others): the draw's stage sounds, the spill back to Abyssal Pressure, the full draw's chime and the release.
+     */
+    public void onEvent(Entity shooter, RangerEvent event, float power) {
+        Drawer drawer = drawers.get(shooter.getId());
+        Vec3d at = shooter.getEyePos().add(0.0, -SOUND_DROP, 0.0);
+        switch (event) {
+            case DRAW_START -> {
+                if (drawer != null) {
+                    drawer.stage = 0;
+                    drawer.spilled = -1.0f;
+                }
+                TideAudio.play("bow.string_form", at, 0.6f, 1.0f);
+                TideAudio.later("bow.stage_condensation", at, 0.45f, 1.0f, STAGE_SOUND_DELAY_TICKS);
+            }
+            case CHARGE_STAGE -> {
+                int stage = TideChargeStages.stageIndex(power, TideChargeStages.STAGES);
+                int before = drawer == null ? -1 : drawer.stage;
+                if (before >= 0 && stage < before) {
+                    // Held too long at full: the overcharged core spills back to Abyssal Pressure.
+                    drawer.spilled = power;
+                    TideAudio.play("bow.stage_abyssal", at, 0.8f, SPILL_PITCH);
+                    TideAudio.play("bow.prismatic_burst", at, 0.45f, SPILL_PITCH);
+                    TideBowVfx.get().spilled(shooter);
+                } else if (stage > 0) {
+                    TideAudio.play(STAGE_SOUNDS[stage], at, 0.55f + 0.08f * stage, 1.0f);
+                    TideAudio.play("bow.draw", at, 0.35f, 0.9f + 0.06f * stage);
+                }
+                if (drawer != null) {
+                    drawer.stage = stage;
+                }
+            }
+            case CHARGE_FULL -> TideAudio.play("bow.max_charge", at, 0.8f, 1.0f);
+            case FIRE, FIRE_CHARGED -> {
+                boolean spear = event == RangerEvent.FIRE_CHARGED && power >= RangerWeaponSpec.FULL_CHARGE;
+                TideAudio.play(spear ? "bow.release_full" : "bow.release", at, spear ? 1.0f : 0.75f,
+                        spear ? 1.0f : 1.1f - 0.2f * power);
+                TideAudio.later(spear ? "bow.spear_flight" : "bow.flight", at, spear ? 0.9f : 0.5f, 1.0f,
+                        FLIGHT_SOUND_DELAY_TICKS);
+            }
+            case EQUIP -> {
+                TideAudio.play("bow.equip", at, 0.7f, 1.0f);
+                TideBowVfx.get().equipped(shooter);
+            }
+            default -> {
+            }
+        }
     }
 
     /** Forgets every drawer and silences their roars (a world change). */
@@ -222,11 +302,19 @@ public final class TidebreakerDrawFx implements FxGeometry {
         boolean local = player == client.player;
         double distanceSquared = player.getLerpedPos(tickDelta).squaredDistanceTo(cameraPos);
         float draw = holding ? RangerAnimations.chargeProgress(player, tickDelta) : 0.0f;
+        if (drawer != null && !(draw > 0.0f)) {
+            drawer.stage = -1;
+            drawer.spilled = -1.0f;
+        } else if (drawer != null && drawer.spilled >= 0.0f) {
+            // Others' draws are timed from their start, which knows nothing of the spill the server reported.
+            draw = Math.min(draw, drawer.spilled);
+        }
         if (drawer == null) {
             if (!(draw > 0.0f) || distanceSquared > RANGE * RANGE || (!local && drawers.size() >= MAX_DRAWERS)) {
                 return;
             }
             drawer = new Drawer(player);
+            drawer.stage = TideChargeStages.stageIndex(draw, TideChargeStages.STAGES);
             drawers.put(player.getId(), drawer);
         }
         drawer.nearby = distanceSquared <= RANGE * RANGE;
@@ -346,7 +434,34 @@ public final class TidebreakerDrawFx implements FxGeometry {
             double dz = place.headZ() - place.cameraZ();
             boolean near = dx * dx + dy * dy + dz * dz <= DETAIL_RANGE * DETAIL_RANGE;
             TideCorona.draw(writer, drawer.state, place, near ? budget : far, palette, clock);
+            layers(writer, drawer, place);
         }
+    }
+
+    /**
+     * The charge stages on the nocked arrow ({@link TideBowShapes#charge}): each stage reached adds its layer, the
+     * last pulsing while the full draw is held; gone the moment the draw ends (the arrow has left).
+     */
+    private void layers(FxGeometry.Writer writer, Drawer drawer, TideCorona.Place place) {
+        TideCorona.Phase phase = drawer.state.phase();
+        if (phase != TideCorona.Phase.DRAWING && phase != TideCorona.Phase.FULL) {
+            return;
+        }
+        ExpansionDetail detail = TideDetail.at(new Vec3d(place.headX(), place.headY(), place.headZ()), RANGE);
+        if (detail == null) {
+            return;
+        }
+        float draw = drawer.state.draw();
+        int stage = TideChargeStages.stageIndex(draw, TideChargeStages.STAGES);
+        float fade = 1.0f;
+        if (place.firstPerson()) {
+            stage = Math.min(stage, FIRST_PERSON_TOP_STAGE);
+            fade = FIRST_PERSON_FADE;
+        }
+        TideBowShapes.charge(layerBudget.start(writer, detail.budget()), place.tailX(), place.tailY(),
+                place.tailZ(), place.headX(), place.headY(), place.headZ(), stage,
+                TideChargeStages.progressInStage(draw), phase == TideCorona.Phase.FULL, clock, detail,
+                drawer.player.getId() * 31L + drawer.state.round(), fade);
     }
 
     /** A drawer's rushing water: louder and higher as the draw grows, raging while held, dying once it ends. */

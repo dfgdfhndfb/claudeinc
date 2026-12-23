@@ -6,6 +6,7 @@ import com.example.bubblegun.client.fx.FxQuality;
 import com.example.bubblegun.client.fx.game.FxEngine;
 import com.example.bubblegun.client.fx.render.FxGeometry;
 import com.example.bubblegun.client.fx.render.FxRenderer;
+import com.example.bubblegun.client.tide.LeviathanVfx;
 import com.example.bubblegun.client.vfx.EffectPool;
 import com.example.bubblegun.client.vfx.PerformanceManager;
 import com.example.bubblegun.client.vfx.SpecialShapes;
@@ -62,6 +63,8 @@ public final class RangerSpecialVfx implements FxGeometry {
     private static final int MAX_ATTACKS = 16;
     /** An ended attack's shapes fade for this long, seconds. */
     private static final float LINGER = 1.6f;
+    /** Leviathan Tide's moments kept per attack at most (eight passes, the jaws, six bursts and room to spare). */
+    private static final int MAX_BEATS = 32;
     /** No attack is staged longer than this, seconds, whatever the server said. */
     private static final float LONGEST = 30.0f;
     private static final float TICK = 1.0f / 20.0f;
@@ -124,6 +127,8 @@ public final class RangerSpecialVfx implements FxGeometry {
         private final List<Flight> flights = new ArrayList<>();
         private final List<Event> events = new ArrayList<>();
         private final Set<Integer> launchedCores = new HashSet<>();
+        /** Leviathan Tide's moments, as its water layers read them. */
+        private final List<LeviathanVfx.Beat> beats = new ArrayList<>();
         private float endedAt = -1.0f;
 
         Attack(int id, SpecialKind kind, @Nullable Entity shooter, float begun, int variant, long seed) {
@@ -202,7 +207,23 @@ public final class RangerSpecialVfx implements FxGeometry {
             BubbleFX.shake(at, stage == SpecialStage.WAVE ? 0.55f : 0.4f, Math.max(8.0f, payload.value() * 2.5f),
                     0.5f);
         }
+        if (attack.kind == SpecialKind.LEVIATHAN_TIDE) {
+            beat(attack, stage, at, direction, payload.index(), now);
+        }
         playStage(attack, stage, at, direction);
+    }
+
+    /** Notes a Leviathan Tide moment its water layers show (a pass through a foe, the jaws, a burst). */
+    private static void beat(Attack attack, SpecialStage stage, Vec3d at, Vec3d direction, int index, float now) {
+        LeviathanVfx.BeatKind kind = switch (stage) {
+            case IMPACT -> LeviathanVfx.BeatKind.IMPACT;
+            case BREATH -> LeviathanVfx.BeatKind.BREATH;
+            case BURST -> LeviathanVfx.BeatKind.BURST;
+            default -> null;
+        };
+        if (kind != null && attack.beats.size() < MAX_BEATS) {
+            attack.beats.add(new LeviathanVfx.Beat(kind, at, direction, index, now));
+        }
     }
 
     /** Plays a stage's particles and sounds from the attack's profile (or a plain boom for the big moments). */
@@ -286,7 +307,7 @@ public final class RangerSpecialVfx implements FxGeometry {
                 case PURPLE_COLLAPSE -> purple(writer, attack, profile, age, now, fade);
                 case GATE_OF_BUBBLES -> gate(writer, attack, profile, now, fade);
                 case BUBBLE_ARMAGEDDON -> armageddon(writer, attack, profile, age, now, fade, quality);
-                case LEVIATHAN_TIDE -> leviathan(writer, attack, profile, now, fade);
+                case LEVIATHAN_TIDE -> leviathan(writer, attack, now, fade);
             }
             flights(writer, attack, profile, now, quality);
             waves(writer, attack, profile, now, fade);
@@ -295,8 +316,6 @@ public final class RangerSpecialVfx implements FxGeometry {
 
     // ------------------------------------------------------------------------------------------ The attacks.
 
-    /** The sea dragon's turquoise eyes. */
-    private static final int LEVIATHAN_EYES = 0xFF40FFF0;
     private static final float[] PHOENIX_FORM = {14 * TICK, 20 * TICK, 28 * TICK};
 
     private void phoenix(FxGeometry.Writer writer, Attack attack, VfxProfile profile, float age, float now,
@@ -484,48 +503,25 @@ public final class RangerSpecialVfx implements FxGeometry {
     }
 
     /**
-     * Leviathan Tide's sea dragon, drawn in code along the path its head entity ({@link LeviathanEntity}) has come:
-     * a glowing head with turquoise eyes, a body of shrinking water cores and turning rings every few segments.
-     * A model renderer of the entity may draw over it; this keeps the dragon readable at every quality.
+     * Leviathan Tide's sea dragon: its water layered round the head entity ({@link LeviathanEntity}, whose model is
+     * drawn by its renderer) and the special's moments ({@link LeviathanVfx}). The body keeps being drawn in water at
+     * every quality, so the dragon reads even where its model is not drawn.
      */
-    private static void leviathan(FxGeometry.Writer writer, Attack attack, VfxProfile profile, float now,
-                                  float fade) {
-        ClientWorld world = MinecraftClient.getInstance().world;
+    private static void leviathan(FxGeometry.Writer writer, Attack attack, float now, float fade) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientWorld world = client.world;
         if (world == null || fade <= 0.0f) {
             return;
         }
-        int shell = SpecialShapes.fade(color(profile, "shell", 0xFF3FE6E0), fade);
-        int accent = SpecialShapes.fade(color(profile, "accent", 0xFF7A4BFF), fade);
-        int eyes = SpecialShapes.fade(LEVIATHAN_EYES, fade);
+        LeviathanEntity found = null;
         for (Entity entity : world.getEntities()) {
-            if (!(entity instanceof LeviathanEntity dragon) || dragon.attackId() != attack.id) {
-                continue;
-            }
-            float size = dragon.size();
-            Vec3d head = dragon.getPos();
-            Vec3d facing = dragon.getRotationVec(1.0f);
-            SpecialShapes.orb(writer, head.x, head.y, head.z, 0.55f * size, shell);
-            Vec3d side = facing.crossProduct(new Vec3d(0.0, 1.0, 0.0));
-            side = side.lengthSquared() < 1.0e-6 ? new Vec3d(1.0, 0.0, 0.0) : side.normalize();
-            Vec3d brow = head.add(facing.multiply(0.4 * size)).add(0.0, 0.2 * size, 0.0);
-            for (int eye = -1; eye <= 1; eye += 2) {
-                Vec3d at = brow.add(side.multiply(0.3 * size * eye));
-                SpecialShapes.orb(writer, at.x, at.y, at.z, 0.1f * size, eyes);
-            }
-            List<Vec3d> body = dragon.bodySegments();
-            Vec3d previous = head;
-            for (int index = 0; index < body.size(); index++) {
-                Vec3d segment = body.get(index);
-                float radius = 0.5f * size * (1.0f - index / (float) (body.size() + 2));
-                SpecialShapes.orb(writer, segment.x, segment.y, segment.z, radius, shell);
-                Vec3d along = previous.subtract(segment);
-                if (index % 3 == 1 && along.lengthSquared() > 1.0e-6) {
-                    SpecialShapes.ring(writer, segment.x, segment.y, segment.z, along.x, along.y, along.z,
-                            radius * 1.7, 0.05f * size, accent, now * 4.0 + index, 1.0);
-                }
-                previous = segment;
+            if (entity instanceof LeviathanEntity dragon && dragon.attackId() == attack.id) {
+                found = dragon;
+                break;
             }
         }
+        LeviathanVfx.draw(writer, found, attack.beats, now, client.getRenderTickCounter().getTickDelta(true),
+                attack.seed, fade);
     }
 
     private void armageddon(FxGeometry.Writer writer, Attack attack, VfxProfile profile, float age, float now,

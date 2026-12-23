@@ -383,4 +383,142 @@ public final class TideBowShapes {
                     SPEAR.intensity());
         }
     }
+
+    // ------------------------------------------------------------------------------------------- Moments.
+
+    /** How long an arrow's hit is drawn, seconds: the tide arrow's splash, the abyssal pierce's heavy hit. */
+    public static final double HIT_SECONDS = 0.9;
+    /** How long the prismatic tide's local blast is drawn, seconds (its foam film lingers). */
+    public static final double PRISMATIC_SECONDS = 2.2;
+    /** How long the equip splash and the spill are drawn, seconds. */
+    public static final double SPLASH_SECONDS = 0.8;
+    /** The prismatic tide's blast reaches this far, blocks (the server's blast radius is 2). */
+    private static final double PRISMATIC_REACH = 2.0;
+    /** The server's three small bubbles of a prismatic tide. */
+    private static final int PRISMATIC_BUBBLES = 3;
+
+    /**
+     * An arrow's hit, {@code age} seconds after it, along the arrow's flight (dx, dy, dz): the tide arrow's small
+     * splash of water and a soap ring, or the abyssal pierce's heavy hit (a dark water burst thrown on along the
+     * flight, a bright line through it and a deep ring). The prismatic tide's hit is its {@link #prismaticBlast}.
+     */
+    public static void hit(FxGeometry.Writer writer, Arrow arrow, double x, double y, double z, double dx, double dy,
+                           double dz, double age, double time, ExpansionDetail detail, long seed, float fade) {
+        double share = age / HIT_SECONDS;
+        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (!(share >= 0.0) || share >= 1.0 || !(fade > 0.0f)) {
+            return;
+        }
+        double ux = length > 1.0e-6 ? dx / length : 0.0;
+        double uy = length > 1.0e-6 ? dy / length : 1.0;
+        double uz = length > 1.0e-6 ? dz / length : 0.0;
+        float left = (float) (1.0 - share);
+        float alpha = detail.alpha(TRAIL.alpha() * fade);
+        WaterShapes.Plane across = WaterShapes.Plane.across(ux, uy, uz);
+        switch (arrow) {
+            case TIDE, PRISMATIC -> {
+                WaterShapes.crown(writer, x, y, z, 0.2, 0.7, Math.min(0.99, share * 1.3), detail.count(8, 4),
+                        Colors.TURQUOISE, alpha, seed);
+                WaterShapes.line(writer, WaterShapes.ring(x, y, z, across, 0.2 + 0.7 * share, 0.0, 0, 0.0,
+                                time, 1.0), WaterShapes.MIN_RING_STEPS, 0.04f,
+                        Colors.alpha(Colors.soap(time * 0.3), alpha * left),
+                        Colors.alpha(Colors.soap(time * 0.3 + 0.5), alpha * left), FxEffect.Material.EMISSIVE,
+                        TRAIL.intensity());
+            }
+            case ABYSSAL -> {
+                double reach = 2.4 * Math.sqrt(share);
+                for (int strand = 0; strand < detail.count(6, 3); strand++) {
+                    double angle = strand * TAU / 6.0 + UltimateShapes.noise(seed, strand);
+                    double ox = across.ux() * Math.cos(angle) + across.vx() * Math.sin(angle);
+                    double oy = across.uy() * Math.cos(angle) + across.vy() * Math.sin(angle);
+                    double oz = across.uz() * Math.cos(angle) + across.vz() * Math.sin(angle);
+                    WaterShapes.band(writer, (t, out) -> {
+                        double s = reach * t;
+                        out[0] = x + ux * s + ox * s * 0.45;
+                        out[1] = y + uy * s + oy * s * 0.45 - 0.5 * t * t * share;
+                        out[2] = z + uz * s + oz * s * 0.45;
+                    }, 8, 0.22f, Colors.ABYSSAL_BLUE, Colors.TURQUOISE, alpha * left, true, 0.3f);
+                }
+                WaterShapes.line(writer, (t, out) -> {
+                    out[0] = x + ux * (t - 0.3) * 2.0;
+                    out[1] = y + uy * (t - 0.3) * 2.0;
+                    out[2] = z + uz * (t - 0.3) * 2.0;
+                }, 6, 0.06f, Colors.alpha(Colors.CYAN, 0.0f), Colors.alpha(Colors.CYAN, alpha * left),
+                        FxEffect.Material.EMISSIVE, TRAIL.intensity() * 1.4f);
+                WaterShapes.band(writer, WaterShapes.ring(x, y, z, across, 0.3 + 1.2 * share, 0.0, 0, 0.0, time,
+                        1.0), WaterShapes.MIN_RING_STEPS, 0.12f, Colors.DEEP, Colors.ABYSSAL_BLUE, alpha * left,
+                        false, 0.3f);
+                if (share < 0.25 && writer.accepts(FxEffect.Material.EMISSIVE)) {
+                    writer.glow(x, y, z, 0.8f, Colors.alpha(Colors.CYAN, alpha * (float) (1.0 - share * 4.0)),
+                            FxEffect.Material.EMISSIVE, TRAIL.intensity());
+                }
+            }
+        }
+    }
+
+    /**
+     * The prismatic tide's local blast, {@code age} seconds after it: a rainbow-sheened sphere of water bursting,
+     * a ring of water over the ground, the server's three small bubbles flying out and popping, and a short film of
+     * foam and soap left where it hit.
+     */
+    public static void prismaticBlast(FxGeometry.Writer writer, double x, double y, double z, double age,
+                                      double time, ExpansionDetail detail, long seed, float fade) {
+        double share = age / PRISMATIC_SECONDS;
+        if (!(share >= 0.0) || share >= 1.0 || !(fade > 0.0f)) {
+            return;
+        }
+        float alpha = detail.alpha(0.75f * fade);
+        if (age < 0.3 && writer.accepts(FxEffect.Material.TRANSLUCENT)) {
+            double swell = PRISMATIC_REACH * (0.3 + 0.7 * Math.sqrt(age / 0.3));
+            writer.glow(x, y, z, (float) swell, Colors.alpha(Colors.water(0.4f), alpha * 0.5f
+                    * (float) (1.0 - age / 0.3)), FxEffect.Material.TRANSLUCENT, 0.0f);
+        }
+        if (age < 0.6) {
+            double wave = age / 0.6;
+            double reach = PRISMATIC_REACH * (1.0 - (1.0 - wave) * (1.0 - wave));
+            WaterShapes.band(writer, WaterShapes.ring(x, y - 0.3, z, WaterShapes.Plane.GROUND, Math.max(0.1, reach),
+                    reach * 0.04, 5, time * 2.0, 0.0, 1.0), WaterShapes.ringSteps(Math.max(0.5, reach)), 0.3f,
+                    Colors.TURQUOISE, Colors.PEARL, alpha * (float) (1.0 - wave), true, 0.5f);
+            for (int ring = 0; ring < 2; ring++) {
+                double tilt = UltimateShapes.noise(seed, ring) * Math.PI;
+                WaterShapes.Plane plane = WaterShapes.Plane.across(Math.sin(tilt), Math.cos(tilt), 0.3);
+                int color = Colors.soap(ring * 0.4 + time * 0.3);
+                WaterShapes.line(writer, WaterShapes.ring(x, y, z, plane, reach * (0.7 + 0.2 * ring), 0.0, 0, 0.0,
+                        time * 3.0, 1.0), WaterShapes.ringSteps(Math.max(0.5, reach)), 0.06f,
+                        Colors.alpha(color, alpha * (float) (1.0 - wave)),
+                        Colors.alpha(Colors.soap(ring * 0.4 + 0.5), alpha * (float) (1.0 - wave)),
+                        FxEffect.Material.EMISSIVE, TRAIL.intensity());
+            }
+        }
+        WaterShapes.burst(writer, x, y, z, PRISMATIC_BUBBLES, age, 3.0, 0.35, 0.7, 1.2, 0xFFFFFFFF, alpha, seed + 3);
+        double film = Math.min(1.0, age / 0.4);
+        float filmLeft = (float) Math.min(1.0, (1.0 - share) * 2.5);
+        WaterShapes.pool(writer, x, y - 0.42, z, PRISMATIC_REACH * 0.8 * film, Colors.TURQUOISE,
+                alpha * 0.4f * filmLeft, detail.count(4, 2));
+        if (detail.has(FxQuality.MEDIUM)) {
+            WaterShapes.membrane(writer, x, y - 0.4, z, WaterShapes.Plane.GROUND, PRISMATIC_REACH * 0.6 * film,
+                    time * 0.4, alpha * 0.5f * filmLeft, 3, 0, seed + 4);
+        }
+    }
+
+    /**
+     * A splash of water round a point, {@code age} seconds after: drops thrown up and out in a small crown with a
+     * soap glint, for the bow taken in hand ({@code size} 1) or its charge spilling back ({@code size} about 1.4).
+     */
+    public static void splash(FxGeometry.Writer writer, double x, double y, double z, double size, double age,
+                              double time, ExpansionDetail detail, long seed, float fade) {
+        double share = age / SPLASH_SECONDS;
+        if (!(share >= 0.0) || share >= 1.0 || !(fade > 0.0f) || !(size > 0.0)) {
+            return;
+        }
+        float alpha = detail.alpha(0.7f * fade);
+        WaterShapes.crown(writer, x, y - 0.15 * size, z, 0.18 * size, 0.6 * size, Math.min(0.99, share * 1.2),
+                detail.count(10, 4), Colors.TURQUOISE, alpha, seed);
+        WaterShapes.burst(writer, x, y, z, detail.count(4, 2), age, 1.6 * size, 0.08 * size, 0.4, SPLASH_SECONDS,
+                0xFFFFFFFF, alpha, seed + 1);
+        if (share < 0.3 && writer.accepts(FxEffect.Material.ADDITIVE)) {
+            writer.glow(x, y, z, (float) (0.5 * size), Colors.alpha(Colors.soap(time * 0.3), alpha * 0.4f
+                    * (float) (1.0 - share / 0.3)), FxEffect.Material.ADDITIVE, 1.0f);
+        }
+    }
 }

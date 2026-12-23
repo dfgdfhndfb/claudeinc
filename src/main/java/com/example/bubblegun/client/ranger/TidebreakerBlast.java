@@ -5,11 +5,17 @@ import com.example.bubblegun.client.fx.FxQuality;
 import com.example.bubblegun.client.fx.game.FxEngine;
 import com.example.bubblegun.client.fx.render.FxGeometry;
 import com.example.bubblegun.client.fx.render.FxRenderer;
+import com.example.bubblegun.client.tide.TideAudio;
+import com.example.bubblegun.client.tide.TideDetail;
+import com.example.bubblegun.client.tide.logic.CataclysmShapes;
+import com.example.bubblegun.client.ultimate.logic.BudgetWriter;
+import com.example.bubblegun.client.ultimate.logic.ExpansionDetail;
 import com.example.bubblegun.client.ultimate.logic.UltimateShapes;
 import com.example.bubblegun.client.vfx.SpecialShapes;
 import com.example.bubblegun.client.vfx.VfxProfile;
 import com.example.bubblegun.client.vfx.VfxTint;
 import com.example.bubblegun.client.vfx.game.VfxDirector;
+import com.example.bubblegun.ranger.core.CataclysmRing;
 import com.example.bubblegun.ranger.core.ProjectileVisual;
 import com.example.bubblegun.ranger.core.RangerSpecs;
 import com.example.bubblegun.ranger.entity.RangerProjectileEntity;
@@ -26,8 +32,9 @@ import java.util.List;
  * effects profiles. When the spear lands, a huge translucent sphere of water swells round the impact, glowing
  * cracks spreading over it, then bursts: a turquoise-white flash, a sphere of water force, tilted rings of soap film,
  * a radial pressure wave over the ground with foam behind it, large shell fragments and spiralling water streams,
- * and a glow that lingers. Each of the large bubbles it throws bursts the same way, smaller; the small ones pop
- * with a ring.
+ * and a glow that lingers, under the water of the OCEANIC CATACLYSM ({@link CataclysmShapes}, with the server's
+ * secondary blasts heard where and when they go off). Each of the large bubbles it throws bursts the same way,
+ * smaller; the small ones pop with a ring.
  *
  * <p>Colours come from the {@code divine_tidebreaker_charged} profile's palette (shell, rim, glow, accent, foam,
  * core, deep). Detail follows the effects quality.
@@ -45,17 +52,26 @@ public final class TidebreakerBlast implements FxGeometry {
     private static final float MAIN_LIFE = 3.2f;
     private static final float SECONDARY_LIFE = 1.1f;
     private static final float MINI_LIFE = 0.5f;
+    /** The cataclysm's sounds: its roar and each secondary blast. */
+    private static final float CATACLYSM_VOLUME = 0.85f;
+    private static final float SECONDARY_VOLUME = 0.8f;
+    /** Bursts and the cataclysm are drawn within this distance of the camera, blocks. */
+    private static final double REACH = 128.0;
     /** The most bursts drawn at once; older ones give way. */
     private static final int MAX_BLASTS = 48;
+    /** The impact point sits this far above the ground it hit, blocks. */
+    private static final double GROUND_DROP = 0.4;
     /** The clock may step back a little (the server corrects the world's time); only this far back drops a burst. */
     private static final float CLOCK_SLACK = 2.0f;
 
     private enum Size { MAIN, SECONDARY, MINI }
 
-    private record Blast(Size size, Vec3d at, float radius, float begun, long seed) {
+    /** A burst; {@code turn} places the cataclysm's ring of secondary blasts (the spear's only). */
+    private record Blast(Size size, Vec3d at, float radius, float begun, long seed, double turn) {
     }
 
     private final List<Blast> blasts = new ArrayList<>();
+    private final BudgetWriter budget = new BudgetWriter();
 
     private TidebreakerBlast() {
     }
@@ -76,7 +92,8 @@ public final class TidebreakerBlast implements FxGeometry {
      * smaller burst or a small bubble's pop, by its look. Other weapons' projectiles are ignored.
      */
     public void onBurst(RangerProjectileEntity projectile, Vec3d at) {
-        if (!WEAPON.equals(projectile.weaponId())) {
+        // The prismatic tide's small blast is TideBowVfx's.
+        if (!WEAPON.equals(projectile.weaponId()) || projectile.visual() == ProjectileVisual.PRISMATIC_TIDE) {
             return;
         }
         float explosionRadius = RangerSpecs.find(WEAPON).map(spec -> spec.fullChargeTraits().explosionRadius())
@@ -91,7 +108,23 @@ public final class TidebreakerBlast implements FxGeometry {
         if (blasts.size() >= MAX_BLASTS) {
             blasts.remove(0);
         }
-        blasts.add(new Blast(size, at, radius, VfxDirector.get().now(), projectile.getId() * 0x9E3779B97F4A7C15L));
+        double turn = CataclysmRing.turn(at.x, at.y, at.z);
+        blasts.add(new Blast(size, at, radius, VfxDirector.get().now(), projectile.getId() * 0x9E3779B97F4A7C15L,
+                turn));
+        if (size == Size.MAIN) {
+            cataclysmSounds(at, turn);
+        }
+    }
+
+    /** The cataclysm's roar now and each secondary blast's where and when the server sets it off. */
+    private static void cataclysmSounds(Vec3d at, double turn) {
+        TideAudio.play("bow.cataclysm", at, CATACLYSM_VOLUME, 1.0f);
+        for (int blast = 0; blast < CataclysmRing.BLASTS; blast++) {
+            double angle = CataclysmRing.angle(turn, blast);
+            Vec3d point = at.add(Math.cos(angle) * CataclysmRing.RADIUS, 0.5, Math.sin(angle) * CataclysmRing.RADIUS);
+            TideAudio.later("bow.cataclysm_secondary", point, SECONDARY_VOLUME, 1.0f + 0.06f * blast,
+                    CataclysmRing.blastDelayTicks(blast));
+        }
     }
 
     /** How many bursts are drawn now. */
@@ -122,7 +155,10 @@ public final class TidebreakerBlast implements FxGeometry {
         for (Blast blast : blasts) {
             float since = Math.max(0.0f, now - blast.begun);
             switch (blast.size) {
-                case MAIN -> main(writer, blast, since, palette, quality);
+                case MAIN -> {
+                    main(writer, blast, since, palette, quality);
+                    cataclysm(writer, blast, since, now);
+                }
                 case SECONDARY -> secondary(writer, blast, since, palette, quality);
                 case MINI -> mini(writer, blast, since, palette);
             }
@@ -218,6 +254,21 @@ public final class TidebreakerBlast implements FxGeometry {
                 SpecialShapes.fade(rim, 0.6f * ember), after, 1.0);
     }
 
+    /**
+     * OCEANIC CATACLYSM, the water of the spear's landing ({@link CataclysmShapes}: compression, cracks, jets, the
+     * shock wave, the column, big and small bubbles, the server's three secondary blasts on their ring, foam),
+     * over the ground under the impact, within the quality, the visual intensity and the distance.
+     */
+    private void cataclysm(FxGeometry.Writer writer, Blast blast, float since, float now) {
+        ExpansionDetail detail = TideDetail.at(blast.at, REACH);
+        if (detail == null) {
+            return;
+        }
+        Vec3d at = blast.at;
+        CataclysmShapes.draw(budget.start(writer, detail.budget()), at.x, at.y - GROUND_DROP, at.z, blast.radius,
+                blast.turn, since, now, detail, blast.seed, 1.0f);
+    }
+
     /** A large bubble's burst: the same story, smaller and quicker. */
     private static void secondary(FxGeometry.Writer writer, Blast blast, float since, int[] palette,
                                   FxQuality quality) {
@@ -299,7 +350,7 @@ public final class TidebreakerBlast implements FxGeometry {
 
     private static float life(Size size) {
         return switch (size) {
-            case MAIN -> MAIN_LIFE;
+            case MAIN -> Math.max(MAIN_LIFE, (float) CataclysmShapes.LENGTH);
             case SECONDARY -> SECONDARY_LIFE;
             case MINI -> MINI_LIFE;
         };

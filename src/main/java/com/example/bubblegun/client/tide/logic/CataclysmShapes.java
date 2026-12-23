@@ -8,15 +8,16 @@ import com.example.bubblegun.client.ultimate.logic.ExpansionDetail;
 import com.example.bubblegun.client.ultimate.logic.OceanShapes;
 import com.example.bubblegun.client.ultimate.logic.UltimateShapes;
 import com.example.bubblegun.client.ultimate.logic.WaterShapes;
+import com.example.bubblegun.ranger.core.CataclysmRing;
 
 /**
  * OCEANIC CATACLYSM, the full-charge spear's impact, in ten layered steps over time (each a {@link Step} with its
  * window): the water compresses into a shrinking sphere, its shell cracks, water bursts out of it in jets, a huge
  * shock wave of water rolls out, a column of water climbs, big bubbles fly, burst into small ones, small bubbles
- * drift up, secondary blasts go off round it, and foam and liquid are left on the ground. The flash, the sphere of
- * force and the shell fragments are {@code TidebreakerBlast}'s; this is the water.
+ * drift up, the server's three secondary blasts go off on their ring, and foam and liquid are left on the ground.
+ * The flash, the sphere of force and the shell fragments are {@code TidebreakerBlast}'s; this is the water.
  *
- * <p>Pure: a function of the impact's radius, its age, a seed and a time.
+ * <p>Pure: a function of the impact's radius, the ring's turn, its age, a seed and a time.
  */
 public final class CataclysmShapes {
 
@@ -38,8 +39,8 @@ public final class CataclysmShapes {
         SPLIT(1.1, 1.5),
         /** Small bubbles drift up. */
         SMALL_BUBBLES(1.2, 4.5),
-        /** Secondary blasts go off round it. */
-        SECONDARY(0.9, 4.5),
+        /** Secondary blasts go off on a ring round it, when and where the server's do. */
+        SECONDARY(0.35, 2.6),
         /** Foam and liquid are left on the ground. */
         FOAM(0.7, 7.0);
 
@@ -74,8 +75,12 @@ public final class CataclysmShapes {
 
     /** How long the whole cataclysm lasts, seconds. */
     public static final double LENGTH = Step.FOAM.end();
-    /** Secondary blasts round the impact. */
-    public static final int SECONDARY_BLASTS = 6;
+    /** Secondary blasts round the impact (the server's three, {@link CataclysmRing}). */
+    public static final int SECONDARY_BLASTS = CataclysmRing.BLASTS;
+    /** A secondary blast's walls of water reach this far, blocks (the server's blast radius is 2.4). */
+    private static final double SECONDARY_RADIUS = 1.6;
+    private static final double SECONDARY_HEIGHT = 1.3;
+    private static final double SECONDS_PER_TICK = 0.05;
     private static final double TAU = Math.PI * 2.0;
 
     private CataclysmShapes() {
@@ -85,9 +90,10 @@ public final class CataclysmShapes {
      * The cataclysm at a point on the ground, {@code age} seconds after the impact.
      *
      * @param radius the blast's radius, blocks
+     * @param turn   the ring of secondary blasts' turn, radians ({@link CataclysmRing#turn} of the impact point)
      */
-    public static void draw(FxGeometry.Writer writer, double x, double y, double z, double radius, double age,
-                            double time, ExpansionDetail detail, long seed, float fade) {
+    public static void draw(FxGeometry.Writer writer, double x, double y, double z, double radius, double turn,
+                            double age, double time, ExpansionDetail detail, long seed, float fade) {
         if (!(age >= 0.0) || age >= LENGTH || !(radius > 0.5) || !(fade > 0.0f)) {
             return;
         }
@@ -158,16 +164,16 @@ public final class CataclysmShapes {
                     0.35, 0xFFFFFFFF, alpha * left, seed + 5);
         }
         if (Step.SECONDARY.showing(age)) {
-            int blasts = detail.count(SECONDARY_BLASTS, 3);
-            for (int blast = 0; blast < blasts; blast++) {
+            // Every blast is drawn whatever the detail: each one strikes, so each one must be seen.
+            for (int blast = 0; blast < SECONDARY_BLASTS; blast++) {
                 double since = age - secondaryTime(blast);
                 if (since < 0.0) {
                     continue;
                 }
-                double angle = blast * TAU / blasts + UltimateShapes.noise(seed, blast + 50);
-                double reach = radius * (0.6 + 0.3 * UltimateShapes.noise(seed, blast + 60));
-                OceanShapes.crash(writer, x + Math.cos(angle) * reach, y, z + Math.sin(angle) * reach,
-                        radius * 0.2, radius * 0.15, since, time, detail, seed + blast * 17L, fade * 0.8f);
+                double angle = CataclysmRing.angle(turn, blast);
+                OceanShapes.crash(writer, x + Math.cos(angle) * CataclysmRing.RADIUS, y,
+                        z + Math.sin(angle) * CataclysmRing.RADIUS, SECONDARY_RADIUS, SECONDARY_HEIGHT, since, time,
+                        detail, seed + blast * 17L, fade * 0.8f);
             }
         }
         if (Step.FOAM.showing(age)) {
@@ -186,8 +192,8 @@ public final class CataclysmShapes {
         }
     }
 
-    /** When secondary blast {@code index} goes off, seconds after the impact (one after another). */
+    /** When secondary blast {@code index} goes off, seconds after the impact (as the server sets them off). */
     public static double secondaryTime(int index) {
-        return Step.SECONDARY.start() + Math.max(0, index) * 0.22;
+        return CataclysmRing.blastDelayTicks(index) * SECONDS_PER_TICK;
     }
 }

@@ -9,11 +9,15 @@ import com.example.bubblegun.client.tide.logic.TideHammerShapes;
 import com.example.bubblegun.client.ultimate.logic.BudgetWriter;
 import com.example.bubblegun.client.ultimate.logic.ExpansionDetail;
 import com.example.bubblegun.client.ultimate.logic.OceanShapes;
+import com.example.bubblegun.client.warrior.WarriorAnimations;
+import com.example.bubblegun.client.warrior.WarriorInput;
 import com.example.bubblegun.client.vfx.game.VfxDirector;
+import com.example.bubblegun.warrior.WarriorMove;
 import com.example.bubblegun.warrior.WarriorWeaponItem;
 import com.example.bubblegun.warrior.tide.OceanPressure;
 import com.example.bubblegun.warrior.tide.TidalBreakerPayload;
 import com.example.bubblegun.warrior.tide.TideComponents;
+import com.example.bubblegun.warrior.tide.TideRules;
 import com.example.bubblegun.warrior.tide.TideStage;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -22,6 +26,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
@@ -29,8 +34,12 @@ import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * The Tidal Breaker's water, as every client draws it: the moments its server sends ({@link TidalBreakerPayload},
@@ -67,14 +76,39 @@ public final class TidalBreakerVfx implements FxGeometry {
     private static final float PIXEL = 1.0f / 16.0f;
     /** Ocean Pressure's rings are drawn this much smaller in first person (the hand is close to the eye). */
     private static final double FIRST_PERSON_SCALE = 0.45;
+    /** Holders' own sounds are followed within this distance of the camera, blocks, for at most so many. */
+    private static final double HEARD = 32.0;
+    private static final int MAX_HOLDERS = 16;
+    /** The moves heard as a heavy swing (the framework's swing sound is the light one). */
+    private static final Set<WarriorMove> HEAVY_MOVES = EnumSet.of(WarriorMove.COMBO_4, WarriorMove.AIR,
+            WarriorMove.CHARGED, WarriorMove.SPECIAL);
+    /** Each stack of Ocean Pressure gained is heard this much higher. */
+    private static final float PRESSURE_PITCH_STEP = 0.06f;
+    /** The wielder's hammer hums with the sea every so many ticks while it holds pressure, louder per stack. */
+    private static final int HUM_TICKS = 80;
+    private static final float HUM_VOLUME = 0.12f;
+    private static final float HUM_VOLUME_PER_STACK = 0.05f;
 
     /** One moment the server sent. */
     private record Moment(TideStage stage, int entityId, Vec3d at, Vec3d direction, int level, float value, int seed,
                           float time) {
     }
 
+    /** What the client last saw of a player holding the hammer, for the sounds no message carries. */
+    private static final class Holder {
+        @Nullable
+        private WarriorAnimations.Playing move;
+        /** Ocean Pressure's stacks last tick; −1 before the first look (a hammer picked up full is no gain). */
+        private int stacks = -1;
+        /** The wielder's age when the hum last played. */
+        private int hummed = Integer.MIN_VALUE / 2;
+        private long seen;
+    }
+
     private final List<Moment> moments = new ArrayList<>();
+    private final Map<Integer, Holder> holders = new HashMap<>();
     private final BudgetWriter budget = new BudgetWriter();
+    private long ticks;
     /** Whether anyone in the world holds the hammer (its Ocean Pressure may show), refreshed every tick. */
     private boolean held;
 
@@ -113,6 +147,7 @@ public final class TidalBreakerVfx implements FxGeometry {
         }
         moments.add(moment);
         sound(moment);
+        holdWielder(client, moment);
     }
 
     private static void sound(Moment moment) {
@@ -143,16 +178,56 @@ public final class TidalBreakerVfx implements FxGeometry {
         }
     }
 
+    /** Notes who holds the hammer and plays the sounds no message carries (heavy swings, pressure, hum). */
     private void tick(MinecraftClient client) {
         held = false;
-        if (client.world == null) {
+        ClientWorld world = client.world;
+        if (world == null) {
+            holders.clear();
             return;
         }
-        for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
-            if (holds(player)) {
-                held = true;
-                return;
+        Vec3d camera = client.gameRenderer.getCamera().getPos();
+        ticks++;
+        for (AbstractClientPlayerEntity player : world.getPlayers()) {
+            if (!holds(player)) {
+                continue;
             }
+            held = true;
+            if (player.squaredDistanceTo(camera) > HEARD * HEARD) {
+                continue;
+            }
+            Holder holder = holders.get(player.getId());
+            if (holder == null) {
+                if (holders.size() >= MAX_HOLDERS) {
+                    continue;
+                }
+                holder = new Holder();
+                holders.put(player.getId(), holder);
+            }
+            holder.seen = ticks;
+            listen(client, world, player, holder);
+        }
+        holders.values().removeIf(holder -> holder.seen != ticks);
+    }
+
+    /** One holder's sounds: a heavy swing's whoosh, a stack of Ocean Pressure gained, the wielder's own hum. */
+    private static void listen(MinecraftClient client, ClientWorld world, AbstractClientPlayerEntity player,
+                               Holder holder) {
+        Vec3d at = player.getEyePos();
+        WarriorAnimations.Playing move = WarriorAnimations.move(player, 0.0f);
+        if (move != null && !move.equals(holder.move) && HEAVY_MOVES.contains(move.move())) {
+            TideAudio.play("hammer.heavy_swing", at, 0.8f, move.move() == WarriorMove.SPECIAL ? 0.85f : 1.0f);
+        }
+        holder.move = move;
+        OceanPressure pressure = player.getMainHandStack().get(TideComponents.OCEAN_PRESSURE);
+        int stacks = pressure == null ? 0 : pressure.at(world.getTime());
+        if (holder.stacks >= 0 && stacks > holder.stacks) {
+            TideAudio.play("hammer.pressure", at, 0.55f, 0.9f + PRESSURE_PITCH_STEP * stacks);
+        }
+        holder.stacks = stacks;
+        if (player == client.player && stacks > 0 && player.age - holder.hummed >= HUM_TICKS) {
+            holder.hummed = player.age;
+            TideAudio.play("hammer.idle", at, HUM_VOLUME + HUM_VOLUME_PER_STACK * stacks, 1.0f);
         }
     }
 
@@ -160,6 +235,23 @@ public final class TidalBreakerVfx implements FxGeometry {
     private static boolean holds(AbstractClientPlayerEntity player) {
         return player.getMainHandStack().getItem() instanceof WarriorWeaponItem weapon
                 && ITEM.equals(weapon.spec().id());
+    }
+
+    /**
+     * World Tidebreaker keeps the wielder busy from the raise until the slam plus {@link
+     * TideRules#WORLD_RECOVERY_TICKS}: the local wielder's weapon inputs wait that long (the server ignores them
+     * anyway), or until the move is called off.
+     */
+    private static void holdWielder(MinecraftClient client, Moment moment) {
+        ClientPlayerEntity player = client.player;
+        if (player == null || player.getId() != moment.entityId()) {
+            return;
+        }
+        if (moment.stage() == TideStage.WORLD_RAISE) {
+            WarriorInput.holdFor(player, moment.level() + TideRules.WORLD_RECOVERY_TICKS);
+        } else if (moment.stage() == TideStage.WORLD_CANCEL) {
+            WarriorInput.releaseHold(player);
+        }
     }
 
     /** How long a moment is drawn, seconds. */
@@ -342,6 +434,7 @@ public final class TidalBreakerVfx implements FxGeometry {
     /** Clears every moment (leaving the world). */
     public void clear() {
         moments.clear();
+        holders.clear();
         held = false;
     }
 
