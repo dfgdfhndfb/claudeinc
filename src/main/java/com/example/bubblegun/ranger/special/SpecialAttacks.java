@@ -68,6 +68,7 @@ public final class SpecialAttacks {
                     gateMode(player.getMainHandStack()), round.ammo());
             case BUBBLE_ARMAGEDDON -> new BubbleArmageddon(player, id, damage, weapon, round.base().traits(),
                     seed);
+            case LEVIATHAN_TIDE -> new LeviathanTide(player, id, damage, weapon, round.base().traits(), seed);
         };
         RUNNING.add(attack);
         return true;

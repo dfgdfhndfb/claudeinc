@@ -327,6 +327,7 @@ public final class VfxShowcase {
             special(SpecialKind.GATE_OF_BUBBLES, 1.0f, mode);
         }
         special(SpecialKind.BUBBLE_ARMAGEDDON, 1.0f, null);
+        special(SpecialKind.LEVIATHAN_TIDE, 1.0f, null);
         running = true;
         waited = 0;
         BubbleGunMod.LOGGER.info("VFX showcase: started, {} steps", STEPS.size());

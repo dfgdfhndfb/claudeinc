@@ -104,6 +104,8 @@ class ShippedProfilesTest {
                     SpecialStage.WAVE);
             case GATE_OF_BUBBLES -> List.of(SpecialStage.PORTAL_OPEN);
             case BUBBLE_ARMAGEDDON -> List.of(SpecialStage.LAUNCH, SpecialStage.IMPACT, SpecialStage.WAVE);
+            case LEVIATHAN_TIDE -> List.of(SpecialStage.EMERGE, SpecialStage.IMPACT, SpecialStage.BREATH,
+                    SpecialStage.BURST, SpecialStage.WAVE);
         };
     }
 
@@ -115,6 +117,7 @@ class ShippedProfilesTest {
             case PURPLE_COLLAPSE -> List.of("blue", "red", "core", "shell");
             case GATE_OF_BUBBLES -> List.of("gold", "teal");
             case BUBBLE_ARMAGEDDON -> List.of("core", "shell", "glow");
+            case LEVIATHAN_TIDE -> List.of("shell", "accent");
         };
     }
 

@@ -42,6 +42,20 @@ public final class RangerEntities {
                     .disableSaving()
                     .build("ranger_critter"));
 
+    /**
+     * The Leviathan Tide's sea dragon: its head, moved by the server every tick (its body is worked out from its
+     * path). Tracked far and every tick, so the dragon swims smoothly for everyone around.
+     */
+    public static final EntityType<LeviathanEntity> LEVIATHAN = Registry.register(Registries.ENTITY_TYPE,
+            Identifier.of(BubbleGunMod.MOD_ID, "leviathan_tide"),
+            EntityType.Builder.<LeviathanEntity>create(LeviathanEntity::new, SpawnGroup.MISC)
+                    .dimensions(LeviathanEntity.BASE_WIDTH, LeviathanEntity.BASE_HEIGHT)
+                    .makeFireImmune()
+                    .maxTrackingRange(10)
+                    .trackingTickInterval(1)
+                    .disableSaving()
+                    .build("leviathan_tide"));
+
     private RangerEntities() {
     }
 

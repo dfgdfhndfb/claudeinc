@@ -128,3 +128,75 @@ also starts the special's own cooldown (it is the special). Synergies: `TideSyne
 index = extra crest layers, each 25 % of the crest's damage; soap solution / puddles under an impact: up to 3 jets
 0.3× and a small foam puddle), events `TideWeaponEvents.COMBO_HIT` / `BIG_IMPACT`. Recipe: heart of the sea ×2,
 sovereign core, netherite ×2, Cataclysm Maul, nautilus shell ×2, nether star (unlocked by a sovereign core).
+
+## Divine Tidebreaker messages (WP-B server → WP-C effects, WP-D models)
+
+### Draw stages (`ranger/core/TideChargeStages`, shared)
+
+- The draw (0..1) grows with the time held at the shooter's draw speed over the spec's 32 charge ticks (as every
+  bow's). Stage = `TideChargeStages.stageOf(draw)`: 0 `CONDENSATION` 0–20 %, 1 `BUBBLE_FORMATION` 20–40 %,
+  2 `TIDAL_COMPRESSION` 40–60 %, 3 `ABYSSAL_PRESSURE` 60–80 %, 4 `DIVINE_AWAKENING` 80–100 %; `Stage.id()` names
+  effects and sounds (`condensation`...); `progressInStage(draw)` animates within one.
+- Sync: the weapon controller (`FireController`, run by the server and, predicted, by the shooter's client) emits
+  `RangerEvent.CHARGE_STAGE` (variant = stage index, power = draw) whenever the stage changes; stage 0 is implied by
+  `DRAW_START`, the top by `CHARGE_FULL` at 100 %. Players around get it as a `RangerEventPayload` like every
+  weapon event; the shooter plays it from the prediction. Generic: any spec with `chargeStages(n)` reports stages.
+- Never infinite: held at full for more than `OVERHOLD_TICKS` (60 = 3 s), the charge **spills**: the draw falls
+  back to `SPILL_POWER` (0.7, Abyssal Pressure), a `CHARGE_STAGE` with a lower stage is sent (that is the spill
+  cue), and it stays there until release (looses a Prismatic Tide). Cancel (`CHARGE_CANCEL`), switching items
+  (`UNEQUIP`, a fresh controller), death (state reset), disconnect (state dropped) end the draw as for every bow.
+
+### Arrows by the draw at release (`TideChargeStages.arrowOf`)
+
+| draw | `ProjectileVisual` | model Look (`ProjectileModels`) | style / base profile | server behaviour |
+|---|---|---|---|---|
+| < 40 % | `TIDE_ARROW` | `tide_arrow` | `tide_arrow` | straight, base damage; pierces only with upgrades (penetration) |
+| 40–80 % | `PRISMATIC_TIDE` | `prismatic_tide` | `prismatic_tide` | small blast (2 blocks), 3 small bubbles, a short foam film |
+| 80–99 % | `ABYSSAL_PIERCE` | `abyssal_pierce` | `abyssal_pierce` | 1.3× speed, no drop, pierces 3, heavy push |
+| 100 % | `TIDEBREAKER_SPEAR` | `tidebreaker_spear` | `tidal` | the Oceanic Cataclysm (below) |
+
+The bow's plain visual becomes `TIDE_ARROW`; the tiers are `RangerWeaponSpec.chargeTier(...)` (generic). Hits of
+all four carry weapon id `divine_tidebreaker` (`TidebreakerBlast` keys on it).
+
+### Oceanic Cataclysm (full-draw spear, server)
+
+The spear's own burst is unchanged (explosion 5.5, six large bubbles that burst again — cascade, soap, a 3-block
+crater with a pool). Its trait `cataclysm` then runs a short staged sequence round the impact, server-side, drawn
+with server particles (`VisualFx`) and the ranger explosion's own particles and sound — no extra packet: +3 ticks a
+**water column** (radius 2, 8 high: strike + lift, bosses not lifted), +7/+11/+15 ticks three **secondary blasts**
+on a ring 4 blocks out (radius 2.4 each, never overlapping). Bosses take 60 % of the column.
+
+### LEVIATHAN TIDE (`SpecialKind.LEVIATHAN_TIDE`, `ranger/special/LeviathanTide`)
+
+- Used with the special key **at full draw only** (`RangerWeaponSpec.specialAtFullCharge()`, checked by
+  `FireController.trySpecial` on both sides; otherwise nothing happens and the shooter gets an action-bar hint).
+  Spends the drawn arrow; cooldown 30 s.
+- Stages (`RangerSpecialPayload`, profile `special/leviathan_tide`): `BEGIN` (muzzle, aim, 0, seed) → `EMERGE`
+  (head, velocity, entity id, range 38) → `IMPACT` per foe passed (its middle, velocity, number 1..8, body size) →
+  `BREATH` (mouth, axis × reach 7, 0, half-angle 28°) → `BURST` ×6 (where, 0..5 head→tail, radius 2.6, 3 ticks
+  apart) → `WAVE` (body's middle, foam radius) → `END`. New `SpecialStage` values: `EMERGE`, `BREATH`, `BURST`.
+- Entity `bubblegun:leviathan_tide` (`ranger/entity/LeviathanEntity`, `RangerEntities.LEVIATHAN`): the head only;
+  not hittable, no gravity, never saved, tracked every tick (range 10 chunks). Tracked data:
+
+  | field | type | meaning |
+  |---|---|---|
+  | `ATTACK_ID` | int | the special attack it belongs to (payload `attack`) |
+  | `OWNER` | int | shooter entity id (`NO_OWNER` −1) |
+  | `PHASE` | byte | `LeviathanPhase.id()`: 0 `FORM` (16 t), 1 `SWIM` (≤ 44 t), 2 `JAWS` (14 t, breath at t 5), 3 `BREAK` (bursts every 3 t, then 20 t of foam) |
+  | `PHASE_START` | int | entity `age` when the phase began; animation time = `phaseTicks(tickDelta)` |
+  | `SIZE` | float | 1.0: head 1.6 blocks, body 14 segments × 0.9 blocks |
+
+  Yaw/pitch face its swim. The body is never sent: each client records the head's drawn position every tick in the
+  entity's `path()` (`ranger/core/LeviathanPath`) and lays the body with `bodySegments()` (nearest the head first;
+  a short path gathers the tail where it formed). `RangerSpecialVfx` draws a code stand-in (head, turquoise eyes,
+  shrinking cores, turning rings); a model renderer (WP-D) may replace the empty entity renderer registered in
+  `RangerClient`. Ends cleanly: the attack ends on the shooter's death, disconnect or change of world, and the
+  entity discards itself on its next tick; a chunk unloading under it removes it and ends the attack.
+- Damage (shares of the full-draw shot): pass 1.2 (direct, each foe once, at most 8), breath 0.9 (in sight, pushed),
+  bursts 0.8 (once for all six). Bosses: 60 % and never pushed.
+
+### Synergy hooks
+
+`ranger/core/TideSynergy`: `register(Augment)` lets a future system (Living Projectiles) change a released arrow's
+traits by its `Arrow`; at most `MAX_AUGMENTS`, and the result is capped against the arrow's own traits (damage and
+size ≤ 1.5×, extra projectiles ≤ 8). `fusionBoost(requested)` clamps a Bubble Fusion multiplier to 1..1.5.

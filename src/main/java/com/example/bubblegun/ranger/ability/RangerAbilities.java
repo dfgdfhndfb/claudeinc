@@ -26,6 +26,8 @@ public final class RangerAbilities {
             Map.entry("draconic_cataclysm", new CinematicSpecial(SpecialKind.BUBBLE_ARMAGEDDON)),
             Map.entry("sovereign_handcannon", new CinematicSpecial(SpecialKind.GATE_OF_BUBBLES)),
             Map.entry("bubble_singularity_cannon", new CinematicSpecial(SpecialKind.INFINITY_BUBBLE)),
+            // Leviathan Tide at full draw, and the hooks other systems may change its arrows through.
+            Map.entry("divine_tidebreaker", new TidebreakerAbility()),
             // The weapon's fully charged shot at once, piercing everything in its way.
             Map.entry("draconic_obliterator", new PowerAbilities.ChargedSpecial(
                     ProjectileTraits.builder().pierce(64, 0.0f).build(), 1, 0.0f, 1.5f)));

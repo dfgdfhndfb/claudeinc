@@ -39,6 +39,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -238,6 +240,12 @@ public final class RangerCombat {
                 if (SpecialKind.forWeapon(spec.id()).orElse(null) == SpecialKind.GATE_OF_BUBBLES
                         && player.isSneaking()) {
                     SpecialAttacks.cycleGateMode(player, stack);
+                    break;
+                }
+                if (spec.specialAtFullCharge() && !controller.fullyCharged()) {
+                    // The special spends the drawn arrow: without a full draw nothing happens but a hint.
+                    player.sendMessage(Text.translatable("ranger.bubblegun.special_needs_full_draw")
+                            .formatted(Formatting.AQUA), true);
                     break;
                 }
                 RangerAbility ability = RangerAbilities.of(spec.id());

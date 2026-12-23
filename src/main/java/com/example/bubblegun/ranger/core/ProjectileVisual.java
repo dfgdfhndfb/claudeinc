@@ -46,7 +46,13 @@ public enum ProjectileVisual {
     /** Gate of a Thousand Bubbles: a bubble that steers itself after a foe, leaving a rainbow trail. */
     HOMING_BUBBLE,
     /** Gate of a Thousand Bubbles: a bubble that splits in flight into several, each on its own path. */
-    CLUSTER_BUBBLE;
+    CLUSTER_BUBBLE,
+    /** Divine Tidebreaker, up to 40 % draw: an elongated water arrow in a bubble sheath, a thin rainbow trail. */
+    TIDE_ARROW,
+    /** Divine Tidebreaker, 40–80 % draw: a rainbow-shelled arrow that bursts in a small blast of bubbles. */
+    PRISMATIC_TIDE,
+    /** Divine Tidebreaker, 80–99 % draw: a dense dark-blue arrow, fast and piercing, with a narrow energy trail. */
+    ABYSSAL_PIERCE;
 
     private static final ProjectileVisual[] VALUES = values();
 
