@@ -164,6 +164,11 @@ public abstract class ActiveUltimate {
         return age;
     }
 
+    /** Whether the ultimates may leave soap puddles ({@link UltimateConfig.World#puddles}). */
+    protected static boolean puddles() {
+        return UltimateConfig.get().world.puddles;
+    }
+
     /** Tells listeners ({@link UltimateEvents#IMPACT}) that it struck hard somewhere. */
     protected final void impact(Vec3d at, double radius) {
         UltimateEvents.IMPACT.invoker().onImpact(this, at, radius);
@@ -343,8 +348,12 @@ public abstract class ActiveUltimate {
         if (ground != null && rules.crater() > 0.0) {
             CraterShape shape = new CraterShape(rules.crater(), rules.crater() * 0.55, rules.crater() * 0.6,
                     tier == 1 ? 0.7 : 0.9, random.nextLong());
-            Craters.blast(world, owner, ground, shape, () -> SoapPuddles.spread(world, at, rules.puddle()));
-        } else if (rules.puddle() > 0.0) {
+            Craters.blast(world, owner, ground, shape, () -> {
+                if (puddles()) {
+                    SoapPuddles.spread(world, at, rules.puddle());
+                }
+            });
+        } else if (rules.puddle() > 0.0 && puddles()) {
             SoapPuddles.spread(world, at, rules.puddle());
         }
         if (rules.children() <= 0) {
@@ -387,7 +396,9 @@ public abstract class ActiveUltimate {
             int strike = newStrike();
             for (Vec3d spot : spots) {
                 blast(strike, spot.add(0.0, 0.3, 0.0), BLOOM_RADIUS, damage, 0.0, 0.0);
-                SoapPuddles.placeTrail(world, BlockPos.ofFloored(spot));
+                if (puddles()) {
+                    SoapPuddles.placeTrail(world, BlockPos.ofFloored(spot));
+                }
             }
         });
     }

@@ -104,8 +104,10 @@ public final class BubbleApocalypse extends ActiveUltimate {
     private void impact() {
         send(UltimateStage.IMPACT, target, new Vec3d(0.0, 1.0, 0.0), 0, (float) config.blastRadius);
         blast(newStrike(), target.add(0.0, 1.0, 0.0), config.blastRadius, config.damage, config.knockback, 1.0);
-        SoapPuddles.launchBlobs(world, target.add(0.0, 1.0, 0.0), BLAST_BLOBS, owner);
-        double scale = config.puddleScale;
+        if (puddles()) {
+            SoapPuddles.launchBlobs(world, target.add(0.0, 1.0, 0.0), BLAST_BLOBS, owner);
+        }
+        double scale = puddles() ? config.puddleScale : 0.0;
         Runnable afterCrater = () -> {
             SoapPuddles.spread(world, target, 4.5 * scale);
             // Satellite pools round the rim, some joined to the centre by the spill.

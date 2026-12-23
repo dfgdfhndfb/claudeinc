@@ -158,8 +158,10 @@ public final class AbyssalSingularity extends ActiveUltimate {
         Vec3d up = new Vec3d(0.0, 1.0, 0.0);
         send(UltimateStage.ERUPTION, centre, up, 0, (float) config.blastRadius);
         blast(newStrike(), centre, config.blastRadius, config.damage, config.knockback, 0.8);
-        SoapPuddles.launchBlobs(world, centre, 10, owner);
-        double scale = config.puddleScale;
+        if (puddles()) {
+            SoapPuddles.launchBlobs(world, centre, 10, owner);
+        }
+        double scale = puddles() ? config.puddleScale : 0.0;
         Runnable afterCrater = () -> {
             SoapPuddles.spread(world, target, 3.5 * scale);
             int wet = Spills.spill(world, target.add(0.0, 0.5, 0.0), (int) Math.round(config.spillCells * scale),
