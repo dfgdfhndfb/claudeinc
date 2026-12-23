@@ -10644,5 +10644,398 @@
         "stream": false
       }
     ]
+  },
+  "ultimate.ocean_god.activation": {
+    "subtitle": "subtitles.bubblegun.ultimate.ocean_god.activation",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ocean_god/activation_1",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:ultimate/ocean_god/activation_2",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ultimate.ocean_god.charge": {
+    "subtitle": "subtitles.bubblegun.ultimate.ocean_god.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ocean_god/charge",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ultimate.ocean_god.formation": {
+    "subtitle": "subtitles.bubblegun.ultimate.ocean_god.formation",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ocean_god/formation",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "ultimate.ocean_god.motion": {
+    "subtitle": "subtitles.bubblegun.ultimate.ocean_god.motion",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ocean_god/motion",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ultimate.ocean_god.impact": {
+    "subtitle": "subtitles.bubblegun.ultimate.ocean_god.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ocean_god/impact_1",
+        "stream": false,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "bubblegun:ultimate/ocean_god/impact_2",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ultimate.ocean_god.secondary": {
+    "subtitle": "subtitles.bubblegun.ultimate.ocean_god.secondary",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ocean_god/secondary_1",
+        "stream": false,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "bubblegun:ultimate/ocean_god/secondary_2",
+        "stream": false,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "bubblegun:ultimate/ocean_god/secondary_3",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ultimate.ocean_god.ending": {
+    "subtitle": "subtitles.bubblegun.ultimate.ocean_god.ending",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/ocean_god/ending",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ultimate.thousand_gate.activation": {
+    "subtitle": "subtitles.bubblegun.ultimate.thousand_gate.activation",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/thousand_gate/activation",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.thousand_gate.charge": {
+    "subtitle": "subtitles.bubblegun.ultimate.thousand_gate.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/thousand_gate/charge",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ultimate.thousand_gate.formation": {
+    "subtitle": "subtitles.bubblegun.ultimate.thousand_gate.formation",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/thousand_gate/formation_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/thousand_gate/formation_2",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/thousand_gate/formation_3",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.thousand_gate.motion": {
+    "subtitle": "subtitles.bubblegun.ultimate.thousand_gate.motion",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/thousand_gate/motion_1",
+        "stream": false,
+        "attenuation_distance": 24,
+        "pitch": 0.92
+      },
+      {
+        "name": "bubblegun:ultimate/thousand_gate/motion_2",
+        "stream": false,
+        "attenuation_distance": 24,
+        "pitch": 1.0
+      },
+      {
+        "name": "bubblegun:ultimate/thousand_gate/motion_3",
+        "stream": false,
+        "attenuation_distance": 24,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "ultimate.thousand_gate.impact": {
+    "subtitle": "subtitles.bubblegun.ultimate.thousand_gate.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/thousand_gate/impact_1",
+        "stream": false,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "bubblegun:ultimate/thousand_gate/impact_2",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ultimate.thousand_gate.secondary": {
+    "subtitle": "subtitles.bubblegun.ultimate.thousand_gate.secondary",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/thousand_gate/secondary_1",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:ultimate/thousand_gate/secondary_2",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:ultimate/thousand_gate/secondary_3",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ultimate.thousand_gate.ending": {
+    "subtitle": "subtitles.bubblegun.ultimate.thousand_gate.ending",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/thousand_gate/ending",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.heavens_drop.activation": {
+    "subtitle": "subtitles.bubblegun.ultimate.heavens_drop.activation",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/heavens_drop/activation",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ultimate.heavens_drop.charge": {
+    "subtitle": "subtitles.bubblegun.ultimate.heavens_drop.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/heavens_drop/charge",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "ultimate.heavens_drop.formation": {
+    "subtitle": "subtitles.bubblegun.ultimate.heavens_drop.formation",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/heavens_drop/formation",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ultimate.heavens_drop.motion": {
+    "subtitle": "subtitles.bubblegun.ultimate.heavens_drop.motion",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/heavens_drop/motion_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/heavens_drop/motion_2",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/heavens_drop/motion_3",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.heavens_drop.impact": {
+    "subtitle": "subtitles.bubblegun.ultimate.heavens_drop.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/heavens_drop/impact_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/heavens_drop/impact_2",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:ultimate/heavens_drop/impact_3",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.heavens_drop.secondary": {
+    "subtitle": "subtitles.bubblegun.ultimate.heavens_drop.secondary",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/heavens_drop/secondary_1",
+        "stream": false,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "bubblegun:ultimate/heavens_drop/secondary_2",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ultimate.heavens_drop.ending": {
+    "subtitle": "subtitles.bubblegun.ultimate.heavens_drop.ending",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/heavens_drop/ending",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ultimate.abyss_hands.activation": {
+    "subtitle": "subtitles.bubblegun.ultimate.abyss_hands.activation",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/abyss_hands/activation",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ultimate.abyss_hands.charge": {
+    "subtitle": "subtitles.bubblegun.ultimate.abyss_hands.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/abyss_hands/charge",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ultimate.abyss_hands.formation": {
+    "subtitle": "subtitles.bubblegun.ultimate.abyss_hands.formation",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/abyss_hands/formation_1",
+        "stream": false,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "bubblegun:ultimate/abyss_hands/formation_2",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ultimate.abyss_hands.motion": {
+    "subtitle": "subtitles.bubblegun.ultimate.abyss_hands.motion",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/abyss_hands/motion_1",
+        "stream": false,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "bubblegun:ultimate/abyss_hands/motion_2",
+        "stream": false,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "bubblegun:ultimate/abyss_hands/motion_3",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ultimate.abyss_hands.impact": {
+    "subtitle": "subtitles.bubblegun.ultimate.abyss_hands.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/abyss_hands/impact_1",
+        "stream": false,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "bubblegun:ultimate/abyss_hands/impact_2",
+        "stream": false,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "bubblegun:ultimate/abyss_hands/impact_3",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ultimate.abyss_hands.secondary": {
+    "subtitle": "subtitles.bubblegun.ultimate.abyss_hands.secondary",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/abyss_hands/secondary_1",
+        "stream": false,
+        "attenuation_distance": 80
+      },
+      {
+        "name": "bubblegun:ultimate/abyss_hands/secondary_2",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "ultimate.abyss_hands.ending": {
+    "subtitle": "subtitles.bubblegun.ultimate.abyss_hands.ending",
+    "sounds": [
+      {
+        "name": "bubblegun:ultimate/abyss_hands/ending",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

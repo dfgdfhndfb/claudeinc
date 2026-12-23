@@ -1,0 +1,17 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [1.2, 1.6], "texture": "vfx/drop", "material": "translucent", "glow": 1.6, "size": [[0, 0.05], [0.3, 0.12], [1, 0.08]], "color": [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.55, "#40E8D8"], [1, "#1E5AB0"]], "alpha": [[0, 0], [0.2, 0.9], [0.75, 0.9], [1, 0]], "speed": [0.3, 0.6], "direction": [0, 1, 0], "orbit": {"radius": 2.2, "speed": 90}},
+      "count": 14
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": [1.4, 1.8], "size": [[0, 0.05], [0.25, 0.14], [1, 0.12]], "color": "#BFF4FF", "speed": [0.4, 0.8], "direction": [0, 1, 0], "orbit": {"radius": 1.6, "speed": -70}, "thickness": 480, "on_death": "ranger/pop"},
+      "count": 8
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 1.4, "texture": "ultimate/sigil", "material": "emissive", "glow": 2.0, "size": [[0, 0], [0.25, 0.5], [0.8, 0.5], [1, 0]], "color": [[0, "#FFFFFF"], [1, "#40E8D8"]], "speed": [0.05, 0.1], "direction": [0, 1, 0]},
+      "shape": {"type": "ring", "radius": 2.8, "axis": [0, 1, 0]},
+      "count": 6
+    }
+  ]
+}

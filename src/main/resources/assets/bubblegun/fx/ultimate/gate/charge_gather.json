@@ -1,0 +1,17 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.7, "texture": "ultimate/orb", "material": "emissive", "glow": 1.8, "size": [[0, 0.072], [0.6, 0.18], [1, 0]], "color": [[0, "#9AF4FF"], [0.3, "#40E8D8"], [0.55, "#B49CFF"], [0.8, "#FF9FE0"], [1, "#FFE6A0"]], "speed": [12.8571, 14.2857], "direction": "outward", "speed_over_life": [[0, -1], [1, -1]]},
+      "shape": {"type": "sphere", "radius": 10.0, "surface": true},
+      "mode": "stream",
+      "rate": 50,
+      "duration": 0.5
+    },
+    {
+      "particle": {"type": "ribbon", "lifetime": 0.7, "texture": "trail", "material": "emissive", "glow": 1.8, "ribbon": {"length": 12, "width": 0.08}, "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 0.85], [0.7, 0.68], [1, 0]], "speed": [10.9286, 12.2143], "direction": "outward", "speed_over_life": [[0, -1], [1, -1]]},
+      "shape": {"type": "sphere", "radius": 9.0, "surface": true},
+      "count": 4
+    }
+  ],
+  "distortions": [{"shape": "sphere", "radius": 3.0, "strength": [[0, 0.08], [0.5, 0.2], [1, 0.08]], "duration": 0.5, "noise": 0.4}]
+}

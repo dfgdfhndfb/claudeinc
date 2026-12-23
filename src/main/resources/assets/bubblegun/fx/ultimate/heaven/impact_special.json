@@ -1,0 +1,34 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.6, "texture": "ultimate/splash", "material": "translucent", "glow": 1.6, "size": [[0, 0.8], [0.5, 2.6], [1, 3.0]], "color": [[0, "#FFFFFF"], [0.4, "#DDEBFF"], [1, "#C4CEDE"]], "alpha": [[0, 0.85], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.45, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 0.3], [1, 3.6]], "color": "#5ADCEB", "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.6, 1.0], "texture": "droplet", "material": "translucent", "glow": 1.6, "size": [[0, 0.12], [1, 0.06]], "color": [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.55, "#40E8D8"], [1, "#1E5AB0"]], "alpha": [[0, 0.95], [0.8, 0.8], [1, 0]], "speed": [4.0, 8.0], "direction": [0, 1, 0], "spread": 60, "gravity": 12.0, "drag": 1.0, "bounce": 0.3, "collide": true},
+      "count": 14
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": [0.9, 1.6], "size": [[0, 0.048], [0.25, 0.12], [1, 0.102]], "alpha": [[0, 1], [0.85, 1], [1, 0]], "speed": [1.5, 4.0], "direction": "random", "drag": 3.0, "turbulence": 0.8, "gravity": -0.4, "color": "#E0F4FF", "thickness": 520, "on_death": "ranger/pop"},
+      "count": 10
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [1.2, 2.0], "texture": "ultimate/foam_puff", "material": "translucent", "glow": 1.6, "size": [[0, 0.56], [0.25, 1.28], [1, 1.6]], "color": [[0, "#FFFFFF"], [1, "#C4CEDE"]], "alpha": [[0, 0.6], [0.65, 0.42], [1, 0]], "speed": [1.5, 3.5], "direction": "outward", "drag": 1.5, "spin": [-35, 35]},
+      "shape": {"type": "ring", "radius": 0.8, "axis": [0, 1, 0]},
+      "count": 4
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.6, 1.0], "texture": "spark", "material": "emissive", "glow": 2.4, "size": [[0, 0.12], [1, 0]], "color": [[0, "#9AF4FF"], [0.3, "#40E8D8"], [0.55, "#B49CFF"], [0.8, "#FF9FE0"], [1, "#FFE6A0"]], "speed": [0.3, 0.9], "direction": "outward"},
+      "shape": {"type": "cone", "radius": 3.0, "angle": 12.0, "axis": [0, 1, 0]},
+      "mode": "stream",
+      "rate": 14,
+      "duration": 1.5
+    }
+  ],
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 1.0], [1, 7.0]], "strength": [[0, 0.3], [1, 0]], "duration": 0.5, "width": 1.2}],
+  "shake": {"strength": 0.3, "radius": 24, "duration": 0.5}
+}

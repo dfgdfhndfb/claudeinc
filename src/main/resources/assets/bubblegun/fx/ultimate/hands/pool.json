@@ -1,0 +1,13 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "bubble", "lifetime": [0.8, 1.2], "size": [[0, 0.05], [0.3, 0.14], [1, 0.1]], "color": "#7A6AE0", "speed": [0.4, 1.0], "direction": "outward", "thickness": 640, "on_death": "ranger/pop"},
+      "shape": {"type": "cone", "radius": 1.4, "angle": 12.0, "axis": [0, 1, 0]},
+      "count": 3
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.8, "texture": "ultimate/ripple", "material": "emissive", "glow": 1.6, "size": [[0, 0.6], [1, 2.6]], "color": [[0, "#F0C8FF"], [0.5, "#E04ACF"], [1, "#3A1E7A"]], "alpha": [[0, 0.55], [1, 0]]},
+      "count": 1
+    }
+  ]
+}
