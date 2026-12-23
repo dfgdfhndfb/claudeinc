@@ -84,6 +84,23 @@ public final class WaterShapes {
         }
     }
 
+    /**
+     * A path through recorded positions (x, y, z back to back, oldest first): {@code t} 0 at the oldest, 1 at the
+     * newest, straight between them. At least two positions are needed (fewer read as the first two).
+     */
+    public static Path through(double[] points, int count) {
+        int usable = Math.max(2, Math.min(count, points.length / 3));
+        return (t, out) -> {
+            double place = (Double.isFinite(t) ? Math.max(0.0, Math.min(1.0, t)) : 0.0) * (usable - 1);
+            int index = Math.min(usable - 2, (int) Math.floor(place));
+            double within = place - index;
+            for (int axis = 0; axis < 3; axis++) {
+                out[axis] = points[index * 3 + axis] + (points[(index + 1) * 3 + axis] - points[index * 3 + axis])
+                        * within;
+            }
+        };
+    }
+
     /** How many segments a ring of this radius is drawn with. */
     public static int ringSteps(double radius) {
         if (!(radius > 0.0) || !Double.isFinite(radius)) {
