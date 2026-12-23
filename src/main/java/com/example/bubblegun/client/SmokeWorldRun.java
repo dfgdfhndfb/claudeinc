@@ -27,10 +27,12 @@ import net.fabricmc.api.Environment;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.server.integrated.IntegratedServer;
@@ -107,7 +109,7 @@ public final class SmokeWorldRun {
     private static final int WEAPON_SHOT_EVERY = 3;
     private static final int WEAPON_SHOT_DELAY = 4;
 
-    private enum Stage { CREATE, ENTER, SETUP, SHOWCASE, STRESS, QUIET, TIDE_DRAW, ULTIMATE_ARENA, ULTIMATE_MENU,
+    private enum Stage { CREATE, ENTER, GUI_ITEM, SETUP, SHOWCASE, STRESS, QUIET, TIDE_DRAW, ULTIMATE_ARENA, ULTIMATE_MENU,
         APOCALYPSE, SINGULARITY, EXPANSION, TIDE, ULTIMATE_QUIET, DONE }
 
     private static Stage stage = Stage.CREATE;
@@ -154,6 +156,19 @@ public final class SmokeWorldRun {
                     command(client, "time set 6000");
                     command(client, "weather clear");
                     command(client, "bubblegun vfx arena");
+                    // Exercise the exact null-holder GUI renderer path that draws the Tidal Breaker in inventory.
+                    // A crash here catches broken item icons before the artifact is handed to the player.
+                    client.player.getInventory().setStack(0, new ItemStack(WarriorWeapons.TIDAL_BREAKER));
+                    client.setScreen(new InventoryScreen(client.player));
+                    next(Stage.GUI_ITEM);
+                }
+            }
+            case GUI_ITEM -> {
+                if (inStage == 10) {
+                    screenshot(client, "tidal_breaker_inventory");
+                }
+                if (inStage >= 20) {
+                    client.setScreen(null);
                     next(Stage.SETUP);
                 }
             }
