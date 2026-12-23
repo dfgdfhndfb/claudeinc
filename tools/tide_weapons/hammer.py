@@ -44,7 +44,7 @@ NECK_Z = -29.0
 SUPPORT_Z = 5.0
 PRESSURE_Z = (-18.5, -20.0, -21.5, -23.0, -24.5)
 #: The striking faces: the tide face's centre (+y) and the crest's point (-y).
-FACE_Y = 10.0
+FACE_Y = 5.25
 CREST_TIP = (0.0, -13.6, -36.5)
 #: How many Ocean Pressure stacks the gauge shows.
 PRESSURE_STACKS = 5
@@ -104,11 +104,12 @@ def _core(root: Part) -> Part:
     cx, cy, cz = CORE
     head = root.sub("head", CORE)
 
-    # The head is a thick, squared-off frozen parallelepiped, not a round orb. Its translucent water volume,
-    # thin soap-film skin and bright bevels give it depth when seen from every side.
+    # One translucent ice chamber forms the head. The old stacked full-size film and water cuboids
+    # produced three almost coincident outlines and made the hammer look like two models laid over each other.
     head.box(CORE, (19.2, 10.8, 12.4), "ice", inflate=0.02)
-    head.box(CORE, (19.0, 10.55, 12.15), "film", inflate=0.035)
-    head.box(CORE, (18.5, 9.9, 11.5), "clear_water", inflate=-0.02)
+    # Water is a pair of very thin panes on the broad sides, not a second solid volume inside the head.
+    head.box((cx, cy, cz - 6.12), (17.8, 9.35, 0.045), "clear_water")
+    head.box((cx, cy, cz + 6.12), (17.8, 9.35, 0.045), "clear_water")
     for sx in (-1, 1):
         for sy in (-1, 1):
             head.span((cx + sx * 9.35, cy + sy * 5.15, cz - 5.85),
@@ -194,10 +195,11 @@ def _tide(head: Part) -> None:
     """The main striking face: a broad frozen plate with a raised wave glyph and small ice-coral branches."""
     cx, cy, cz = CORE
     tide = head.sub("tide", (cx, cy + 2.8, cz))
-    tide.box((cx, cy + 4.8, cz), (10.5, 1.0, 10.8), "ice", inflate=0.04)
-    tide.box((cx, cy + 5.15, cz), (9.9, 0.28, 10.2), "liquid", inflate=0.02)
-    tide.box((cx, cy + 5.32, cz), (10.2, 0.16, 10.5), "film", inflate=0.02)
-    tide.ring((cx, cy + 5.42, cz), 4.4, 0.24, 0.18, "rainbow", axis="y", count=16, seed=7)
+    # One load-bearing impact plate, joined into the chamber, with a single inset water face.
+    # The face is aligned to the head's +y surface; it is not a second plate suspended several blocks away.
+    tide.box((cx, cy + 4.8, cz), (16.8, 1.0, 11.4), "ice", inflate=0.025)
+    tide.box((cx, cy + 5.25, cz), (15.8, 0.045, 10.4), "clear_water")
+    tide.ring((cx, cy + 5.34, cz), 4.9, 0.22, 0.16, "rainbow", axis="y", count=16, seed=7)
     face = tide.sub("face", (cx, FACE_Y - 1.0, cz))
     face.box((cx, FACE_Y + 0.08, cz), (15.4, 0.62, 9.8), "ice", inflate=0.06)
     face.box((cx, FACE_Y + 0.38, cz), (14.6, 0.20, 9.0), "clear_water", inflate=0.015)
@@ -246,10 +248,10 @@ def _crest(head: Part) -> None:
     """The reverse striking face: a heavy ice collar with a fan of frozen coral and a curled wave underneath."""
     cx, cy, cz = CORE
     crest = head.sub("crest", (cx, cy - 2.6, cz))
-    crest.box((cx, cy - 4.8, cz), (14.8, 1.0, 8.8), "ice", inflate=0.06)
-    crest.box((cx, cy - 5.12, cz), (14.0, 0.22, 8.0), "clear_water", inflate=0.02)
-    crest.box((cx, cy - 5.28, cz), (14.2, 0.14, 8.4), "film", inflate=0.02)
-    crest.ring((cx, cy - 5.38, cz), 3.3, 0.22, 0.18, "trim", axis="y", count=14)
+    # Matching reverse impact plate: one structural layer and one thin water inset, no stacked shells.
+    crest.box((cx, cy - 4.8, cz), (16.8, 1.0, 11.4), "ice", inflate=0.025)
+    crest.box((cx, cy - 5.34, cz), (15.8, 0.045, 10.4), "clear_water")
+    crest.ring((cx, cy - 5.42, cz), 4.9, 0.22, 0.16, "trim", axis="y", count=16)
     # Five large frozen coral teeth make the lower striking edge visibly crystalline.
     spikes = ((0.0, 0.0, 8.0, 3.0, 180.0, 0.0), (0.0, -2.6, 6.0, 2.1, 148.0, 0.0),
               (0.0, 2.6, 5.4, 2.0, 214.0, 0.0), (1.7, -0.4, 4.2, 1.5, 180.0, -26.0),
