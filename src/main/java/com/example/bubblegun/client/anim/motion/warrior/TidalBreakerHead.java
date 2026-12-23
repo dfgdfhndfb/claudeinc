@@ -6,7 +6,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * What the Tidal Breaker's head does, on top of how the hammer is swung ({@link TidalBreakerMotion}): its detailed
  * model ({@code geo/warrior/tidal_breaker}, made by {@code tools/tide_weapons/hammer.py}) has animations of its own
- * ({@code animation.warrior.tidal_breaker.<name>}): the core's whirlpool and lights, the orbiting bubbles, the
+ * ({@code animation.warrior.tidal_breaker.<name>}): the core's whirlpool and lights, the fish and bubbles inside its water chamber, the
  * breathing water, the pressure gauge. This picks which one a move plays and keeps the shown Ocean Pressure moving
  * smoothly towards the real one. Pure: unit-tested without the game.
  */
