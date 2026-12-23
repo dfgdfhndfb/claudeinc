@@ -852,5 +852,7 @@
   "command.bubblegun.fx.shake_off": "Тряска камеры выключена (/bubblefx toggle shake)",
   "command.bubblegun.fx.settings": "Эффекты: %s",
   "command.bubblegun.fx.list": "Эффектов: %s — %s",
-  "command.bubblegun.fx.stats": "Частицы %s/%s, эффектов играет %s, файлов эффектов %s; %s; постобработка %s"
+  "command.bubblegun.fx.stats": "Частицы %s/%s, эффектов играет %s, файлов эффектов %s; %s; постобработка %s",
+  "item.bubblegun.tidal_breaker": "Приливный разрушитель",
+  "item.bubblegun.tidal_breaker.tooltip": "Abyssal Tide Core • Ocean Pressure • World Tidebreaker"
 }
