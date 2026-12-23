@@ -156,6 +156,17 @@ public abstract class WeaponMotion {
         firstPersonClips.put(move, firstPerson);
     }
 
+    /**
+     * A clip played instead of the move's own for this input, in third or first person, or null for the move's own.
+     * It runs on its own clock (not stretched to the move's length), so a weapon can play a longer gesture of its
+     * own under a held move (the Tidal Breaker's World Tidebreaker under {@link WarriorMove#CHARGE}). None by
+     * default.
+     */
+    @Nullable
+    protected Clip variant(Input input, boolean firstPerson) {
+        return null;
+    }
+
     /** The idle, walking or sprinting pose in third person (right-handed). */
     protected abstract void restThirdPerson(Input input, Pose out);
 
@@ -695,9 +706,18 @@ public abstract class WeaponMotion {
         return t * t * (3.0 - 2.0 * t);
     }
 
-    private static void play(Map<WarriorMove, Clip> clips, Input input, Pose out) {
+    private void play(Map<WarriorMove, Clip> clips, Input input, Pose out) {
         WarriorMove move = input.move();
-        Clip clip = move == null ? null : clips.get(move);
+        if (move == null) {
+            return;
+        }
+        Clip own = variant(input, clips == firstPersonClips);
+        if (own != null) {
+            // A variant runs on its own clock: its timing is its own, not the move's.
+            own.apply(out, Math.min(input.elapsed(), own.length()));
+            return;
+        }
+        Clip clip = clips.get(move);
         if (clip == null) {
             return;
         }

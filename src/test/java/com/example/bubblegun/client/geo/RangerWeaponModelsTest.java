@@ -37,13 +37,15 @@ class RangerWeaponModelsTest {
             "harpoon", "dragon_bolt", "star", "bubble_bee", "foam_hound", "jellyfish", "soapworm_head",
             "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun", "singularity_core",
             "portal_ring", "tidebreaker_spear", "gate_lance", "gate_prism_orb", "gate_abyss_sphere", "gate_foam_bomb",
-            "gate_homing_bubble", "gate_cluster_bubble");
+            "gate_homing_bubble", "gate_cluster_bubble", "tide_arrow", "prismatic_tide", "abyssal_pierce",
+            "leviathan_head", "leviathan_segment", "leviathan_tail");
     /**
      * Bones whose scale shows or hides them (0 is hidden): bolts and arrows, magazines swapped on a reload, rounds,
-     * lamps, eyes (they blink shut), the serpent's arc and the glow of a bowstring that lights as it is drawn.
+     * lamps, eyes (they blink shut), the serpent's arc, the glow of a bowstring that lights as it is drawn, and the
+     * Divine Tidebreaker's draw stages ({@code stage_*}) and Leviathan structure ({@code unfold_*}).
      */
     private static final List<String> SHOWN_BY_SCALE = List.of("arrow", "magazine", "mag_round_", "charge_",
-            "mode_light_", "eye_", "arc", "glow_string");
+            "mode_light_", "eye_", "arc", "glow_string", "stage_", "unfold_");
 
     private static GeoModel load(String folder, String name, List<String> warnings) throws IOException {
         Path geo = ASSETS.resolve("geo/" + folder + name + ".geo.json");
@@ -332,6 +334,60 @@ class RangerWeaponModelsTest {
         GeoModel arrow = load("ranger/projectile/", "foam_arrow", new ArrayList<>());
         assertTrue(extent(spear, 2) > extent(arrow, 2) * 0.8f && extent(spear, 0) > extent(arrow, 0) * 2.0f,
                 "the spear is far bulkier than an arrow before its own scale of two");
+    }
+
+    /** The scale (x) a track of an animation gives a bone at a time, or 1 if the animation does not scale it. */
+    private static float scaleAt(GeoAnimation animation, String bone, float seconds) {
+        float[] sample = new float[3];
+        for (BoneAnimation track : animation.bones()) {
+            if (track.bone().equals(bone) && track.scale() != null) {
+                track.scale().sample(seconds, sample);
+                return sample[0];
+            }
+        }
+        return 1.0f;
+    }
+
+    /** The first moment (of 100 steps) an animation shows a bone at least half grown, or NaN if it never does. */
+    private static float shownFrom(GeoAnimation animation, String bone) {
+        for (int step = 0; step <= 100; step++) {
+            float seconds = animation.length() * step / 100.0f;
+            if (scaleAt(animation, bone, seconds) >= 0.5f) {
+                return seconds;
+            }
+        }
+        return Float.NaN;
+    }
+
+    @Test
+    void theTidebreakersDrawStagesAppearInOrderAndItsSpecialUnfolds() throws IOException {
+        GeoModel model = load("ranger/", "divine_tidebreaker", new ArrayList<>());
+        Map<String, GeoAnimation> animations = animations("ranger/divine_tidebreaker", new ArrayList<>());
+        GeoAnimation draw = animations.get("animation.ranger.divine_tidebreaker.draw");
+        assertNotNull(draw, "the Tidebreaker has its draw");
+        List<String> stages = List.of("stage_drops", "stage_bubbles_top", "stage_threads_top", "stage_rings",
+                "stage_segments_top", "stage_membrane_top");
+        float before = -1.0f;
+        for (String stage : stages) {
+            assertTrue(model.hasBone(stage), "the bow has " + stage);
+            assertTrue(scaleAt(draw, stage, 0.0f) < 0.01f, stage + " is hidden at rest");
+            float shown = shownFrom(draw, stage);
+            assertTrue(shown > before, stage + " appears after the stage before it (at " + shown + " s)");
+            before = shown;
+        }
+        for (String stage : stages.subList(1, stages.size())) {
+            assertTrue(scaleAt(draw, stage, draw.length()) > 0.9f, stage + " is shown at full draw");
+        }
+        assertTrue(scaleAt(draw, "stage_drops", draw.length()) < 0.1f, "the drops have gathered into the core");
+        assertEquals(model.boneIndex("string_top"), model.bone(model.boneIndex("stage_threads_top")).parent(),
+                "the threads bend with the string");
+        GeoAnimation special = animations.get("animation.ranger.divine_tidebreaker.special");
+        assertNotNull(special, "the Tidebreaker has its Leviathan Tide");
+        for (String part : List.of("unfold_petals", "unfold_jaw_top", "unfold_jaw_bottom")) {
+            assertTrue(model.hasBone(part), "the bow has " + part);
+            assertTrue(scaleAt(special, part, 0.0f) < 0.01f, part + " is folded away at the start");
+            assertTrue(scaleAt(special, part, special.length() * 0.5f) > 0.9f, part + " opens through the special");
+        }
     }
 
     @Test

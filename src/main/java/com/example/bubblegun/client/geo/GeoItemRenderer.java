@@ -19,7 +19,9 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * An item drawn with a Bedrock model, in every place an item is shown: in the hands in first and third person, in
@@ -61,6 +63,7 @@ public final class GeoItemRenderer implements BuiltinItemRendererRegistry.Dynami
     }
 
     private final AnchorSink sink = new AnchorSink();
+    private final Map<GeoModel, GeoPose> stillPoses = new WeakHashMap<>();
     private final Identifier modelId;
     private final Identifier texture;
     @Nullable
@@ -96,6 +99,9 @@ public final class GeoItemRenderer implements BuiltinItemRendererRegistry.Dynami
             animator.animate(state, living, stack);
             pose = state.pose(MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true));
             animator.adjust(pose, model, living, stack);
+        } else if (animator != null) {
+            pose = stillPose(model);
+            animator.still(pose, model, stack);
         }
         GeoRenderer.Detail detail = GeoRenderer.Detail.FULL;
         if (pose != null && animator != null && !mode.isFirstPerson() && FxFrame.inWorld()) {
@@ -114,6 +120,17 @@ public final class GeoItemRenderer implements BuiltinItemRendererRegistry.Dynami
         GeoRenderer.render(model, pose, skin, null, matrices, consumers, light, overlay, 0xFFFFFFFF, detail);
         matrices.pop();
         sink.holder = null;
+    }
+
+    /** A pose at rest for an item nobody animates, one per model, reused frame to frame. */
+    private GeoPose stillPose(GeoModel model) {
+        GeoPose pose = stillPoses.get(model);
+        if (pose == null || pose.size() != model.boneCount()) {
+            pose = new GeoPose(model.boneCount());
+            stillPoses.put(model, pose);
+        }
+        pose.reset();
+        return pose;
     }
 
     /** Who holds the item being drawn in a hand, if known. */
