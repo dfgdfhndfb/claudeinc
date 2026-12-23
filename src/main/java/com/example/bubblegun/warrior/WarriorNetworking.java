@@ -1,5 +1,6 @@
 package com.example.bubblegun.warrior;
 
+import com.example.bubblegun.warrior.tide.TidalBreakerPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -15,6 +16,7 @@ public final class WarriorNetworking {
         PayloadTypeRegistry.playS2C().register(WarriorAnimationPayload.ID, WarriorAnimationPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(WarriorStatePayload.ID, WarriorStatePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(WarriorShakePayload.ID, WarriorShakePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(TidalBreakerPayload.ID, TidalBreakerPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(WarriorActionPayload.ID, (payload, context) -> {
             WarriorAction action = WarriorAction.byIndex(payload.action());
             if (action != null) {
