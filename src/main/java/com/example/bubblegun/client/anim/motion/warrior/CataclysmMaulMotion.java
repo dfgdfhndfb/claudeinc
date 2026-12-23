@@ -16,6 +16,14 @@ public final class CataclysmMaulMotion extends WeaponMotion {
 
     public static final CataclysmMaulMotion INSTANCE = new CataclysmMaulMotion();
 
+    /**
+     * A separate instance for another weapon that shares this motion's choreography.
+     * Each WeaponMotion is bound to exactly one weapon spec and its own model anchors.
+     */
+    public static CataclysmMaulMotion create() {
+        return new CataclysmMaulMotion();
+    }
+
     private static final float WALK_FREQUENCY = 0.6662f;
     /**
      * At rest the maul lies on top of the shoulder, its head up behind it: the hand is raised in front of the
