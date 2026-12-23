@@ -106,7 +106,8 @@ public final class TideSynergies {
             Vec3d spot = Vec3d.ofBottomCenter(cell);
             TideMessages.send(player, TideStage.SYNERGY_JET, spot, index, (float) JET_RADIUS);
             TideHits.blast(player, WarriorMove.SPECIAL, spot.add(0.0, 0.8, 0.0), JET_RADIUS, JET, new HashSet<>());
-            WarriorFx.burst(world, spot.add(0.0, 0.8, 0.0), ParticleTypes.SPLASH, 10, 0.3, 0.3);
+            WarriorFx.groundBurst(world, spot, JET_RADIUS, 1, player.getRandom().nextLong());
+            WarriorFx.burst(world, spot.add(0.0, 0.12, 0.0), ParticleTypes.SPLASH, 3, 0.1, 0.07);
         }
         if (UltimateConfig.get().world.puddles) {
             SoapPuddles.spread(world, at, Math.min(FOAM_MAX, FOAM_BASE + wet.size() * FOAM_PER_CELL));
