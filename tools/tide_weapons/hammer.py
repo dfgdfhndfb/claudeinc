@@ -15,7 +15,7 @@ Bones that move (``animation.warrior.tidal_breaker.<name>``):
 * ``core`` (the Abyssal Tide Core at ``CORE``): the shell sphere ``orb_tide_shell`` round the heart
   ``orb_core_tide``; inside, ``whirl`` (a whirlpool of three spiral arms in the flanks' plane, turning about x) and
   ``line_0`` / ``line_1`` (rings of light turning on the core);
-* ``orbit`` (turning about y round the core) with ``float_0..3`` (small bubbles);
+* three small fish and trapped bubbles inside the translucent head chamber;
 * ``tide`` and ``crest`` (the two sections, each pivoting where it leaves the core) with their water layers
   ``liquid_tide`` / ``liquid_crest``, the face ``face`` and the spikes ``crystal_crest_<n>``;
 * ``pressure_0..4``: the Ocean Pressure gauge, five rings of water round the neck of the shaft (see ``pressure``);
