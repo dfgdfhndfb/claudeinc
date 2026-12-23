@@ -112,7 +112,7 @@ public final class TidalBreakerVisuals implements WarriorWeaponRenderer.Detailed
                 WarriorAnimations.play(entity, WarriorMove.CHARGE, TidalBreakerMotion.WORLD_POWER);
                 WORLD_RUNS.add(entity.getId());
                 if (own) {
-                    WarriorInput.holdFor(client.player, TidalBreakerMotion.WORLD_TICKS);
+                    WarriorInput.holdFor(client.player, Math.round(TidalBreakerMotion.WORLD_TICKS));
                 }
             }
             case WORLD_CANCEL -> {
@@ -120,7 +120,7 @@ public final class TidalBreakerVisuals implements WarriorWeaponRenderer.Detailed
                     WarriorAnimations.play(entity, WarriorMove.CANCEL, 0.0f);
                 }
                 if (own) {
-                    WarriorInput.endHold(client.player);
+                    WarriorInput.releaseHold(client.player);
                 }
             }
             case TIDAL_RAISE -> joinAtImpact(entity, WarriorMove.SPECIAL);
