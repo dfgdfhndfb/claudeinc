@@ -981,9 +981,13 @@ public final class UltimateVfx implements FxGeometry {
 
     /** A cascade bubble's colour: one of four per ultimate. */
     private static int variantColor(UltimateKind kind, int variant) {
-        int[] apocalypse = {0xFF6FE6FF, 0xFFFFB0C8, 0xFF3FE0C8, 0xFFB98CFF};
-        int[] singularity = {0xFFB46BFF, 0xFF46F0E0, 0xFFFF7AD0, 0xFF7A8CFF};
-        int[] colors = kind == UltimateKind.BUBBLE_APOCALYPSE ? apocalypse : singularity;
+        int[] colors = switch (kind) {
+            case BUBBLE_APOCALYPSE -> new int[] {0xFF6FE6FF, 0xFFFFB0C8, 0xFF3FE0C8, 0xFFB98CFF};
+            case OCEAN_GOD -> new int[] {0xFF40E8D8, 0xFF5ADCEB, 0xFFF2F6FF, 0xFF2A6AD0};
+            case THOUSAND_GATE -> new int[] {0xFFEAF6FF, 0xFF5ADCEB, 0xFFFF9FE0, 0xFFB49CFF};
+            case HEAVENS_DROP -> new int[] {0xFF9AF4FF, 0xFFC4CEDE, 0xFFF2F6FF, 0xFF5ADCEB};
+            default -> new int[] {0xFFB46BFF, 0xFF46F0E0, 0xFFFF7AD0, 0xFF7A8CFF};
+        };
         return colors[Math.floorMod(variant, colors.length)];
     }
 

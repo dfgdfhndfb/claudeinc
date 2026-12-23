@@ -1,68 +1,61 @@
 package com.example.bubblegun.client.ultimate.expansion;
 
-import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.client.fx.render.FxGeometry;
 import com.example.bubblegun.client.ultimate.logic.ExpansionDetail;
 import com.example.bubblegun.client.ultimate.logic.HandsShapes;
 import com.example.bubblegun.client.ultimate.logic.PhaseClock;
 import com.example.bubblegun.ultimate.UltimateConfig;
+import com.example.bubblegun.ultimate.core.HandAction;
 import com.example.bubblegun.ultimate.core.HandsTimeline;
+import com.example.bubblegun.ultimate.entity.AbyssHandEntity;
 import com.example.bubblegun.ultimate.net.UltimatePlanPayload;
 import com.example.bubblegun.ultimate.net.UltimateStagePayload;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Hands of the Abyss — the Grasp of the Deep, as this client draws it: the dark circles under the chosen foes
  * (from the cast's plan records: where, how wide, when each hand rises), the splash as each hand bursts out, the
- * liquid round every hand while it stands (foam at its base, bubbles rising inside it, drips off its fingers; the
- * hands themselves are entities drawn by their own model), the big bubbles a hand dissolves into when it breaks,
- * and the final clutch and crush timed with {@link HandsTimeline} (the server's own timing). The stages' particles
- * and sounds come from {@code vfx/projectile/ultimate/abyss_hands.json}.
- *
- * <p>Hand entities ({@code bubblegun:abyss_hand}) are recognised by their type and belong to the cast whose area
- * they stand in; until they have loaded on this client, the liquid is drawn round where their circle said they
- * would rise.
+ * liquid round every hand while it stands (foam at its base, bubbles rising inside it, drips off its fingers), a
+ * splash where a hand slams, spray where it throws, the big bubbles it dissolves into when it breaks, and the final
+ * clutch and crush timed with {@link HandsTimeline} (the server's own timing). The hands themselves are
+ * {@link AbyssHandEntity}s drawn by their model; their tracked action ({@link HandAction}) times the liquid's
+ * moments. The stages' particles and sounds come from {@code vfx/projectile/ultimate/abyss_hands.json}.
  */
 @Environment(EnvType.CLIENT)
 final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
 
-    /** The hand entity's type. */
-    static final Identifier HAND_TYPE = Identifier.of(BubbleGunMod.MOD_ID, "abyss_hand");
     /** How far from the camera a cast is drawn, blocks. */
     private static final double REACH = 160.0;
-    /** A hand stands about this tall at scale 1 (the contract: 5 blocks), for circles whose hand is not loaded. */
-    private static final double HAND_HEIGHT = 5.0;
-    private static final double HAND_WIDTH = 1.8;
-    /** A hand entity belongs to a cast if it stands within its area plus this, blocks. */
-    private static final double AREA_SLACK = 6.0;
-    /** A hand entity belongs to a circle if it stands within this of its centre, blocks. */
-    private static final double MARK_SLACK = 2.5;
     /** A circle opens over this many ticks; the splash of a rising hand lasts {@link #SPLASH_TICKS}. */
     private static final double OPEN_TICKS = 8.0;
     private static final double SPLASH_TICKS = 20.0;
     /** A circle keeps showing this long after its hand rose, ticks (its pool fades under the hand). */
     private static final double CIRCLE_AFTER_RISE = 10.0;
-    /** The most circles and dissolving hands one cast keeps. */
+    /** The slam's palm meets the ground, the clash's hands meet and the throw lets go this far in, ticks. */
+    private static final int SLAM_HIT = 5;
+    private static final int CLASH_HIT = 5;
+    private static final int THROW_RELEASE = 6;
+    /** The most circles and moments one cast keeps. */
     private static final int MAX_MARKS = 64;
-    private static final int MAX_DISSOLVES = 32;
-    /** A dissolving hand is drawn for this long, seconds. */
-    private static final float DISSOLVE_SECONDS = 4.0f;
+    private static final int MAX_MOMENTS = 48;
+    /** A moment (splash, spray, dissolving hand) is drawn for this long, seconds. */
+    private static final float MOMENT_SECONDS = 4.0f;
     /** Pool particles every this many ticks per circle; drips from each hand every this many. */
     private static final int POOL_EVERY = 6;
     private static final int DRIP_EVERY = 5;
 
     /** Hand entities seen on this client and not yet gone. */
-    private final List<Entity> hands = new ArrayList<>();
+    private final List<AbyssHandEntity> hands = new ArrayList<>();
 
     @Override
     Cast create(UltimateStagePayload payload, float now) {
@@ -74,14 +67,14 @@ final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
         return REACH;
     }
 
-    /** A hand entity came into the client's world. */
+    /** An entity came into the client's world: hands are kept for their casts. */
     void onEntity(Entity entity) {
-        if (HAND_TYPE.equals(Registries.ENTITY_TYPE.getId(entity.getType())) && !hands.contains(entity)) {
-            hands.add(entity);
+        if (entity instanceof AbyssHandEntity hand && !hands.contains(hand)) {
+            hands.add(hand);
         }
     }
 
-    /** Forgets hands that are gone (each cast has seen them go in its own tick first). */
+    /** Forgets hands that are gone. */
     void forgetGone() {
         hands.removeIf(Entity::isRemoved);
     }
@@ -95,8 +88,22 @@ final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
     record Mark(Vec3d at, double radius, int role, int riseTick, double arrived) {
     }
 
-    /** A hand that broke, dissolving where it stood. */
-    record Dissolve(Vec3d base, double height, double width, float time) {
+    /** What kind of liquid moment a hand made. */
+    enum MomentKind { SPLASH, SPRAY, DISSOLVE }
+
+    /**
+     * A moment of a hand's liquid: a splash where it slammed, spray where it threw, big bubbles where it broke.
+     *
+     * @param at        where (the ground for splashes and dissolving, the palm for spray)
+     * @param direction which way the spray flies (zero for the others)
+     * @param size      the splash's radius, or the dissolving hand's height
+     * @param width     the dissolving hand's width
+     */
+    record Moment(MomentKind kind, Vec3d at, Vec3d direction, double size, double width, float time) {
+    }
+
+    /** What a hand was last seen doing, to notice when it starts something new. */
+    private record Seen(HandAction action, int start, boolean played) {
     }
 
     /** One Hands of the Abyss cast. */
@@ -104,18 +111,18 @@ final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
         final Vec3d centre;
         final HandsTimeline timeline;
         final List<Mark> marks = new ArrayList<>();
-        final List<Dissolve> dissolves = new ArrayList<>();
-        /** The hands this cast saw standing last tick, with where they stood. */
-        final List<Entity> standing = new ArrayList<>();
-        final List<Vec3d> standingAt = new ArrayList<>();
-        private final List<Entity> known;
+        final List<Moment> moments = new ArrayList<>();
+        /** This cast's hands standing now. */
+        final List<AbyssHandEntity> standing = new ArrayList<>();
+        private final Map<Integer, Seen> seen = new HashMap<>();
+        private final List<AbyssHandEntity> known;
         @Nullable
         Event clutched;
         @Nullable
         Event crushed;
         boolean shaken;
 
-        Cast(UltimateStagePayload payload, float now, List<Entity> known) {
+        Cast(UltimateStagePayload payload, float now, List<AbyssHandEntity> known) {
             super(payload, now, new PhaseClock(0, 1, 2, 3, 4));
             this.known = known;
             this.centre = new Vec3d(payload.x(), payload.y(), payload.z());
@@ -158,20 +165,17 @@ final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
                     ? Math.max(1.0, clutched.value()) : timeline.radius() * 0.67;
         }
 
-        /** Whether a hand entity stands in this cast's area. */
-        boolean owns(Entity hand) {
-            double reach = timeline.radius() + AREA_SLACK;
-            return hand.getPos().squaredDistanceTo(centre) <= reach * reach;
-        }
-
-        /** Whether a loaded hand stands on a circle. */
-        boolean handOn(Mark mark) {
-            for (Entity hand : standing) {
-                if (hand.getPos().squaredDistanceTo(mark.at()) <= MARK_SLACK * MARK_SLACK) {
-                    return true;
-                }
+        /** The angles of the hands round the centre: where this cast's hands stand, or the server's ring. */
+        double[] angles() {
+            if (standing.isEmpty()) {
+                return HandsShapes.ringAngles(Math.max(1, timeline.hands()), seed);
             }
-            return false;
+            double[] angles = new double[standing.size()];
+            for (int index = 0; index < angles.length; index++) {
+                Vec3d at = standing.get(index).getPos();
+                angles[index] = Math.atan2(at.z - centre.z, at.x - centre.x);
+            }
+            return angles;
         }
 
         @Override
@@ -192,27 +196,15 @@ final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
         void tick(MinecraftClient client, float now, ExpansionDetail detail) {
             double ticks = ticks(now);
             long tick = (long) ticks;
-            // Hands that went since last tick: broken ones dissolve (the clutch's hands sink instead).
-            for (int index = 0; index < standing.size(); index++) {
-                Entity hand = standing.get(index);
-                if (hand.isRemoved() && ticks < timeline.clutchTick() && dissolves.size() < MAX_DISSOLVES) {
-                    Vec3d base = standingAt.get(index);
-                    dissolves.add(new Dissolve(base, Math.max(1.0, hand.getHeight()), Math.max(0.5, hand.getWidth()),
-                            now));
-                    ExpansionFx.spawn("hands/break", base.add(0.0, hand.getHeight() * 0.5, 0.0),
-                            (float) Math.max(0.6, hand.getHeight() / HAND_HEIGHT), detail);
-                    ExpansionFx.sound("abyss_hands.impact", base, 0.8f, 1.2f);
-                }
-            }
-            dissolves.removeIf(dissolve -> now - dissolve.time() > DISSOLVE_SECONDS);
+            moments.removeIf(moment -> now - moment.time() > MOMENT_SECONDS);
             standing.clear();
-            standingAt.clear();
-            for (Entity hand : known) {
-                if (!hand.isRemoved() && owns(hand)) {
+            for (AbyssHandEntity hand : known) {
+                if (!hand.isRemoved() && hand.castId() == id) {
                     standing.add(hand);
-                    standingAt.add(hand.getPos());
+                    watch(hand, now, detail);
                 }
             }
+            seen.keySet().removeIf(handId -> standing.stream().noneMatch(hand -> hand.getId() == handId));
             for (Mark mark : marks) {
                 if (ticks < mark.riseTick() && (tick + mark.riseTick()) % POOL_EVERY == 0) {
                     ExpansionFx.spawn("hands/pool", mark.at().add(0.0, 0.1, 0.0), (float) (mark.radius() / 1.8),
@@ -225,9 +217,10 @@ final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
                 }
             }
             if (tick % DRIP_EVERY == 0) {
-                for (Entity hand : standing) {
-                    ExpansionFx.spawn("hands/drip", hand.getPos().add(0.0, hand.getHeight() * 0.9, 0.0),
-                            (float) Math.max(0.6, hand.getHeight() / HAND_HEIGHT), detail);
+                for (AbyssHandEntity hand : standing) {
+                    if (hand.action() != HandAction.BREAK && hand.action() != HandAction.SINK) {
+                        ExpansionFx.spawn("hands/drip", hand.palm(), Math.max(0.6f, hand.scale()), detail);
+                    }
                 }
             }
             if (!shaken && ticks >= timeline.crushTick()) {
@@ -236,12 +229,75 @@ final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
             }
         }
 
+        /** Plays a hand's liquid moment once its action reaches it: the slam's splash, the throw's spray, breaking. */
+        private void watch(AbyssHandEntity hand, float now, ExpansionDetail detail) {
+            HandAction action = hand.action();
+            int start = hand.actionStart();
+            Seen last = seen.get(hand.getId());
+            if (last == null || last.action() != action || last.start() != start) {
+                last = new Seen(action, start, false);
+            }
+            boolean played = last.played() || moments.size() >= MAX_MOMENTS || play(hand, action, now, detail);
+            seen.put(hand.getId(), new Seen(action, start, played));
+        }
+
+        /** Plays the moment of a hand's action if it has come; returns whether it did (or there is none). */
+        private boolean play(AbyssHandEntity hand, HandAction action, float now, ExpansionDetail detail) {
+            float into = hand.actionTicks(0.0f);
+            Vec3d base = hand.getPos();
+            double reach = HandsShapes.SPLASH.radius() * Math.max(0.6, hand.scale()) * AbyssHandEntity.BASE_WIDTH;
+            switch (action) {
+                case SLAM -> {
+                    if (into < SLAM_HIT) {
+                        return false;
+                    }
+                    Vec3d palm = hand.palm();
+                    Vec3d ground = new Vec3d(palm.x, base.y, palm.z);
+                    moments.add(new Moment(MomentKind.SPLASH, ground, Vec3d.ZERO, reach * 1.3, 0.0, now));
+                    ExpansionFx.spawn("hands/slam", ground.add(0.0, 0.2, 0.0), hand.scale(), detail);
+                    ExpansionFx.sound("abyss_hands.impact", ground, 1.0f, 0.9f);
+                    ExpansionFx.shake(ground, 0.3f, 18.0f, 0.4f);
+                    return true;
+                }
+                case CLASH -> {
+                    if (into < CLASH_HIT) {
+                        return false;
+                    }
+                    moments.add(new Moment(MomentKind.SPLASH, hand.palm(), Vec3d.ZERO, reach * 0.8, 0.0, now));
+                    ExpansionFx.spawn("hands/slam", hand.palm(), hand.scale() * 0.7f, detail);
+                    return true;
+                }
+                case THROW -> {
+                    if (into < THROW_RELEASE) {
+                        return false;
+                    }
+                    double yaw = Math.toRadians(hand.getYaw());
+                    Vec3d facing = new Vec3d(-Math.sin(yaw), 0.6, Math.cos(yaw));
+                    moments.add(new Moment(MomentKind.SPRAY, hand.palm(), facing, 0.0, 0.0, now));
+                    ExpansionFx.spawn("hands/throw", hand.palm(), hand.scale(), facing, detail);
+                    ExpansionFx.sound("abyss_hands.motion", hand.palm(), 0.8f, 1.25f);
+                    return true;
+                }
+                case BREAK -> {
+                    moments.add(new Moment(MomentKind.DISSOLVE, base, Vec3d.ZERO, Math.max(1.0, hand.getHeight()),
+                            Math.max(0.5, hand.getWidth()), now));
+                    ExpansionFx.spawn("hands/break", base.add(0.0, hand.getHeight() * 0.5, 0.0), hand.scale(),
+                            detail);
+                    ExpansionFx.sound("abyss_hands.impact", base, 0.8f, 1.2f);
+                    return true;
+                }
+                default -> {
+                    return true;
+                }
+            }
+        }
+
         @Override
         void emit(FxGeometry.Writer writer, float now, ExpansionDetail detail, float fade) {
             double ticks = ticks(now);
             double seconds = ticks / TICKS_PER_SECOND;
             long markSeed = seed;
-            // The circles, the splash of each rising hand, and the liquid of hands not loaded here.
+            // The circles and the splash of each rising hand.
             for (Mark mark : marks) {
                 markSeed += 17L;
                 Vec3d at = mark.at();
@@ -260,33 +316,43 @@ final class AbyssHandsVfx extends AbilityVfx<AbyssHandsVfx.Cast> {
                     HandsShapes.splash(writer, at.x, at.y, at.z, mark.radius(), sinceRise / TICKS_PER_SECOND, seconds,
                             detail, markSeed + 1, fade);
                 }
-                if (sinceRise >= 0.0 && ticks < timeline.clutchTick() && !handOn(mark)) {
-                    HandsShapes.liquid(writer, at.x, at.y, at.z, at.x, at.y + HAND_HEIGHT, at.z, HAND_WIDTH, seconds,
-                            detail, markSeed + 2, fade);
-                }
             }
-            // The liquid round every hand standing here.
-            for (Entity hand : standing) {
+            // The liquid round every hand standing (not while it dissolves or sinks).
+            for (AbyssHandEntity hand : standing) {
+                HandAction action = hand.action();
+                if (action == HandAction.BREAK || action == HandAction.SINK) {
+                    continue;
+                }
                 Vec3d base = hand.getPos();
                 double height = Math.max(1.0, hand.getHeight());
                 HandsShapes.liquid(writer, base.x, base.y, base.z, base.x, base.y + height, base.z,
                         Math.max(0.5, hand.getWidth()), seconds, detail, seed + hand.getId(), fade);
             }
-            for (Dissolve dissolve : dissolves) {
-                Vec3d base = dissolve.base();
-                HandsShapes.dissolve(writer, base.x, base.y, base.z, dissolve.height(), dissolve.width(),
-                        now - dissolve.time(), detail, seed + (long) (dissolve.time() * 100.0f), fade);
+            long momentSeed = seed + 1000L;
+            for (Moment moment : moments) {
+                momentSeed += 29L;
+                double age = now - moment.time();
+                Vec3d at = moment.at();
+                switch (moment.kind()) {
+                    case SPLASH -> HandsShapes.splash(writer, at.x, at.y, at.z, moment.size(), age, seconds, detail,
+                            momentSeed, fade);
+                    case SPRAY -> HandsShapes.spray(writer, at.x, at.y, at.z, moment.direction().x,
+                            moment.direction().y, moment.direction().z, age, detail, momentSeed, fade);
+                    case DISSOLVE -> HandsShapes.dissolve(writer, at.x, at.y, at.z, moment.size(), moment.width(),
+                            age, detail, momentSeed, fade);
+                }
             }
             // The clutch and the crush.
-            int count = Math.max(1, timeline.hands());
             if (ticks >= timeline.clutchTick() && ticks < timeline.crushTick()) {
+                int count = Math.max(1, standing.isEmpty() ? timeline.hands() : standing.size());
                 HandsShapes.clutch(writer, centre.x, centre.y, centre.z, timeline.ringRadiusAt(ticks, count),
-                        timeline.clutchLiftAt(ticks), count, seed, seconds, detail, fade);
+                        timeline.clutchLiftAt(ticks), angles(), seed, seconds, detail, fade);
             }
             if (ticks >= timeline.crushTick()) {
+                double[] angles = angles();
                 double linger = UltimateConfig.get().hands.residueSeconds;
                 HandsShapes.crush(writer, centre.x, centre.y, centre.z, crushRadius(),
-                        HandsTimeline.closedRadius(count), HandsTimeline.CLUTCH_LIFT, count, seed,
+                        HandsTimeline.closedRadius(angles.length), HandsTimeline.CLUTCH_LIFT, angles, seed,
                         (ticks - timeline.crushTick()) / TICKS_PER_SECOND, linger, seconds, detail, fade);
             }
         }

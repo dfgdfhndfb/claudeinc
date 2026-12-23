@@ -21,8 +21,9 @@ from __future__ import annotations
 
 from ranger_fx import RAINBOW, bubbles, flash, shell, sparks
 from ranger_vfx import ahead, distortion, inward, sprite, sphere
-from ultimate_vfx import (FOAM_SHADE, Effect, Json, area, bloom_flash, droplet_spray, foam_clouds, fxc, inward_streaks,
-                          ring_shape, snd, spanning, streak, swell, tex, vtex, with_pop)
+from ultimate_vfx import (FOAM_SHADE, Effect, Json, Tone, area, bloom_flash, bloom_hit, droplet_spray, foam_clouds, fxc,
+                          inward_streaks, multiply_hit, multiply_launch, ring_shape, shatter_hit, shatter_launch, snd,
+                          spanning, spill, streak, swell, tex, vtex, with_pop)
 
 OCEAN_DEEP = "#0E3A7A"
 TURQUOISE = "#40E8D8"
@@ -57,10 +58,19 @@ HANDS_PALETTE = {"shell": "#4A3AC8", "core": "#F0C8FF", "accent": MAGENTA, "glow
                  "dark": "#0A0624", "foam": "#C8C0F0"}
 """Hands of the Abyss: deep violet-blue liquid, a magenta pulse, the abyss's ink."""
 
-OCEAN_STAGES = ("cast", "ocean_awaken", "ocean_gate", "ocean_surge", "ocean_break", "ocean_jet", "settle", "end")
-GATE_STAGES = ("cast", "gate_pattern", "gate_charge", "gate_judgment", "settle", "end")
+CASCADE_STAGES = ("shatter_launch", "shatter_hit", "multiply_launch", "multiply_hit", "bloom_hit", "spill")
+"""The cascade's stages: the shared cascade bubbles (``ActiveUltimate.launch``) burst in the casting ability's own
+colours and voice."""
+OCEAN_TONE = Tone(SEA, "#FFFFFF", TURQUOISE, OCEAN_DEEP, FOAM, "#BFF4FF", 480)
+GATE_TONE = Tone(SOAP, "#FFFFFF", CYAN, "#2A3A8E", FOAM, "#EAF6FF", 600)
+HEAVEN_TONE = Tone(SILVER_SKY, "#FFFFFF", SKY, "#2A5AA8", FOAM, "#DDEBFF", 540)
+"""The cascade's colours for the three abilities that launch cascade bubbles (the abyss's hands launch none)."""
+
+OCEAN_STAGES = ("cast", "ocean_awaken", "ocean_gate", "ocean_surge", "ocean_break", "ocean_jet", "settle",
+                "end") + CASCADE_STAGES
+GATE_STAGES = ("cast", "gate_pattern", "gate_charge", "gate_judgment", "settle", "end") + CASCADE_STAGES
 HEAVEN_STAGES = ("cast", "heaven_dome", "heaven_align", "heaven_wave", "heaven_divine_form", "heaven_divine_fall",
-                 "heaven_divine_impact", "settle", "end")
+                 "heaven_divine_impact", "settle", "end") + CASCADE_STAGES
 HANDS_STAGES = ("cast", "hands_mark", "hands_clutch", "hands_crush", "settle", "end")
 STAGES = {"ocean_god": OCEAN_STAGES, "thousand_gate": GATE_STAGES, "heavens_drop": HEAVEN_STAGES,
           "abyss_hands": HANDS_STAGES}
@@ -215,6 +225,7 @@ def ocean_god() -> Json:
             fxc(0.0, "ocean/settle", repeat=spanning(SETTLE_SECONDS - 1.0, 1.2)),
         ],
         "end": [fxc(0.0, "ocean/settle")],
+        **cascade_cues("ocean", "ocean_god"),
     }}
 
 
@@ -300,6 +311,7 @@ def thousand_gate() -> Json:
         ],
         "settle": [snd(0.0, "thousand_gate.ending", volume=1.0), fxc(0.0, "gate/settle")],
         "end": [fxc(0.0, "gate/settle")],
+        **cascade_cues("gate", "thousand_gate"),
     }}
 
 
@@ -439,6 +451,7 @@ def heavens_drop() -> Json:
         ],
         "settle": [snd(0.0, "heavens_drop.ending", volume=1.0), fxc(0.0, "heaven/settle")],
         "end": [fxc(0.0, "heaven/settle")],
+        **cascade_cues("heaven", "heavens_drop"),
     }}
 
 
@@ -553,11 +566,36 @@ def abyss_hands() -> Json:
 # What the generator writes
 # ===============================================================================================================
 
+def _cascade(tone: Tone) -> dict[str, Effect]:
+    """The cascade's bursts, launches and spill in one ability's colours."""
+    return {"shatter_launch": shatter_launch(tone), "shatter_hit": shatter_hit(tone),
+            "multiply_launch": multiply_launch(tone), "multiply_hit": multiply_hit(tone),
+            "bloom_hit": bloom_hit(tone), "spill": spill(tone)}
+
+
+def cascade_cues(group: str, ability: str) -> dict[str, list]:
+    """The cascade stages' cues for one ability: its own bursts and its own voice."""
+    return {
+        "shatter_launch": [fxc(0.0, f"{group}/shatter_launch"), snd(0.0, f"{ability}.motion", volume=0.8,
+                                                                     pitch=1.2)],
+        "shatter_hit": [fxc(0.0, f"{group}/shatter_hit"), snd(0.0, f"{ability}.secondary", volume=0.9)],
+        "multiply_launch": [fxc(0.0, f"{group}/multiply_launch"), snd(0.0, f"{ability}.motion", volume=0.5,
+                                                                       pitch=1.5)],
+        "multiply_hit": [fxc(0.0, f"{group}/multiply_hit"), snd(0.0, f"{ability}.secondary", volume=0.6,
+                                                                 pitch=1.3)],
+        "bloom_hit": [fxc(0.0, f"{group}/bloom_hit"), snd(0.0, f"{ability}.secondary", volume=0.3, pitch=1.7)],
+        "spill": [fxc(0.0, f"{group}/spill"), snd(0.0, f"{ability}.ending", volume=0.6, pitch=1.2)],
+    }
+
+
 def expansion_effects() -> dict[str, Effect]:
     """The four abilities' effects by name under ``fx/ultimate`` (``<group>/<name>``)."""
     effects: dict[str, Effect] = {}
     for group, build in (("ocean", _ocean), ("gate", _gate), ("heaven", _heaven), ("hands", _hands)):
         for name, effect in build().items():
+            effects[f"{group}/{name}"] = effect
+    for group, tone in (("ocean", OCEAN_TONE), ("gate", GATE_TONE), ("heaven", HEAVEN_TONE)):
+        for name, effect in _cascade(tone).items():
             effects[f"{group}/{name}"] = effect
     return effects
 

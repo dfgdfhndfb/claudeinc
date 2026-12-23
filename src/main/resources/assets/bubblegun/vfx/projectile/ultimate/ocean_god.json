@@ -18,6 +18,12 @@
     "ocean_break": [{"at": 0, "sound": "ultimate.ocean_god.impact", "volume": 1.5}, {"at": 0, "fx": "ultimate/ocean/break_crash"}],
     "ocean_jet": [{"at": 0, "sound": "ultimate.ocean_god.secondary", "volume": 1.1}, {"at": 0, "fx": "ultimate/ocean/jet"}],
     "settle": [{"at": 0, "sound": "ultimate.ocean_god.ending", "volume": 1}, {"at": 0, "fx": "ultimate/ocean/settle", "repeat": {"every": 1.2, "times": 3}}],
-    "end": [{"at": 0, "fx": "ultimate/ocean/settle"}]
+    "end": [{"at": 0, "fx": "ultimate/ocean/settle"}],
+    "shatter_launch": [{"at": 0, "fx": "ultimate/ocean/shatter_launch"}, {"at": 0, "sound": "ultimate.ocean_god.motion", "volume": 0.8, "pitch": 1.2}],
+    "shatter_hit": [{"at": 0, "fx": "ultimate/ocean/shatter_hit"}, {"at": 0, "sound": "ultimate.ocean_god.secondary", "volume": 0.9}],
+    "multiply_launch": [{"at": 0, "fx": "ultimate/ocean/multiply_launch"}, {"at": 0, "sound": "ultimate.ocean_god.motion", "volume": 0.5, "pitch": 1.5}],
+    "multiply_hit": [{"at": 0, "fx": "ultimate/ocean/multiply_hit"}, {"at": 0, "sound": "ultimate.ocean_god.secondary", "volume": 0.6, "pitch": 1.3}],
+    "bloom_hit": [{"at": 0, "fx": "ultimate/ocean/bloom_hit"}, {"at": 0, "sound": "ultimate.ocean_god.secondary", "volume": 0.3, "pitch": 1.7}],
+    "spill": [{"at": 0, "fx": "ultimate/ocean/spill"}, {"at": 0, "sound": "ultimate.ocean_god.ending", "volume": 0.6, "pitch": 1.2}]
   }
 }

@@ -284,13 +284,15 @@ public final class HandsShapes {
      * The clutch before the crush: a great pool round the centre under the gathered hands, foam round its edge and
      * fingers of water rising at each hand's place on the ring, lifting with the hands and leaning in as they close.
      *
-     * @param ring  the ring's radius now ({@link HandsTimeline#ringRadiusAt})
-     * @param lift  how high the hands are lifted now ({@link HandsTimeline#clutchLiftAt})
-     * @param count how many hands gather
-     * @param castSeed the cast's seed (the hands' angles on the ring, {@link HandsTimeline#ringAngle})
+     * @param ring   the ring's radius now ({@link HandsTimeline#ringRadiusAt})
+     * @param lift   how high the hands are lifted now ({@link HandsTimeline#clutchLiftAt})
+     * @param angles each hand's angle round the ring, radians (where the hands stand, or
+     *               {@link HandsTimeline#ringAngle} for hands not seen)
+     * @param castSeed the cast's steady randomness
      */
     public static void clutch(FxGeometry.Writer writer, double x, double y, double z, double ring, double lift,
-                              int count, long castSeed, double time, ExpansionDetail detail, float fade) {
+                              double[] angles, long castSeed, double time, ExpansionDetail detail, float fade) {
+        int count = angles.length;
         if (count <= 0 || !(ring > 0.1) || !(fade > 0.0f)) {
             return;
         }
@@ -302,8 +304,7 @@ public final class HandsShapes {
         WaterShapes.foamTinted(writer, WaterShapes.ring(x, y + 0.1, z, WaterShapes.Plane.GROUND, pool, pool * 0.03, 6,
                         time, 0.0, 1.0), detail.count((int) Math.ceil(pool * 3.0), 8), 0.8, 0.5, FOAM_TINT, alpha,
                 time, castSeed + 1);
-        for (int hand = 0; hand < count; hand++) {
-            double angle = HandsTimeline.ringAngle(hand, count, castSeed);
+        for (double angle : angles) {
             double hx = x + Math.cos(angle) * ring;
             double hz = z + Math.sin(angle) * ring;
             double height = 1.5 + lift * 1.6;
@@ -320,12 +321,14 @@ public final class HandsShapes {
 
     /**
      * The crush, {@code age} seconds after the hands met: a shock wave of water spreading to {@code radius}, the
-     * fingers bursting into big bubbles at each hand's place, streams of foam running out from the centre, a wide
-     * puddle fading over {@code linger} seconds and swirls where the hands sink.
+     * fingers bursting into big bubbles at each hand's place ({@code angles} round a ring of {@code ring}),
+     * streams of foam running out from the centre, a wide puddle fading over {@code linger} seconds and swirls
+     * where the hands sink.
      */
     public static void crush(FxGeometry.Writer writer, double x, double y, double z, double radius, double ring,
-                             double lift, int count, long castSeed, double age, double linger, double time,
+                             double lift, double[] angles, long castSeed, double age, double linger, double time,
                              ExpansionDetail detail, float fade) {
+        int count = angles.length;
         if (!(age >= 0.0) || !(fade > 0.0f) || !(radius > 0.5)) {
             return;
         }
@@ -350,7 +353,7 @@ public final class HandsShapes {
         }
         // The fingers bursting into big bubbles at each hand's place.
         for (int hand = 0; hand < count; hand++) {
-            double angle = HandsTimeline.ringAngle(hand, count, castSeed);
+            double angle = angles[hand];
             WaterShapes.burst(writer, x + Math.cos(angle) * ring, y + 1.5 + lift, z + Math.sin(angle) * ring,
                     detail.count(3, 1), age - hand * 0.03, 5.0, 0.9, 0.6, 2.4, Colors.LILAC, alpha,
                     castSeed + hand * 13L);
@@ -377,8 +380,7 @@ public final class HandsShapes {
                     detail.alpha(0.55f * puddle), detail.count(6, 2));
             double sink = Math.min(1.0, age / (HandsTimeline.SINK_TICKS / 20.0));
             if (sink < 1.0 && detail.has(FxQuality.MEDIUM)) {
-                for (int hand = 0; hand < count; hand++) {
-                    double angle = HandsTimeline.ringAngle(hand, count, castSeed);
+                for (double angle : angles) {
                     double swirl = 1.2 * (1.0 - sink);
                     WaterShapes.line(writer, WaterShapes.spiral(x + Math.cos(angle) * ring, y + 0.08,
                                     z + Math.sin(angle) * ring, WaterShapes.Plane.GROUND, 0.1, Math.max(0.15, swirl),
@@ -388,6 +390,15 @@ public final class HandsShapes {
                 }
             }
         }
+    }
+
+    /** The angles of {@code count} hands round the clutch's ring as the server places them when none are seen. */
+    public static double[] ringAngles(int count, long seed) {
+        double[] angles = new double[Math.max(0, count)];
+        for (int hand = 0; hand < angles.length; hand++) {
+            angles[hand] = HandsTimeline.ringAngle(hand, angles.length, seed);
+        }
+        return angles;
     }
 
     private static double ease(double share) {

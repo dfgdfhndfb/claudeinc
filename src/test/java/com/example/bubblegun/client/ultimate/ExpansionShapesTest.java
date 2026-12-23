@@ -83,9 +83,10 @@ class ExpansionShapesTest {
             new Scene("hands liquid", 8, (w, d) -> HandsShapes.liquid(w, 0, 64, 0, 0, 69, 0, 1.8, 1.0, d, 3, 1f)),
             new Scene("hands splash", 8, (w, d) -> HandsShapes.splash(w, 0, 64, 0, 1.8, 0.3, 1.0, d, 3, 1f)),
             new Scene("hands dissolve", 12, (w, d) -> HandsShapes.dissolve(w, 0, 64, 0, 5, 1.8, 0.6, d, 3, 1f)),
-            new Scene("hands clutch", 12, (w, d) -> HandsShapes.clutch(w, 0, 64, 0, 3, 1.2, 6, 9L, 1.0, d, 1f)),
-            new Scene("hands crush", 20, (w, d) -> HandsShapes.crush(w, 0, 64, 0, 8, 1.2, 2.5, 6, 9L, 0.4, 5, 1.0,
-                    d, 1f)),
+            new Scene("hands clutch", 12, (w, d) -> HandsShapes.clutch(w, 0, 64, 0, 3, 1.2,
+                    HandsShapes.ringAngles(6, 9L), 9L, 1.0, d, 1f)),
+            new Scene("hands crush", 20, (w, d) -> HandsShapes.crush(w, 0, 64, 0, 8, 1.2, 2.5,
+                    HandsShapes.ringAngles(6, 9L), 9L, 0.4, 5, 1.0, d, 1f)),
     };
 
     @Test
@@ -199,7 +200,8 @@ class ExpansionShapesTest {
         HandsTimeline timeline = new HandsTimeline(24, 120, 40, 12, 6);
         Checker checker = new Checker(FxEffect.Material.TRANSLUCENT, new Scene("clutch", 14, (w, d) -> { }));
         HandsShapes.clutch(checker, 0, 64, 0, timeline.ringRadiusAt(timeline.clutchTick(), 6),
-                timeline.clutchLiftAt(timeline.clutchTick()), 6, 9L, 1.0, FULL, 1f);
+                timeline.clutchLiftAt(timeline.clutchTick()), HandsShapes.ringAngles(6, 9L), 9L, 1.0, FULL,
+                1f);
         assertTrue(checker.pieces > 0);
         assertTrue(checker.farthest <= HandsTimeline.gatherRadius(6) + 2.5 + 1.0e-6 + 1.5,
                 "the pool reaches just past the ring: " + checker.farthest);

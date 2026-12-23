@@ -25,7 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The content of the expansion's four ultimates (written by {@code tools/ultimate_expansion_vfx.py} and
  * {@code ultimate_sounds.py}) that the client's {@code client/ultimate/expansion} code relies on: every stage the
- * server sends is dressed and seen at Low quality, and heard unless the code plays its sounds; each ability has its
+ * server sends is dressed and seen at Low quality, and heard unless the code plays its sounds (the three that
+ * launch cascade bubbles dress the cascade's stages too, in their own colours and voice); each ability has its
  * own palette, its own sounds and no effect of another's; the effects the code spawns exist and stay small; every
  * sound has its files and a translated subtitle.
  */
@@ -35,10 +36,10 @@ class ExpansionContentTest {
     private static final String NAMESPACE = VfxProfileParser.NAMESPACE + ":";
     /** The stages each ability's server sends, by profile id. */
     private static final Map<String, List<String>> STAGES = Map.of(
-            "ocean_god", List.of("cast", "ocean_awaken", "ocean_gate", "ocean_surge", "ocean_break", "ocean_jet",
-                    "settle", "end"),
-            "thousand_gate", List.of("cast", "gate_pattern", "gate_charge", "gate_judgment", "settle", "end"),
-            "heavens_drop", List.of("cast", "heaven_dome", "heaven_align", "heaven_wave", "heaven_divine_form",
+            "ocean_god", withCascade("cast", "ocean_awaken", "ocean_gate", "ocean_surge", "ocean_break",
+                    "ocean_jet", "settle", "end"),
+            "thousand_gate", withCascade("cast", "gate_pattern", "gate_charge", "gate_judgment", "settle", "end"),
+            "heavens_drop", withCascade("cast", "heaven_dome", "heaven_align", "heaven_wave", "heaven_divine_form",
                     "heaven_divine_fall", "heaven_divine_impact", "settle", "end"),
             "abyss_hands", List.of("cast", "hands_mark", "hands_clutch", "hands_crush", "settle", "end"));
     /** The effect folder of each ability. */
@@ -62,6 +63,14 @@ class ExpansionContentTest {
     private static final Set<String> FREQUENT = Set.of("ocean/crest_spray", "ocean/wake", "gate/portal_charge",
             "heaven/align_light", "heaven/meteor_trail", "heaven/warning", "heaven/divine_trail", "hands/pool",
             "hands/drip");
+
+    /** An ability's own stages and the cascade's (the abilities that launch cascade bubbles). */
+    private static List<String> withCascade(String... own) {
+        List<String> stages = new ArrayList<>(List.of(own));
+        stages.addAll(List.of("shatter_launch", "shatter_hit", "multiply_launch", "multiply_hit", "bloom_hit",
+                "spill"));
+        return List.copyOf(stages);
+    }
 
     private static JsonObject read(Path path) throws IOException {
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {

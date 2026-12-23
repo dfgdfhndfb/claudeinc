@@ -16,6 +16,12 @@
     "heaven_divine_fall": [{"at": 0, "sound": "ultimate.heavens_drop.motion", "volume": 1.5, "pitch": 0.7}, {"at": 0, "fx": "ultimate/heaven/divine_launch"}],
     "heaven_divine_impact": [{"at": 0, "sound": "ultimate.heavens_drop.secondary", "volume": 1.6}, {"at": 0, "fx": "ultimate/heaven/divine_impact"}],
     "settle": [{"at": 0, "sound": "ultimate.heavens_drop.ending", "volume": 1}, {"at": 0, "fx": "ultimate/heaven/settle"}],
-    "end": [{"at": 0, "fx": "ultimate/heaven/settle"}]
+    "end": [{"at": 0, "fx": "ultimate/heaven/settle"}],
+    "shatter_launch": [{"at": 0, "fx": "ultimate/heaven/shatter_launch"}, {"at": 0, "sound": "ultimate.heavens_drop.motion", "volume": 0.8, "pitch": 1.2}],
+    "shatter_hit": [{"at": 0, "fx": "ultimate/heaven/shatter_hit"}, {"at": 0, "sound": "ultimate.heavens_drop.secondary", "volume": 0.9}],
+    "multiply_launch": [{"at": 0, "fx": "ultimate/heaven/multiply_launch"}, {"at": 0, "sound": "ultimate.heavens_drop.motion", "volume": 0.5, "pitch": 1.5}],
+    "multiply_hit": [{"at": 0, "fx": "ultimate/heaven/multiply_hit"}, {"at": 0, "sound": "ultimate.heavens_drop.secondary", "volume": 0.6, "pitch": 1.3}],
+    "bloom_hit": [{"at": 0, "fx": "ultimate/heaven/bloom_hit"}, {"at": 0, "sound": "ultimate.heavens_drop.secondary", "volume": 0.3, "pitch": 1.7}],
+    "spill": [{"at": 0, "fx": "ultimate/heaven/spill"}, {"at": 0, "sound": "ultimate.heavens_drop.ending", "volume": 0.6, "pitch": 1.2}]
   }
 }
