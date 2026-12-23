@@ -3,8 +3,9 @@
 
 Every weapon writes its shots in its own hand: ``muzzle_<weapon>``, ``trail_<weapon>`` and ``hit_<weapon>`` for
 each weapon of ``RangerRoster`` - fifty and the legendary Divine Tidebreaker (colours from the server's
-``RangerLooks``, read from the Java sources so there is one source of truth). Each is its kind's base (the kind's muzzle in the weapon's colours; a
-ribbon as wide and long as the kind's; a burst sized to it), then the layers of its rarity, then its signature:
+``RangerLooks``, read from the Java sources so there is one source of truth). Each is its kind's base (the kind's
+muzzle in the weapon's colours; a ribbon as wide and long as the kind's; a burst sized to it), then the layers of
+its rarity, then its signature:
 
 * rarity: Common a short flash and a plain trail; Uncommon sparks; Rare a glow and rings; Epic bubbles spiralling
   round the line, bloom and air ripples at the muzzle; Legendary a second ribbon, a shockwave where it lands and a
