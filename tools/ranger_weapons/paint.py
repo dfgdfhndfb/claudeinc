@@ -666,6 +666,20 @@ def _jelly(face: _Face) -> tuple[np.ndarray, np.ndarray]:
     return colour, alpha.astype(np.float32)
 
 
+def _clear_water(face: _Face) -> tuple[np.ndarray, np.ndarray]:
+    """Crystal-clear pale ocean water: low-opacity cyan, soft caustics and almost no dark tint."""
+    p = face.palette
+    light = np.array([0.72, 0.94, 1.0], dtype=np.float32)
+    cyan = _colour(p.accent_hot)
+    ripple = face.noise(2.2, 3.0, salt=67)
+    colour = _blend(light, cyan, 0.12 + 0.10 * ripple)
+    caustic = np.exp(-((ripple - 0.72) / 0.12) ** 2)
+    colour = _blend(colour, np.array([1.0, 1.0, 1.0], dtype=np.float32), caustic * 0.22)
+    alpha = 0.16 + 0.08 * np.clip(ripple, 0.0, 1.0)
+    alpha = np.where(face.rim(), 0.34, alpha)
+    return colour * (0.98 + 0.02 * face.light())[..., None], alpha.astype(np.float32)
+
+
 def _rainbow(face: _Face) -> tuple[np.ndarray, np.ndarray]:
     base = _colour(face.palette.pearl)
     sheen = _film_hue(face, face.palette.film, 0.45)
@@ -697,14 +711,14 @@ PAINTERS: dict[str, Painter] = {
     "channel": _channel, "bubble": _bubble, "film": _film, "membrane": _membrane, "eye": _eye,
     "wood": _wood, "string": _string, "scale": _scale, "filigree": _filigree, "gold": _gold,
     "dark_silver": _dark_silver, "ice": _ice, "magma": _magma, "venom_glass": _venom_glass, "rune": _rune,
-    "glow": _glow, "grip": _grip, "lens": _lens, "foam": _foam, "jelly": _jelly, "rainbow": _rainbow,
+    "glow": _glow, "grip": _grip, "lens": _lens, "foam": _foam, "jelly": _jelly, "clear_water": _clear_water, "rainbow": _rainbow,
     "tooth": _tooth, "flesh": _flesh, "orb": _bubble, "inclusion": _inclusion,
 }
 """Every material, by name."""
 
 MATERIALS: tuple[str, ...] = tuple(PAINTERS)
 TRANSLUCENT: frozenset[str] = frozenset({"crystal", "bubble", "film", "membrane", "string", "ice", "venom_glass",
-                                         "lens", "jelly", "orb", "inclusion"})
+                                         "lens", "jelly", "clear_water", "orb", "inclusion"})
 """Materials painted with alpha below 1: their cubes belong in a translucent layer."""
 EMISSIVE: frozenset[str] = frozenset({"channel", "eye", "glow", "membrane", "magma", "inclusion"})
 """Materials painted as light: their cubes look right in an emissive layer."""
