@@ -252,6 +252,7 @@ public final class WorldTidebreaker {
         ShockwaveEntity.start(level, wielder, centre, new ShockwaveEntity.Wave(ShockwaveEntity.Shape.RING,
                 TideRules.WORLD_RADIUS * 0.6, 0.0, RING_TICKS + 8, 0.0f, 0.0f, 0.0, 0.0, 0, 0,
                 WarriorFx.dust(FOAM, 1.1f)));
+        WarriorFx.groundBurst(level, centre, TideRules.WORLD_RADIUS * 0.55, 3, seed);
         WarriorFx.burst(level, centre.add(0.0, 1.0, 0.0), ModParticles.SOAP_BUBBLE, 40, 2.0, 0.3);
         if (UltimateConfig.get().world.puddles) {
             SoapPuddles.spread(level, centre, ZONE_FILM);
@@ -276,7 +277,8 @@ public final class WorldTidebreaker {
         Vec3d at = TideHits.onGround(wielder.getServerWorld(), centre.add(offset.x(), 0.0, offset.z()));
         TideMessages.send(wielder, TideStage.WORLD_COLUMN, at, index, (float) COLUMN_RADIUS);
         TideHits.blast(wielder, WarriorMove.SPECIAL, at.add(0.0, 1.0, 0.0), COLUMN_RADIUS, COLUMN, new HashSet<>());
-        WarriorFx.burst(wielder.getServerWorld(), at.add(0.0, 1.5, 0.0), ParticleTypes.SPLASH, 14, 0.4, 0.3);
+        WarriorFx.groundBurst(wielder.getServerWorld(), at, COLUMN_RADIUS, 1, seed ^ (index * 0x9E3779B9L));
+        WarriorFx.burst(wielder.getServerWorld(), at.add(0.0, 0.12, 0.0), ParticleTypes.SPLASH, 5, 0.16, 0.1);
     }
 
     /** A secondary blast of the chain racing outwards. */
@@ -285,6 +287,7 @@ public final class WorldTidebreaker {
         Vec3d at = TideHits.onGround(wielder.getServerWorld(), centre.add(offset.x(), 0.0, offset.z()));
         TideMessages.send(wielder, TideStage.WORLD_BLAST, at, index, (float) BLAST_RADIUS);
         TideHits.blast(wielder, WarriorMove.SPECIAL, at.add(0.0, 0.8, 0.0), BLAST_RADIUS, BLAST, new HashSet<>());
+        WarriorFx.groundBurst(wielder.getServerWorld(), at, BLAST_RADIUS, 2, seed ^ (index * 0x85EBCA6BL));
         WarriorFx.burst(wielder.getServerWorld(), at.add(0.0, 0.8, 0.0), ModParticles.SOAP_BUBBLE, 12, 0.8, 0.2);
     }
 
