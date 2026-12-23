@@ -18,6 +18,8 @@ public final class UltimateClientState {
     private static boolean rechoose = true;
     private static float range;
     private static float radius;
+    /** The ultimates the player may choose (a mask of {@code UltimateKind.bit()}); the first two before any news. */
+    private static int available = UltimateKind.BUBBLE_APOCALYPSE.bit() | UltimateKind.ABYSSAL_SINGULARITY.bit();
     private static long receivedAt;
     private static boolean known;
 
@@ -33,6 +35,7 @@ public final class UltimateClientState {
         rechoose = payload.rechoose();
         range = payload.range();
         radius = payload.radius();
+        available = payload.available();
         receivedAt = now;
         known = true;
     }
@@ -44,6 +47,11 @@ public final class UltimateClientState {
         cooldown = 0;
         active = false;
         known = false;
+    }
+
+    /** Whether the player may choose an ultimate (the expansion's are sealed until their sigil is broken). */
+    public static boolean available(UltimateKind candidate) {
+        return (available & candidate.bit()) != 0;
     }
 
     /** The chosen ultimate, or null. */

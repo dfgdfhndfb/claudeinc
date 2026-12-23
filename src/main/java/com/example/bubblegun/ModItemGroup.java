@@ -11,6 +11,7 @@ import com.example.bubblegun.summoner.SummonerItems;
 import com.example.bubblegun.summoner.SummonerMaterials;
 import com.example.bubblegun.summoner.whip.SummonerWhips;
 import com.example.bubblegun.summoner.wild.WildCreatures;
+import com.example.bubblegun.ultimate.item.UltimateItems;
 import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.ItemGroup;
@@ -56,6 +57,7 @@ public final class ModItemGroup {
                         ModBlocks.BUBBLE_TERRAIN.forEach(entries::add);
                         SoapyBlocks.ALL.forEach(entries::add);
                         entries.add(ModFluids.SOAP_SOLUTION_BUCKET);
+                        UltimateItems.ALL.forEach(entries::add);
                         RangerItems.MATERIALS.forEach(entries::add);
                     })
                     .build());

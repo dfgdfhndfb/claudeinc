@@ -63,6 +63,12 @@ public final class ProjectileModels {
             case SINGULARITY_ORB -> new Look("singularity_core", 1.0f, 1.0f);
             case FOAM_GLOB -> new Look("bubble_round", 1.3f, 1.0f);
             case TIDEBREAKER_SPEAR -> new Look("tidebreaker_spear", 1.0f, 1.0f);
+            case BUBBLE_LANCE -> new Look("gate_lance", 1.0f, 1.0f);
+            case PRISMATIC_ORB -> new Look("gate_prism_orb", 1.0f, 1.0f);
+            case ABYSSAL_SPHERE -> new Look("gate_abyss_sphere", 1.0f, 1.0f);
+            case FOAM_BOMB -> new Look("gate_foam_bomb", 1.0f, 1.0f);
+            case HOMING_BUBBLE -> new Look("gate_homing_bubble", 1.0f, 1.0f);
+            case CLUSTER_BUBBLE -> new Look("gate_cluster_bubble", 1.0f, 1.0f);
         };
     }
 

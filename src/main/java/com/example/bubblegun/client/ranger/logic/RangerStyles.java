@@ -64,6 +64,12 @@ public final class RangerStyles {
             case SINGULARITY_ORB -> "singularity";
             case FOAM_GLOB -> "explosive";
             case TIDEBREAKER_SPEAR -> "tidal";
+            case BUBBLE_LANCE -> "gate_lance";
+            case PRISMATIC_ORB -> "gate_prism";
+            case ABYSSAL_SPHERE -> "gate_abyss";
+            case FOAM_BOMB -> "gate_foam";
+            case HOMING_BUBBLE -> "gate_homing";
+            case CLUSTER_BUBBLE -> "gate_cluster";
         };
         boolean plain = switch (visual) {
             case ARROW, BOLT, FOAM_BOLT, BUBBLE, MINI_BUBBLE, PEARL -> true;

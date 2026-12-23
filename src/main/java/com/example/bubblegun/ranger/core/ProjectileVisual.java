@@ -34,7 +34,19 @@ public enum ProjectileVisual {
     /** A glob of unstable foam. */
     FOAM_GLOB,
     /** The Divine Tidebreaker's spear of compressed water and soap, wrapped in a rotating current. */
-    TIDEBREAKER_SPEAR;
+    TIDEBREAKER_SPEAR,
+    /** Gate of a Thousand Bubbles: a long dense bubble, very fast, piercing, with a narrow blue trail. */
+    BUBBLE_LANCE,
+    /** Gate of a Thousand Bubbles: a large rainbow sphere, middling speed, a heavy burst ringed with colours. */
+    PRISMATIC_ORB,
+    /** Gate of a Thousand Bubbles: a dark blue bubble that draws foes in and opens a small whirlpool where it hits. */
+    ABYSSAL_SPHERE,
+    /** Gate of a Thousand Bubbles: a dense ball of foam that breaks into many small bubbles and leaves puddles. */
+    FOAM_BOMB,
+    /** Gate of a Thousand Bubbles: a bubble that steers itself after a foe, leaving a rainbow trail. */
+    HOMING_BUBBLE,
+    /** Gate of a Thousand Bubbles: a bubble that splits in flight into several, each on its own path. */
+    CLUSTER_BUBBLE;
 
     private static final ProjectileVisual[] VALUES = values();
 

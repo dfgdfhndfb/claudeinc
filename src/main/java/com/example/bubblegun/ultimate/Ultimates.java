@@ -4,11 +4,14 @@ import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ultimate.core.UltimateKind;
 import com.example.bubblegun.ultimate.entity.CascadeBubbleEntity;
 import com.example.bubblegun.ultimate.entity.UltimateEntities;
+import com.example.bubblegun.ultimate.item.UltimateItems;
+import com.example.bubblegun.ultimate.net.UltimatePlanPayload;
 import com.example.bubblegun.ultimate.net.UltimateRequestPayload;
 import com.example.bubblegun.ultimate.net.UltimateStagePayload;
 import com.example.bubblegun.ultimate.net.UltimateStatePayload;
 import com.example.bubblegun.ultimate.net.UltimateSwarmPayload;
 import com.example.bubblegun.ultimate.world.Craters;
+import com.example.bubblegun.ultimate.world.SolutionPools;
 import com.example.bubblegun.ultimate.world.Spills;
 import com.example.bubblegun.ultimate.world.WorldWork;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -62,10 +65,12 @@ public final class Ultimates {
         PayloadTypeRegistry.playS2C().register(UltimateStatePayload.ID, UltimateStatePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(UltimateStagePayload.ID, UltimateStagePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(UltimateSwarmPayload.ID, UltimateSwarmPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(UltimatePlanPayload.ID, UltimatePlanPayload.CODEC);
+        UltimateItems.initialize();
         ServerPlayNetworking.registerGlobalReceiver(UltimateRequestPayload.ID,
                 (payload, context) -> handle(context.player(), payload));
         ServerTickEvents.END_SERVER_TICK.register(Ultimates::tick);
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> clear());
+        ServerLifecycleEvents.SERVER_STOPPING.register(Ultimates::clear);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayerEntity player = handler.getPlayer();
             sync(player, UltimateData.of(player).kind() == null && UltimateConfig.get().promptOnJoin);
@@ -105,6 +110,12 @@ public final class Ultimates {
             sync(player, false);
             return true;
         }
+        if (!force && !data.available(kind)) {
+            notice(player, Text.translatable("ultimate.bubblegun.sealed",
+                    Text.translatable("ultimate.bubblegun." + kind.id() + ".name")).formatted(Formatting.RED));
+            sync(player, false);
+            return false;
+        }
         if (current != null && !force && !UltimateConfig.get().allowRechoose) {
             notice(player, Text.translatable("ultimate.bubblegun.locked").formatted(Formatting.RED));
             sync(player, false);
@@ -122,18 +133,40 @@ public final class Ultimates {
         return true;
     }
 
-    /** Forgets a player's choice and cooldown, and asks them to choose again. */
+    /** Forgets a player's choice and cooldown (what they unsealed stays), and asks them to choose again. */
     public static void reset(ServerPlayerEntity player) {
         stop(player);
-        UltimateData.set(player, UltimateData.NONE);
+        UltimateData.set(player, new UltimateData("", 0L, 0, UltimateData.of(player).unsealed()));
         sync(player, true);
     }
 
     /** Ends a player's cooldown. */
     public static void clearCooldown(ServerPlayerEntity player) {
-        UltimateData data = UltimateData.of(player);
-        UltimateData.set(player, new UltimateData(data.choice(), 0L, 0));
+        UltimateData.set(player, UltimateData.of(player).ready());
         sync(player, false);
+    }
+
+    /**
+     * Unseals one of the expansion's ultimates for a player (they broke its sigil) and, unless one of theirs is
+     * running, makes it their choice.
+     *
+     * @return whether it was sealed before
+     */
+    public static boolean unseal(ServerPlayerEntity player, UltimateKind kind) {
+        UltimateData data = UltimateData.of(player);
+        boolean wasSealed = !data.available(kind);
+        UltimateData.set(player, data.unseal(kind));
+        if (wasSealed) {
+            notice(player, Text.translatable("ultimate.bubblegun.unsealed",
+                    Text.translatable("ultimate.bubblegun." + kind.id() + ".name")).formatted(Formatting.GOLD));
+            log("{} unsealed {}", player.getName().getString(), kind.id());
+        }
+        if (!ACTIVE.containsKey(player.getUuid())) {
+            choose(player, kind, true);
+        } else {
+            sync(player, false);
+        }
+        return wasSealed;
     }
 
     // ------------------------------------------------------------------------------------------------- Casting.
@@ -160,6 +193,11 @@ public final class Ultimates {
         if (!player.isAlive() || player.isSpectator()) {
             return false;
         }
+        if (!demo && !UltimateData.of(player).available(kind)) {
+            notice(player, Text.translatable("ultimate.bubblegun.sealed",
+                    Text.translatable("ultimate.bubblegun." + kind.id() + ".name")).formatted(Formatting.RED));
+            return false;
+        }
         if (ACTIVE.containsKey(player.getUuid())) {
             notice(player, Text.translatable("ultimate.bubblegun.busy").formatted(Formatting.RED));
             return false;
@@ -183,9 +221,14 @@ public final class Ultimates {
         }
         int castId = nextCastId++;
         long seed = player.getRandom().nextLong();
-        ActiveUltimate ultimate = kind == UltimateKind.BUBBLE_APOCALYPSE
-                ? new BubbleApocalypse(player, castId, target, seed)
-                : new AbyssalSingularity(player, castId, target, seed);
+        ActiveUltimate ultimate = switch (kind) {
+            case BUBBLE_APOCALYPSE -> new BubbleApocalypse(player, castId, target, seed);
+            case ABYSSAL_SINGULARITY -> new AbyssalSingularity(player, castId, target, seed);
+            case OCEAN_GOD -> new OceanGod(player, castId, target, seed);
+            case THOUSAND_GATE -> new ThousandGate(player, castId, target, seed);
+            case HEAVENS_DROP -> new HeavensDrop(player, castId, target, seed);
+            case ABYSS_HANDS -> new AbyssHands(player, castId, target, seed);
+        };
         ACTIVE.put(player.getUuid(), ultimate);
         if (!demo) {
             UltimateData.set(player, data.coolDown(now, cooldown(kind)));
@@ -205,8 +248,7 @@ public final class Ultimates {
         }
         ultimate.end();
         ACTIVE.remove(player.getUuid());
-        UltimateData data = UltimateData.of(player);
-        UltimateData.set(player, new UltimateData(data.choice(), 0L, 0));
+        UltimateData.set(player, UltimateData.of(player).ready());
         notice(player, Text.translatable("ultimate.bubblegun.cancelled").formatted(Formatting.GRAY));
         sync(player, false);
         return true;
@@ -241,20 +283,16 @@ public final class Ultimates {
 
     /** How far a kind can be cast, blocks. */
     public static double range(UltimateKind kind) {
-        return kind == UltimateKind.BUBBLE_APOCALYPSE ? UltimateConfig.get().apocalypse.castRange
-                : UltimateConfig.get().singularity.castRange;
+        return UltimateConfig.get().limits(kind).castRange();
     }
 
     /** How far a kind's blast reaches, blocks. */
     public static double blastRadius(UltimateKind kind) {
-        return kind == UltimateKind.BUBBLE_APOCALYPSE ? UltimateConfig.get().apocalypse.blastRadius
-                : UltimateConfig.get().singularity.blastRadius;
+        return UltimateConfig.get().limits(kind).blastRadius();
     }
 
     private static int cooldown(UltimateKind kind) {
-        int seconds = kind == UltimateKind.BUBBLE_APOCALYPSE ? UltimateConfig.get().apocalypse.cooldownSeconds
-                : UltimateConfig.get().singularity.cooldownSeconds;
-        return seconds * 20;
+        return UltimateConfig.get().limits(kind).cooldownSeconds() * 20;
     }
 
     // ---------------------------------------------------------------------------------------------- Running.
@@ -289,6 +327,7 @@ public final class Ultimates {
         }
         WorldWork.tick(server);
         Spills.tick(server);
+        SolutionPools.tick(server);
     }
 
     /** Stops a player's running ultimate (they left). */
@@ -299,13 +338,14 @@ public final class Ultimates {
         }
     }
 
-    private static void clear() {
+    private static void clear(MinecraftServer server) {
         for (ActiveUltimate ultimate : ACTIVE.values()) {
             ultimate.end();
         }
         ACTIVE.clear();
         WorldWork.clear();
         Spills.clear();
+        SolutionPools.clear(server);
     }
 
     /** How many are running. */
@@ -328,7 +368,8 @@ public final class Ultimates {
         ServerPlayNetworking.send(player, new UltimateStatePayload(kind == null ? -1 : kind.ordinal(),
                 (int) Math.min(Integer.MAX_VALUE, left), data.cooldown(), ACTIVE.containsKey(player.getUuid()),
                 openMenu, UltimateConfig.get().allowRechoose || kind == null,
-                kind == null ? 0.0f : (float) range(kind), kind == null ? 0.0f : (float) blastRadius(kind)));
+                kind == null ? 0.0f : (float) range(kind), kind == null ? 0.0f : (float) blastRadius(kind),
+                data.availableMask()));
     }
 
     /** The server's clock for cooldowns: the overworld's time, which is saved with the world. */

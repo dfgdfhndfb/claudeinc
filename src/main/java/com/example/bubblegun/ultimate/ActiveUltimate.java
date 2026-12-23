@@ -11,6 +11,7 @@ import com.example.bubblegun.ultimate.core.GravityPull;
 import com.example.bubblegun.ultimate.core.UltimateKind;
 import com.example.bubblegun.ultimate.core.UltimateStage;
 import com.example.bubblegun.ultimate.entity.CascadeBubbleEntity;
+import com.example.bubblegun.ultimate.net.UltimatePlanPayload;
 import com.example.bubblegun.ultimate.net.UltimateStagePayload;
 import com.example.bubblegun.ultimate.net.UltimateSwarmPayload;
 import com.example.bubblegun.ultimate.world.Craters;
@@ -132,7 +133,11 @@ public abstract class ActiveUltimate {
         }
         age++;
         runLater();
-        if (step() || age >= maxTicks()) {
+        boolean done = step();
+        if (age == 0 && !ended) {
+            UltimateEvents.CAST.invoker().onCast(this);
+        }
+        if (done || age >= maxTicks()) {
             end();
         }
         return ended;
@@ -146,6 +151,22 @@ public abstract class ActiveUltimate {
         ended = true;
         later.clear();
         send(UltimateStage.END, target, Vec3d.ZERO, 0, 0.0f);
+        UltimateEvents.END.invoker().onEnd(this);
+    }
+
+    /** Where it was cast. */
+    public final Vec3d target() {
+        return target;
+    }
+
+    /** Ticks since the cast (0 on its first tick). */
+    public final int age() {
+        return age;
+    }
+
+    /** Tells listeners ({@link UltimateEvents#IMPACT}) that it struck hard somewhere. */
+    protected final void impact(Vec3d at, double radius) {
+        UltimateEvents.IMPACT.invoker().onImpact(this, at, radius);
     }
 
     /** Whether it has ended. */
@@ -206,6 +227,14 @@ public abstract class ActiveUltimate {
                                    float b, float c, float d, float e) {
         broadcast(new UltimateStagePayload(castId, kind.ordinal(), stage.ordinal(), owner.getId(), at.x, at.y, at.z,
                 (float) direction.x, (float) direction.y, (float) direction.z, index, value, a, b, c, d, e));
+    }
+
+    /**
+     * Tells everyone near the cast about a batch of planned pieces ({@link UltimatePlanPayload}): once per batch,
+     * never per tick.
+     */
+    protected final void sendPlan(int channel, float[] values) {
+        broadcast(new UltimatePlanPayload(castId, kind.ordinal(), channel, Math.max(0, age), values));
     }
 
     private void broadcast(CustomPayload payload) {

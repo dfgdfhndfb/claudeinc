@@ -17,9 +17,11 @@ import net.minecraft.util.Identifier;
  * @param rechoose  whether the server lets them switch to the other one
  * @param range     how far they may cast the chosen one, blocks
  * @param radius    how far its blast reaches, blocks (for the aiming marker)
+ * @param available the ultimates they may choose, a mask of {@code UltimateKind.bit()} (sealed ones are not in it)
  */
 public record UltimateStatePayload(int kind, int left, int cooldown, boolean active, boolean openMenu,
-                                   boolean rechoose, float range, float radius) implements CustomPayload {
+                                   boolean rechoose, float range, float radius, int available)
+        implements CustomPayload {
 
     public static final CustomPayload.Id<UltimateStatePayload> ID =
             new CustomPayload.Id<>(Identifier.of(BubbleGunMod.MOD_ID, "ultimate_state"));
@@ -34,9 +36,11 @@ public record UltimateStatePayload(int kind, int left, int cooldown, boolean act
                 buf.writeBoolean(payload.rechoose);
                 buf.writeFloat(payload.range);
                 buf.writeFloat(payload.radius);
+                buf.writeVarInt(payload.available);
             },
             buf -> new UltimateStatePayload(buf.readUnsignedByte() - 1, buf.readVarInt(), buf.readVarInt(),
-                    buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readFloat(), buf.readFloat()));
+                    buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readFloat(), buf.readFloat(),
+                    buf.readVarInt()));
 
     @Override
     public Id<? extends CustomPayload> getId() {
