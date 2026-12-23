@@ -178,8 +178,11 @@ def _core(root: Part) -> Part:
         head.ring(CORE, 3.9, 0.55, 6.4, "trim", axis="x", count=7,
                   start=start_angle, end=end_angle, seed=int(start_angle))
     for side in (-1, 1):
-        chamber(head, (cx + side * 3.4, cy, cz), 0.9, 1.0, axis="x", liquid="liquid", cap="trim", caps=False)
-    chamber(head, (cx, cy, cz - 6.2), 1.45, 2.6, axis="z", liquid="liquid", cap="trim")
+        side_chamber = head.sub(f"side_chamber_{side}", (cx + side * 3.4, cy, cz))
+        chamber(side_chamber, (cx + side * 3.4, cy, cz), 0.9, 1.0, axis="x", liquid="liquid", cap="trim",
+                caps=False)
+    crown_chamber = head.sub("crown_chamber", (cx, cy, cz - 6.2))
+    chamber(crown_chamber, (cx, cy, cz - 6.2), 1.45, 2.6, axis="z", liquid="liquid", cap="trim")
     head.orb("orb_crown", (cx, cy + 0.2, cz - 6.2), 0.7)
     head.crystal("crystal_crown", (cx, cy, cz - 7.7), 2.6, 1.1, (90.0, 0.0, 0.0))
 
