@@ -11,7 +11,10 @@ borrows the palette of the weapon it comes from. Animations (``animation.ranger.
 * ``arsenal_gun``: ``fly`` (turning on its carousel) and ``fire``;
 * ``singularity_core``: ``fly`` and ``collapse``; ``portal_ring``: ``open`` and ``fly`` (its turning);
 * ``tidebreaker_spear``: ``fly`` (its whirl and spiral jets turning, its rod beating, its tail ribbons swaying);
-* the Gate of a Thousand Bubbles' six weapons ``gate_*`` (``gate.py``): ``fly``.
+* the Gate of a Thousand Bubbles' six weapons ``gate_*`` (``gate.py``): ``fly``;
+* the Divine Tidebreaker's arrows ``tide_arrow``, ``prismatic_tide``, ``abyssal_pierce``
+  (``tools/tide_weapons/arrows.py``): ``fly``; the Leviathan's ``leviathan_head``, ``leviathan_segment`` and
+  ``leviathan_tail`` (``tools/tide_weapons/leviathan.py``): ``swim``, ``break``, and the head ``form`` and ``jaws``.
 """
 
 from __future__ import annotations
@@ -23,6 +26,8 @@ from tools.summoner_armor.geometry import Model
 
 from .clips import IDLE_LENGTH, ONE, ZERO, Clip, kick, pulse, spin, uniform, wave
 from .kit import Built
+from tools.tide_weapons import arrows as tide_arrows, leviathan
+
 from . import gate
 from .palette import WeaponPalette, any_palette
 from .parts import Part, Rig
@@ -37,7 +42,8 @@ PALETTE_OF = {
     "mimic": "mimic_maw", "hydra_head": "hydra_crossbow", "bubble_beast": "bubble_beast_launcher",
     "arsenal_gun": "tri_bubble_rifle", "singularity_core": "bubble_singularity_cannon",
     "portal_ring": "portal_pistol", "tidebreaker_spear": "divine_tidebreaker",
-    **{name: name for name in gate.BUILDERS},
+    **{name: name for name in gate.BUILDERS}, **{name: name for name in tide_arrows.BUILDERS},
+    **{name: "leviathan" for name in leviathan.BUILDERS},
 }
 
 FLY_LENGTH = 1.0
@@ -355,7 +361,8 @@ BUILDERS: dict[str, Callable[[WeaponPalette], Built]] = {
     "foam_hound": foam_hound, "jellyfish": jellyfish, "soapworm_head": soapworm_head,
     "soapworm_segment": soapworm_segment, "mimic": mimic, "hydra_head": hydra_head,
     "bubble_beast": bubble_beast, "arsenal_gun": arsenal_gun, "singularity_core": singularity_core,
-    "portal_ring": portal_ring, "tidebreaker_spear": tidebreaker_spear, **gate.BUILDERS,
+    "portal_ring": portal_ring, "tidebreaker_spear": tidebreaker_spear, **gate.BUILDERS, **tide_arrows.BUILDERS,
+    **leviathan.BUILDERS,
 }
 
 
@@ -486,6 +493,11 @@ def _clips(name: str, built: Built) -> dict[str, Clip]:
                 fly.scale(bone, wave(FLY_LENGTH, 0.5, (0.08, 0.08, 0.08), rest=ONE))
     elif name in gate.BUILDERS:
         fly = gate.fly(name, built)
+    elif name in tide_arrows.BUILDERS:
+        fly = tide_arrows.fly(name, built)
+    elif name in leviathan.BUILDERS:
+        clips.update(leviathan.clips(name, built))
+        fly = None
     elif name == "portal_ring":
         fly.rot("ring_0", spin(FLY_LENGTH, 0.5, 2))
         fly.scale("film_portal", wave(FLY_LENGTH, 0.5, (0.03, 0.03, 0.0), rest=ONE))

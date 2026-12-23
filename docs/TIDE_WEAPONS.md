@@ -200,3 +200,65 @@ on a ring 4 blocks out (radius 2.4 each, never overlapping). Bosses take 60 % of
 `ranger/core/TideSynergy`: `register(Augment)` lets a future system (Living Projectiles) change a released arrow's
 traits by its `Arrow`; at most `MAX_AUGMENTS`, and the result is capped against the arrow's own traits (damage and
 size ≤ 1.5×, extra projectiles ≤ 8). `fusionBoost(requested)` clamps a Bubble Fusion multiplier to 1..1.5.
+
+## Models and animations (WP-D)
+
+Generated, never edited by hand: `python3 -m tools.tide_weapons.build` (the hammer; `--check` verifies the files
+are current), `python3 -m tools.ranger_weapons.build` (the bow, the three arrows, the Leviathan) and
+`tools/generate_warrior_assets.py` (the hammer's box silhouette and swing anchors).
+
+### Tidal Breaker
+
+- Model `geo/warrior/tidal_breaker` (+ `.layers.json`), texture `textures/entity/warrior/tidal_breaker.png`,
+  animations `animations/warrior/tidal_breaker` (`animation.warrior.tidal_breaker.<name>`), item model
+  `models/item/tidal_breaker.json` (builtin/entity, the heavy weapons' display), Blockbench
+  `blockbench/warrior/tidal_breaker.bbmodel`. Source `tools/tide_weapons/hammer.py`. The box model
+  `item_models/tidal_breaker.json` (texture `textures/item/tidal_breaker_model.png`) is only its silhouette for
+  ghosts, and `blade_anchors.json` its swing trail (through the core at z −36.5, edges on the tide face +y and the
+  crest −y).
+- Weapon space: grip at the origin, head along −z, core at (0, 0, −36.5); +y the tide face, −y the crest, flanks ±x.
+  Bones that move: `head`, `core` (`orb_tide_shell`, `orb_core_tide`, `whirl`, `line_0/1`), `orbit` (`float_0..3`),
+  `tide` / `crest` (pivots where they leave the core), `pressure_0..4` (gauge rings round the shaft's neck),
+  `channel_*` veins.
+- Drawn by `WarriorWeaponRenderer` with `.detailed(new TidalBreakerVisuals())` (registered in `WarriorClient`); the
+  swing itself is `TidalBreakerMotion` (in `WeaponMotions`). Head animations by move (`TidalBreakerHead.forMove`):
+  EQUIP `equip`, COMBO_1–2 `swing`, COMBO_3 `finisher`, COMBO_4+ `heavy`, AIR `landing`, CHARGE `charge` (scrubbed by
+  the charge 0..1), CHARGED `charged`, SPECIAL `special` (Tidal Impact's slam at 0.9 s = tick 18), CRIT `crit`
+  (flash layer), World Tidebreaker `ultimate` (slam at 2.0 s = `WORLD_RAISE_TICKS`); always `idle`, and `sprint`
+  while sprinting with no move. Each one-shot is exactly its move's length.
+- Ocean Pressure: `pressure` (5 s) is scrubbed by the stacks shown (`TidalBreakerHead.follow`, 4 stacks/s towards
+  `OceanPressure.at(worldTime)`): ring *k* swells in between *k*+0.4 and *k*+1, the core glows brighter. A hammer
+  nobody holds (inventory, frame, ground) shows its gauge still.
+- Stages on the client: `TideStageReceiver` is the **one** receiver of `TidalBreakerPayload`; everything else
+  listens with `TideStageReceiver.listen(listener)` (Fabric refuses a second global receiver for the same payload).
+  `TidalBreakerVisuals.onPayload`: `WORLD_RAISE` plays World Tidebreaker (CHARGE at power
+  `TidalBreakerMotion.WORLD_POWER`, held `WORLD_TICKS` = 56, then CANCEL) and holds the local player's inputs as
+  long; `WORLD_CANCEL` ends it; `TIDAL_RAISE` and `LANDING_WAVE` join SPECIAL / AIR at their first impact if their
+  start was not heard.
+
+### Divine Tidebreaker
+
+- The draw's stage bones (hidden by scale, shown only while held): `stage_drops` (drops round the core, gathering
+  into it), `stage_bubbles_top/bottom`, `stage_threads_top/bottom`, `stage_membrane_top/bottom` (children of the
+  string halves, so they bend with it), `stage_rings` (round the core), `stage_segments_top/bottom` (extra water
+  blades on the limbs). They are keyed on `draw` (scrubbed by the real draw) at the stage bounds: drops 0.02–0.4,
+  bubbles 0.2, threads 0.4, rings 0.6, segments 0.8, membrane 0.85–1.0; `draw_hold` pulses them at full draw, and a
+  spill back to 0.7 hides the top stages again.
+- Leviathan Tide's structure: `unfold_petals`, `unfold_jaw_top/bottom` — shown only while the `special` clip plays
+  (the core opens, petals unfold, jaws gape, lunge with the shot at 72 %, fold back).
+- Equip: the bow swells in, the core's shell blooms, the string's water grows from its tips, its glow kindles.
+
+### Arrows and the Leviathan
+
+- `geo/ranger/projectile/<name>` + texture `textures/entity/ranger/<name>.png` + `fly` loop, facing −z:
+  `tide_arrow` (water shaft, bubble sheath, rainbow ribbon), `prismatic_tide` (rainbow shell `orb_prismatic`,
+  `ring_0..2`, vanes), `abyssal_pierce` (dark needle, glowing core, spinning `ring_0..2`).
+- The Leviathan: `leviathan_head` (jaw on `jaw`, turquoise eyes, crystal horns, membrane fins `fin_0/1`, water ring
+  `ring_0`; animations `swim`, `form`, `jaws`, `break`), `leviathan_segment` (body, dorsal and side fins,
+  `orb_burst_0..2`, `ring_0`; `swim`, `break`), `leviathan_tail` (fluke; `swim`, `break`).
+- `LeviathanRenderer` (registered for `RangerEntities.LEVIATHAN`): the head at the entity (its position is the
+  middle of the head, on the swim line), 1.5× larger, facing away from the first segment; one segment per
+  `bodySegments()` point turned towards the part before it, thinning to 45 % across towards the tail, swaying out of
+  step; the tail past the last. Timing from `phase()` / `phaseTicks()` (`client/ranger/logic/LeviathanLook`):
+  FORM grows the parts head to tail, JAWS opens the jaw, BREAK bursts the parts head to tail so the tail goes as
+  the phase ends; the swim loop runs a little later down the body. Water rings show on every third segment.

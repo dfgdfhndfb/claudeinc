@@ -47,6 +47,10 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
     /** The bones recorded where they are drawn, for effects and the arms. */
     public static final Set<String> ANCHORS = Set.of(RangerFx.MUZZLE, RangerFx.EJECT, "grip_r", "grip_l");
     private static final float IDLE_FADE = 0.2f;
+    /** Bones a bow's draw reveals stage by stage, hidden whenever it is not in hand. */
+    private static final String STAGE_PREFIX = "stage_";
+    /** Bones a bow's special unfolds, hidden but while the special plays. */
+    private static final String UNFOLD_PREFIX = "unfold_";
     /**
      * A bow's {@code draw_hold} loop (what it does while held at full draw) weighs nothing below this much draw and
      * fully at a full draw: its weight is {@code (draw - HOLD_FROM) / (1 - HOLD_FROM)}.
@@ -142,17 +146,47 @@ public final class RangerWeaponAnimator implements GeoArmorRenderer.Animator {
 
     @Override
     public void adjust(GeoPose pose, GeoModel model, LivingEntity wearer, ItemStack stack) {
+        GeoStates.State shown = GeoStates.of(wearer, model);
+        boolean held = RangerHeld.held(wearer) == RangerHeld.of(stack);
+        // Draw stages are shown by the draw while the bow is in hand; the special's structure only by the special.
+        hideRevealed(pose, model, !held, !held || !isSpecial(shown.controller()));
         int cylinder = model.boneIndex("cylinder");
         if (cylinder < 0) {
             return;
         }
-        GeoStates.State state = GeoStates.of(wearer, model);
-        AnimationController controller = state.controller();
-        int turns = chamberTurns.getOrDefault(state, 0);
+        AnimationController controller = shown.controller();
+        int turns = chamberTurns.getOrDefault(shown, 0);
         // The turn an animation is making now is its own; the code carries those already made.
         boolean turning = controller.layer("fire").animation() != null || isEmptyClick(controller);
         int made = Math.max(0, turning ? turns - 1 : turns);
         pose.rotate(cylinder, 0.0f, 0.0f, (made * CHAMBER_TURN) % FULL_TURN);
+    }
+
+    @Override
+    public void still(GeoPose pose, GeoModel model, ItemStack stack) {
+        hideRevealed(pose, model, true, true);
+    }
+
+    /**
+     * Hides the parts only an animation reveals: a bow's draw stages ({@link #STAGE_PREFIX}) and the structure its
+     * special unfolds ({@link #UNFOLD_PREFIX}), each when asked.
+     */
+    private static void hideRevealed(GeoPose pose, GeoModel model, boolean stages, boolean unfolded) {
+        if (!stages && !unfolded) {
+            return;
+        }
+        for (int index = 0; index < model.boneCount(); index++) {
+            String name = model.bone(index).name();
+            if (stages && name.startsWith(STAGE_PREFIX) || unfolded && name.startsWith(UNFOLD_PREFIX)) {
+                pose.setVisible(index, false);
+            }
+        }
+    }
+
+    /** Whether the action layer plays a special. */
+    private static boolean isSpecial(AnimationController controller) {
+        GeoAnimation playing = controller.layer("action").animation();
+        return playing != null && playing.name().endsWith(".special");
     }
 
     @Override

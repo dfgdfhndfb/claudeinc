@@ -555,6 +555,74 @@ def _tide_arrow(frame: Bow) -> None:
         spiral.rod(first, second, 0.14, 0.14, "channel")
 
 
+#: The draw's five stages (``docs/TIDE_WEAPONS.md``, ``TideChargeStages``): where each begins, as a share of the full
+#: draw: Condensation, Bubble Formation, Tidal Compression, Abyssal Pressure, Divine Awakening.
+TIDE_STAGES = (0.0, 0.2, 0.4, 0.6, 0.8)
+
+
+def _tide_stages(frame: Bow) -> None:
+    """What each stage of the draw brings out (``stage_*`` bones, hidden by their scale at rest, shown by the draw):
+    drops of water round the core that gather into it (Condensation); bubbles strung on the string (Bubble
+    Formation); parallel threads of light along each half of the string (Tidal Compression); two more rings of light
+    round the core (Abyssal Pressure); and at the last stage (Divine Awakening) extra blades of water unfolding from
+    both arcs' fronts and a membrane of water filling each half of the string."""
+    cx, cy, cz = TIDE_CORE
+    drops = frame.riser.sub("stage_drops", TIDE_CORE)
+    for index in range(6):
+        angle = math.tau * index / 6.0 + 0.3
+        drops.orb(f"orb_drop_{index}", (cx, cy + 3.6 * math.sin(angle), cz + 3.6 * math.cos(angle)),
+                  0.28 + 0.06 * (index % 2))
+    nock = frame.nock
+    for part, tip, tag in ((frame.string_top, frame.top_tip, "top"), (frame.string_bottom, frame.bottom_tip,
+                                                                       "bottom")):
+        bubbles = part.sub(f"stage_bubbles_{tag}", tip)
+        for index, share in enumerate((0.3, 0.55, 0.8)):
+            point = (0.0, tip[1] + (nock[1] - tip[1]) * share, tip[2])
+            bubbles.orb(f"orb_string_{tag}_{index}", point, 0.32 - 0.05 * index)
+        threads = part.sub(f"stage_threads_{tag}", tip)
+        for side in (-1, 1):
+            threads.span((side * 0.42, tip[1], tip[2]), (side * 0.42, nock[1], nock[2]), 0.1, 0.1, "beam:2",
+                         seed=side + 2)
+        membrane = part.sub(f"stage_membrane_{tag}", tip)
+        membrane.span((0.0, tip[1], tip[2]), (0.0, nock[1], nock[2]), 1.0, 0.06, "film")
+    rings = frame.riser.sub("stage_rings", TIDE_CORE)
+    rings.ring(TIDE_CORE, 2.95, 0.12, 0.2, "channel", axis="x", count=12, start=20.0, end=340.0)
+    rings.ring(TIDE_CORE, 3.25, 0.12, 0.2, "channel:1", axis="y", count=12, start=200.0, end=520.0)
+    for limb, tag, place in ((frame.limb_top, "top", unchanged), (frame.limb_bottom, "bottom", mirrored)):
+        curve = frames(smooth_curve(TIDE_LIMBS[tag], TIDE_SEGMENTS))
+        root = curve[4]
+        segments = limb.sub(f"stage_segments_{tag}", place(root.point))
+        for index, (at, reach) in enumerate(((3, 3.2), (4, 4.4), (5, 3.6), (6, 2.6))):
+            frame_point = curve[at]
+            base = frame_point.offset(-0.9)
+            end = frame_point.offset(-0.9 - reach)
+            segments.rod(place(base), place(end), 1.6 - 0.2 * index, 0.5, "jelly", seed=index)
+            segments.rod(place(end), place(frame_point.offset(-1.4 - reach)), 1.0, 0.45, "foam", seed=index + 5)
+
+
+def _leviathan_unfold(frame: Bow) -> None:
+    """What the core opens into for the Leviathan Tide (``unfold_*`` bones, shown only by the special): petals of
+    water opening round the core like a whirlpool's mouth, and two jaws of dense water forming in front of it,
+    above and below the arrow, with fangs of crystal."""
+    cx, cy, cz = TIDE_CORE
+    petals = frame.riser.sub("unfold_petals", TIDE_CORE)
+    for index in range(6):
+        angle = math.tau * index / 6.0
+        inner = (cx, cy + 2.4 * math.sin(angle), cz + 2.4 * math.cos(angle))
+        outer = (cx, cy + 5.2 * math.sin(angle + 0.35), cz + 5.2 * math.cos(angle + 0.35))
+        petals.rod(inner, outer, 1.3, 0.4, "jelly", seed=index)
+        petals.rod(outer, (cx, cy + 5.8 * math.sin(angle + 0.6), cz + 5.8 * math.cos(angle + 0.6)), 0.8, 0.3,
+                   "channel", seed=index + 6)
+    for sign, tag in ((1.0, "top"), (-1.0, "bottom")):
+        hinge = (cx, cy + sign * 1.6, cz - 1.0)
+        jaw = frame.riser.sub(f"unfold_jaw_{tag}", hinge)
+        jaw.sweep([hinge, (cx, cy + sign * 2.8, cz - 3.4), (cx, cy + sign * 2.4, cz - 6.2),
+                   (cx, cy + sign * 1.2, cz - 8.0)], [2.4, 1.9, 1.3], [1.2, 0.9, 0.7], "jelly", overlap=0.15)
+        for index, z in enumerate((cz - 4.2, cz - 5.8, cz - 7.2)):
+            jaw.rod((cx, cy + sign * 2.1, z), (cx, cy + sign * 1.1, z - 0.4), 0.3, 0.3, "crystal", seed=index)
+        jaw.box((cx, cy + sign * 2.3, cz - 3.0), (0.3, 0.4, 0.4), "eye", seed=int(sign) + 2)
+
+
 def divine_tidebreaker(palette: WeaponPalette) -> Built:
     """The Divine Tidebreaker, the Ocean's Wrath (see the module notes)."""
     # The arrow is long enough for its head to sit in the core's whirlpool at full draw.
@@ -571,6 +639,8 @@ def divine_tidebreaker(palette: WeaponPalette) -> Built:
     # A string of condensed water, nearly invisible at rest; its core of light shows as it is drawn.
     string_pair(frame, material="string", thickness=0.26, glow="beam:2")
     _tide_arrow(frame)
+    _tide_stages(frame)
+    _leviathan_unfold(frame)
     frame.rig["string_glow"] = True
     return frame.built()
 

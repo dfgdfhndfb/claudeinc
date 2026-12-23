@@ -228,6 +228,20 @@ _EXPANSION: tuple[WeaponPalette, ...] = (
              "#FF6AD0", "#FFD45A", "#3A4660", "#1A2236", 0x405AF0E0, 460.0, rainbow=True),
     _palette("gate_cluster_bubble", "bubble_tech", "#2E3A60", "#8A9ED8", "#C8D2EE", "#6AA8FF", "#EEF6FF",
              "#1A2C7A", "#A0FFF0", "#C8B4FF", "#3A4466", "#1A2038", 0x488AB8FF, 440.0, rainbow=True),
+    # The Tidal Breaker (docs/TIDE_WEAPONS.md): a shaft of dark ocean blue in silver, dense turquoise water over a
+    # deep blue, cyan light, crystal water, rainbow film.
+    _palette("tidal_breaker", "tidal", "#1A2C66", "#5C7EC4", "#D8E6F4", "#145CC0", "#58D8F2", "#0A1F5C",
+             "#4FE8FF", "#B8F2FF", "#1C2650", "#22305E", 0x4A6FE0FF, 500.0, rainbow=True),
+    # The Leviathan of the Leviathan Tide: dense ocean water, turquoise eyes and veins, pearl foam, bubble fins.
+    _palette("leviathan", "tidal", "#123064", "#4A86C8", "#DCEAF6", "#1C9CD8", "#C8FFFF", "#07205A",
+             "#3FF0E0", "#B4F4FF", "#1A3460", "#14244A", 0x5A3CA8FF, 460.0, rainbow=True),
+    # The Divine Tidebreaker's arrows by charge stage: a water arrow, a rainbow-shelled one, a dark-blue piercer.
+    _palette("tide_arrow", "tidal", "#2A4C88", "#8AB8E8", "#D8EAF6", "#26B4E0", "#D8FFFF", "#0C3A7A",
+             "#6AF0FF", "#BFF4FF", "#2A4466", "#1A2C4A", 0x4A5AC8FF, 420.0, rainbow=True),
+    _palette("prismatic_tide", "rainbow", "#CFC8DC", "#F4F0FA", "#E6E9F2", "#9AD8FF", "#FFFFFF", "#4A6AB8",
+             "#FF8AE0", "#8AF8FF", "#D8CCE6", "#8C7AA8", 0x40FFFFFF, 560.0, rainbow=True),
+    _palette("abyssal_pierce", "abyss", "#0C1436", "#2E4A8C", "#9AA8C8", "#1A6CE0", "#9AE8FF", "#040A2A",
+             "#3AD8FF", "#7AB8FF", "#141C3A", "#0A1024", 0xB0102A80, 320.0),
     # The abyss hand: a deep indigo spine, an ocean-blue shell with turquoise depths, magenta and cyan veins.
     _palette("abyss_hand", "abyss", "#1C1640", "#5A48A0", "#B4C2E0", "#1A5CC8", "#3FD6EC", "#0A2366",
              "#E048FF", "#2CC8E8", "#2A2050", "#140F30", 0x4A7FE8FF, 480.0, rainbow=True),

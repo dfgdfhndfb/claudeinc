@@ -889,3 +889,87 @@ def _divine_tidebreaker(weapon: Weapon, built: Built, clips: dict[str, Clip]) ->
     rotations, positions = _tremor(0.0, TIDE_HOLD_LENGTH, TIDE_TREMOR_STEP, 0.8, 0.08, 23, grow=False)
     hold.rot("weapon", rotations)
     hold.pos("weapon", positions)
+
+    _tide_stages(clips)
+    _tide_equip(clips)
+    _leviathan_special(clips)
+
+
+def _appear(start: float, full: float, *, overshoot: float = 1.2, end: float = 1.0) -> list:
+    """Scale keys of a part hidden until ``start`` of the draw, swelling in past its size and settled by ``full``."""
+    hidden = uniform(0.0)
+    middle = start + (full - start) * 0.6
+    return [(0.0, hidden), (start, hidden), (middle, uniform(overshoot)), (full, ONE), (end, ONE)]
+
+
+def _tide_stages(clips: dict[str, Clip]) -> None:
+    """The draw's five stages (``bows.TIDE_STAGES``), each bringing out its part as the real hold time reaches it
+    (``draw`` is scrubbed by the draw, which follows the hold): drops round the core gather into it (Condensation),
+    bubbles bead on the string (Bubble Formation), threads of light run along it (Tidal Compression), rings of light
+    close round the core (Abyssal Pressure), and at the last (Divine Awakening) the arcs open extra blades of water
+    and the string fills with a membrane; held at full draw they pulse with the shudder."""
+    draw, hold = clips["draw"], clips["draw_hold"]
+    hidden = uniform(0.0)
+    # Condensation: the drops appear round the core and are drawn into it (the whole ring shrinks onto it).
+    draw.scale("stage_drops", [(0.0, hidden), (0.02, hidden), (0.08, uniform(1.1)), (0.14, ONE),
+                               (0.32, uniform(0.35)), (0.4, hidden), (1.0, hidden)])
+    draw.rot("stage_drops", [(0.0, ZERO), (0.4, axis_value(0, 240.0))])
+    for tag in ("top", "bottom"):
+        draw.scale(f"stage_bubbles_{tag}", _appear(0.2, 0.3))
+        # The threads run out along the string from its tip.
+        draw.scale(f"stage_threads_{tag}", [(0.0, hidden), (0.4, hidden), (0.47, (1.0, 1.15, 1.0)), (0.55, ONE),
+                                             (1.0, ONE)])
+        draw.scale(f"stage_segments_{tag}", _appear(0.8, 0.94, overshoot=1.15))
+        draw.scale(f"stage_membrane_{tag}", [(0.0, hidden), (0.85, hidden), (0.95, (1.2, 1.0, 1.0)), (1.0, ONE)])
+        hold.scale(f"stage_segments_{tag}", wave(TIDE_HOLD_LENGTH, TIDE_HOLD_LENGTH / 2.0, (0.08, 0.08, 0.08),
+                                                 rest=ONE))
+        hold.scale(f"stage_membrane_{tag}", wave(TIDE_HOLD_LENGTH, TIDE_HOLD_LENGTH / 4.0, (0.25, 0.0, 0.0),
+                                                 phase=1.0, rest=ONE))
+        hold.scale(f"stage_bubbles_{tag}", wave(TIDE_HOLD_LENGTH, TIDE_HOLD_LENGTH / 2.0, (0.12, 0.12, 0.12),
+                                                phase=2.0, rest=ONE))
+    draw.scale("stage_rings", _appear(0.6, 0.7, overshoot=1.25))
+    draw.rot("stage_rings", [(0.0, ZERO), (0.6, ZERO), (1.0, axis_value(0, 300.0))])
+    hold.rot("stage_rings", spin(TIDE_HOLD_LENGTH, 1.0, 0))
+    hold.scale("stage_rings", wave(TIDE_HOLD_LENGTH, TIDE_HOLD_LENGTH / 2.0, (0.1, 0.1, 0.1), rest=ONE))
+
+
+def _tide_equip(clips: dict[str, Clip]) -> None:
+    """The bow appears in a splash: it swells out of nothing into shape, the core's shell bursts open and settles,
+    and the string forms from drops at its tips (its water grows down from them and its light kindles)."""
+    equip = clips["equip"]
+    length = equip.length
+    equip.scale("weapon", [(0.0, uniform(0.7)), (length * 0.45, uniform(1.06)), (length * 0.7, uniform(0.98)),
+                           (length, ONE)])
+    equip.scale("orb_abyss_shell", [(0.0, uniform(0.4)), (length * 0.5, uniform(1.2)), (length, ONE)])
+    for tag in ("top", "bottom"):
+        # One rise from the drops to the full string (a held start would make the spline dip below it).
+        equip.scale(f"liquid_string_{tag}", [(0.0, (1.0, 0.35, 1.0)), (length * 0.8, (1.0, 1.05, 1.0)),
+                                             (length, ONE)])
+        equip.scale(f"glow_string_{tag}", [(0.0, uniform(0.0)), (length * 0.6, uniform(0.0)),
+                                           (length * 0.85, (1.8, 1.0, 1.8)), (length, ONE)])
+
+
+def _leviathan_special(clips: dict[str, Clip]) -> None:
+    """Leviathan Tide: drawn and held at the full (the bow's special clip), the core opens (its shell swells, the
+    whirlpool races), petals of water unfold round it and two jaws of water form in front of it and gape; loosed,
+    they lunge forwards with the shot and the structure falls back into the core."""
+    special = clips["special"]
+    length = special.length
+    loose = length * 0.72
+    hidden = uniform(0.0)
+    special.scale("unfold_petals", [(0.0, hidden), (0.15, hidden), (0.35, uniform(1.15)), (0.45, ONE),
+                                    (loose, ONE), (loose + 0.06, uniform(1.25)), (length, hidden)])
+    special.rot("unfold_petals", [(0.0, ZERO), (length, axis_value(0, -540.0))])
+    for tag, sign in (("top", 1.0), ("bottom", -1.0)):
+        jaw = f"unfold_jaw_{tag}"
+        special.scale(jaw, [(0.0, hidden), (0.2, hidden), (0.42, uniform(1.1)), (0.5, ONE), (loose, ONE),
+                            (length, hidden)])
+        # A turn about x of -t lifts the top jaw's tip (+y); the bottom one opens the other way.
+        gape = (-24.0 * sign, 0.0, 0.0)
+        special.rot(jaw, [(0.0, ZERO), (0.45, ZERO), (0.6, gape), (loose - 0.05, (-30.0 * sign, 0.0, 0.0)),
+                          (loose, ZERO, "linear"), (length, ZERO)])
+        special.pos(jaw, [(0.0, ZERO), (loose, ZERO, "linear"), (loose + 0.05, (0.0, 0.0, -2.2), "linear"),
+                          (length, ZERO)])
+    special.scale("orb_abyss_shell", [(0.0, ONE), (0.35, uniform(1.4)), (loose, uniform(1.45)),
+                                      (loose + 0.05, uniform(1.6), "linear"), (length, ONE)])
+    special.rot("core", [(0.0, ZERO), (loose, axis_value(2, 1080.0)), (length, axis_value(2, 1440.0))])

@@ -30,10 +30,10 @@ import java.util.Set;
  * <p>Output space is the item's block space the game draws (GeoItemRenderer): x and y as in the file, z turned
  * over, so the barrel (the file's -z) points to +z; units are blocks, the grip at the origin.
  *
- * <p>Arguments: {@code resourcesDir out.json} then one or more {@code model|animation@time[,animation@time...]|dx,dy,dz}
- * specs ({@code -} for no animation). Animations are sampled straight from their tracks at the given time, so a
- * scrolled animation (a bow's draw) can be posed at any progress. Warnings from the parsers go to stderr prefixed
- * with WARN, so the caller can fail on them.
+ * <p>Arguments: {@code resourcesDir out.json} then one or more
+ * {@code model|animation@time[,animation@time...]|dx,dy,dz[,scale[,zScale]]} specs ({@code -} for no animation).
+ * Animations are sampled straight from their tracks at the given time, so a scrolled animation (a bow's draw) can be
+ * posed at any progress. Warnings from the parsers go to stderr prefixed with WARN, so the caller can fail on them.
  */
 public final class WeaponDump {
 
@@ -49,9 +49,10 @@ public final class WeaponDump {
             throw new IllegalArgumentException("usage: WeaponDump resourcesDir out.json model|anims|offset ...");
         }
         Path resources = Path.of(args[0]);
-        // The ranger's weapons and projectiles, and the ultimates' models (named ../ultimate/<name> in a spec).
+        // The ranger's weapons and projectiles, the ultimates' and the warriors' geo models (../ultimate/<name>).
         Map<String, GeoAnimation> animations = loadAnimations(resources.resolve("assets/bubblegun/animations/ranger"));
         animations.putAll(loadAnimations(resources.resolve("assets/bubblegun/animations/ultimate")));
+        animations.putAll(loadAnimations(resources.resolve("assets/bubblegun/animations/warrior")));
         JsonArray quads = new JsonArray();
         JsonArray spheres = new JsonArray();
         JsonArray anchors = new JsonArray();
@@ -61,8 +62,12 @@ public final class WeaponDump {
                 throw new IllegalArgumentException("a model spec is model|animations|dx,dy,dz: " + args[index]);
             }
             String[] offsetText = spec[2].split(",");
+            // dx,dy,dz and, optionally, a scale about the file's origin (a part drawn larger or smaller), and a
+            // scale of its own along z (a part stretched or squashed along its length; the first scale by default).
+            float scale = offsetText.length > 3 ? Float.parseFloat(offsetText[3]) : 1.0f;
             float[] offset = {Float.parseFloat(offsetText[0]), Float.parseFloat(offsetText[1]),
-                Float.parseFloat(offsetText[2])};
+                Float.parseFloat(offsetText[2]), scale,
+                offsetText.length > 4 ? Float.parseFloat(offsetText[4]) : scale};
             dump(resources, spec[0], spec[1], offset, animations, quads, spheres, anchors);
         }
         JsonObject out = new JsonObject();
@@ -176,7 +181,7 @@ public final class WeaponDump {
                 }
                 JsonObject sphere = new JsonObject();
                 sphere.add("c", world(origin, offset));
-                sphere.addProperty("r", bone.sphere().radius() * PIXEL * factor);
+                sphere.addProperty("r", bone.sphere().radius() * PIXEL * factor * Math.max(offset[3], offset[4]));
                 sphere.addProperty("tint", Integer.toUnsignedString(bone.sphere().tint()));
                 sphere.addProperty("film", bone.sphere().film());
                 sphere.addProperty("bone", bone.name());
@@ -217,12 +222,15 @@ public final class WeaponDump {
         }
     }
 
-    /** A model-space point (pixels, y down, ground 24) in the item's block space (blocks), plus an offset. */
+    /**
+     * A model-space point (pixels, y down, ground 24) in the item's block space (blocks), scaled about the file's
+     * origin ({@code offset[3]} across, {@code offset[4]} along z) and moved by {@code offset[0..2]}.
+     */
     private static JsonArray world(float[] point, float[] offset) {
         JsonArray array = new JsonArray();
-        array.add(point[0] * PIXEL + offset[0]);
-        array.add((GROUND - point[1]) * PIXEL + offset[1]);
-        array.add(-point[2] * PIXEL + offset[2]);
+        array.add(point[0] * PIXEL * offset[3] + offset[0]);
+        array.add((GROUND - point[1]) * PIXEL * offset[3] + offset[1]);
+        array.add(-point[2] * PIXEL * offset[4] + offset[2]);
         return array;
     }
 

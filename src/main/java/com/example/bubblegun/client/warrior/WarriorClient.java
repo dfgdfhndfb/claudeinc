@@ -9,6 +9,7 @@ import com.example.bubblegun.warrior.weapon.ChakramEntity;
 import com.example.bubblegun.warrior.weapon.WarriorWeapons;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
@@ -81,6 +82,11 @@ public final class WarriorClient {
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.WORLDSPLITTER_GREATBLADE,
                 new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("worldsplitter_greatblade", 53.0f, 28.0f,
                         0.27f, 22.0f)));
+        // The hammer is drawn with its detailed model (its head animated, its Ocean Pressure gauge on the shaft);
+        // the box model of the same name is its silhouette for ghosts and the slash anchors.
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.TIDAL_BREAKER,
+                new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("tidal_breaker", 45.0f, 36.5f, 0.27f, 18.0f))
+                        .detailed(new TidalBreakerVisuals()));
         EntityRendererRegistry.register(WarriorWeapons.HARVEST_WISP, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(WarriorWeapons.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(WarriorWeapons.CHAKRAM, ChakramRenderer::new);
@@ -102,8 +108,11 @@ public final class WarriorClient {
                 (payload, context) -> WarriorInput.update(payload));
         ClientPlayNetworking.registerGlobalReceiver(WarriorShakePayload.ID,
                 (payload, context) -> WarriorCameraShake.start(payload.strength()));
+        TideStageReceiver.listen(TidalBreakerVisuals::onPayload);
+        ClientTickEvents.END_CLIENT_TICK.register(TidalBreakerVisuals::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             WarriorAnimations.clear();
+            TidalBreakerVisuals.reset();
             WarriorInput.reset();
             WarriorCameraShake.reset();
         });

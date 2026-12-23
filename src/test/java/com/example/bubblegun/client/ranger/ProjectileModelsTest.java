@@ -25,7 +25,8 @@ class ProjectileModelsTest {
             "dragon_bolt", "star", "singularity_core", "portal_ring", "bubble_bee", "foam_hound", "jellyfish",
             "soapworm_head", "soapworm_segment", "mimic", "hydra_head", "bubble_beast", "arsenal_gun",
             "tidebreaker_spear", "gate_lance", "gate_prism_orb", "gate_abyss_sphere", "gate_foam_bomb",
-            "gate_homing_bubble", "gate_cluster_bubble");
+            "gate_homing_bubble", "gate_cluster_bubble", "tide_arrow", "prismatic_tide", "abyssal_pierce",
+            "leviathan_head", "leviathan_segment", "leviathan_tail");
 
     @Test
     void everyShapeHasAModelAndASensibleSize() {

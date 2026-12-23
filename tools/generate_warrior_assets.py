@@ -1058,11 +1058,63 @@ def build_sundered_icon() -> Pixels:
     return canvas.pixels
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Tidal Breaker
+# ---------------------------------------------------------------------------------------------------------------
+
+TIDE_SHAFT: Palette = ((92, 120, 190, 255), (40, 62, 128, 255), (24, 38, 86, 255), (10, 16, 44, 255))
+TIDE_SILVER: Palette = ((246, 250, 255, 255), (210, 222, 238, 255), (150, 166, 190, 255), (80, 92, 116, 255))
+TIDE_WATER: Palette = ((150, 236, 255, 210), (40, 150, 230, 170), (20, 84, 190, 190), (8, 36, 110, 220))
+TIDE_CORE: Palette = ((240, 255, 255, 255), (130, 240, 255, 255), (40, 190, 230, 255), (10, 90, 170, 255))
+TIDE_FOAM: Palette = ((255, 255, 255, 255), (234, 244, 252, 255), (196, 214, 232, 255), (140, 160, 190, 255))
+
+
+def tidal_breaker() -> Weapon:
+    """Tidal Breaker: in the game it is drawn as its detailed animated model (``geo/warrior/tidal_breaker``, from
+    ``tools/tide_weapons``); this box version is its silhouette, the same shape in blocks, for its swing ghosts and
+    afterimages (and the animation previews). Its anchors match the detailed model: the core 36.5 pixels up the
+    shaft, the tide face (+y) 11 pixels out and the crest's spikes (-y) 13.6."""
+    boxes = [
+        Box("body", "shaft", (-1.0, -1.0, -29.0), (2, 2, 37), inflate=0.15),
+        Box("body", "silver", (-1.5, -1.5, 7.0), (3, 3, 1), inflate=0.2),
+        ring("body", "silver", 6.6, inflate=0.4), ring("body", "silver", -3.2, inflate=0.4),
+        ring("body", "silver", -9.0, inflate=0.4), ring("body", "silver", -16.8, inflate=0.4),
+        ring("body", "silver", -26.4, inflate=0.4),
+        Box("body", "silver", (-2.0, -2.0, -31.0), (4, 4, 2)),
+        # The head: the core's clasp, the tide's swell and face (+y), the crest's neck (-y), the crown.
+        Box("body", "silver", (-3.5, -3.5, -40.5), (7, 7, 8)),
+        Box("glass", "water", (-4.5, 3.0, -41.5), (9, 6, 10)),
+        Box("glass", "water", (-5.0, 9.0, -41.5), (10, 2, 10)),
+        Box("glow", "core", (-3.0, 10.6, -38.5), (6, 1, 4)),
+        Box("glass", "water", (-3.0, -6.0, -39.5), (6, 3, 6)),
+        Box("body", "foam", (-3.0, -7.0, -39.5), (6, 1, 6)),
+        Box("glass", "water", (-1.5, -13.0, -37.5), (3, 6, 2)),
+        Box("glass", "water", (-1.0, -11.0, -40.5), (2, 4, 2), pivot=(0.0, -7.0, -39.0), rotation=(25.0, 0.0, 0.0)),
+        Box("glass", "water", (-1.0, -11.0, -34.5), (2, 4, 2), pivot=(0.0, -7.0, -34.0), rotation=(-25.0, 0.0, 0.0)),
+        Box("glow", "core", (-2.0, -2.0, -38.5), (4, 4, 4), inflate=0.2),
+        Box("glass", "water", (-1.5, -1.5, -45.0), (3, 3, 4)),
+        Box("body", "foam", (-4.0, 9.0, -45.5), (8, 3, 3)),
+    ]
+    materials = {
+        "shaft": Material(TIDE_SHAFT, "metal"),
+        "silver": Material(TIDE_SILVER, "metal", scratches),
+        "water": Material(TIDE_WATER, "glass"),
+        "core": Material(TIDE_CORE, "gem"),
+        "foam": Material(TIDE_FOAM, "soap"),
+    }
+    # The head strikes with the tide face (+y) and the crest (-y); the trail sweeps the shaft's end and the head.
+    head = Blade([(0.0, 0.0, -20.0), (0.0, 0.0, -29.0), (0.0, 0.0, -36.5), (0.0, 0.0, -44.6)],
+                 [straight_edge((0.0, 11.0, -31.5), (0.0, 11.0, -41.5), (0.0, 1.0, 0.0), 3),
+                  straight_edge((0.0, -13.6, -34.0), (0.0, -13.6, -39.0), (0.0, -1.0, 0.0), 2)])
+    anchors = Anchors(pivot=(0.0, 0.0, -22.0), support=(0.0, 0.0, 5.0), blades=[head])
+    return Weapon("tidal_breaker", boxes, materials, anchors=anchors, is_item=False)
+
+
 WEAPONS: list[Callable[[], Weapon]] = [glaive, dragon_slayer, cataclysm_maul, titanbreaker_axe,
                                        twin_abyss_blades, twin_abyss_blades_off, bubblebreaker_gauntlets,
                                        bubblebreaker_gauntlets_off, royal_chakrams, royal_chakrams_off,
                                        serpent_chainblade, serpent_chainblade_handle, serpent_chainblade_head,
-                                       eclipse_scythe, quadruple_reaper, worldsplitter_greatblade]
+                                       eclipse_scythe, quadruple_reaper, worldsplitter_greatblade, tidal_breaker]
 
 
 # ---------------------------------------------------------------------------------------------------------------

@@ -78,6 +78,19 @@ public final class WarriorInput {
         return state.counterLeft() - (player.age - stateAge) > 0;
     }
 
+    /**
+     * Holds the player's own inputs for {@code ticks} more (a move the server runs on its own, like the Tidal
+     * Breaker's World Tidebreaker); a hold already longer is kept.
+     */
+    public static void holdFor(ClientPlayerEntity player, int ticks) {
+        readyAge = Math.max(readyAge, player.age + Math.max(0, ticks));
+    }
+
+    /** Ends a hold early (the move it was for was cancelled): inputs are taken again from now. */
+    public static void endHold(ClientPlayerEntity player) {
+        readyAge = Math.min(readyAge, player.age);
+    }
+
     private static void tick(MinecraftClient client) {
         ClientPlayerEntity player = client.player;
         if (player == null) {
