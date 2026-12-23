@@ -106,26 +106,26 @@ def _core(root: Part) -> Part:
 
     # The head is a thick, squared-off frozen parallelepiped, not a round orb. Its translucent water volume,
     # thin soap-film skin and bright bevels give it depth when seen from every side.
-    head.box(CORE, (17.2, 10.8, 12.4), "ice", inflate=0.02)
-    head.box(CORE, (17.0, 10.55, 12.15), "film", inflate=0.035)
-    head.box(CORE, (16.5, 9.9, 11.5), "clear_water", inflate=-0.02)
+    head.box(CORE, (19.2, 10.8, 12.4), "ice", inflate=0.02)
+    head.box(CORE, (19.0, 10.55, 12.15), "film", inflate=0.035)
+    head.box(CORE, (18.5, 9.9, 11.5), "clear_water", inflate=-0.02)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            head.span((cx + sx * 8.35, cy + sy * 5.15, cz - 5.85),
+            head.span((cx + sx * 9.35, cy + sy * 5.15, cz - 5.85),
                       (cx + sx * 8.35, cy + sy * 5.15, cz + 5.85), 0.42, 0.42, "trim", seed=10 + sx + sy)
         for sz in (-1, 1):
             head.span((cx + sx * 8.35, cy - 5.15, cz + sz * 5.85),
                       (cx + sx * 8.35, cy + 5.15, cz + sz * 5.85), 0.42, 0.42, "trim", seed=20 + sx + sz)
     for sy in (-1, 1):
         for sz in (-1, 1):
-            head.span((cx - 8.35, cy + sy * 5.15, cz + sz * 5.85),
-                      (cx + 8.35, cy + sy * 5.15, cz + sz * 5.85), 0.42, 0.42, "trim", seed=30 + sy + sz)
+            head.span((cx - 9.35, cy + sy * 5.15, cz + sz * 5.85),
+                      (cx + 9.35, cy + sy * 5.15, cz + sz * 5.85), 0.42, 0.42, "trim", seed=30 + sy + sz)
 
     # Frosted bevels and frozen seams make the box read as carved ice rather than a plain cube.
-    for index, (x, y, z) in enumerate(((-5.45, 4.95, -5.6), (5.45, 4.95, -5.6),
-                                       (-5.45, -4.95, -5.6), (5.45, -4.95, -5.6),
-                                       (-5.45, 4.95, 5.6), (5.45, 4.95, 5.6),
-                                       (-5.45, -4.95, 5.6), (5.45, -4.95, 5.6))):
+    for index, (x, y, z) in enumerate(((-9.05, 4.85, -5.45), (9.05, 4.85, -5.45),
+                                       (-9.05, -4.85, -5.45), (9.05, -4.85, -5.45),
+                                       (-9.05, 4.85, 5.45), (9.05, 4.85, 5.45),
+                                       (-9.05, -4.85, 5.45), (9.05, -4.85, 5.45))):
         head.crystal(f"crystal_corner_{index}", (cx + x, cy + y, cz + z), 1.55, 0.62,
                      (22.0 * (-1 if index % 2 else 1), 0.0, 35.0 * (-1 if index % 3 else 1)),
                      material="ice")
@@ -146,26 +146,26 @@ def _core(root: Part) -> Part:
     # Small fish silhouettes inside the water. Their bodies, tails and eyes are distinct 3D parts; idle animation
     # makes them drift slowly through the block instead of looking like flat decals.
     fish_specs = (
-        ((cx - 5.2, cy + 1.8, cz - 1.8), 1.55, 1),
-        ((cx + 4.8, cy - 1.7, cz + 1.8), 1.48, -1),
-        ((cx - 0.6, cy + 3.0, cz + 3.4), 1.32, 1),
+        ((cx - 6.4, cy + 1.8, cz - 1.8), 1.62, 1),
+        ((cx + 6.0, cy - 1.7, cz + 1.8), 1.58, -1),
+        ((cx - 0.6, cy + 3.0, cz + 3.4), 1.42, 1),
     )
     for index, (point, scale, direction) in enumerate(fish_specs):
         fx, fy, fz = point
         fish = head.sub(f"fish_{index}", point)
-        fish.box(point, (2.0 * scale, 0.66 * scale, 0.42 * scale), "pearl",
+        fish.box(point, (3.0 * scale, 1.0 * scale, 0.62 * scale), "pearl",
                  rotation=(0.0, 0.0, 8.0 * direction))
         fish.rod((fx + direction * 0.86 * scale, fy, fz),
-                 (fx + direction * 1.38 * scale, fy + 0.38 * scale, fz), 0.44 * scale, 0.18 * scale,
-                 "crystal", seed=index * 4)
+                 (fx + direction * 1.38 * scale, fy + 0.38 * scale, fz), 0.62 * scale, 0.26 * scale,
+                 "channel", seed=index * 4)
         fish.rod((fx + direction * 0.86 * scale, fy, fz),
                  (fx + direction * 1.38 * scale, fy - 0.38 * scale, fz), 0.44 * scale, 0.18 * scale,
                  "crystal", seed=index * 4 + 1)
         fish.rod((fx - direction * 0.12 * scale, fy + 0.25 * scale, fz),
-                 (fx - direction * 0.38 * scale, fy + 0.58 * scale, fz), 0.24 * scale, 0.14 * scale,
+                 (fx - direction * 0.38 * scale, fy + 0.58 * scale, fz), 0.34 * scale, 0.18 * scale,
                  "channel", seed=index * 4 + 2)
         fish.orb(f"orb_fish_eye_{index}", (fx - direction * 0.66 * scale, fy + 0.10 * scale,
-                                            fz - 0.24 * scale), 0.12 * scale)
+                                            fz - 0.30 * scale), 0.18 * scale)
 
     # Free bubbles are trapped at different depths inside the chamber, in addition to the orbiting outer bubbles.
     for index, (point, radius) in enumerate((((cx - 6.1, cy - 2.6, cz - 2.0), 0.38),
@@ -203,10 +203,10 @@ def _tide(head: Part) -> None:
     face.box((cx, FACE_Y + 0.38, cz), (14.6, 0.20, 9.0), "clear_water", inflate=0.015)
 
     # The frozen wave sigil runs across the visible flank of the block, like a crest caught in clear ice.
-    wave_points = [(cx - 6.2, cy + 1.7, cz - 5.62), (cx - 4.3, cy + 2.55, cz - 5.62),
+    wave_points = [(cx - 7.2, cy + 1.7, cz - 5.62), (cx - 4.3, cy + 2.55, cz - 5.62),
                    (cx - 2.2, cy + 2.05, cz - 5.62), (cx - 0.1, cy + 1.25, cz - 5.62),
                    (cx + 2.0, cy + 1.2, cz - 5.62), (cx + 4.1, cy + 2.0, cz - 5.62),
-                   (cx + 6.0, cy + 2.75, cz - 5.62)]
+                   (cx + 7.0, cy + 2.75, cz - 5.62)]
     face.sweep(wave_points, 0.48, 0.24, "crystal", overlap=0.16, seed=40)
     face.sweep([(x, y - 0.32, z + 0.04) for x, y, z in wave_points], 0.14, 0.16, "channel",
                overlap=0.16, seed=50)
@@ -223,9 +223,9 @@ def _tide(head: Part) -> None:
                  0.12, 0.10, "channel", seed=70 + index)
 
     # Tiny frozen corals grow from the striking rim. They are faceted crystals, not coloured blobs.
-    for index, (x, z, length, width, tilt) in enumerate(((-6.5, -2.8, 2.5, 0.86, -24.0),
+    for index, (x, z, length, width, tilt) in enumerate(((-7.4, -2.8, 2.7, 0.92, -24.0),
                                                           (-5.2, 1.2, 1.9, 0.68, 18.0),
-                                                          (6.35, -1.8, 2.2, 0.82, 26.0),
+                                                          (7.25, -1.8, 2.4, 0.88, 26.0),
                                                           (5.0, 2.4, 1.75, 0.62, -16.0))):
         # The crystal roots sink into the thick impact plate, so the coral grows out of the hammer itself.
         face.crystal(f"crystal_tide_coral_{index}", (cx + x, FACE_Y + 0.12, cz + z), length, width,
