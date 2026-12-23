@@ -337,8 +337,8 @@ public final class TidalBreakerVfx implements FxGeometry {
                     Math.min(1.0, age * 20.0 / Math.max(1, moment.level())), -1.0, now, detail, seed, 1.0f);
             case TIDAL_SLAM -> TideHammerShapes.tidalImpact(writer, at.x, at.y, at.z, Math.max(1.0, moment.value()),
                     1.0, age, now, detail, seed, 1.0f);
-            case TIDAL_JET, SYNERGY_JET -> OceanShapes.jet(writer, at.x, at.y, at.z, Math.max(0.4, moment.value()),
-                    age, now, detail, seed, 1.0f);
+            case TIDAL_JET, SYNERGY_JET -> TideHammerShapes.groundSurge(writer, at.x, at.y, at.z,
+                    Math.max(0.4, moment.value()), age, now, detail, seed, 1.0f);
             case WORLD_RAISE -> {
                 Vec3d head = head(moment.entityId());
                 Entity wielder = world.getEntityById(moment.entityId());
@@ -349,8 +349,8 @@ public final class TidalBreakerVfx implements FxGeometry {
             }
             case WORLD_SLAM -> TideHammerShapes.worldBlow(writer, at.x, at.y, at.z, Math.max(2.0, moment.value()),
                     age, WORLD_LIFE - 1.0, now, detail, seed, 1.0f);
-            case WORLD_COLUMN -> OceanShapes.jet(writer, at.x, at.y, at.z, Math.max(0.8, moment.value()), age, now,
-                    detail, seed, 1.0f);
+            case WORLD_COLUMN -> TideHammerShapes.groundSurge(writer, at.x, at.y, at.z,
+                    Math.max(0.8, moment.value()), age, now, detail, seed, 1.0f);
             case WORLD_BLAST -> OceanShapes.crash(writer, at.x, at.y, at.z, Math.max(1.0, moment.value()), 1.5, age,
                     now, detail, seed, 1.0f);
             default -> {
