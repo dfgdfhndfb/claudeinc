@@ -305,9 +305,7 @@ def _idle() -> Clip:
     clip.rot("whirl", spin(IDLE_LENGTH, -3.0, X_TURN))
     clip.rot("line_0", spin(IDLE_LENGTH, 1.0, 1))
     clip.rot("line_1", spin(IDLE_LENGTH, -2.0, 2))
-    clip.rot("orbit", spin(IDLE_LENGTH, 1.0, 1))
-    for index in range(4):
-        clip.pos(f"float_{index}", wave(IDLE_LENGTH, 3.0, (0.0, 0.6, 0.0), phase=index * 1.6))
+    # The chamber's bubbles are embedded in the water volume, not orbiting outside the hammer.
     for index in range(3):
         clip.pos(f"fish_{index}", wave(IDLE_LENGTH, 3.0, (0.0, 0.18, 0.0), phase=index * 1.7))
         clip.rot(f"fish_{index}", wave(IDLE_LENGTH, 3.0, axis_value(1, 5.0 if index % 2 == 0 else -5.0), phase=index * 1.7))
@@ -325,14 +323,10 @@ def _idle() -> Clip:
 def _equip() -> Clip:
     length = LENGTHS["equip"]
     clip = Clip(length, HOLD)
-    # Lifted (the swing lands at tick 11), the core lights and the whirl spins up; bubbles appear one by one.
+    # Lifted (the swing lands at tick 11), the core lights and the whirl spins up.
     clip.scale("orb_core_tide", [(0.0, uniform(0.3)), (0.55, uniform(1.4)), (length, ONE)])
     clip.scale("orb_tide_shell", [(0.0, uniform(0.6)), (0.6, uniform(1.08)), (length, ONE)])
     clip.rot("whirl", [(0.0, ZERO), (length, axis_value(X_TURN, -720.0))])
-    for index in range(4):
-        start = 0.3 + 0.12 * index
-        clip.scale(f"float_{index}", [(0.0, uniform(0.0)), (start, uniform(0.0)), (start + 0.2, uniform(1.2)),
-                                      (start + 0.35, ONE), (length, ONE)])
     for bone in ("liquid_tide", "liquid_crest"):
         clip.scale(bone, [(0.0, (0.6, 0.6, 0.6)), (0.6, (1.06, 1.06, 1.06)), (length, ONE)])
     return clip
@@ -340,11 +334,6 @@ def _equip() -> Clip:
 
 def _sprint() -> Clip:
     clip = Clip(1.0, True)
-    clip.rot("orbit", spin(1.0, 1.0, 1))
-    for index in range(4):
-        # The bubbles stream back off the head, stretched, as it is carried at a run.
-        clip.pos(f"float_{index}", wave(1.0, 0.5, (0.0, 0.0, 1.2), phase=index * 1.5))
-        clip.scale(f"float_{index}", wave(1.0, 0.5, (-0.1, -0.1, 0.25), phase=index * 1.5, rest=ONE))
     clip.scale("liquid_tide", wave(1.0, 0.5, (0.0, 0.0, 0.06), rest=ONE))
     clip.scale("liquid_crest", wave(1.0, 0.5, (0.0, 0.0, 0.06), phase=1.0, rest=ONE))
     return clip
@@ -370,15 +359,9 @@ def _charge() -> Clip:
     at full charge the shell pulses."""
     clip = Clip(1.0)
     clip.rot("whirl", [(share / 10.0, axis_value(X_TURN, -900.0 * (share / 10.0) ** 2)) for share in range(11)])
-    clip.rot("orbit", [(0.0, ZERO), (1.0, axis_value(1, 540.0))])
     clip.scale("orb_tide_shell", [(0.0, ONE), (0.6, uniform(1.12)), (0.9, uniform(1.22)), (0.95, uniform(1.3)),
                                   (1.0, uniform(1.24))])
     clip.scale("orb_core_tide", [(0.0, ONE), (0.5, uniform(1.2)), (1.0, uniform(1.5))])
-    for index in range(4):
-        # The bubbles are drawn in towards the core as the whirlpool tightens.
-        angle = math.radians(45.0 + 90.0 * index)
-        inwards = (-1.8 * math.cos(angle), 0.0, -1.8 * math.sin(angle))
-        clip.pos(f"float_{index}", [(0.0, ZERO), (1.0, inwards)])
     return clip
 
 
@@ -390,7 +373,6 @@ def _special() -> Clip:
     clip = Clip(length, HOLD)
     clip.rot("whirl", [(0.0, ZERO), (0.45, axis_value(X_TURN, -360.0)), (slam, axis_value(X_TURN, -1260.0)),
                        (length, axis_value(X_TURN, -1800.0))])
-    clip.rot("orbit", [(0.0, ZERO), (slam, axis_value(1, 900.0)), (length, axis_value(1, 1080.0))])
     clip.scale("orb_tide_shell", [(0.0, ONE), (slam - 0.1, uniform(1.3)), (slam, uniform(1.55), "linear"),
                                   (slam + 0.2, uniform(0.95)), (length, ONE)])
     clip.scale("orb_core_tide", [(0.0, ONE), (slam - 0.1, uniform(1.6)), (slam + 0.02, uniform(1.75), "linear"),
@@ -398,10 +380,6 @@ def _special() -> Clip:
     for bone, sign in (("tide", 1.0), ("crest", -1.0)):
         clip.pos(bone, [(0.0, ZERO), (slam - 0.1, (0.0, sign * 0.9, 0.0)), (slam, (0.0, sign * 1.2, 0.0), "linear"),
                         (slam + 0.1, ZERO, "linear"), (length, ZERO)])
-    for index in range(4):
-        angle = math.radians(45.0 + 90.0 * index)
-        out = (2.5 * math.cos(angle), 0.0, 2.5 * math.sin(angle))
-        clip.pos(f"float_{index}", kick((0.0, slam, length), out))
     return clip
 
 
@@ -412,7 +390,6 @@ def _ultimate() -> Clip:
     clip = Clip(length, HOLD)
     slam = WORLD_SLAM
     clip.rot("whirl", [(step * 0.4, axis_value(X_TURN, -720.0 * (step * 0.4) ** 1.6)) for step in range(8)])
-    clip.rot("orbit", spin(length, 6.0, 1))
     clip.scale("orb_tide_shell", [(0.0, ONE), (1.0, uniform(1.25)), (slam - 0.15, uniform(1.5)),
                                   (slam, uniform(1.7), "linear"), (slam + 0.2, uniform(0.95)), (length, ONE)])
     clip.scale("orb_core_tide", [(0.0, ONE), (slam - 0.15, uniform(1.7)), (slam + 0.02, uniform(1.78), "linear"),
