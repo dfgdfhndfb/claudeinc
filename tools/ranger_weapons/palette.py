@@ -213,6 +213,43 @@ _ALL: tuple[WeaponPalette, ...] = (
 PALETTES: dict[str, WeaponPalette] = {palette.id: palette for palette in _ALL}
 """Every weapon's palette, by weapon id, in roster order."""
 
+_EXPANSION: tuple[WeaponPalette, ...] = (
+    # The ultimates expansion (docs/ULTIMATES_EXPANSION.md): the six weapons the Gate of a Thousand Bubbles fires
+    # and the hands of the abyss. Same arguments as the weapons'.
+    _palette("gate_lance", "bubble_tech", "#22406E", "#6A9AD8", "#C8D8F0", "#1E6CFF", "#62B8FF", "#0A2A70",
+             "#9AE4FF", "#7FC8FF", "#3A4A6A", "#1A2440", 0x7A2A70FF, 380.0),
+    _palette("gate_prism_orb", "rainbow", "#CFC8DC", "#F4F0FA", "#E6E9F2", "#C8A8FF", "#FFFFFF", "#6A5AB8",
+             "#FF7AD8", "#7AF0FF", "#D8CCE6", "#8C7AA8", 0x40FFFFFF, 520.0, rainbow=True),
+    _palette("gate_abyss_sphere", "abyss", "#120E24", "#4A3C7A", "#8E8AA6", "#40E8D8", "#E0FFFA", "#2A0C50",
+             "#B04CFF", "#FF4FD0", "#221A3A", "#0E0A1A", 0xB01C3AB0, 300.0),
+    _palette("gate_foam_bomb", "blast", "#3A4458", "#A8B8CC", "#DDE6F0", "#5ADCEB", "#F4FDFF", "#1E5A7A",
+             "#FFC870", "#CFF4FF", "#4A4A5A", "#22262E", 0x40F4FBFF, 420.0),
+    _palette("gate_homing_bubble", "rainbow", "#2A3A5A", "#8AB0E0", "#D8E6F4", "#5AF0E0", "#F0FFFF", "#1A5070",
+             "#FF6AD0", "#FFD45A", "#3A4660", "#1A2236", 0x405AF0E0, 460.0, rainbow=True),
+    _palette("gate_cluster_bubble", "bubble_tech", "#2E3A60", "#8A9ED8", "#C8D2EE", "#6AA8FF", "#EEF6FF",
+             "#1A2C7A", "#A0FFF0", "#C8B4FF", "#3A4466", "#1A2038", 0x488AB8FF, 440.0, rainbow=True),
+    # The abyss hand: a deep indigo spine, an ocean-blue shell with turquoise depths, magenta and cyan veins.
+    _palette("abyss_hand", "abyss", "#1C1640", "#5A48A0", "#B4C2E0", "#1A5CC8", "#3FD6EC", "#0A2366",
+             "#E048FF", "#2CC8E8", "#2A2050", "#140F30", 0x4A7FE8FF, 480.0, rainbow=True),
+)
+
+EXPANSION_PALETTES: dict[str, WeaponPalette] = {palette.id: palette for palette in _EXPANSION}
+"""Palettes of the ultimates expansion's models (not weapons, so not in the roster), by model name."""
+
+
+def any_palette(name: str) -> WeaponPalette:
+    """A weapon's palette or an expansion model's.
+
+    Raises:
+        KeyError: if neither has one of that name.
+    """
+    if name in PALETTES:
+        return PALETTES[name]
+    try:
+        return EXPANSION_PALETTES[name]
+    except KeyError:
+        raise KeyError(f"no palette named {name!r}") from None
+
 
 def palette_for(weapon_id: str) -> WeaponPalette:
     """The palette of one weapon.
@@ -254,5 +291,7 @@ def check_against_roster(roster: Path = ROSTER_JAVA) -> None:
         raise ValueError("palettes are not in roster order")
 
 
-if len(PALETTES) != len(_ALL):
-    raise ValueError("two palettes share one weapon id")
+if len(PALETTES) != len(_ALL) or len(EXPANSION_PALETTES) != len(_EXPANSION):
+    raise ValueError("two palettes share one id")
+if set(PALETTES) & set(EXPANSION_PALETTES):
+    raise ValueError("an expansion palette shares a weapon's id")

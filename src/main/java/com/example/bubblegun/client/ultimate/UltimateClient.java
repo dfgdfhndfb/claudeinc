@@ -38,6 +38,7 @@ public final class UltimateClient {
         UltimateInput.register();
         UltimateVfx.register();
         EntityRendererRegistry.register(UltimateEntities.CASCADE_BUBBLE, EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(UltimateEntities.ABYSS_HAND, AbyssHandRenderer::new);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(), ModBlocks.HARDENED_BUBBLE,
                 ModBlocks.WET_SOAP);
         ClientPlayNetworking.registerGlobalReceiver(UltimateStatePayload.ID, (payload, context) -> {

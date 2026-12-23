@@ -49,7 +49,9 @@ public final class WeaponDump {
             throw new IllegalArgumentException("usage: WeaponDump resourcesDir out.json model|anims|offset ...");
         }
         Path resources = Path.of(args[0]);
+        // The ranger's weapons and projectiles, and the ultimates' models (named ../ultimate/<name> in a spec).
         Map<String, GeoAnimation> animations = loadAnimations(resources.resolve("assets/bubblegun/animations/ranger"));
+        animations.putAll(loadAnimations(resources.resolve("assets/bubblegun/animations/ultimate")));
         JsonArray quads = new JsonArray();
         JsonArray spheres = new JsonArray();
         JsonArray anchors = new JsonArray();
