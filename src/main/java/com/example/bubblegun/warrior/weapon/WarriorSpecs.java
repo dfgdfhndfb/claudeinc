@@ -238,6 +238,26 @@ public final class WarriorSpecs {
             .move(WarriorMove.COUNTER, 20, 8)
             .build();
 
+
+    /**
+     * Tidal Breaker: a legendary two-handed hammer with a rotating abyssal tide core.
+     * Four heavy oceanic strikes, a pressure-fed charged wave and World Tidebreaker.
+     */
+    public static final WarriorWeaponSpec TIDAL_BREAKER = WarriorWeaponSpec.builder("tidal_breaker")
+            .damage(16.0f).attackSpeed(0.72f).reach(1.0f).knockback(1.0f).crit(0.08f, 2.0f).stage(5).legendary()
+            .weight(WarriorWeaponSpec.Weight.HEAVY).combo(4, 28).charge(44).specialCooldown(520)
+            .block(0.5f, 5, 24).durability(3200)
+            .move(WarriorMove.EQUIP, 24, 12)
+            .move(WarriorMove.COMBO_1, 22, 10)
+            .move(WarriorMove.COMBO_2, 24, 11)
+            .move(WarriorMove.COMBO_3, 26, 12)
+            .move(WarriorMove.COMBO_4, 22, 9)
+            .move(WarriorMove.AIR, 24, 10)
+            .move(WarriorMove.CHARGED, 28, 12)
+            .move(WarriorMove.SPECIAL, 48, 4, 10, 17, 27)
+            .move(WarriorMove.COUNTER, 20, 8)
+            .build();
+
     private WarriorSpecs() {
     }
 }
