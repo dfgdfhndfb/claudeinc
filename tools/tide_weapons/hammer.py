@@ -159,15 +159,15 @@ def _core(root: Part) -> Part:
                  (fx + direction * 1.38 * scale, fy + 0.38 * scale, fz), 0.62 * scale, 0.26 * scale,
                  "channel", seed=index * 4)
         fish.rod((fx + direction * 0.86 * scale, fy, fz),
-                 (fx + direction * 1.38 * scale, fy - 0.38 * scale, fz), 0.44 * scale, 0.18 * scale,
-                 "crystal", seed=index * 4 + 1)
+                 (fx + direction * 1.38 * scale, fy - 0.38 * scale, fz), 0.62 * scale, 0.26 * scale,
+                 "channel", seed=index * 4 + 1)
         fish.rod((fx - direction * 0.12 * scale, fy + 0.25 * scale, fz),
                  (fx - direction * 0.38 * scale, fy + 0.58 * scale, fz), 0.34 * scale, 0.18 * scale,
                  "channel", seed=index * 4 + 2)
         fish.orb(f"orb_fish_eye_{index}", (fx - direction * 0.66 * scale, fy + 0.10 * scale,
                                             fz - 0.30 * scale), 0.18 * scale)
 
-    # Free bubbles are trapped at different depths inside the chamber, in addition to the orbiting outer bubbles.
+    # Free bubbles are trapped at different depths inside the chamber; none are outside the head.
     for index, (point, radius) in enumerate((((cx - 6.1, cy - 2.6, cz - 2.0), 0.38),
                                               ((cx + 5.8, cy + 2.5, cz + 2.4), 0.34),
                                               ((cx + 0.2, cy - 3.2, cz - 4.1), 0.30))):
