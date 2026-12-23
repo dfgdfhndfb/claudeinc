@@ -102,7 +102,8 @@ class TidalBreakerModelTest {
         assertNotNull(bone(model, "orb_tide_shell").sphere(), "the core's shell is a bubble");
         assertEquals(GeoLayer.TRANSLUCENT, bone(model, "liquid_tide").layer(), "the tide face's water is see-through");
         assertEquals(GeoLayer.CHANNEL, bone(model, "channel_tide").layer(), "the veins glow");
-        for (String part : List.of("core", "orbit", "tide", "crest")) {
+        assertTrue(!model.hasBone("orbit"), "the old detached orbit bone is absent");
+        for (String part : List.of("core", "tide", "crest")) {
             assertEquals(model.boneIndex("head"), bone(model, part).parent(), part + " hangs from the head");
         }
         for (int ring = 0; ring < TidalBreakerHead.MAX_PRESSURE; ring++) {
