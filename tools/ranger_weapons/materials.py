@@ -37,7 +37,7 @@ GROUPS: dict[str, str] = {
     "glow": "glow", "magma": "glow", "beam": "glow",
     "eye": "eye",
     "membrane": "membrane",
-    "jelly": "liquid", "venom_glass": "liquid", "string": "liquid", "liquid": "liquid", "ghost": "liquid",
+    "jelly": "liquid", "clear_water": "liquid", "venom_glass": "liquid", "string": "liquid", "liquid": "liquid", "ghost": "liquid",
 }
 
 
