@@ -11037,5 +11037,540 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "tide.hammer.equip": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/equip_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:tide/hammer/equip_2",
+        "stream": false
+      }
+    ]
+  },
+  "tide.hammer.idle": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.idle",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/idle",
+        "stream": false,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tide.hammer.light_swing": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.light_swing",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/light_swing_1",
+        "stream": false,
+        "pitch": 0.95
+      },
+      {
+        "name": "bubblegun:tide/hammer/light_swing_2",
+        "stream": false,
+        "pitch": 1.0
+      },
+      {
+        "name": "bubblegun:tide/hammer/light_swing_3",
+        "stream": false,
+        "pitch": 1.08
+      }
+    ]
+  },
+  "tide.hammer.heavy_swing": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.heavy_swing",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/heavy_swing_1",
+        "stream": false,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "bubblegun:tide/hammer/heavy_swing_2",
+        "stream": false,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "tide.hammer.ground_impact": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.ground_impact",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/ground_impact_1",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:tide/hammer/ground_impact_2",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:tide/hammer/ground_impact_3",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "tide.hammer.critical": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.critical",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/critical_1",
+        "stream": false,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "bubblegun:tide/hammer/critical_2",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "tide.hammer.charge": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.charge",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/charge",
+        "stream": false,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "tide.hammer.charged": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.charged",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/charged",
+        "stream": false,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "tide.hammer.landing": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.landing",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/landing_1",
+        "stream": false,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "bubblegun:tide/hammer/landing_2",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tide.hammer.pressure": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.pressure",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/pressure_1",
+        "stream": false,
+        "attenuation_distance": 12,
+        "pitch": 1.0
+      },
+      {
+        "name": "bubblegun:tide/hammer/pressure_2",
+        "stream": false,
+        "attenuation_distance": 12,
+        "pitch": 1.12
+      },
+      {
+        "name": "bubblegun:tide/hammer/pressure_3",
+        "stream": false,
+        "attenuation_distance": 12,
+        "pitch": 1.26
+      }
+    ]
+  },
+  "tide.hammer.tidal_impact": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.tidal_impact",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/tidal_impact_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:tide/hammer/tidal_impact_2",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "tide.hammer.ocean_breaker": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.ocean_breaker",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/ocean_breaker",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "tide.hammer.breaker_burst": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.breaker_burst",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/breaker_burst_1",
+        "stream": false,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "bubblegun:tide/hammer/breaker_burst_2",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "tide.hammer.world_gather": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.world_gather",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/world_gather",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "tide.hammer.world_impact": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.world_impact",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/world_impact",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "tide.hammer.world_secondary": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.world_secondary",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/world_secondary_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:tide/hammer/world_secondary_2",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:tide/hammer/world_secondary_3",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "tide.hammer.soap_jet": {
+    "subtitle": "subtitles.bubblegun.tide.hammer.soap_jet",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/hammer/soap_jet_1",
+        "stream": false,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "bubblegun:tide/hammer/soap_jet_2",
+        "stream": false,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "bubblegun:tide/hammer/soap_jet_3",
+        "stream": false,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "tide.bow.equip": {
+    "subtitle": "subtitles.bubblegun.tide.bow.equip",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/equip_1",
+        "stream": false
+      },
+      {
+        "name": "bubblegun:tide/bow/equip_2",
+        "stream": false
+      }
+    ]
+  },
+  "tide.bow.string_form": {
+    "subtitle": "subtitles.bubblegun.tide.bow.string_form",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/string_form",
+        "stream": false
+      }
+    ]
+  },
+  "tide.bow.draw": {
+    "subtitle": "subtitles.bubblegun.tide.bow.draw",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/draw",
+        "stream": false
+      }
+    ]
+  },
+  "tide.bow.stage_condensation": {
+    "subtitle": "subtitles.bubblegun.tide.bow.stage_condensation",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/stage_condensation",
+        "stream": false
+      }
+    ]
+  },
+  "tide.bow.stage_bubbles": {
+    "subtitle": "subtitles.bubblegun.tide.bow.stage_bubbles",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/stage_bubbles",
+        "stream": false
+      }
+    ]
+  },
+  "tide.bow.stage_compression": {
+    "subtitle": "subtitles.bubblegun.tide.bow.stage_compression",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/stage_compression",
+        "stream": false,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "tide.bow.stage_abyssal": {
+    "subtitle": "subtitles.bubblegun.tide.bow.stage_abyssal",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/stage_abyssal",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tide.bow.stage_divine": {
+    "subtitle": "subtitles.bubblegun.tide.bow.stage_divine",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/stage_divine",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "tide.bow.max_charge": {
+    "subtitle": "subtitles.bubblegun.tide.bow.max_charge",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/max_charge",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "tide.bow.release": {
+    "subtitle": "subtitles.bubblegun.tide.bow.release",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/release_1",
+        "stream": false,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "bubblegun:tide/bow/release_2",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tide.bow.release_full": {
+    "subtitle": "subtitles.bubblegun.tide.bow.release_full",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/release_full",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "tide.bow.flight": {
+    "subtitle": "subtitles.bubblegun.tide.bow.flight",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/flight_1",
+        "stream": false,
+        "pitch": 0.94
+      },
+      {
+        "name": "bubblegun:tide/bow/flight_2",
+        "stream": false,
+        "pitch": 1.0
+      },
+      {
+        "name": "bubblegun:tide/bow/flight_3",
+        "stream": false,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "tide.bow.spear_flight": {
+    "subtitle": "subtitles.bubblegun.tide.bow.spear_flight",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/spear_flight",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "tide.bow.impact": {
+    "subtitle": "subtitles.bubblegun.tide.bow.impact",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/impact_1",
+        "stream": false,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "bubblegun:tide/bow/impact_2",
+        "stream": false,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "bubblegun:tide/bow/impact_3",
+        "stream": false,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "tide.bow.prismatic_burst": {
+    "subtitle": "subtitles.bubblegun.tide.bow.prismatic_burst",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/prismatic_burst_1",
+        "stream": false,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "bubblegun:tide/bow/prismatic_burst_2",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tide.bow.abyssal_hit": {
+    "subtitle": "subtitles.bubblegun.tide.bow.abyssal_hit",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/abyssal_hit_1",
+        "stream": false,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "bubblegun:tide/bow/abyssal_hit_2",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tide.bow.cataclysm": {
+    "subtitle": "subtitles.bubblegun.tide.bow.cataclysm",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/cataclysm",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "tide.bow.cataclysm_secondary": {
+    "subtitle": "subtitles.bubblegun.tide.bow.cataclysm_secondary",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/cataclysm_secondary_1",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:tide/bow/cataclysm_secondary_2",
+        "stream": false,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "bubblegun:tide/bow/cataclysm_secondary_3",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "tide.bow.leviathan_form": {
+    "subtitle": "subtitles.bubblegun.tide.bow.leviathan_form",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/leviathan_form",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "tide.bow.leviathan_roar": {
+    "subtitle": "subtitles.bubblegun.tide.bow.leviathan_roar",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/leviathan_roar",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "tide.bow.leviathan_pass": {
+    "subtitle": "subtitles.bubblegun.tide.bow.leviathan_pass",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/leviathan_pass_1",
+        "stream": false,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "bubblegun:tide/bow/leviathan_pass_2",
+        "stream": false,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "bubblegun:tide/bow/leviathan_pass_3",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "tide.bow.leviathan_jaws": {
+    "subtitle": "subtitles.bubblegun.tide.bow.leviathan_jaws",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/leviathan_jaws",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "tide.bow.leviathan_break": {
+    "subtitle": "subtitles.bubblegun.tide.bow.leviathan_break",
+    "sounds": [
+      {
+        "name": "bubblegun:tide/bow/leviathan_break",
+        "stream": false,
+        "attenuation_distance": 96
+      }
+    ]
   }
 }
