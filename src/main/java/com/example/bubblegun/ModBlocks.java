@@ -99,9 +99,24 @@ public final class ModBlocks {
             .suffocates((state, world, pos) -> false)
             .blockVision((state, world, pos) -> false)));
 
+    /*
+     * Legacy soapy terrain blocks. Their blockstates, models, textures and loot tables are still shipped with
+     * the full mod; registering them is also required to load worlds which already contain these block IDs.
+     */
+    public static final Block SOAPY_DIRT = registerSoapy("soapy_dirt");
+    public static final Block SOAPY_STONE = registerSoapy("soapy_stone");
+    public static final Block SOAPY_COBBLESTONE = registerSoapy("soapy_cobblestone");
+    public static final Block SOAPY_SAND = registerSoapy("soapy_sand");
+    public static final Block SOAPY_RED_SAND = registerSoapy("soapy_red_sand");
+    public static final Block SOAPY_SANDSTONE = registerSoapy("soapy_sandstone");
+    public static final Block SOAPY_CLAY = registerSoapy("soapy_clay");
+    public static final Block SOAPY_DEEPSLATE = registerSoapy("soapy_deepslate");
+    public static final Block SOAPY_GRAVEL = registerSoapy("soapy_gravel");
+
     /** The bubble blocks the ultimates leave behind, in the creative tab's order. */
     public static final List<Block> BUBBLE_TERRAIN = List.of(BUBBLE_STONE, FOAMY_GROUND, HARDENED_BUBBLE,
-            RAINBOW_FOAM, WET_SOAP);
+            RAINBOW_FOAM, WET_SOAP, SOAPY_DIRT, SOAPY_STONE, SOAPY_COBBLESTONE, SOAPY_SAND, SOAPY_RED_SAND,
+            SOAPY_SANDSTONE, SOAPY_CLAY, SOAPY_DEEPSLATE, SOAPY_GRAVEL);
 
     private ModBlocks() {
     }
@@ -112,6 +127,14 @@ public final class ModBlocks {
         Registry.register(Registries.BLOCK, name, block);
         Registry.register(Registries.ITEM, name, new BlockItem(block, new Item.Settings()));
         return block;
+    }
+
+    /** Registers a legacy soap-coated terrain block while retaining its shipped model and loot table. */
+    private static Block registerSoapy(String id) {
+        return register(id, new Block(AbstractBlock.Settings.create()
+                .mapColor(MapColor.LIGHT_BLUE)
+                .strength(0.8f, 3.0f)
+                .sounds(BlockSoundGroup.GRAVEL)));
     }
 
     /**
