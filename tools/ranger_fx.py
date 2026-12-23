@@ -3,8 +3,9 @@
 
 Every weapon writes its shots in its own hand: ``muzzle_<weapon>``, ``trail_<weapon>`` and ``hit_<weapon>`` for
 each weapon of ``RangerRoster`` - fifty and the legendary Divine Tidebreaker (colours from the server's
-``RangerLooks``, read from the Java sources so there is one source of truth). Each is its kind's base (the kind's muzzle in the weapon's colours; a
-ribbon as wide and long as the kind's; a burst sized to it), then the layers of its rarity, then its signature:
+``RangerLooks``, read from the Java sources so there is one source of truth). Each is its kind's base (the kind's
+muzzle in the weapon's colours; a ribbon as wide and long as the kind's; a burst sized to it), then the layers of
+its rarity, then its signature:
 
 * rarity: Common a short flash and a plain trail; Uncommon sparks; Rare a glow and rings; Epic bubbles spiralling
   round the line, bloom and air ripples at the muzzle; Legendary a second ribbon, a shockwave where it lands and a
@@ -176,8 +177,15 @@ PALETTES: dict[str, Palette] = {
     "rail": Palette("#FFFFFF", "#9FF4FF", "#3A6AF0", 360),
     "singularity": Palette("#FFFFFF", "#B48CFF", "#10082A", 640),
     "tidal": Palette("#EFFFFD", "#3FE6E0", "#3A2A9E", 480),
+    "gate_lance": Palette("#F2FAFF", "#4FA8FF", "#10245A", 360),
+    "gate_prism": Palette("#FFFFFF", "#FFE0F4", "#6A5AB8", 520),
+    "gate_abyss": Palette("#E0C8FF", "#3A2AB8", "#0A0624", 620),
+    "gate_foam": Palette("#FFFFFF", "#EAF4FF", "#8CA0C0", 300),
+    "gate_homing": Palette("#FFFFFF", "#7FF0C8", "#1F4A86", 420),
+    "gate_cluster": Palette("#FFFFFF", "#C8A8FF", "#4A3A9E", 460),
 }
-"""Element colours. ``rainbow`` effects add a whole rainbow over the life of their particles."""
+"""Element colours. ``rainbow`` effects add a whole rainbow over the life of their particles; the ``gate_*`` styles
+are the six shots of Gate of a Thousand Bubbles."""
 
 RAINBOW = [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]]
 """Colour curve sweeping the rainbow over a particle's life."""
@@ -848,6 +856,41 @@ def trail(style: str) -> Effect:
             stream(puff(1, "#F4FBFF", size=0.3, life=(0.6, 1.0), speed=(0.05, 0.3), direction="random", spread=0,
                         alpha=0.4, gravity=0.0), 10, follow=False),
         ],
+        # Gate of a Thousand Bubbles: a lance's narrow blue line; a prism's colour-cycling wake; an abyssal
+        # sphere's dark swirl; a foam bomb's shedding foam; a homing bubble's rainbow; a cluster's split strands.
+        "gate_lance": lambda c: [
+            ribbon([[0, c.hot], [0.2, c.main], [1, c.dark]], 0.06, 30, alpha=0.9, glow_power=2.0),
+            stream(sparks(1, (0.05, 0.2), c.main, size=0.04, direction="random", spread=0, life=(0.15, 0.3)), 10,
+                   follow=False),
+        ],
+        "gate_prism": lambda c: [
+            ribbon(RAINBOW, 0.2, 18, alpha=0.7, glow_power=1.6),
+            ribbon([[0, c.hot], [1, c.main]], 0.08, 14, alpha=0.8, glow_power=1.8),
+            _orbit_stream(RAINBOW, 0.3, 540, 10, texture="ring", size=0.12),
+        ],
+        "gate_abyss": lambda c: [
+            ribbon([[0, "#B46BFF"], [1, c.dark]], 0.18, 20, alpha=0.75, glow_power=1.4),
+            stream(puff(1, c.dark, size=0.26, life=(0.5, 0.9), speed=(0.05, 0.2), direction="random", spread=0,
+                        alpha=0.5, gravity=0.0), 12, follow=False),
+            _orbit_stream("#46F0E0", 0.22, -720, 12, size=0.05),
+        ],
+        "gate_foam": lambda c: [
+            ribbon([[0, c.hot], [1, c.dark]], 0.14, 12, alpha=0.5, glow_power=1.0),
+            stream(puff(1, c.hot, size=0.22, life=(0.5, 0.9), speed=(0.05, 0.3), direction="random", spread=0,
+                        alpha=0.45), 20, follow=False),
+            bubbles(0, (0.1, 0.5), size=0.06, life=(0.5, 0.9), direction="random", spread=0, mode="stream",
+                    rate=14, film=c.film),
+        ],
+        "gate_homing": lambda c: [
+            ribbon(RAINBOW, 0.12, 30, alpha=0.8, glow_power=1.8),
+            _orbit_stream([[0, c.hot], [1, "#FF9FE0"]], 0.16, 900, 10, size=0.05),
+            _linger(RAINBOW, 10, (0.6, 1.0), size=0.05),
+        ],
+        "gate_cluster": lambda c: [
+            ribbon([[0, c.hot], [1, c.main]], 0.1, 16, alpha=0.7, glow_power=1.5),
+            _orbit_stream("#FFD45A", 0.14, 540, 8, size=0.05),
+            _orbit_stream(c.main, 0.14, -540, 8, size=0.05),
+        ],
         "time": lambda c: [
             ribbon([[0, c.hot], [1, c.dark]], 0.1, 18, alpha=0.75, glow_power=1.6),
             {"mode": "stream", "rate": 8, "particle": {
@@ -860,7 +903,8 @@ def trail(style: str) -> Effect:
 
 TRAIL_STYLES = ["foam", "bolt", "bubble", "pearl", "frost", "ember", "venom", "electric", "abyssal", "celestial",
                 "rainbow", "draconic", "chain", "phantom", "gravity", "homing", "sticky", "explosive", "rail",
-                "singularity", "time", "tidal"]
+                "singularity", "time", "tidal", "gate_lance", "gate_prism", "gate_abyss", "gate_foam", "gate_homing",
+                "gate_cluster"]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1083,6 +1127,59 @@ def hit(style: str) -> Effect:
                            duration=0.3, glow_power=3.0),
             "shake": {"strength": 0.45, "radius": 20, "duration": 0.5},
             "pulse": {"aberration": 0.4, "vignette": 0.15, "radius": 16, "duration": 0.45}}
+    if style == "gate_lance":
+        return {"emitters": [
+            sparks(20, (6.0, 12.0), [[0, c.hot], [1, c.main]], size=0.08, direction="aim", spread=25,
+                   life=(0.12, 0.3)),
+            ring(1.2, c.main, life=0.22, alpha=0.9, start=0.1),
+            droplets(8, (2.0, 4.0), c.main, spread=60),
+        ], "flash": flash([[0, argb(c.hot, 220)], [1, argb(c.main, 0)]], [[0, 0.3], [1, 0.9]], duration=0.1)}
+    if style == "gate_prism":
+        return {"emitters": [
+            ring(2.6, RAINBOW, life=0.45, alpha=0.9, start=0.05),
+            {"count": 1, "delay": 0.06, "particle": {
+                "type": "sprite", "texture": "ring", "material": "emissive", "glow": 2.0, "lifetime": 0.4,
+                "size": [[0, 0.2], [1, 2.0]], "color": [[0, "#FF9FE0"], [0.5, "#9AF4FF"], [1, "#FFE6A0"]],
+                "alpha": [[0, 0.8], [1, 0]]}},
+            shell(2.0, c.hot, life=0.3, alpha=0.5, film=c.film),
+            sparks(24, (3.0, 7.0), RAINBOW, size=0.1, direction="random", spread=0, life=(0.3, 0.6)),
+        ], "distortions": [wave(2.8, 0.2, duration=0.45, width=0.9)],
+            "flash": flash([[0, "#E0FFFFFF"], [0.4, "#90FF9FE0"], [1, "#009AF4FF"]], [[0, 0.6], [1, 1.8]],
+                           duration=0.18)}
+    if style == "gate_abyss":
+        return {"emitters": [
+            {"count": 1, "particle": {
+                "type": "sprite", "texture": "soft", "material": "translucent", "lifetime": 0.8,
+                "size": [[0, 0.4], [0.3, 1.8], [1, 0.6]], "color": c.dark, "alpha": [[0, 0.7], [1, 0]]}},
+            {"count": 24, "shape": {"type": "ring", "radius": 1.6, "axis": [0, 1, 0]}, "particle": {
+                "type": "sprite", "texture": "spark", "material": "emissive", "glow": 2.0, "lifetime": 0.6,
+                "size": [[0, 0.1], [1, 0.03]], "color": [[0, "#46F0E0"], [1, "#B46BFF"]],
+                "orbit": {"radius": 0.4, "speed": -540}, "speed": [2.4, 2.8], "direction": "outward",
+                "speed_over_life": [[0, -1], [1, -1]]}},
+            ring(1.8, "#B46BFF", life=0.6, alpha=0.7, start=1.0),
+        ], "distortions": [{"shape": "sphere", "radius": [[0, 0.4], [0.4, 1.6], [1, 0.3]],
+                            "strength": [[0, 0.3], [1, 0]], "duration": 0.7, "noise": 0.6}]}
+    if style == "gate_foam":
+        return {"emitters": [
+            puff(14, c.hot, size=0.6, life=(0.6, 1.1), speed=(1.0, 3.0), direction="random", spread=0, alpha=0.5),
+            bubbles(30, (1.5, 4.5), size=0.07, life=(0.6, 1.2), direction="random", spread=0, film=c.film),
+            droplets(12, (2.0, 4.0), "#DDF4FF", spread=80),
+        ], "distortions": [wave(1.8, 0.12, duration=0.35, width=0.6)]}
+    if style == "gate_homing":
+        return {"emitters": [
+            ring(1.4, RAINBOW, life=0.3, alpha=0.9, start=0.1),
+            sparks(16, (2.0, 5.0), RAINBOW, size=0.08, direction="random", spread=0),
+            bubbles(6, (0.8, 2.0), size=0.06, direction="random", spread=0, film=c.film),
+        ], "flash": flash([[0, argb(c.hot, 200)], [1, argb(c.main, 0)]], [[0, 0.3], [1, 0.8]], duration=0.1)}
+    if style == "gate_cluster":
+        return {"emitters": [
+            {"count": 3, "particle": {
+                "type": "sprite", "texture": "spark", "material": "emissive", "glow": 2.4, "lifetime": 0.2,
+                "size": [[0, 0.2], [0.3, 0.9], [1, 0]], "color": [[0, c.hot], [1, "#FFD45A"]], "spin": [-90, 90]}},
+            sparks(18, (3.0, 7.0), [[0, "#FFD45A"], [1, c.main]], size=0.08, direction="random", spread=0),
+            bubbles(8, (1.0, 3.0), size=0.07, direction="random", spread=0, colour=c.main, film=c.film),
+        ], "flash": flash([[0, argb(c.hot, 230)], [0.4, argb("#FFD45A", 150)], [1, argb(c.main, 0)]],
+                          [[0, 0.4], [1, 1.2]], duration=0.12)}
     if style == "time":
         return {"emitters": [
             ring(1.6, c.main, life=0.5, alpha=0.9, start=1.0),

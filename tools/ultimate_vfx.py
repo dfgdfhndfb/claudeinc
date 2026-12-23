@@ -1335,7 +1335,20 @@ def all_effects() -> dict[str, Effect]:
     effects.update(cascade_effects(APOCALYPSE_TONE, "cascade"))
     effects.update(cascade_effects(SINGULARITY_TONE, "singularity"))
     effects.update(flight_effects())
+    effects.update(_expansion().expansion_effects())
     return effects
+
+
+def _expansion():
+    """The expansion's four abilities (``tools/ultimate_expansion_vfx.py``). Imported when needed: that module
+    builds on this one's helpers."""
+    import ultimate_expansion_vfx  # noqa: PLC0415 - it imports this module, so not at the top
+    return ultimate_expansion_vfx
+
+
+def code_spawned() -> dict[str, int]:
+    """Every effect the client's code spawns itself, with the most particles each may make."""
+    return {**CODE_SPAWNED, **_expansion().CODE_SPAWNED}
 
 
 @functools.lru_cache(maxsize=1)
@@ -1638,6 +1651,8 @@ def all_profiles() -> dict[str, Json]:
     }
     for suffix in LARGE_LOOKS:
         profiles[f"{PROFILE_FOLDER}/cascade_large{suffix}"] = cascade_large(suffix)
+    for ability, profile in _expansion().expansion_profiles().items():
+        profiles[f"{PROFILE_FOLDER}/{ability}"] = profile
     return profiles
 
 
@@ -1652,6 +1667,7 @@ def validate_effects(effects: dict[str, Effect], known: set[str]) -> None:
     Raises:
         VfxError: naming the effect and the place of the mistake.
     """
+    spawned = code_spawned()
     for name, effect in effects.items():
         stand_in = copy.deepcopy(effect)
         for index, emitter in enumerate(stand_in.get("emitters", [])):
@@ -1666,8 +1682,8 @@ def validate_effects(effects: dict[str, Effect], known: set[str]) -> None:
                 raise VfxError(f"{name}.emitters[{index}]: a stream needs a duration (effects play once)")
         if effect.get("flash", {}).get("loop") or any(bend.get("loop") for bend in effect.get("distortions", [])):
             raise VfxError(f"{name}: an ultimate effect must not loop")
-        if name in CODE_SPAWNED and particle_count(effect) > CODE_SPAWNED[name] + 1e-6:
-            raise VfxError(f"{name}: makes {particle_count(effect)} particles, more than {CODE_SPAWNED[name]}")
+        if name in spawned and particle_count(effect) > spawned[name] + 1e-6:
+            raise VfxError(f"{name}: makes {particle_count(effect)} particles, more than {spawned[name]}")
         if name.endswith("/bloom_hit"):
             if len(effect["emitters"]) > BLOOM_MAX_EMITTERS or particle_count(effect) > BLOOM_MAX_PARTICLES:
                 raise VfxError(f"{name}: the swarm's pop must stay within {BLOOM_MAX_EMITTERS} emitters and "
@@ -1678,15 +1694,15 @@ def validate_effects(effects: dict[str, Effect], known: set[str]) -> None:
             ranger_fx.validate(f"{FX_FOLDER}/{name}", stand_in, known)
         except EffectError as exc:
             raise VfxError(str(exc)) from exc
-    missing = set(CODE_SPAWNED) - set(effects)
+    missing = set(spawned) - set(effects)
     if missing:
         raise VfxError(f"the code spawns effects that are not written: {sorted(missing)}")
 
 
 def validate_profile(profile_id: str, profile: Json, stages: tuple[str, ...] | None, effects: set[str],
-                     sounds: set[str]) -> None:
+                     sounds: set[str], silent: set[str] | frozenset[str] = frozenset(SILENT_STAGES)) -> None:
     """Check a profile against ``VfxProfileParser``'s rules, the effects and sounds that exist and, for an ability,
-    the stages its server sends (each shows something at Low quality, and all but the silent ones are heard).
+    the stages its server sends (each shows something at Low quality, and all but the ``silent`` ones are heard).
 
     Raises:
         VfxError: naming the profile and the place of the mistake.
@@ -1732,7 +1748,7 @@ def validate_profile(profile_id: str, profile: Json, stages: tuple[str, ...] | N
         cues = profile.get("stages", {}).get(stage, [])
         if not any("fx" in cue and cue.get("min_quality", "low") == "low" for cue in cues):
             raise VfxError(f"{profile_id}: stage {stage} shows nothing at Low quality")
-        if stage not in SILENT_STAGES and not any("sound" in cue for cue in cues):
+        if stage not in silent and not any("sound" in cue for cue in cues):
             raise VfxError(f"{profile_id}: stage {stage} is not heard")
 
 
@@ -1763,8 +1779,14 @@ def outputs(resources: Path) -> tuple[dict[Path, str], dict[Path, Image.Image]]:
     profiles = all_profiles()
     stages_of = {f"{PROFILE_FOLDER}/bubble_apocalypse": APOCALYPSE_STAGES,
                  f"{PROFILE_FOLDER}/abyssal_singularity": SINGULARITY_STAGES}
+    expansion = _expansion()
+    silent_of = {}
+    for ability, stages in expansion.STAGES.items():
+        stages_of[f"{PROFILE_FOLDER}/{ability}"] = stages
+        silent_of[f"{PROFILE_FOLDER}/{ability}"] = expansion.SILENT
     for profile_id, profile in profiles.items():
-        validate_profile(profile_id, profile, stages_of.get(profile_id), effect_ids, sound_ids)
+        validate_profile(profile_id, profile, stages_of.get(profile_id), effect_ids, sound_ids,
+                         silent_of.get(profile_id, SILENT_STAGES))
     texts: dict[Path, str] = {}
     for name, effect in effects.items():
         texts[assets / "fx" / FX_FOLDER / f"{name}.json"] = render(effect) + "\n"

@@ -1,0 +1,64 @@
+{
+  "extends": "base/singularity",
+  "archetype": "gate_abyss",
+  "palette": {"core": "#E0C8FF", "shell": "#3A2AB8", "accent": "#B46BFF", "glow": "#46F0E0", "deep": "#0A0624"},
+  "model": {"scale": 0.9, "wobble": 0.05, "wobble_hertz": 3.0},
+  "trail": {
+    "layers": [
+      {"kind": "core", "width": [[0, 0.05], [1, 0.01]], "color": "core", "fade": 0.35, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.22], [1, 0.033]], "color": "shell", "alpha": 0.45, "fade": 0.45, "material": "additive"},
+      {"kind": "bands", "width": 0.02, "color": "accent", "alpha": 0.8, "fade": 0.35, "count": 2, "radius": 0.154, "twist": 720, "min_quality": "medium"},
+      {"kind": "afterimage", "color": "glow", "alpha": 0.35, "fade": 0.2, "every": 0.05, "min_quality": "high"}
+    ],
+    "emitters": [{"at": 0, "fx": "ranger/vfx/style/abyssal_trail"}]
+  },
+  "phases": {
+    "impact": {
+      "entity": [
+        {"at": 0, "fx": "ranger/vfx/impact_collapse", "tint": "shell", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.space.impact", "volume": 1, "pitch": 1},
+        {"at": 0.25, "fx": "ranger/vfx/impact_core", "tint": "core", "scale_by": "target_size"},
+        {"at": 0.27, "fx": "ranger/vfx/style/abyssal_burst", "scale": 0.9, "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/abyss_whirl"}
+      ],
+      "boss": [
+        {"at": 0, "fx": "ranger/vfx/impact_collapse", "tint": "shell", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.space.impact", "volume": 1.15, "pitch": 0.85},
+        {"at": 0.25, "fx": "ranger/vfx/impact_core", "tint": "core", "scale_by": "target_size"},
+        {"at": 0.27, "fx": "ranger/vfx/style/abyssal_burst", "scale": 0.9, "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/abyss_whirl", "scale_by": "target_size"}
+      ],
+      "block": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.space.impact", "volume": 0.85, "pitch": 0.95},
+        {"at": 0.02, "fx": "ranger/vfx/impact_debris", "tint": "shell"},
+        {"at": 0.03, "fx": "ranger/vfx/style/abyssal_burst", "scale": 0.8},
+        {"at": 0.02, "fx": "ranger/vfx/gate/abyss_whirl"}
+      ],
+      "liquid": [
+        {"at": 0, "fx": "ranger/vfx/impact_splash", "tint": "shell"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_contact", "scale": 0.6, "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.space.impact", "volume": 0.8, "pitch": 1.15},
+        {"at": 0.1, "fx": "ranger/vfx/residue_foam", "scale": 0.8, "tint": "shell", "min_quality": "medium"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/abyss_whirl"}
+      ]
+    },
+    "explode": [
+      {"at": 0, "fx": "ranger/vfx/singularity_implode", "tint": "shell", "scale_by": "power"},
+      {"at": 0, "sound": "ranger.vfx.space.charge_full", "volume": 0.9, "pitch": 0.7},
+      {"at": 0.5, "fx": "ranger/vfx/blast_core", "tint": "core"},
+      {"at": 0.52, "sound": "ranger.vfx.space.explode", "volume": 1.2, "pitch": 1},
+      {"at": 0.55, "fx": "ranger/vfx/singularity_impulse", "strength": 1, "tint": "glow", "scale_by": "power"},
+      {"at": 0.6, "fx": "ranger/vfx/blast_fragments", "tint": "accent"},
+      {"at": 0.62, "fx": "ranger/vfx/style/abyssal_burst", "scale": 1.3},
+      {"at": 0.9, "fx": "ranger/vfx/residue_motes", "scale": 1.2, "tint": "shell", "min_quality": "medium"},
+      {"at": 0.9, "sound": "ranger.vfx.space.residue", "volume": 0.5, "pitch": 1},
+      {"at": 0.05, "fx": "ranger/vfx/gate/abyss_whirl", "scale": 1.3}
+    ],
+    "residue": [
+      {"at": 0, "fx": "ranger/vfx/style/abyssal_residue", "min_quality": "medium"},
+      {"at": 0.05, "fx": "ranger/vfx/residue_glow", "scale": 0.9, "tint": "glow", "min_quality": "medium"},
+      {"at": 0.05, "sound": "ranger.vfx.space.residue", "volume": 0.4, "pitch": 1}
+    ]
+  }
+}

@@ -17,8 +17,9 @@ import java.nio.file.Path;
 
 /**
  * The player's own settings for the ultimates, {@code config/bubblegun-ultimate-client.json}: whether cutscenes
- * play, how strongly the camera reacts, how loud the abilities are. The effects' detail follows the mod's effects
- * quality (Low to Ultra, {@code /bubblegun fx quality}).
+ * play, how strongly the camera reacts, how loud the abilities are and how much of the expansion's ultimates is
+ * drawn. The effects' detail follows the mod's effects quality (Low to Ultra, {@code /bubblefx quality}); the
+ * intensity ({@code /bubblefx ultimate intensity}) thins the expansion's effects further on top of it.
  */
 @Environment(EnvType.CLIENT)
 public final class UltimateClientConfig {
@@ -38,6 +39,14 @@ public final class UltimateClientConfig {
     public float volume = 0.85f;
     /** Whether the cutscene hides the hud and adds cinematic bars. */
     public boolean cinematicBars = true;
+    /**
+     * How much of the expansion's ultimates is drawn, {@value #MIN_INTENSITY} to 1: pieces, particles and the
+     * brightness of their layers (every stage stays readable at the lowest).
+     */
+    public float effectIntensity = 1.0f;
+
+    /** The lowest effect intensity. */
+    public static final float MIN_INTENSITY = 0.25f;
 
     /** The values in force. */
     public static UltimateClientConfig get() {
@@ -52,6 +61,18 @@ public final class UltimateClientConfig {
     /** Sound volume, 0..1. */
     public float loudness() {
         return Float.isFinite(volume) ? Math.max(0.0f, Math.min(1.0f, volume)) : 0.85f;
+    }
+
+    /** The expansion's effect intensity, {@link #MIN_INTENSITY} to 1. */
+    public float intensity() {
+        return Float.isFinite(effectIntensity) ? Math.max(MIN_INTENSITY, Math.min(1.0f, effectIntensity)) : 1.0f;
+    }
+
+    /** Sets the expansion's effect intensity (clamped) and saves the settings. */
+    public static void setIntensity(float intensity) {
+        current.effectIntensity = Float.isFinite(intensity) ? Math.max(MIN_INTENSITY, Math.min(1.0f, intensity))
+                : 1.0f;
+        save();
     }
 
     /** Loads the file, writing the defaults back if it is missing. Call once at client start. */

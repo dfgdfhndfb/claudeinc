@@ -39,10 +39,13 @@ class ShippedProfilesTest {
     private static final Path ASSETS = Path.of("src/main/resources/assets/bubblegun");
     private static final Path PROFILES = ASSETS.resolve("vfx/projectile");
     private static final String NAMESPACE = VfxProfileParser.NAMESPACE + ":";
-    /** The brief's archetypes A-F, then the bases of the projectile shapes they do not cover. */
+    /**
+     * The brief's archetypes A-F, then the bases of the projectile shapes they do not cover and of Gate of a
+     * Thousand Bubbles' six shots.
+     */
     private static final List<String> ARCHETYPES = List.of("bubble", "piercing", "explosive", "homing", "splitter",
             "living", "arrow", "bolt", "pearl", "harpoon", "dragon_bolt", "rail", "star", "singularity", "foam_glob",
-            "giant_bubble");
+            "giant_bubble", "gate_lance", "gate_prism", "gate_abyss", "gate_foam", "gate_homing", "gate_cluster");
 
     private static JsonObject read(Path path) throws IOException {
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {

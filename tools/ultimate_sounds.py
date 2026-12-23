@@ -84,8 +84,43 @@ SOUNDS: dict[str, Sound] = {
     "ui_hover": Sound(2, None, None, None),
     "ui_select": Sound(1, None, None, None),
     "ui_confirm": Sound(1, None, None, None),
+    # Ocean God
+    "ocean_god.activation": Sound(2, "The ocean answers a call", "Океан отвечает на зов", 32),
+    "ocean_god.charge": Sound(1, "The tide rises", "Поднимается прилив", 40),
+    "ocean_god.formation": Sound(1, "The Ocean Gate opens", "Открываются Врата океана", 80),
+    "ocean_god.motion": Sound(1, "A colossal wave roars", "Ревёт исполинская волна", 96),
+    "ocean_god.impact": Sound(2, "The wave crashes down", "Волна обрушивается", 96),
+    "ocean_god.secondary": Sound(3, "A water jet bursts", "Вырывается струя воды", 40),
+    "ocean_god.ending": Sound(1, "The water drains away", "Вода отступает", 40),
+    # Gate of a Thousand Bubbles
+    "thousand_gate.activation": Sound(1, "A thousand gates answer", "Отзываются тысячи врат", 48),
+    "thousand_gate.charge": Sound(1, "Every portal gathers power", "Все порталы набирают силу", 64),
+    "thousand_gate.formation": Sound(3, "A portal opens", "Открывается портал", 48),
+    "thousand_gate.motion": Sound(3, "A bubble shot flies", "Летит пузырьковый снаряд", 24, (0.92, 1.0, 1.1)),
+    "thousand_gate.impact": Sound(2, "The judgment strikes", "Удар суда", 96),
+    "thousand_gate.secondary": Sound(3, "Coloured bubbles burst", "Лопаются цветные пузыри", 32),
+    "thousand_gate.ending": Sound(1, "The gates close", "Врата закрываются", 48),
+    # Heaven's Drop
+    "heavens_drop.activation": Sound(1, "The heavens open", "Разверзаются небеса", 64),
+    "heavens_drop.charge": Sound(1, "Lights align in the sky", "Огни выстраиваются в небе", 80),
+    "heavens_drop.formation": Sound(1, "A dome of water hums above", "Над головой гудит водяной купол", 96),
+    "heavens_drop.motion": Sound(3, "A water meteor falls", "Падает водяной метеор", 48),
+    "heavens_drop.impact": Sound(3, "A water meteor lands", "Падение водяного метеора", 48),
+    "heavens_drop.secondary": Sound(2, "The divine meteor crashes", "Удар божественного метеора", 96),
+    "heavens_drop.ending": Sound(1, "Rain falls from the fading dome", "Из гаснущего купола падает дождь", 48),
+    # Hands of the Abyss
+    "abyss_hands.activation": Sound(1, "The abyss stirs", "Пробуждается бездна", 40),
+    "abyss_hands.charge": Sound(1, "Dark pools open", "Открываются тёмные омуты", 32),
+    "abyss_hands.formation": Sound(2, "A giant hand rises", "Поднимается гигантская рука", 40),
+    "abyss_hands.motion": Sound(3, "A hand of water moves", "Движется водяная рука", 24),
+    "abyss_hands.impact": Sound(3, "A hand slams down", "Рука обрушивается", 40),
+    "abyss_hands.secondary": Sound(2, "The hands crush together", "Руки смыкаются", 80),
+    "abyss_hands.ending": Sound(1, "The hands sink away", "Руки погружаются обратно", 32),
 }
-"""Every sound by its name (``ultimate.<name>``)."""
+"""Every sound by its name (``ultimate.<name>``; the expansion's four have their own sets, ``<id>.<cue>``)."""
+EXPANSION_CUES = ("activation", "charge", "formation", "motion", "impact", "secondary", "ending")
+"""The cues every expansion ultimate has its own sound for (docs/ULTIMATES_EXPANSION.md)."""
+EXPANSION_IDS = ("ocean_god", "thousand_gate", "heavens_drop", "abyss_hands")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -494,6 +529,290 @@ def _ui_confirm(rng: np.random.Generator) -> Signal:
     return finish(out, 0.7)
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# The expansion: Ocean God (surf and depth), Gate of a Thousand Bubbles (portals and volleys), Heaven's Drop (a sky
+# choir, falling water), Hands of the Abyss (low, wet, grasping). No two share a voice.
+# ---------------------------------------------------------------------------------------------------------------
+
+def surf(t: Signal, rng: np.random.Generator, cutoff: float, swell_hz: float) -> Signal:
+    """Breaking surf: noise whose brightness and loudness swell and fall like waves on a shore."""
+    swell = 0.55 + 0.45 * np.sin(2 * np.pi * swell_hz * t + rng.uniform(0.0, 6.0))
+    return mixed_noise(t, rng, cutoff * 0.4, cutoff) * swell
+
+
+def _ocean(cue: str, rng: np.random.Generator, take: int) -> Signal:
+    if cue == "activation":
+        seconds = 1.6
+        t = timeline(seconds)
+        total = len(t)
+        base = (174.6, 196.0)[(take - 1) % 2]
+        out = chord(t, rng, base, (1.0, 1.5, 2.0, 3.0), 0.9) * np.clip(t / 0.15, 0.0, 1.0) * 0.6
+        out += surf(t, rng, 1800.0, 0.8) * envelope(t, 0.3, 0.6) * 1.2
+        out += pops(total, rng, 10, 300.0, 800.0, 0.2, 1.0, 0.35)
+        return finish(reverb(out, 0.8, rng, 0.3), 0.75)
+    if cue == "charge":
+        seconds = 2.2
+        t = timeline(seconds)
+        rise = rising(seconds, 1.4)
+        tide = surf(t, rng, 1200.0, 0.6) * rise * 1.6
+        hum = (0.6 * np.sin(2 * np.pi * 73.4 * t) + 0.8 * np.sin(2 * np.pi * 110.0 * t)
+               + 0.5 * np.sin(2 * np.pi * 146.8 * t)) * rise * 0.5
+        out = tide + hum + gurgle(t, rng, 18, 220.0, 600.0, 0.3, 1.8, 0.4) * rise
+        return finish(out, 0.7)
+    if cue == "formation":
+        seconds = 3.0
+        t = timeline(seconds)
+        total = len(t)
+        out = fit(thump(1.8, 90.0, 38.0, 0.6), total) * 0.9
+        out += choir(t, 146.8, (1.0, 1.5, 2.0, 2.5)) * np.minimum(1.0, t / 0.6) * falling(seconds, 2.0) * 1.4
+        out += surf(t, rng, 2200.0, 0.45) * np.minimum(1.0, t / 0.4) * 1.3
+        out += shimmer(t, rng, 1600.0, 3600.0, 12, 2.2, 0.4) * 0.4
+        return finish(reverb(out, 1.1, rng, 0.3), 0.8)
+    if cue == "motion":
+        seconds = 3.6
+        t = timeline(seconds)
+        roar = surf(t, rng, 2400.0, 0.9) * 2.2
+        churn = bandpass(noise(t, rng), 120.0, 700.0) * (0.7 + 0.3 * np.sin(2 * np.pi * 2.3 * t)) * 1.4
+        out = (roar + churn) * soft_edges(seconds, 0.3, 0.6)
+        out += pops(len(t), rng, 30, 250.0, 900.0, 0.0, seconds, 0.25)
+        return finish(out, 0.8)
+    if cue == "impact":
+        seconds = 4.2
+        t = timeline(seconds)
+        total = len(t)
+        shift = (1.0, 0.9)[(take - 1) % 2]
+        out = fit(thump(2.0, 75.0 * shift, 28.0, 0.7), total) * 1.0
+        out += fit(thump(0.7, 180.0 * shift, 70.0, 0.2), total) * 0.8
+        out += lowpass(noise(t, rng), 2600.0) * envelope(t, 0.01, 0.9) * 3.4
+        out += surf(t, rng, 3000.0, 0.7) * envelope(t, 0.2, 1.6) * 1.6
+        out += pops(total, rng, 40, 250.0, 1300.0, 0.2, 3.0, 0.3)
+        out += at(fizz(timeline(3.0), rng) * falling(3.0, 1.2), 0.8, total) * 0.3
+        return finish(reverb(out, 1.2, rng, 0.35), 0.8)
+    if cue == "secondary":
+        seconds = 1.4
+        t = timeline(seconds)
+        total = len(t)
+        shift = (0.95, 1.05, 1.15)[(take - 1) % 3]
+        gush = bandpass(noise(t, rng), 300.0 * shift, 3500.0) * envelope(t, 0.03, 0.45) * 2.0
+        out = gush + fit(thump(0.3, 130.0 * shift, 55.0, 0.08), total) * 0.8
+        out += sweep(t, 300.0 * shift, 900.0 * shift, 0.6) * envelope(t, 0.02, 0.2) * 0.25
+        out += pops(total, rng, 8, 400.0, 1200.0, 0.1, 0.9, 0.3)
+        return finish(out, 0.75)
+    seconds = 3.2
+    t = timeline(seconds)
+    out = surf(t, rng, 900.0, 0.5) * falling(seconds, 1.2) * 1.4
+    out += fizz(t, rng, 0.03) * np.minimum(1.0, t / 0.3) * falling(seconds, 1.4) * 0.5
+    out += pops(len(t), rng, 14, 600.0, 1600.0, 0.2, 2.8, 0.2)
+    return finish(out, 0.6)
+
+
+def _portal_open(t: Signal, rng: np.random.Generator, base: float) -> Signal:
+    """A portal opening: a ring of bells struck one after another and an airy swoosh rising through it."""
+    total = len(t)
+    out = np.zeros(total)
+    for index, ratio in enumerate((1.0, 1.26, 1.5, 2.0)):
+        out += at(bell(timeline(0.6), base * ratio, (1.0, 2.0, 3.0), 0.25, rng), 0.03 * index, total) * 0.5
+    out += fit(whoosh(rng, 0.6, 600.0, 7000.0, attack=0.1, glide=1.7), total) * 0.6
+    return out
+
+
+def _gate(cue: str, rng: np.random.Generator, take: int) -> Signal:
+    if cue == "activation":
+        seconds = 1.8
+        t = timeline(seconds)
+        out = _portal_open(t, rng, 392.0) + _portal_open(t, rng, 523.3) * 0.6
+        out += shimmer(t, rng, 2500.0, 6000.0, 16, 1.2, 0.3) * 0.5
+        return finish(reverb(out, 0.9, rng, 0.3), 0.75)
+    if cue == "charge":
+        seconds = 1.8
+        t = timeline(seconds)
+        total = len(t)
+        out = np.zeros(total)
+        moment = 0.0
+        step = 0.22
+        while moment < seconds - 0.1:
+            pulse = sweep(timeline(0.15), 300.0, 600.0 + 900.0 * moment / seconds, 0.5) * envelope(
+                timeline(0.15), 0.005, 0.05)
+            out += at(pulse, moment, total) * (0.4 + 0.6 * moment / seconds)
+            moment += step
+            step = max(0.06, step * 0.8)
+        out += choir(t, 261.6, (1.0, 1.25, 1.5, 2.0)) * rising(seconds, 1.5) * 0.9
+        return finish(out, 0.75)
+    if cue == "formation":
+        seconds = 0.9
+        t = timeline(seconds)
+        base = (440.0, 494.0, 587.3)[(take - 1) % 3]
+        return finish(_portal_open(t, rng, base), 0.6)
+    if cue == "motion":
+        seconds = 0.4
+        t = timeline(seconds)
+        total = len(t)
+        hz = (900.0, 1100.0, 1300.0)[(take - 1) % 3]
+        out = fit(whoosh(rng, 0.35, 800.0, 6000.0, attack=0.02, glide=0.6), total)
+        out += sweep(t, hz * 1.4, hz * 0.7, 0.5) * envelope(t, 0.005, 0.08) * 0.4
+        out += fit(bubble_pop(0.12, hz, rng, 0.4), total) * 0.5
+        return finish(out, 0.5)
+    if cue == "impact":
+        seconds = 3.6
+        t = timeline(seconds)
+        total = len(t)
+        shift = (1.0, 0.92)[(take - 1) % 2]
+        out = fit(thump(1.6, 85.0 * shift, 30.0, 0.6), total) * 0.9
+        out += lowpass(noise(t, rng), 3000.0) * envelope(t, 0.005, 0.5) * 2.6
+        for index, ratio in enumerate((1.0, 1.25, 1.5, 2.0, 2.5, 3.0)):
+            out += at(bell(timeline(1.6), 349.2 * shift * ratio, (1.0, 2.0, 3.0), 0.8, rng), 0.02 * index,
+                      total) * 0.22
+        out += pops(total, rng, 60, 400.0, 2200.0, 0.05, 2.6, 0.3)
+        return finish(reverb(out, 1.1, rng, 0.35), 0.8)
+    if cue == "secondary":
+        seconds = 0.9
+        t = timeline(seconds)
+        total = len(t)
+        shift = (1.0, 1.2, 1.45)[(take - 1) % 3]
+        out = pops(total, rng, 8, 600.0 * shift, 1800.0 * shift, 0.0, 0.3, 0.6)
+        out += bell(t, 1046.5 * shift, (1.0, 1.5, 2.0), 0.25, rng) * 0.35
+        out += lowpass(noise(t, rng), 2500.0) * envelope(t, 0.003, 0.08) * 0.8
+        return finish(out, 0.65)
+    seconds = 2.4
+    t = timeline(seconds)
+    out = shimmer(t, rng, 1500.0, 5000.0, 20, 1.8, 0.5) * falling(seconds, 1.0)
+    out += sweep(t, 1200.0, 300.0, 0.7) * envelope(t, 0.05, 0.6) * 0.3
+    return finish(out, 0.55)
+
+
+def _heaven(cue: str, rng: np.random.Generator, take: int) -> Signal:
+    if cue == "activation":
+        seconds = 2.2
+        t = timeline(seconds)
+        out = choir(t, 329.6, (1.0, 1.25, 1.5, 2.0, 3.0)) * np.minimum(1.0, t / 0.4) * falling(seconds, 1.4) * 1.4
+        out += fit(whoosh(rng, 1.6, 1500.0, 9000.0, attack=0.5, glide=1.3), len(t)) * 0.7
+        return finish(reverb(out, 1.2, rng, 0.35), 0.75)
+    if cue == "charge":
+        seconds = 2.0
+        t = timeline(seconds)
+        out = shimmer(t, rng, 2000.0, 5500.0, 26, 1.8, 0.35) * rising(seconds, 0.8)
+        out += choir(t, 659.3, (1.0, 1.5)) * rising(seconds, 1.5) * 0.4
+        return finish(out, 0.65)
+    if cue == "formation":
+        seconds = 3.0
+        t = timeline(seconds)
+        hum = (np.sin(2 * np.pi * 98.0 * t) + 0.8 * np.sin(2 * np.pi * 147.0 * t) + 0.6 * np.sin(2 * np.pi * 196.5 * t)
+               + 0.4 * np.sin(2 * np.pi * 294.0 * t)) * (1.0 + 0.12 * np.sin(2 * np.pi * 0.6 * t))
+        out = hum * soft_edges(seconds, 0.6, 0.8) * 0.5
+        out += surf(t, rng, 1400.0, 0.3) * soft_edges(seconds, 0.6, 0.8) * 0.8
+        out += shimmer(t, rng, 3000.0, 7000.0, 18, 2.6, 0.4) * 0.3
+        return finish(reverb(out, 1.0, rng, 0.3), 0.7)
+    if cue == "motion":
+        seconds = 1.6
+        t = timeline(seconds)
+        start, end = ((2400.0, 700.0), (2000.0, 550.0), (1600.0, 420.0))[(take - 1) % 3]
+        tone = sweep(t, start, end, 0.8) * 0.35
+        air = bandpass(noise(t, rng), end, start * 1.5) * 1.1
+        return finish((tone + air) * rising(seconds, 1.2), 0.55)
+    if cue == "impact":
+        seconds = 1.8
+        t = timeline(seconds)
+        total = len(t)
+        shift = (1.2, 1.0, 0.82)[(take - 1) % 3]
+        out = fit(thump(0.9, 150.0 * shift, 50.0, 0.25), total) * 1.0
+        out += lowpass(noise(t, rng), 2600.0) * envelope(t, 0.004, 0.25) * 2.0
+        out += fit(bubble_pop(0.35, 260.0 * shift, rng, 0.8), total) * 0.8
+        out += pops(total, rng, 14, 400.0, 1500.0, 0.05, 1.2, 0.35)
+        return finish(reverb(out, 0.6, rng, 0.25), 0.82)
+    if cue == "secondary":
+        seconds = 4.6
+        t = timeline(seconds)
+        total = len(t)
+        shift = (1.0, 0.9)[(take - 1) % 2]
+        out = fit(thump(2.4, 65.0 * shift, 24.0, 0.8), total) * 1.0
+        out += fit(thump(0.9, 160.0 * shift, 60.0, 0.25), total) * 0.8
+        out += lowpass(noise(t, rng), 2200.0) * envelope(t, 0.005, 0.8) * 3.2
+        out += choir(t, 220.0 * shift, (1.0, 1.5, 2.0, 2.5, 3.0)) * np.minimum(1.0, t / 0.05) * falling(
+            seconds, 1.8) * 1.2
+        out += pops(total, rng, 50, 300.0, 1600.0, 0.2, 3.5, 0.3)
+        return finish(reverb(out, 1.3, rng, 0.35), 0.8)
+    seconds = 3.4
+    t = timeline(seconds)
+    total = len(t)
+    drops = np.zeros(total)
+    for _ in range(60):
+        length = timeline(0.06)
+        hz = rng.uniform(1500.0, 3500.0)
+        drops += at(sweep(length, hz, hz * 1.4) * envelope(length, 0.001, 0.015), rng.uniform(0.0, seconds - 0.1),
+                    total) * rng.uniform(0.2, 0.6)
+    out = drops * falling(seconds, 1.6) + highpass(noise(t, rng), 3000.0) * falling(seconds, 1.2) * 0.25
+    return finish(out, 0.5)
+
+
+def _hands(cue: str, rng: np.random.Generator, take: int) -> Signal:
+    if cue == "activation":
+        seconds = 2.0
+        t = timeline(seconds)
+        total = len(t)
+        growl = lowpass(np.sign(np.sin(2 * np.pi * 48.0 * t)) * (0.6 + 0.4 * np.sin(2 * np.pi * 6.0 * t)), 400.0)
+        out = growl * envelope(t, 0.3, 0.9) * 0.9
+        out += gurgle(t, rng, 16, 90.0, 300.0, 0.1, 1.6, 0.6)
+        out += choir(t, 73.4, (1.0, 1.2, 1.5)) * envelope(t, 0.4, 1.0) * 0.6
+        return finish(fit(out, total), 0.75)
+    if cue == "charge":
+        seconds = 1.6
+        t = timeline(seconds)
+        out = gurgle(t, rng, 24, 70.0, 260.0, 0.0, 1.5, 0.7) * rising(seconds, 0.7)
+        out += bandpass(noise(t, rng), 80.0, 500.0) * rising(seconds, 1.2) * 1.2
+        return finish(out, 0.65)
+    if cue == "formation":
+        seconds = 1.6
+        t = timeline(seconds)
+        total = len(t)
+        shift = (1.0, 0.8)[(take - 1) % 2]
+        surge = bandpass(noise(t, rng), 120.0 * shift, 1800.0) * envelope(t, 0.15, 0.5) * 2.0
+        creak = np.zeros(total)
+        for index in range(5):
+            creak += at(sweep(timeline(0.2), 160.0 * shift, 90.0 * shift) * envelope(timeline(0.2), 0.02, 0.08),
+                        0.2 + 0.18 * index, total) * 0.4
+        out = surge + creak + pops(total, rng, 10, 150.0, 450.0, 0.1, 1.2, 0.5)
+        return finish(out, 0.75)
+    if cue == "motion":
+        seconds = 0.7
+        t = timeline(seconds)
+        total = len(t)
+        shift = (0.9, 1.0, 1.15)[(take - 1) % 3]
+        out = fit(whoosh(rng, 0.6, 150.0 * shift, 1800.0 * shift, attack=0.15, glide=0.7), total) * 1.2
+        out += lowpass(noise(t, rng), 900.0) * envelope(t, 0.1, 0.2) * 0.8
+        return finish(out, 0.55)
+    if cue == "impact":
+        seconds = 1.4
+        t = timeline(seconds)
+        total = len(t)
+        shift = (0.85, 1.0, 1.15)[(take - 1) % 3]
+        out = fit(thump(0.6, 120.0 * shift, 40.0, 0.18), total) * 1.1
+        out += lowpass(noise(t, rng), 1800.0) * envelope(t, 0.003, 0.18) * 2.4
+        out += gurgle(t, rng, 10, 120.0, 400.0, 0.1, 1.0, 0.5)
+        return finish(out, 0.82)
+    if cue == "secondary":
+        seconds = 3.2
+        t = timeline(seconds)
+        total = len(t)
+        shift = (1.0, 0.9)[(take - 1) % 2]
+        out = fit(thump(1.8, 60.0 * shift, 22.0, 0.6), total) * 1.0
+        out += fit(thump(0.6, 150.0 * shift, 55.0, 0.18), total) * 0.8
+        out += lowpass(noise(t, rng), 1500.0) * envelope(t, 0.005, 0.6) * 3.0
+        out += pops(total, rng, 36, 150.0, 900.0, 0.1, 2.4, 0.35)
+        out += choir(t, 55.0, (1.0, 1.2, 1.5, 2.0)) * envelope(t, 0.02, 1.2) * 0.7
+        return finish(reverb(out, 1.0, rng, 0.3), 0.8)
+    seconds = 3.0
+    t = timeline(seconds)
+    out = gurgle(t, rng, 28, 80.0, 300.0, 0.0, 2.6, 0.6) * falling(seconds, 1.4)
+    out += sweep(t, 140.0, 45.0, 0.7) * falling(seconds, 1.0) * 0.4
+    return finish(out, 0.6)
+
+
+EXPANSION_SYNTHS: dict[str, Callable[[str, np.random.Generator, int], Signal]] = {
+    "ocean_god": _ocean, "thousand_gate": _gate, "heavens_drop": _heaven, "abyss_hands": _hands,
+}
+"""Each expansion ultimate's voice: a function of the cue, a seeded generator and the take."""
+
+
 SYNTHS: dict[str, Callable[[np.random.Generator, int], Signal]] = {
     "cast": _cast,
     "world_hush": lambda rng, take: _world_hush(rng),
@@ -521,6 +840,8 @@ SYNTHS: dict[str, Callable[[np.random.Generator, int], Signal]] = {
     "ui_hover": _ui_hover,
     "ui_select": lambda rng, take: _ui_select(rng),
     "ui_confirm": lambda rng, take: _ui_confirm(rng),
+    **{f"{ability}.{cue}": (lambda rng, take, ability=ability, cue=cue: EXPANSION_SYNTHS[ability](cue, rng, take))
+       for ability in EXPANSION_IDS for cue in EXPANSION_CUES},
 }
 """How each sound is made, by name: a function of a seeded generator and the take (1-based)."""
 
@@ -540,9 +861,9 @@ def subtitle_key(name: str) -> str:
 
 
 def sound_files(name: str) -> list[str]:
-    """A sound's files under ``sounds/`` (without ``.ogg``)."""
+    """A sound's files under ``sounds/`` (without ``.ogg``; an expansion ultimate's sounds in its own folder)."""
     takes = SOUNDS[name].takes
-    path = f"{PREFIX}/{name}"
+    path = f"{PREFIX}/{name.replace('.', '/')}"
     return [path] if takes == 1 else [f"{path}_{take}" for take in range(1, takes + 1)]
 
 

@@ -1,0 +1,9 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.4, "texture": "spark", "material": "emissive", "glow": 1.8, "size": [[0, 0.032], [0.6, 0.08], [1, 0]], "color": [[0, "#FFFFFF"], [1, "#FF9FE0"]], "speed": [5.4, 6.0], "direction": "outward", "speed_over_life": [[0, -1], [1, -1]]},
+      "shape": {"type": "sphere", "radius": 2.4, "surface": true},
+      "count": 6
+    }
+  ]
+}

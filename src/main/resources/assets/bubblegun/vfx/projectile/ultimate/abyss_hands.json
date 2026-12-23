@@ -1,0 +1,15 @@
+{
+  "archetype": "ultimate",
+  "palette": {"shell": "#4A3AC8", "core": "#F0C8FF", "accent": "#E04ACF", "glow": "#7A8CFF", "rim": "#B46BFF", "dark": "#0A0624", "foam": "#C8C0F0"},
+  "stages": {
+    "cast": [{"at": 0, "fx": "ultimate/hands/cast"}, {"at": 0, "sound": "ultimate.abyss_hands.activation", "volume": 1.1}],
+    "hands_mark": [{"at": 0, "sound": "ultimate.abyss_hands.charge", "volume": 1.1}, {"at": 0, "fx": "ultimate/hands/pool", "repeat": {"every": 0.3, "times": 4}}],
+    "hands_clutch": [
+      {"at": 0, "sound": "ultimate.abyss_hands.formation", "volume": 1.3, "pitch": 0.8},
+      {"at": 0, "fx": "ultimate/hands/clutch_gather", "repeat": {"every": 0.4, "times": 4}}
+    ],
+    "hands_crush": [{"at": 0, "sound": "ultimate.abyss_hands.secondary", "volume": 1.6}, {"at": 0, "fx": "ultimate/hands/crush_wave"}],
+    "settle": [{"at": 0, "sound": "ultimate.abyss_hands.ending", "volume": 1}, {"at": 0, "fx": "ultimate/hands/settle"}],
+    "end": [{"at": 0, "fx": "ultimate/hands/settle"}]
+  }
+}

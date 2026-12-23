@@ -7,6 +7,7 @@ import com.example.bubblegun.client.fx.FxQuality;
 import com.example.bubblegun.client.fx.game.FxEngine;
 import com.example.bubblegun.client.ranger.logic.RangerStyles;
 import com.example.bubblegun.client.ranger.logic.ShotLooks;
+import com.example.bubblegun.client.ultimate.UltimateClientConfig;
 import com.example.bubblegun.ranger.RangerLooks;
 import com.example.bubblegun.ranger.core.AmmoKind;
 import com.example.bubblegun.ranger.core.Element;
@@ -16,6 +17,7 @@ import com.example.bubblegun.ranger.core.WeaponCategory;
 import com.example.bubblegun.ranger.entity.RangerCritterEntity;
 import com.example.bubblegun.ranger.entity.RangerFieldEntity;
 import com.example.bubblegun.ranger.entity.RangerProjectileEntity;
+import com.example.bubblegun.ultimate.core.UltimateKind;
 import com.example.bubblegun.visual.WeaponVisuals;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -37,7 +39,9 @@ import java.util.WeakHashMap;
  * ({@link ShotLooks}, {@link RangerStyles#layer}) and, for special ammunition, its flight sound; its burst where it
  * ends, the same way (plus bubbles splitting off for splitting ammunition, and the weapon's critical accent); a
  * field's looping effect sized to its radius; a critter's wake and its foamy pop. Colours are the element's, or the
- * firing weapon's for plain shots. A sniper round passing close by whistles past the player.
+ * firing weapon's for plain shots. A sniper round passing close by whistles past the player, and so does a shot of
+ * the Gate of a Thousand Bubbles ultimate (in its own voice, at most one every {@value #GATE_FLYBY_GAP} ticks: its
+ * volleys are hundreds strong).
  *
  * <p>An entity that leaves the client because it went out of range or its chunk unloaded makes no burst; only
  * destroyed ones within sight do.
@@ -50,6 +54,14 @@ public final class RangerEntityFx {
     /** A sniper round within this distance of the camera whistles past, blocks. */
     private static final double FLYBY_RANGE = 5.0;
     private static final float FLYBY_VOLUME = 0.9f;
+    /** The weapon id the Gate of a Thousand Bubbles' shots carry (the ultimate's id; no ranger weapon has it). */
+    private static final String GATE_WEAPON = UltimateKind.THOUSAND_GATE.id();
+    /** The gate's shots whistle past in the ultimate's own voice. */
+    private static final Identifier GATE_FLYBY = Identifier.of(BubbleGunMod.MOD_ID,
+            "ultimate." + GATE_WEAPON + ".motion");
+    /** The fewest client ticks between two gate shots whistling past. */
+    private static final int GATE_FLYBY_GAP = 4;
+    private static final float GATE_FLYBY_VOLUME = 0.6f;
     private static final float FLIGHT_VOLUME = 0.5f;
     /** The smallest scale a projectile's trail and burst are played at. */
     private static final float MIN_TRAIL_SCALE = 0.2f;
@@ -65,6 +77,9 @@ public final class RangerEntityFx {
      * start, at the end of the tick.
      */
     private static final Map<Entity, Boolean> ARRIVED = new WeakHashMap<>();
+    /** Client ticks counted for the gate shots' flyby gap. */
+    private static long ticks;
+    private static long lastGateFlyby = Long.MIN_VALUE / 2;
 
     private RangerEntityFx() {
     }
@@ -88,8 +103,9 @@ public final class RangerEntityFx {
                 RangerAudio.at(projectile, Identifier.of(BubbleGunMod.MOD_ID, "ranger.ammo." + ammo.id() + ".fly"),
                         FLIGHT_VOLUME, 1.0f);
             }
-            if (category(projectile.weaponId()) == WeaponCategory.SNIPER
-                    && projectile.getOwner() != MinecraftClient.getInstance().player) {
+            boolean whistles = category(projectile.weaponId()) == WeaponCategory.SNIPER
+                    || GATE_WEAPON.equals(projectile.weaponId());
+            if (whistles && projectile.getOwner() != MinecraftClient.getInstance().player) {
                 FLYING.put(projectile, Boolean.TRUE);
             }
         } else if (entity instanceof RangerFieldEntity field) {
@@ -124,6 +140,7 @@ public final class RangerEntityFx {
 
     /** Starts the effects of entities that came in, and whistles sniper rounds past; called every client tick. */
     public static void tick(MinecraftClient client) {
+        ticks++;
         if (client.world == null) {
             FLYING.clear();
             ARRIVED.clear();
@@ -143,8 +160,14 @@ public final class RangerEntityFx {
                 rounds.remove();
             } else if (round.squaredDistanceTo(camera) <= FLYBY_RANGE * FLYBY_RANGE) {
                 rounds.remove();
-                RangerAudio.at(round, Identifier.of(BubbleGunMod.MOD_ID, "ranger." + round.weaponId() + ".flyby"),
-                        FLYBY_VOLUME, 1.0f);
+                if (!GATE_WEAPON.equals(round.weaponId())) {
+                    RangerAudio.at(round, Identifier.of(BubbleGunMod.MOD_ID, "ranger." + round.weaponId()
+                            + ".flyby"), FLYBY_VOLUME, 1.0f);
+                } else if (ticks - lastGateFlyby >= GATE_FLYBY_GAP) {
+                    lastGateFlyby = ticks;
+                    RangerAudio.at(round, GATE_FLYBY, GATE_FLYBY_VOLUME * UltimateClientConfig.get().loudness(),
+                            1.0f);
+                }
             }
         }
     }

@@ -1,0 +1,13 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.6, "texture": "ultimate/mark", "material": "emissive", "glow": 2.0, "size": [[0, 0.4], [0.45, 1.0], [1, 1.2]], "color": [[0, "#9AF4FF"], [0.3, "#40E8D8"], [0.55, "#B49CFF"], [0.8, "#FF9FE0"], [1, "#FFE6A0"]], "alpha": [[0, 0], [0.315, 0], [0.4, 0.9], [0.8, 0.72], [1, 0]], "speed": [6.0048, 6.3762], "direction": "aim", "spin": [180, 180], "speed_over_life": [[0, 1], [0.35, 1], [0.37, 0], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.55, "texture": "spark", "material": "emissive", "glow": 2.0, "size": [[0, 0.03], [0.5, 0.08], [1, 0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 0], [0.315, 0], [0.4, 1.0], [0.8, 0.8], [1, 0]], "speed": [6.5506, 6.9558], "direction": "aim", "spread": 26, "speed_over_life": [[0, 1], [0.35, 1], [0.37, 0], [1, 0]], "orbit": {"radius": 0.55, "speed": 600}},
+      "count": 20
+    }
+  ],
+  "pulse": {"aberration": 0.25, "vignette": 0.15, "radius": 6, "duration": 0.4}
+}
