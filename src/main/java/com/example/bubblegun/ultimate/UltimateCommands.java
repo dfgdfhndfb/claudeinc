@@ -101,6 +101,28 @@ public final class UltimateCommands {
                                     players.forEach(Ultimates::clearCooldown);
                                     return players.size();
                                 })))
+                .then(CommandManager.literal("unseal")
+                        .then(CommandManager.argument("ultimate", StringArgumentType.word())
+                                .suggests((context, builder) -> {
+                                    for (UltimateKind kind : UltimateKind.values()) {
+                                        if (kind.expansion()) {
+                                            builder.suggest(kind.id());
+                                        }
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(context -> {
+                                    Ultimates.unseal(context.getSource().getPlayerOrThrow(), kind(context));
+                                    return 1;
+                                })
+                                .then(CommandManager.argument("players", EntityArgumentType.players())
+                                        .executes(context -> {
+                                            UltimateKind kind = kind(context);
+                                            Collection<ServerPlayerEntity> players =
+                                                    EntityArgumentType.getPlayers(context, "players");
+                                            players.forEach(player -> Ultimates.unseal(player, kind));
+                                            return players.size();
+                                        }))))
                 .then(CommandManager.literal("arena").executes(context -> {
                     UltimateArena.build(context.getSource().getPlayerOrThrow());
                     context.getSource().sendFeedback(() -> Text.translatable("command.bubblegun.ultimate.arena"),
