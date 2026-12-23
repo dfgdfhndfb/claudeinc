@@ -1,5 +1,6 @@
 package com.example.bubblegun.client.ranger;
 
+import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.client.geo.AnimationController;
 import com.example.bubblegun.client.geo.AnimationParameters;
 import com.example.bubblegun.client.geo.GeoAnimation;
@@ -12,6 +13,7 @@ import com.example.bubblegun.ranger.core.LeviathanPhase;
 import com.example.bubblegun.ranger.entity.LeviathanEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -27,6 +29,7 @@ import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -63,7 +66,12 @@ public final class LeviathanRenderer extends EntityRenderer<LeviathanEntity> {
         }
     }
 
+    /** Frames in which some dragon was drawn, since the client started (read by the CI run). */
+    private static int framesDrawn;
+
     private final Map<LeviathanEntity, Parts> parts = new WeakHashMap<>();
+    /** The phase each dragon was last reported in (a line in the log per dragon and phase). */
+    private final Map<LeviathanEntity, LeviathanPhase> reported = new WeakHashMap<>();
     private final AnimationParameters parameters = new AnimationParameters();
 
     /** A renderer for the Leviathan's entity type. */
@@ -102,6 +110,7 @@ public final class LeviathanRenderer extends EntityRenderer<LeviathanEntity> {
         float headScale = LeviathanLook.HEAD_SCALE * size;
         drawPart(matrices, consumers, head, rig.poses[0], LeviathanLook.HEAD, Vec3d.ZERO, facing, headScale, headScale,
                 0.0f);
+        int drawn = 1;
         // The body and the tail, each turned towards the part before it.
         Vec3d previous = headAt;
         Vec3d heading = facing;
@@ -128,10 +137,39 @@ public final class LeviathanRenderer extends EntityRenderer<LeviathanEntity> {
                 float across = LeviathanLook.taper(index, count) * size * grown;
                 drawPart(matrices, consumers, model, rig.poses[slot], name, at.subtract(headAt), towards, across,
                         size * grown, LeviathanLook.sway(age, index));
+                drawn++;
             }
             previous = at;
         }
+        framesDrawn++;
+        report(dragon, phase, phaseTicks, size, body.size(), drawn, headAt);
         super.render(dragon, yaw, tickDelta, matrices, consumers, light);
+    }
+
+    /** Frames in which a dragon was drawn since the client started: proof for the CI run that it was. */
+    public static int framesDrawn() {
+        return framesDrawn;
+    }
+
+    /**
+     * Logs a line the first time a dragon is drawn in each phase: what was drawn, how large, from how far, and
+     * whether its models were found. Four lines a cast at most.
+     */
+    private void report(LeviathanEntity dragon, LeviathanPhase phase, float phaseTicks, float size, int segments,
+                        int drawn, Vec3d headAt) {
+        if (reported.get(dragon) == phase) {
+            return;
+        }
+        reported.put(dragon, phase);
+        Vec3d camera = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+        boolean loaded = GeoResources.loaded(RangerEntityModels.model(LeviathanLook.HEAD))
+                && GeoResources.loaded(RangerEntityModels.model(LeviathanLook.SEGMENT))
+                && GeoResources.loaded(RangerEntityModels.model(LeviathanLook.TAIL));
+        BubbleGunMod.LOGGER.info(String.format(Locale.ROOT,
+                "Leviathan %d (attack %d) drawn in %s at %.1f ticks: size %.2f, %d segments, %d parts, models %s,"
+                        + " head (%.1f, %.1f, %.1f), %.1f blocks from the camera",
+                dragon.getId(), dragon.attackId(), phase, phaseTicks, size, segments, drawn,
+                loaded ? "loaded" : "MISSING", headAt.x, headAt.y, headAt.z, headAt.distanceTo(camera)));
     }
 
     /** Where the tail's end lies: past the last segment, along the body's way. */

@@ -2,11 +2,14 @@ package com.example.bubblegun.client;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.client.mop.MopInput;
+import com.example.bubblegun.client.ranger.LeviathanRenderer;
 import com.example.bubblegun.client.ranger.RangerInput;
 import com.example.bubblegun.client.ranger.RangerSpecialVfx;
 import com.example.bubblegun.client.tide.TidalBreakerVfx;
 import com.example.bubblegun.client.tide.TideBowVfx;
 import com.example.bubblegun.client.warrior.WarriorInput;
+import com.example.bubblegun.ranger.core.LeviathanPhase;
+import com.example.bubblegun.ranger.entity.LeviathanEntity;
 import com.example.bubblegun.ultimate.UltimateArena;
 import com.example.bubblegun.warrior.tide.TideStage;
 import net.fabricmc.api.EnvType;
@@ -16,6 +19,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
@@ -75,6 +80,12 @@ final class TideShowcase {
     @Nullable
     private static Vec3d centre;
     private static boolean leviathanSeen;
+    /** Ticks the Leviathan's entity was in this client's world during its window. */
+    private static int leviathanTicks;
+    /** Where the dragon's head was last seen and which way it swam (the foam is filmed after it is gone). */
+    @Nullable
+    private static Vec3d lastDragonHead;
+    private static Vec3d lastDragonForward = new Vec3d(0.0, 0.0, 1.0);
 
     private TideShowcase() {
     }
@@ -124,9 +135,18 @@ final class TideShowcase {
         if (tick > LEVIATHAN_FROM && tick < LEVIATHAN_TO && RangerSpecialVfx.get().count() > 0) {
             leviathanSeen = true;
         }
+        if (tick > LEVIATHAN_FROM && tick < LEVIATHAN_TO) {
+            for (Entity entity : client.world.getEntities()) {
+                if (entity instanceof LeviathanEntity) {
+                    leviathanTicks++;
+                    break;
+                }
+            }
+        }
         if (tick >= LAST_TICK) {
             check(problems);
             release(client);
+            client.setCameraEntity(player);
             client.options.hudHidden = false;
             client.options.setPerspective(Perspective.FIRST_PERSON);
             done = true;
@@ -139,6 +159,17 @@ final class TideShowcase {
     /** The Leviathan Tide's window, ticks into the showcase. */
     private static final int LEVIATHAN_FROM = 820;
     private static final int LEVIATHAN_TO = 990;
+    /** The side camera's tag, how far beside the dragon it stands, how high above it, how far back along it. */
+    private static final String SIDE_CAMERA = "bubblegun_tide_camera";
+    private static final double SIDE_CAMERA_DISTANCE = 14.0;
+    private static final double SIDE_CAMERA_RISE = 3.0;
+    private static final double SIDE_CAMERA_BACK = 4.0;
+    /** Ticks between moving the side camera and the shot (the marker glides there over three). */
+    private static final int SIDE_CAMERA_LEAD = 4;
+    /** How far from the player the side camera may be found, blocks. */
+    private static final double SIDE_CAMERA_SEARCH = 48.0;
+    /** The dragon's swim, blocks a tick ({@code LeviathanTide.SPEED}): where it will be when the shot is taken. */
+    private static final double SWIM_SPEED = 1.1;
 
     private static List<Beat> beats() {
         List<Beat> beats = new ArrayList<>();
@@ -215,13 +246,18 @@ final class TideShowcase {
         int l = LEVIATHAN_FROM;
         draw(beats, l, 40);
         press(beats, l + 36, RangerInput::specialKey);
-        shot(beats, l + 42, "tide_leviathan_form");
-        shot(beats, l + 56, "tide_leviathan_emerge");
-        shot(beats, l + 74, "tide_leviathan_swim");
-        shot(beats, l + 96, "tide_leviathan_pass");
-        shot(beats, l + 112, "tide_leviathan_jaws");
-        shot(beats, l + 132, "tide_leviathan_break");
-        shot(beats, l + 156, "tide_leviathan_foam");
+        // The dragon swims straight away from a camera behind the shooter (end on, hidden by the player): its shots
+        // are taken from a camera beside it instead, moved along with it before each one.
+        beats.add(new Beat(l + 30, TideShowcase::summonSideCamera));
+        // After the draw is let go (l + 40), so the shooter's own inputs ran with their own view.
+        beats.add(new Beat(l + 41, TideShowcase::lookFromSideCamera));
+        String[] leviathanShots = {"form", "emerge", "swim", "pass", "jaws", "break", "foam"};
+        int[] leviathanAt = {42, 56, 74, 96, 112, 132, 156};
+        for (int index = 0; index < leviathanShots.length; index++) {
+            beats.add(new Beat(l + leviathanAt[index] - SIDE_CAMERA_LEAD, TideShowcase::placeSideCamera));
+            shot(beats, l + leviathanAt[index], "tide_leviathan_" + leviathanShots[index]);
+        }
+        beats.add(new Beat(l + 160, TideShowcase::dropSideCamera));
         // The hammer again: full pressure, a landing wave and World Tidebreaker.
         int w = LEVIATHAN_TO;
         beats.add(new Beat(w, run -> {
@@ -285,6 +321,121 @@ final class TideShowcase {
         }));
     }
 
+    // ------------------------------------------------------------------------------------ The side camera.
+
+    /** Summons the side camera: an invisible marker the view is moved to while the Leviathan is filmed. */
+    private static void summonSideCamera(Run run) {
+        Vec3d head = run.player().getEyePos().add(run.player().getRotationVector().multiply(2.0));
+        Vec3d at = sideCameraSpot(head, horizontal(run.player().getRotationVector()));
+        run.command().accept(String.format(Locale.ROOT, "summon minecraft:armor_stand %.2f %.2f %.2f "
+                + "{Marker:1b,Invisible:1b,NoGravity:1b,Silent:1b,Tags:[\"%s\"]}", at.x, at.y, at.z, SIDE_CAMERA));
+    }
+
+    /** Looks through the side camera (first person from it; the player stays in their pose and is drawn). */
+    private static void lookFromSideCamera(Run run) {
+        ArmorStandEntity camera = sideCamera(run);
+        if (camera == null) {
+            BubbleGunMod.LOGGER.warn("Tide showcase: no side camera for Leviathan Tide, filming from behind");
+            return;
+        }
+        run.client().setCameraEntity(camera);
+        run.client().options.setPerspective(Perspective.FIRST_PERSON);
+    }
+
+    /**
+     * Moves the side camera beside the dragon (or where it forms, before it is there), a little ahead of where it
+     * will be when the shot is taken, looking at the middle of its body.
+     */
+    private static void placeSideCamera(Run run) {
+        Vec3d head = run.player().getEyePos().add(run.player().getRotationVector().multiply(2.0));
+        Vec3d forward = horizontal(run.player().getRotationVector());
+        if (lastDragonHead != null) {
+            head = lastDragonHead;
+            forward = lastDragonForward;
+        }
+        LeviathanEntity dragon = nearestDragon(run);
+        if (dragon != null) {
+            head = dragon.getPos();
+            List<Vec3d> body = dragon.bodySegments();
+            if (!body.isEmpty() && head.squaredDistanceTo(body.get(0)) > 1.0e-4) {
+                forward = horizontal(head.subtract(body.get(0)));
+            }
+            lastDragonHead = head;
+            lastDragonForward = forward;
+            if (dragon.phase() == LeviathanPhase.SWIM) {
+                head = head.add(forward.multiply(SWIM_SPEED * SIDE_CAMERA_LEAD));
+            }
+        }
+        Vec3d at = sideCameraSpot(head, forward);
+        Vec3d target = head.subtract(forward.multiply(SIDE_CAMERA_BACK));
+        Vec3d look = target.subtract(at);
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(-Math.atan2(look.y, look.horizontalLength()));
+        run.command().accept(String.format(Locale.ROOT, "tp @e[type=minecraft:armor_stand,tag=%s,limit=1] "
+                + "%.2f %.2f %.2f %.1f %.1f", SIDE_CAMERA, at.x, at.y, at.z, yaw, pitch));
+        if (dragon != null) {
+            BubbleGunMod.LOGGER.info(String.format(Locale.ROOT, "Tide showcase: Leviathan %s at (%.1f, %.1f, %.1f), "
+                    + "%d segments, camera %.1f blocks away", dragon.phase(), dragon.getX(), dragon.getY(),
+                    dragon.getZ(), dragon.bodySegments().size(), at.distanceTo(head)));
+        } else {
+            BubbleGunMod.LOGGER.info("Tide showcase: no Leviathan in the client world yet");
+        }
+    }
+
+    /** Back to the player's own view; the side camera is removed. */
+    private static void dropSideCamera(Run run) {
+        run.client().setCameraEntity(run.player());
+        run.client().options.setPerspective(Perspective.THIRD_PERSON_BACK);
+        run.command().accept("kill @e[type=minecraft:armor_stand,tag=" + SIDE_CAMERA + "]");
+    }
+
+    /** Where the side camera stands for a dragon's head at {@code head} swimming along {@code forward}. */
+    private static Vec3d sideCameraSpot(Vec3d head, Vec3d forward) {
+        Vec3d side = forward.crossProduct(new Vec3d(0.0, 1.0, 0.0)).normalize();
+        return head.add(side.multiply(SIDE_CAMERA_DISTANCE)).subtract(forward.multiply(SIDE_CAMERA_BACK))
+                .add(0.0, SIDE_CAMERA_RISE, 0.0);
+    }
+
+    /** A direction flattened onto the ground, unit length (+z if it points straight up or down). */
+    private static Vec3d horizontal(Vec3d direction) {
+        Vec3d flat = new Vec3d(direction.x, 0.0, direction.z);
+        return flat.lengthSquared() < 1.0e-6 ? new Vec3d(0.0, 0.0, 1.0) : flat.normalize();
+    }
+
+    /** The side camera as this client sees it (marker armour stands carry no tags here: the nearest marker). */
+    @Nullable
+    private static ArmorStandEntity sideCamera(Run run) {
+        ArmorStandEntity found = null;
+        double best = SIDE_CAMERA_SEARCH * SIDE_CAMERA_SEARCH;
+        for (Entity entity : run.client().world.getEntities()) {
+            if (entity instanceof ArmorStandEntity stand && stand.isMarker() && stand.isInvisible()) {
+                double distance = stand.squaredDistanceTo(run.player());
+                if (distance < best) {
+                    best = distance;
+                    found = stand;
+                }
+            }
+        }
+        return found;
+    }
+
+    /** The dragon nearest the player, or null. */
+    @Nullable
+    private static LeviathanEntity nearestDragon(Run run) {
+        LeviathanEntity found = null;
+        double best = Double.MAX_VALUE;
+        for (Entity entity : run.client().world.getEntities()) {
+            if (entity instanceof LeviathanEntity dragon && !dragon.isRemoved()) {
+                double distance = dragon.squaredDistanceTo(run.player());
+                if (distance < best) {
+                    best = distance;
+                    found = dragon;
+                }
+            }
+        }
+        return found;
+    }
+
     /** Puts the player on the arena's axis {@code back} blocks before the centre, facing it, seen from a camera. */
     private static void stand(Run run, double back, float pitch, Perspective perspective) {
         run.client().options.setPerspective(perspective);
@@ -317,8 +468,9 @@ final class TideShowcase {
                 heard.add(stage.name().toLowerCase(Locale.ROOT));
             }
         }
-        BubbleGunMod.LOGGER.info("Tide showcase: hammer moments {}, arrows {}, leviathan {}", heard,
-                TideBowVfx.get().flown(), leviathanSeen ? "seen" : "not seen");
+        BubbleGunMod.LOGGER.info("Tide showcase: hammer moments {}, arrows {}, leviathan {} (its entity here {} "
+                + "ticks, its model drawn in {} frames)", heard, TideBowVfx.get().flown(),
+                leviathanSeen ? "seen" : "not seen", leviathanTicks, LeviathanRenderer.framesDrawn());
         if (heard.isEmpty()) {
             problems.add("the Tidal Breaker's moments never reached the client");
         }
