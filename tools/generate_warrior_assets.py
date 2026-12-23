@@ -470,6 +470,74 @@ def cataclysm_maul() -> Weapon:
     return Weapon("cataclysm_maul", boxes, materials, anchors=anchors)
 
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# Tidal Breaker
+# ---------------------------------------------------------------------------------------------------------------
+
+TIDAL_HAFT: Palette = ((92, 126, 148, 255), (48, 82, 112, 255), (24, 48, 76, 255), (10, 24, 44, 255))
+TIDAL_STEEL: Palette = ((126, 208, 220, 255), (54, 146, 174, 255), (24, 82, 120, 255), (8, 38, 72, 255))
+TIDAL_SILVER: Palette = ((242, 252, 255, 255), (176, 220, 232, 255), (104, 156, 184, 255), (42, 82, 116, 255))
+TIDAL_CORE: Palette = ((240, 255, 255, 255), (116, 248, 248, 255), (24, 190, 210, 255), (4, 86, 132, 255))
+TIDAL_GLASS: Palette = ((226, 255, 255, 170), (142, 240, 250, 120), (70, 190, 220, 150), (20, 100, 160, 210))
+TIDAL_PEARL: Palette = ((255, 255, 246, 255), (212, 244, 242, 255), (136, 202, 212, 255), (56, 112, 142, 255))
+
+
+def tidal_breaker() -> Weapon:
+    """Tidal Breaker: a long, dark ocean-steel haft with pearl grip rings and an enormous sculpted head.
+    Two silver-blue striking cheeks frame a visible turquoise abyssal core; translucent wave fins and
+    pearl ridges wrap the core without obscuring the hammer's readable silhouette."""
+    boxes = [
+        # Long two-handed haft and the separated grip zones.
+        Box("body", "haft", (-1.5, -1.5, -26.0), (3, 3, 38), inflate=0.12),
+        Box("body", "silver", (-2.0, -2.0, 8.0), (4, 4, 2), inflate=0.08),
+        Box("body", "silver", (-2.0, -2.0, -5.0), (4, 4, 2), inflate=0.08),
+        *[ring("body", "silver", z, inflate=0.18) for z in (-20.0, -15.0, -9.0, -3.0, 3.0)],
+        Box("body", "pearl", (-1.5, -1.5, -24.0), (3, 3, 7), inflate=0.08),
+        Box("body", "pearl", (-1.5, -1.5, -12.0), (3, 3, 7), inflate=0.08),
+        # A flared neck joins the haft to the head.
+        Box("body", "silver", (-2.5, -2.5, -29.0), (5, 5, 4), inflate=0.12),
+        Box("body", "steel", (-3.0, -3.0, -32.0), (6, 6, 4), inflate=0.12),
+        # Main hammer head: broad along x, deep along y, tall along z.
+        Box("body", "steel", (-7.0, -5.0, -39.0), (14, 10, 11), inflate=0.12),
+        Box("body", "silver", (-8.0, -6.0, -40.0), (16, 2, 13), inflate=0.08),
+        Box("body", "silver", (-8.0, 4.0, -40.0), (16, 2, 13), inflate=0.08),
+        # Raised striking rims and layered cheek plates.
+        Box("body", "pearl", (-7.0, -6.5, -38.0), (14, 1, 9), inflate=0.1),
+        Box("body", "pearl", (-7.0, 5.5, -38.0), (14, 1, 9), inflate=0.1),
+        Box("body", "steel", (-8.0, -5.0, -41.0), (2, 10, 15), inflate=0.1),
+        Box("body", "steel", (6.0, -5.0, -41.0), (2, 10, 15), inflate=0.1),
+        # The Abyssal Tide Core: bright inner lens, dark outer socket and clear membrane.
+        Box("glow", "core", (-3.0, -1.0, -36.0), (6, 2, 6), inflate=0.18),
+        Box("glow", "core", (-1.0, -3.0, -34.0), (2, 6, 2), inflate=0.14),
+        Box("glass", "glass", (-4.0, -2.0, -37.0), (8, 4, 8), inflate=0.28),
+        # Floating pearl and glass fins make the head read like a cresting wave.
+        Box("glass", "glass", (-4.0, -8.0, -36.0), (8, 2, 6), pivot=(0.0, -5.0, -34.0),
+            rotation=(18.0, 0.0, -18.0), inflate=0.1),
+        Box("glass", "glass", (-4.0, 6.0, -36.0), (8, 2, 6), pivot=(0.0, 5.0, -34.0),
+            rotation=(-18.0, 0.0, 18.0), inflate=0.1),
+        Box("glass", "pearl", (-8.0, -2.0, -43.0), (3, 4, 4), pivot=(-6.0, 0.0, -39.0),
+            rotation=(0.0, 0.0, 24.0), inflate=0.1),
+        Box("glass", "pearl", (5.0, -2.0, -43.0), (3, 4, 4), pivot=(6.0, 0.0, -39.0),
+            rotation=(0.0, 0.0, -24.0), inflate=0.1),
+        Box("glow", "core", (-0.5, -0.5, -44.0), (1, 1, 3), inflate=0.12),
+        Box("body", "silver", (-1.5, -1.5, -44.0), (3, 3, 2), inflate=0.08),
+    ]
+    materials = {
+        "haft": Material(TIDAL_HAFT, "wood"),
+        "steel": Material(TIDAL_STEEL, "metal", scratches),
+        "silver": Material(TIDAL_SILVER, "metal"),
+        "core": Material(TIDAL_CORE, "gem"),
+        "glass": Material(TIDAL_GLASS, "glass", nacre),
+        "pearl": Material(TIDAL_PEARL, "glass", nacre),
+    }
+    head = Blade([(0.0, 0.0, -25.0), (0.0, 0.0, -33.0), (0.0, 0.0, -39.0), (0.0, 0.0, -44.0)],
+                 [straight_edge((0.0, -6.5, -39.0), (0.0, -6.5, -29.0), (0.0, -1.0, 0.0), 4),
+                  straight_edge((0.0, 6.5, -39.0), (0.0, 6.5, -29.0), (0.0, 1.0, 0.0), 4)])
+    anchors = Anchors(pivot=(0.0, 0.0, -19.0), support=(0.0, 0.0, 5.0), blades=[head])
+    return Weapon("tidal_breaker", boxes, materials, atlas=(128, 128), anchors=anchors)
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # Titanbreaker Axe
 # ---------------------------------------------------------------------------------------------------------------
@@ -1062,7 +1130,7 @@ WEAPONS: list[Callable[[], Weapon]] = [glaive, dragon_slayer, cataclysm_maul, ti
                                        twin_abyss_blades, twin_abyss_blades_off, bubblebreaker_gauntlets,
                                        bubblebreaker_gauntlets_off, royal_chakrams, royal_chakrams_off,
                                        serpent_chainblade, serpent_chainblade_handle, serpent_chainblade_head,
-                                       eclipse_scythe, quadruple_reaper, worldsplitter_greatblade]
+                                       eclipse_scythe, quadruple_reaper, worldsplitter_greatblade, tidal_breaker]
 
 
 # ---------------------------------------------------------------------------------------------------------------
