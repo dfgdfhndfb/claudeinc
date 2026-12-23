@@ -1,0 +1,75 @@
+{
+  "extends": "base/piercing",
+  "archetype": "gate_lance",
+  "palette": {"core": "#F2FAFF", "shell": "#4FA8FF", "accent": "#9AF4FF", "glow": "#3D7BFF", "deep": "#10245A"},
+  "model": {"wobble": 0.02, "wobble_hertz": 6.0, "spin": 1080},
+  "trail": {
+    "length": 1.2,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.03], [1, 0.005]], "color": "core", "fade": 0.6, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.06], [1, 0.01]], "color": "shell", "alpha": 0.7, "fade": 0.5, "material": "additive"},
+      {"kind": "afterimage", "color": "glow", "alpha": 0.4, "fade": 0.12, "every": 0.03, "min_quality": "medium"}
+    ],
+    "emitters": [{"at": 0, "fx": "ranger/vfx/style/bubble_trail", "tint": "glow"}]
+  },
+  "phases": {
+    "pierce": [
+      {"at": 0, "fx": "ranger/vfx/pierce_flash", "scale": 1.2, "tint": "core", "scale_by": "target_size"},
+      {"at": 0, "fx": "ranger/vfx/pierce_flex", "tint": "shell", "follow": "projectile"},
+      {"at": 0, "sound": "ranger.vfx.pierce", "volume": 0.9, "pitch": 1},
+      {"at": 0.02, "fx": "ranger/vfx/pierce_wake", "tint": "glow"},
+      {"at": 0.03, "fx": "ranger/vfx/impact_ring", "scale": 0.6, "tint": "shell", "min_quality": "medium"},
+      {"at": 0.04, "fx": "ranger/vfx/style/bubble_burst", "scale": 0.5, "tint": "shell", "min_quality": "medium"}
+    ],
+    "impact": {
+      "entity": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.radiant.impact", "volume": 0.9, "pitch": 1},
+        {"at": 0.01, "fx": "ranger/vfx/impact_core", "scale": 0.8, "tint": "glow", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_ring", "scale": 0.9, "tint": "shell", "scale_by": "target_size"},
+        {"at": 0.03, "fx": "ranger/vfx/style/bubble_burst", "scale": 0.8, "tint": "shell", "scale_by": "target_size"},
+        {"at": 0.1, "fx": "ranger/vfx/impact_glow", "scale": 0.8, "tint": "glow", "min_quality": "medium"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/lance_streak"}
+      ],
+      "boss": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.radiant.impact", "volume": 1.035, "pitch": 0.85},
+        {"at": 0.01, "fx": "ranger/vfx/impact_core", "scale": 0.8, "tint": "glow", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_ring", "scale": 0.9, "tint": "shell", "scale_by": "target_size"},
+        {"at": 0.03, "fx": "ranger/vfx/style/bubble_burst", "scale": 0.8, "tint": "shell", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/lance_streak", "scale_by": "target_size"}
+      ],
+      "block": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.radiant.impact", "volume": 0.85, "pitch": 0.95},
+        {"at": 0.02, "fx": "ranger/vfx/impact_debris", "tint": "shell"},
+        {"at": 0.03, "fx": "ranger/vfx/style/bubble_burst", "scale": 0.8, "tint": "shell"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/lance_streak"}
+      ],
+      "liquid": [
+        {"at": 0, "fx": "ranger/vfx/impact_splash", "tint": "shell"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_contact", "scale": 0.6, "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.radiant.impact", "volume": 0.8, "pitch": 1.15},
+        {"at": 0.1, "fx": "ranger/vfx/residue_foam", "scale": 0.8, "tint": "shell", "min_quality": "medium"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/lance_streak"}
+      ]
+    },
+    "explode": [
+      {"at": 0, "fx": "ranger/vfx/blast_contact", "tint": "core"},
+      {"at": 0, "sound": "ranger.vfx.radiant.explode", "volume": 1, "pitch": 1},
+      {"at": 0.03, "fx": "ranger/vfx/blast_core", "tint": "core", "scale_by": "power"},
+      {"at": 0.07, "fx": "ranger/vfx/blast_shell", "tint": "shell"},
+      {"at": 0.1, "fx": "ranger/vfx/blast_wave", "strength": 1, "tint": "glow"},
+      {"at": 0.14, "fx": "ranger/vfx/blast_fragments", "tint": "accent"},
+      {"at": 0.2, "fx": "ranger/vfx/blast_cloud", "tint": "shell", "min_quality": "medium"},
+      {"at": 0.45, "fx": "ranger/vfx/blast_embers", "tint": "glow", "min_quality": "medium"},
+      {"at": 0.9, "fx": "ranger/vfx/residue_glow", "scale": 1.2, "tint": "glow", "min_quality": "high"},
+      {"at": 0.05, "fx": "ranger/vfx/gate/lance_streak", "scale": 1.3}
+    ],
+    "residue": [
+      {"at": 0, "fx": "ranger/vfx/style/bubble_residue", "tint": "shell", "min_quality": "medium"},
+      {"at": 0.05, "fx": "ranger/vfx/residue_glow", "scale": 0.9, "tint": "glow", "min_quality": "medium"},
+      {"at": 0.05, "sound": "ranger.vfx.radiant.residue", "volume": 0.4, "pitch": 1}
+    ]
+  }
+}

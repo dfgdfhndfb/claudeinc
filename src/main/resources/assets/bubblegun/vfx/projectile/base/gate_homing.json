@@ -1,0 +1,68 @@
+{
+  "extends": "base/homing",
+  "archetype": "gate_homing",
+  "palette": {"core": "#FFFFFF", "accent": "#FF9FE0", "glow": "#9AF4FF", "deep": "#1F4A86"},
+  "trail": {
+    "length": 1.4,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.035], [1, 0.007]], "color": "core", "fade": 0.35, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.12], [1, 0.018]], "color": "shell", "alpha": 0.45, "fade": 0.45, "material": "additive"},
+      {"kind": "bands", "width": 0.02, "color": "accent", "alpha": 0.8, "fade": 0.35, "count": 2, "radius": 0.084, "twist": 720, "min_quality": "medium"},
+      {"kind": "afterimage", "color": "glow", "alpha": 0.35, "fade": 0.2, "every": 0.05, "min_quality": "high"},
+      {"kind": "bands", "width": 0.025, "color": "rainbow", "alpha": 0.9, "fade": 0.9, "count": 1, "radius": 0.12, "twist": 540}
+    ],
+    "emitters": [{"at": 0, "fx": "ranger/vfx/style/rainbow_trail"}, {"at": 0, "fx": "ranger/vfx/trail_rainbow"}]
+  },
+  "phases": {
+    "impact": {
+      "entity": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.electric.impact", "volume": 0.9, "pitch": 1},
+        {"at": 0, "fx": "ranger/vfx/lock_shatter", "tint": "accent", "follow": "target", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_core", "scale": 0.8, "tint": "glow", "scale_by": "target_size"},
+        {"at": 0.04, "fx": "ranger/vfx/style/rainbow_burst", "scale": 0.8, "scale_by": "target_size"},
+        {"at": 0.12, "fx": "ranger/vfx/impact_glow", "scale": 0.7, "tint": "glow", "min_quality": "medium"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/homing_pop"}
+      ],
+      "boss": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.electric.impact", "volume": 1.035, "pitch": 0.85},
+        {"at": 0, "fx": "ranger/vfx/lock_shatter", "tint": "accent", "follow": "target", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_core", "scale": 0.8, "tint": "glow", "scale_by": "target_size"},
+        {"at": 0.04, "fx": "ranger/vfx/style/rainbow_burst", "scale": 0.8, "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/homing_pop", "scale_by": "target_size"}
+      ],
+      "block": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.electric.impact", "volume": 0.85, "pitch": 0.95},
+        {"at": 0.02, "fx": "ranger/vfx/impact_debris", "tint": "shell"},
+        {"at": 0.03, "fx": "ranger/vfx/style/rainbow_burst", "scale": 0.8},
+        {"at": 0.02, "fx": "ranger/vfx/gate/homing_pop"}
+      ],
+      "liquid": [
+        {"at": 0, "fx": "ranger/vfx/impact_splash", "tint": "shell"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_contact", "scale": 0.6, "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.electric.impact", "volume": 0.8, "pitch": 1.15},
+        {"at": 0.1, "fx": "ranger/vfx/residue_foam", "scale": 0.8, "tint": "shell", "min_quality": "medium"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/homing_pop"}
+      ]
+    },
+    "explode": [
+      {"at": 0, "fx": "ranger/vfx/blast_contact", "tint": "core"},
+      {"at": 0, "sound": "ranger.vfx.electric.explode", "volume": 1, "pitch": 1},
+      {"at": 0.03, "fx": "ranger/vfx/blast_core", "tint": "core", "scale_by": "power"},
+      {"at": 0.07, "fx": "ranger/vfx/blast_shell", "tint": "shell"},
+      {"at": 0.1, "fx": "ranger/vfx/blast_wave", "strength": 1, "tint": "glow"},
+      {"at": 0.14, "fx": "ranger/vfx/blast_fragments", "tint": "accent"},
+      {"at": 0.2, "fx": "ranger/vfx/blast_cloud", "tint": "shell", "min_quality": "medium"},
+      {"at": 0.45, "fx": "ranger/vfx/blast_embers", "tint": "glow", "min_quality": "medium"},
+      {"at": 0.9, "fx": "ranger/vfx/residue_glow", "scale": 1.2, "tint": "glow", "min_quality": "high"},
+      {"at": 0.05, "fx": "ranger/vfx/gate/homing_pop", "scale": 1.3}
+    ],
+    "residue": [
+      {"at": 0, "fx": "ranger/vfx/style/rainbow_residue", "min_quality": "medium"},
+      {"at": 0.05, "fx": "ranger/vfx/residue_glow", "scale": 0.9, "tint": "glow", "min_quality": "medium"},
+      {"at": 0.05, "sound": "ranger.vfx.electric.residue", "volume": 0.4, "pitch": 1}
+    ]
+  }
+}

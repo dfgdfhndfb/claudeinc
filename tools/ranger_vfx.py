@@ -1758,6 +1758,7 @@ def all_effects() -> dict[str, Effect]:
     effects["trail_glints"] = glint_trail()
     effects.update(special_effects())
     effects.update(tide_effects())
+    effects.update({f"gate/{name}": effect for name, effect in _fx_gate().items()})
     return effects
 
 
@@ -1840,7 +1841,9 @@ VISUAL_ARCHETYPE = {
     "ARROW": "arrow", "BOLT": "bolt", "FOAM_BOLT": "bolt", "BUBBLE": "bubble", "MINI_BUBBLE": "bubble",
     "GIANT_BUBBLE": "giant_bubble", "PEARL": "pearl", "HARPOON": "harpoon", "DRAGON_BOLT": "dragon_bolt",
     "RAIL_BUBBLE": "rail", "STAR": "star", "SINGULARITY_ORB": "singularity", "FOAM_GLOB": "foam_glob",
-    "TIDEBREAKER_SPEAR": "harpoon",
+    "TIDEBREAKER_SPEAR": "harpoon", "BUBBLE_LANCE": "gate_lance", "PRISMATIC_ORB": "gate_prism",
+    "ABYSSAL_SPHERE": "gate_abyss", "FOAM_BOMB": "gate_foam", "HOMING_BUBBLE": "gate_homing",
+    "CLUSTER_BUBBLE": "gate_cluster",
 }
 """The base of each ``ProjectileVisual`` when no trait asks for another archetype."""
 
@@ -2875,7 +2878,8 @@ def look_singularity(ctx: Ctx) -> Look:
 @dataclass(frozen=True)
 class Archetype:
     """A base profile: its parent base (or None), its look, the style and sound character it plays when no
-    weapon says otherwise, and its default palette."""
+    weapon says otherwise, its default palette, and its own effects on top: ``hit_fx`` played on every impact and
+    explosion, ``trail_fx`` running along its flight."""
 
     name: str
     parent: str | None
@@ -2883,6 +2887,70 @@ class Archetype:
     style: str
     sound: str
     palette: dict
+    hit_fx: tuple[str, ...] = ()
+    trail_fx: tuple[str, ...] = ()
+
+
+def _gate_layers(core: float, sheath: float, length_glow: str = "glow") -> list:
+    """A gate shot's trail: a bright core, a sheath, a band of its accent and afterimages."""
+    return [layer("core", width=taper(core, core * 0.2), colour="core", fade=0.35, material="emissive"),
+            layer("sheath", width=taper(sheath, sheath * 0.15), colour="shell", alpha=0.45, fade=0.45,
+                  material="additive"),
+            layer("bands", width=0.02, colour="accent", alpha=0.8, fade=0.35, count=2, radius=r3(sheath * 0.7),
+                  twist=720, quality="medium"),
+            layer("afterimage", colour=length_glow, alpha=0.35, fade=0.2, every=0.05, quality="high")]
+
+
+def look_gate_lance(ctx: Ctx) -> Look:
+    """Gate of a Thousand Bubbles' lance: a long dense bubble, very fast, piercing, its trail a narrow line of
+    blue light; it strikes with a streak of drops and a needle of light."""
+    look = look_piercing(ctx)
+    return replace(look, model={"scale": 1.0, "wobble": 0.02, "wobble_hertz": 6.0, "spin": 1080}, length=1.2,
+                   layers=[layer("core", width=taper(0.03, 0.005), colour="core", fade=0.6, material="emissive"),
+                           layer("sheath", width=taper(0.06, 0.01), colour="shell", alpha=0.7, fade=0.5,
+                                 material="additive"),
+                           layer("afterimage", colour="glow", alpha=0.4, fade=0.12, every=0.03,
+                                 quality="medium")])
+
+
+def look_gate_prism(ctx: Ctx) -> Look:
+    """The prismatic orb: a large rainbow sphere at a middling speed; it bursts heavily, ringed in colours."""
+    look = look_giant_bubble(ctx)
+    return replace(look, model={"scale": 1.1, "wobble": 0.1, "wobble_hertz": 2.0, "spin": 120}, length=0.7,
+                   layers=_gate_layers(0.06, 0.3) + [layer("bands", width=0.03, colour=RAINBOW_TINT, alpha=0.85,
+                                                           fade=0.5, count=2, radius=0.3, twist=-360)])
+
+
+def look_gate_abyss(ctx: Ctx) -> Look:
+    """The abyssal sphere: a dark blue bubble that bends the light round it; where it hits a small whirlpool
+    opens."""
+    look = look_singularity(ctx)
+    return replace(look, model={"scale": 0.9, "wobble": 0.05, "wobble_hertz": 3.0, "spin": -360}, length=0.8,
+                   layers=_gate_layers(0.05, 0.22))
+
+
+def look_gate_foam(ctx: Ctx) -> Look:
+    """The foam bomb: a dense ball of foam, slow and heavy; it breaks into many small bubbles and leaves foam."""
+    look = look_foam_glob(ctx)
+    return replace(look, model={"scale": 1.0, "wobble": 0.18, "wobble_hertz": 4.0, "spin": 240}, length=0.5,
+                   layers=_gate_layers(0.05, 0.26, "shell"))
+
+
+def look_gate_homing(ctx: Ctx) -> Look:
+    """The homing bubble: it steers after its foe, a long rainbow trail showing every turn."""
+    look = look_homing(ctx)
+    return replace(look, length=1.4, layers=_gate_layers(0.035, 0.12) + [
+        layer("bands", width=0.025, colour=RAINBOW_TINT, alpha=0.9, fade=0.9, count=1, radius=0.12, twist=540)])
+
+
+def look_gate_cluster(ctx: Ctx) -> Look:
+    """The cluster bubble: three strands round its core; it splits in flight with a flash."""
+    look = look_splitter(ctx)
+    return replace(look, model={"scale": 1.0, "wobble": 0.08, "wobble_hertz": 4.0, "spin": 540}, length=0.6)
+
+
+GATE_SHOTS = ("gate_lance", "gate_prism", "gate_abyss", "gate_foam", "gate_homing", "gate_cluster")
+"""The six shots of Gate of a Thousand Bubbles (``ProjectileVisual`` BUBBLE_LANCE .. CLUSTER_BUBBLE)."""
 
 
 ARCHETYPES: dict[str, Archetype] = {archetype.name: archetype for archetype in (
@@ -2918,6 +2986,24 @@ ARCHETYPES: dict[str, Archetype] = {archetype.name: archetype for archetype in (
               {"core": "#FFF4C0", "shell": "#FFE8BA", "accent": "#FF8A2A", "glow": "#FFA040", "deep": "#3A3634"}),
     Archetype("giant_bubble", "bubble", look_giant_bubble, "bubble", "bubble",
               {"core": "#FFFFFF", "shell": "#7FE7FF", "accent": "#FF7AE0", "glow": "#E0E8FF", "deep": "#24607A"}),
+    Archetype("gate_lance", "piercing", look_gate_lance, "bubble", "radiant",
+              {"core": "#F2FAFF", "shell": "#4FA8FF", "accent": "#9AF4FF", "glow": "#3D7BFF", "deep": "#10245A"},
+              hit_fx=("gate/lance_streak",)),
+    Archetype("gate_prism", "giant_bubble", look_gate_prism, "rainbow", "radiant",
+              {"core": "#FFFFFF", "shell": "#FFE0F4", "accent": "#FF9FE0", "glow": "#B8FFF8", "deep": "#6A5AB8"},
+              hit_fx=("gate/prism_rings",), trail_fx=("trail_rainbow",)),
+    Archetype("gate_abyss", "singularity", look_gate_abyss, "abyssal", "space",
+              {"core": "#E0C8FF", "shell": "#3A2AB8", "accent": "#B46BFF", "glow": "#46F0E0", "deep": "#0A0624"},
+              hit_fx=("gate/abyss_whirl",)),
+    Archetype("gate_foam", "foam_glob", look_gate_foam, "foam", "bubble",
+              {"core": "#FFFFFF", "shell": "#EAF4FF", "accent": "#9AF4FF", "glow": "#E0F4FF", "deep": "#8CA0C0"},
+              hit_fx=("gate/foam_burst",)),
+    Archetype("gate_homing", "homing", look_gate_homing, "rainbow", "electric",
+              {"core": "#FFFFFF", "shell": "#7FF0C8", "accent": "#FF9FE0", "glow": "#9AF4FF", "deep": "#1F4A86"},
+              hit_fx=("gate/homing_pop",), trail_fx=("trail_rainbow",)),
+    Archetype("gate_cluster", "splitter", look_gate_cluster, "bubble", "bubble",
+              {"core": "#FFFFFF", "shell": "#C8A8FF", "accent": "#FFD45A", "glow": "#E8DCFF", "deep": "#4A3A9E"},
+              hit_fx=("gate/cluster_flash",)),
 )}
 """Every base profile, the brief's archetypes A-F first."""
 
@@ -3069,6 +3155,10 @@ def build_profile(archetype: Archetype, ctx: Ctx) -> Json:
     phases["flight"] = phases["flight"] + copy.deepcopy(extra_flight)
     rarity_cues(phases, ctx)
     style_cues(phases, ctx)
+    for name in archetype.hit_fx:
+        for target in ("entity", "block", "liquid"):
+            phases["impact"][target].append(cue(0.02, name, scale=ctx.scale(1.0)))
+        phases["explode"].append(cue(0.05, name, scale=ctx.scale(1.3)))
     phases["impact"]["boss"] = boss_cues(phases["impact"]["entity"])
     trail_name, trail_tint = styled(ctx, "trail")
     emitters = [cue(0.0, trail_name, tint="glow" if trail_tint else None)]
@@ -3076,6 +3166,9 @@ def build_profile(archetype: Archetype, ctx: Ctx) -> Json:
         emitters.append(cue(0.0, "trail_glints", tint="core", quality="medium"))
     if ctx.rank >= 6:
         emitters.append(cue(0.0, "trail_rainbow", quality="medium"))
+    for name in archetype.trail_fx:
+        if not any(item.get("fx") == fx(name) for item in emitters):
+            emitters.append(cue(0.0, name))
     length = look.length * (1.0 + TRAIL_PER_RANK * ctx.rank) * (0.6 if ctx.rapid and not ctx.charged else 1.0)
     model = dict(look.model)
     model["scale"] = r3(model.get("scale", 1.0) * (1.0 + MODEL_SCALE_PER_RANK * ctx.rank)
@@ -3394,6 +3487,59 @@ def _fx_gate_and_armageddon() -> dict[str, Effect]:
                            duration=0.35, glow_power=3.2),
             "shake": {"strength": 0.5, "radius": 24, "duration": 0.6},
             "pulse": {"aberration": 0.4, "vignette": 0.15, "radius": 20, "duration": 0.5}},
+    }
+
+
+def _fx_gate() -> dict[str, Effect]:
+    """The six gate shots' own hits (``gate/<name>``): a lance's streak of drops and needle of light, a prism's
+    rings of colour, an abyssal sphere's little whirlpool, a foam bomb's burst into small bubbles, a homing
+    bubble's rainbow pop, a cluster's split flash."""
+    return {
+        "lance_streak": {"emitters": [
+            sprite(tex("flare"), 0.1, [[0, 0.2], [0.3, 0.8], [1, 0.4]], "#BFE6FF", alpha=[[0, 1], [1, 0]],
+                   glow_power=2.4),
+            sprite("spark", (0.15, 0.3), [[0, 0.07], [1, 0]], [[0, "#FFFFFF"], [1, "#4FA8FF"]], count=14,
+                   speed=(8.0, 14.0), direction="aim", spread=12, drag=3.0, glow_power=2.2),
+            sprite(tex("drop"), (0.3, 0.5), [[0, 0.07], [1, 0.04]], [[0, "#FFFFFF"], [1, "#4FA8FF"]], count=8,
+                   material="translucent", speed=(2.0, 4.0), direction="aim", spread=50, gravity=8.0),
+        ]},
+        "prism_rings": {"emitters": [
+            sprite("ring", 0.4 + 0.05 * index, [[0, 0.2], [1, 1.6 + 0.5 * index]], colour,
+                   alpha=[[0, 0.9], [1, 0]], delay=0.05 * index, glow_power=2.0)
+            for index, colour in enumerate(("#FF9FE0", "#FFE6A0", "#9AF4FF", "#B49CFF"))
+        ] + [
+            sprite(tex("tilt_ring"), 0.45, [[0, 0.3], [1, 2.2]], RAINBOW, alpha=[[0, 0.8], [1, 0]],
+                   spin=(-40, 40), glow_power=2.0),
+        ]},
+        "abyss_whirl": {"emitters": [
+            sprite(tex("vortex"), 0.9, [[0, 0.4], [0.3, 2.0], [1, 1.2]], [[0, "#46F0E0"], [1, "#3A2AB8"]],
+                   alpha=[[0, 0], [0.2, 0.8], [1, 0]], spin=(-540, -540), glow_power=1.8),
+            sprite(tex("swirl"), 0.9, [[0, 1.6], [1, 0.4]], "#B46BFF", alpha=[[0, 0.6], [1, 0]],
+                   spin=(-720, -720), glow_power=1.8),
+            sprite("spark", 0.6, [[0, 0.06], [1, 0.1]], [[0, "#B46BFF"], [1, "#46F0E0"]], count=16,
+                   speed=(2.6, 3.0), direction="outward", speed_over_life=[[0, -1], [1, -1]],
+                   shape=sphere(1.6, True), glow_power=2.0),
+        ], "distortions": [distortion("sphere", [[0, 0.4], [0.4, 1.5], [1, 0.2]], [[0, 0.3], [1, 0]], 0.8,
+                                      noise=0.6)]},
+        "foam_burst": {"emitters": [
+            bubbles(36, (1.5, 5.0), size=0.08, life=(0.7, 1.3), direction="random", spread=0, film=300),
+            sprite(tex("foam"), (0.8, 1.2), [[0, 0.2], [1, 0.4]], [[0, "#FFFFFF"], [1, "#C8D4EC"]], count=14,
+                   material="translucent", alpha=[[0, 0.9], [1, 0]], speed=(1.5, 4.0), direction="random",
+                   gravity=3.0, drag=1.5, spin=(-90, 90)),
+            puff(6, "#F4FBFF", size=0.9, life=(0.8, 1.2), speed=(0.5, 1.5), direction="random", spread=0,
+                 alpha=0.45),
+        ]},
+        "homing_pop": {"emitters": [
+            sprite("ring", 0.3, [[0, 0.1], [1, 1.2]], RAINBOW, alpha=[[0, 0.9], [1, 0]], glow_power=2.2),
+            sprite("spark", (0.3, 0.6), [[0, 0.08], [1, 0]], RAINBOW, count=12, speed=(2.0, 5.0),
+                   direction="random", drag=2.0, glow_power=2.2),
+        ]},
+        "cluster_flash": {"emitters": [
+            sprite(tex("flare"), 0.14, [[0, 0.3], [0.3, 1.2], [1, 0.6]], "#FFE6A0", alpha=[[0, 1], [1, 0]],
+                   glow_power=2.6),
+            sprite(tex("segment"), (0.4, 0.6), [[0, 0.4], [1, 0.2]], [[0, "#FFFFFF"], [1, "#C8A8FF"]], count=4,
+                   speed=(3.0, 5.0), direction="random", drag=2.0, spin=(-360, 360), glow_power=1.8),
+        ], "flash": flash([[0, "#C0FFE6A0"], [1, "#00C8A8FF"]], [[0, 0.3], [1, 1.0]], duration=0.1)},
     }
 
 

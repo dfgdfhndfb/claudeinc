@@ -1,0 +1,57 @@
+{
+  "extends": "base/foam_glob",
+  "archetype": "gate_foam",
+  "palette": {"core": "#FFFFFF", "shell": "#EAF4FF", "accent": "#9AF4FF", "glow": "#E0F4FF", "deep": "#8CA0C0"},
+  "model": {"wobble": 0.18, "wobble_hertz": 4.0, "spin": 240},
+  "trail": {
+    "layers": [
+      {"kind": "core", "width": [[0, 0.05], [1, 0.01]], "color": "core", "fade": 0.35, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.26], [1, 0.039]], "color": "shell", "alpha": 0.45, "fade": 0.45, "material": "additive"},
+      {"kind": "bands", "width": 0.02, "color": "accent", "alpha": 0.8, "fade": 0.35, "count": 2, "radius": 0.182, "twist": 720, "min_quality": "medium"},
+      {"kind": "afterimage", "color": "shell", "alpha": 0.35, "fade": 0.2, "every": 0.05, "min_quality": "high"}
+    ]
+  },
+  "phases": {
+    "impact": {
+      "entity": [
+        {"at": 0, "fx": "ranger/vfx/impact_splat", "tint": "shell", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.bubble.impact", "volume": 0.9, "pitch": 0.9},
+        {"at": 0.03, "fx": "ranger/vfx/style/foam_burst", "scale": 0.8, "tint": "shell", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/foam_burst"}
+      ],
+      "boss": [
+        {"at": 0, "fx": "ranger/vfx/impact_splat", "tint": "shell", "scale_by": "target_size"},
+        {"at": 0, "sound": "ranger.vfx.bubble.impact", "volume": 1.035, "pitch": 0.765},
+        {"at": 0.03, "fx": "ranger/vfx/style/foam_burst", "scale": 0.8, "tint": "shell", "scale_by": "target_size"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/foam_burst", "scale_by": "target_size"}
+      ],
+      "block": [
+        {"at": 0, "fx": "ranger/vfx/impact_contact", "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.bubble.impact", "volume": 0.85, "pitch": 0.95},
+        {"at": 0.02, "fx": "ranger/vfx/impact_debris", "tint": "shell"},
+        {"at": 0.03, "fx": "ranger/vfx/style/foam_burst", "scale": 0.8, "tint": "shell"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/foam_burst"}
+      ],
+      "liquid": [
+        {"at": 0, "fx": "ranger/vfx/impact_splash", "tint": "shell"},
+        {"at": 0.02, "fx": "ranger/vfx/impact_contact", "scale": 0.6, "tint": "core"},
+        {"at": 0, "sound": "ranger.vfx.bubble.impact", "volume": 0.8, "pitch": 1.15},
+        {"at": 0.1, "fx": "ranger/vfx/residue_foam", "scale": 0.8, "tint": "shell", "min_quality": "medium"},
+        {"at": 0.02, "fx": "ranger/vfx/gate/foam_burst"}
+      ]
+    },
+    "explode": [
+      {"at": 0, "fx": "ranger/vfx/blast_contact", "tint": "core"},
+      {"at": 0, "sound": "ranger.vfx.bubble.explode", "volume": 1.1, "pitch": 1},
+      {"at": 0.03, "fx": "ranger/vfx/foam_blast", "scale": 1.2, "tint": "shell", "scale_by": "power"},
+      {"at": 0.05, "fx": "ranger/vfx/blast_core", "scale": 0.9, "tint": "core"},
+      {"at": 0.08, "fx": "ranger/vfx/blast_shell", "tint": "shell"},
+      {"at": 0.12, "fx": "ranger/vfx/blast_wave", "strength": 1, "tint": "glow"},
+      {"at": 0.16, "fx": "ranger/vfx/style/foam_burst", "scale": 1.1, "tint": "shell"},
+      {"at": 0.2, "fx": "ranger/vfx/blast_cloud", "scale": 1.1, "tint": "shell", "min_quality": "medium"},
+      {"at": 0.5, "fx": "ranger/vfx/residue_foam", "scale": 1.2, "tint": "shell", "min_quality": "medium"},
+      {"at": 0.5, "sound": "ranger.vfx.bubble.residue", "volume": 0.5, "pitch": 1},
+      {"at": 0.05, "fx": "ranger/vfx/gate/foam_burst", "scale": 1.3}
+    ]
+  }
+}
