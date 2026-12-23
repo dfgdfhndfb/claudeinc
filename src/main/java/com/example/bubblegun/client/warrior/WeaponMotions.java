@@ -26,6 +26,7 @@ import com.example.bubblegun.warrior.weapon.QuadrupleReaper;
 import com.example.bubblegun.warrior.weapon.RoyalChakrams;
 import com.example.bubblegun.warrior.weapon.SerpentChainblade;
 import com.example.bubblegun.warrior.weapon.TitanbreakerAxe;
+import com.example.bubblegun.warrior.weapon.TidalBreaker;
 import com.example.bubblegun.warrior.weapon.TwinAbyssBlades;
 import com.example.bubblegun.warrior.weapon.WorldsplitterGreatblade;
 import net.fabricmc.api.EnvType;
@@ -49,6 +50,7 @@ public final class WeaponMotions {
             Map.entry(EclipseScythe.SPEC.id(), ScytheMotion.INSTANCE),
             Map.entry(QuadrupleReaper.SPEC.id(), QuadrupleReaperMotion.INSTANCE),
             Map.entry(WorldsplitterGreatblade.SPEC.id(), WorldsplitterMotion.INSTANCE),
+            Map.entry(TidalBreaker.SPEC.id(), CataclysmMaulMotion.INSTANCE),
             Map.entry(WhipSpecs.BUBBLE_TAMER.id(), WhipMotion.COMMAND),
             Map.entry(WhipSpecs.SERPENT_LASH.id(), WhipMotion.COIL),
             Map.entry(WhipSpecs.JELLYFISH_TENDRIL.id(), WhipMotion.BLOOM),
