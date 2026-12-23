@@ -70,3 +70,48 @@ the mod's systems; do not duplicate them.
 - CI showcase: the warrior and ranger showcases cover the new hammer moves/abilities and the bow's stages and
   Leviathan Tide with screenshots.
 - Server authority, no double damage (HitLedger / strikes), bounded effects, VFX intensity settings honoured.
+
+## Tidal Breaker messages (WP-A server → WP-C VFX/sounds, WP-D model/animations)
+
+Spec `WarriorSpecs.TIDAL_BREAKER` (`tidal_breaker`): damage 15, attack speed 0.75, reach +0.5, HEAVY, legendary,
+stage 5, combo of 4 (reset 28 ticks), full charge 40 ticks, special cooldown 360 ticks, no block. Moves (duration /
+impact ticks): EQUIP 22/11, COMBO_1 16/7, COMBO_2 16/7, COMBO_3 18/8 (light side swings), COMBO_4 28/14 (two-handed
+overhead), AIR 22/10, CHARGED 24/9, SPECIAL 32 with strikes at 2 (raise) and 18 (Tidal Impact's slam). Animations
+come from the framework's `WarriorAnimationPayload` as for every warrior weapon; the stages below add what an
+animation cannot know.
+
+**Ocean Pressure** — item component `bubblegun:ocean_pressure` = `OceanPressure(stacks, last_gain)` on the hammer
+(`warrior/tide/TideComponents`). Clients read `stack.get(TideComponents.OCEAN_PRESSURE)` and call
+`at(world.getTime())` for the stacks now (0..5) or `share(time)` for the core's glow and the number of small water
+rings; the component only changes when stacks are gained (+1 per strike that lands) or spent, draining (after
+6 s, 1 stack/s) follows the world time, no messages. The item never bobs when it changes.
+
+**Stages** — `TidalBreakerPayload(entityId, stage, x, y, z, dx, dy, dz, level, value, seed)`, `stage` =
+`TideStage` ordinal, one message per moment (never per tick), sent to the wielder and everyone tracking them:
+
+| stage | at / direction | level | value | seed |
+|---|---|---|---|---|
+| `CHARGE` | head / facing | band 1..3 (`TideRules.chargeBand`; 3 = full, pulsing shell) | pressure | 1 if the release will be Ocean Breaker |
+| `SWING_SPLASH` | first foe hit / facing | combo step 1..3 | splash radius | 0 |
+| `HEAVY_WAVE` | ground point / facing | 1 if enhanced (pressure ≥ 3) | wave radius | 0 |
+| `CHARGED_SLAM` | ground point / facing | charge % | radius | 0 |
+| `OCEAN_BREAKER` | wave start (ground) / facing × length | trail variant 1..3 (pressure spent 3/4/5) | travel ticks | width × 10 |
+| `OCEAN_BREAKER_END` | end point / facing | variant | blast radius | 0 |
+| `CRITICAL_PULSE` | the foe / up | 1 if enhanced (pressure ≥ 4) | pulse radius | 0 |
+| `LANDING_WAVE` | feet / up | pressure | radius | 0 |
+| `TIDAL_RAISE` | slam point / facing | ticks to the slam | ring radius | jets' seed |
+| `TIDAL_SLAM` | slam point / facing | jets coming | ring radius | jets' seed |
+| `TIDAL_JET` | jet (ground) / up | jet index | radius | 0 |
+| `WORLD_RAISE` | arena centre / facing | ticks to the slam | arena radius | columns' seed |
+| `WORLD_SLAM` | centre / facing | columns coming | ring radius | columns' seed |
+| `WORLD_COLUMN` | column (ground) / up | index | radius | 0 |
+| `WORLD_BLAST` | blast (ground) / up | index | radius | 0 |
+| `WORLD_CANCEL` | centre / facing | 0 | 0 | 0 |
+| `WORLD_COOLDOWN` (wielder only) | wielder / up | full cooldown ticks | ticks left | 0 |
+| `SYNERGY_JET` | jet / up | index | radius | 0 |
+
+Timings: `TideRules` (shared, tested) — jets `tidalJetDelay(i)` after the slam, columns `worldColumnDelay(i)`,
+blasts `worldBlastDelay(i)` at `worldBlast(seed, i, n)`; World Tidebreaker raises for `WORLD_RAISE_TICKS` (40) and the
+wielder can make no other move until the slam plus `WORLD_RECOVERY_TICKS`: clients should hold the player's own
+inputs (and play the raised pose) from `WORLD_RAISE` until then, or until `WORLD_CANCEL`. The landing wave is the AIR
+slam's landing: play the AIR move's impact pose on `LANDING_WAVE`.

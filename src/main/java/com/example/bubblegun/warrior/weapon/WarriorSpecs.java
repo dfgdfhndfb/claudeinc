@@ -238,6 +238,28 @@ public final class WarriorSpecs {
             .move(WarriorMove.COUNTER, 20, 8)
             .build();
 
+    /**
+     * Tidal Breaker: the legendary hammer of the endless ocean, a massive two-handed head of dark sea-metal round a
+     * churning water core. Fast side swings for a hammer that splash water (combo 1-3), a two-handed overhead that
+     * sends a wave (combo 4), a slam from the air, a charged whirlpool slam that becomes Ocean Breaker with enough
+     * Ocean Pressure, landing waves, and Tidal Impact (special, every 18 s); sneaking with full pressure, the special
+     * is World Tidebreaker instead (its own 90 s cooldown). No block: it is all offence. The special's first strike
+     * (tick 2) raises the hammer, the second (tick 18) is Tidal Impact's slam.
+     */
+    public static final WarriorWeaponSpec TIDAL_BREAKER = WarriorWeaponSpec.builder("tidal_breaker")
+            .damage(15.0f).attackSpeed(0.75f).reach(0.5f).knockback(1.0f).crit(0.07f, 1.9f).stage(5).legendary()
+            .weight(WarriorWeaponSpec.Weight.HEAVY).combo(4, 28).charge(40).specialCooldown(360)
+            .durability(2800)
+            .move(WarriorMove.EQUIP, 22, 11)
+            .move(WarriorMove.COMBO_1, 16, 7)
+            .move(WarriorMove.COMBO_2, 16, 7)
+            .move(WarriorMove.COMBO_3, 18, 8)
+            .move(WarriorMove.COMBO_4, 28, 14)
+            .move(WarriorMove.AIR, 22, 10)
+            .move(WarriorMove.CHARGED, 24, 9)
+            .move(WarriorMove.SPECIAL, 32, 2, 18)
+            .build();
+
     private WarriorSpecs() {
     }
 }
