@@ -116,6 +116,8 @@ def _core(root: Part) -> Part:
         for sz in (-1, 1):
             head.span((cx + sx * 5.75, cy - 5.25, cz + sz * 5.95),
                       (cx + sx * 5.75, cy + 5.25, cz + sz * 5.95), 0.42, 0.42, "trim", seed=20 + sx + sz)
+    for sy in (-1, 1):
+        for sz in (-1, 1):
             head.span((cx - 5.75, cy + sy * 5.25, cz + sz * 5.95),
                       (cx + 5.75, cy + sy * 5.25, cz + sz * 5.95), 0.42, 0.42, "trim", seed=30 + sy + sz)
 
@@ -253,8 +255,6 @@ def _crest(head: Part) -> None:
         angle = math.tau * index / 6.0 + 0.3
         crest.box((cx + 2.6 * math.cos(angle), cy - 5.9, cz + 2.6 * math.sin(angle)),
                   (1.7, 1.2, 1.7), "foam", rotation=(15.0 * index, 37.0 * index, 0.0), seed=30 + index)
-    liquid_crest = crest.sub("liquid_crest", (cx, cy - 5.0, cz))
-    liquid_crest.box((cx, cy - 5.15, cz), (5.6, 0.12, 6.0), "liquid")
     # A small curling wave frozen under the head; its luminous channel is embedded in the ice.
     curl = [(cx - 3.0, cy - 3.2, cz - 4.9), (cx - 1.8, cy - 2.7, cz - 4.9),
             (cx - 0.6, cy - 2.95, cz - 4.9), (cx + 0.7, cy - 3.7, cz - 4.9),
