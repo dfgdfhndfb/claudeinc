@@ -64,7 +64,7 @@ public final class WarriorModels {
 
     /** Draws the Tidebound Arc with only the active weapon assembly exposed. */
     public static void drawArc(net.minecraft.item.ItemStack stack, MatrixStack matrices,
-                               VertexConsumerProvider consumers, int light, int overlay) {
+                               VertexConsumerProvider consumers, int light, int overlay, float tickDelta) {
         ModelPart parts = model("tidebound_arc");
         boolean ranged = stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
                 net.minecraft.component.type.NbtComponent.DEFAULT).getNbt().getBoolean("TideboundArcRanged");
@@ -72,8 +72,29 @@ public final class WarriorModels {
                 RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
         parts.getChild("glass").render(matrices, consumers.getBuffer(
                 RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
-        parts.getChild(ranged ? "gun" : "blade").render(matrices, consumers.getBuffer(
+        ModelPart assembly = parts.getChild(ranged ? "gun" : "blade");
+        float progress = 1.0f;
+        if (net.minecraft.client.MinecraftClient.getInstance().world != null) {
+            long changedAt = stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                    net.minecraft.component.type.NbtComponent.DEFAULT).getNbt()
+                    .getLong(com.example.bubblegun.warrior.TideboundArcItem.TRANSITION_KEY);
+            long now = net.minecraft.client.MinecraftClient.getInstance().world.getTime();
+            if (changedAt > 0L && now >= changedAt && now - changedAt < 9L) {
+                progress = net.minecraft.util.math.MathHelper.clamp(((now - changedAt) + tickDelta) / 9.0f,
+                        0.0f, 1.0f);
+            }
+        }
+        matrices.push();
+        if (progress < 1.0f) {
+            float eased = progress * progress * (3.0f - 2.0f * progress);
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(
+                    (ranged ? -1.0f : 1.0f) * (1.0f - eased) * 68.0f));
+            float scale = 0.35f + 0.65f * eased;
+            matrices.scale(scale, scale, scale);
+        }
+        assembly.render(matrices, consumers.getBuffer(
                 RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
+        matrices.pop();
         int glow = VisualConfig.get().glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
         parts.getChild("glow").render(matrices, consumers.getBuffer(
                 RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), glow, overlay);
