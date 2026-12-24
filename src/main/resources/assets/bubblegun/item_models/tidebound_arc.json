@@ -1,0 +1,509 @@
+{
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": {
+    "body": [
+      {
+        "uv": [
+          0,
+          0
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -2,
+          -2,
+          -4
+        ],
+        "size": [
+          4,
+          4,
+          13
+        ],
+        "inflate": 0.1,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          24,
+          0
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -3,
+          -3,
+          5
+        ],
+        "size": [
+          6,
+          6,
+          3
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          44,
+          0
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -3,
+          -3,
+          -7
+        ],
+        "size": [
+          6,
+          6,
+          3
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          64,
+          0
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -1.5,
+          -1.5,
+          -17
+        ],
+        "size": [
+          3,
+          3,
+          13
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          84,
+          0
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -2.5,
+          -2.5,
+          8
+        ],
+        "size": [
+          5,
+          5,
+          4
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      }
+    ],
+    "glass": [
+      {
+        "uv": [
+          0,
+          24
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -1.4,
+          -1.4,
+          -3
+        ],
+        "size": [
+          2.8,
+          2.8,
+          8
+        ],
+        "inflate": 0.15,
+        "min_tier": 0,
+        "cape": false
+      }
+    ],
+    "glow": [
+      {
+        "uv": [
+          24,
+          24
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -1,
+          -1,
+          -4
+        ],
+        "size": [
+          2,
+          2,
+          4
+        ],
+        "inflate": 0.2,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          40,
+          24
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -0.5,
+          -0.5,
+          -18
+        ],
+        "size": [
+          1,
+          1,
+          11
+        ],
+        "inflate": 0.15,
+        "min_tier": 0,
+        "cape": false
+      }
+    ],
+    "blade": [
+      {
+        "uv": [
+          56,
+          24
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -2.4,
+          -0.7,
+          -39
+        ],
+        "size": [
+          4.8,
+          1.4,
+          22
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          80,
+          24
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -1.2,
+          -1.2,
+          -42
+        ],
+        "size": [
+          2.4,
+          2.4,
+          4
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          96,
+          24
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -3.2,
+          -0.35,
+          -23
+        ],
+        "size": [
+          6.4,
+          0.7,
+          3
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          0,
+          40
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -0.35,
+          -3.2,
+          -23
+        ],
+        "size": [
+          0.7,
+          6.4,
+          3
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      }
+    ],
+    "gun": [
+      {
+        "uv": [
+          24,
+          40
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -2.2,
+          -2.2,
+          -31
+        ],
+        "size": [
+          4.4,
+          4.4,
+          19
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          48,
+          40
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -3.5,
+          -2.5,
+          -15
+        ],
+        "size": [
+          7,
+          5,
+          10
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          72,
+          40
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -1.5,
+          -4.5,
+          -7
+        ],
+        "size": [
+          3,
+          6,
+          10
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          96,
+          40
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -1.5,
+          2.5,
+          -7
+        ],
+        "size": [
+          3,
+          2,
+          9
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      },
+      {
+        "uv": [
+          0,
+          56
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "from": [
+          -2,
+          -2,
+          -34
+        ],
+        "size": [
+          4,
+          4,
+          3
+        ],
+        "inflate": 0,
+        "min_tier": 0,
+        "cape": false
+      }
+    ]
+  }
+}
