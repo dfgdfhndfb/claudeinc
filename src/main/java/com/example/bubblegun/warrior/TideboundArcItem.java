@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -95,15 +96,15 @@ public final class TideboundArcItem extends Item {
         }
         if (ranged(stack)) {
             if (!world.isClient && user instanceof ServerPlayerEntity player) {
-                fire(player, stack);
+                fire(player, stack, hand);
             }
             return TypedActionResult.success(stack, world.isClient);
         }
         return TypedActionResult.pass(stack);
     }
 
-    private static void fire(ServerPlayerEntity player, ItemStack stack) {
-        player.swingHand(Hand.MAIN_HAND);
+    private static void fire(ServerPlayerEntity player, ItemStack stack, Hand hand) {
+        player.swingHand(hand);
         ServerWorld world = player.getServerWorld();
         Vec3d start = player.getEyePos();
         Vec3d direction = player.getRotationVec(1.0f);
@@ -143,7 +144,7 @@ public final class TideboundArcItem extends Item {
                 player.sendMessage(Text.literal("TIDEBOUND ARC // RANGED MASTERY " + newLevel)
                         .formatted(Formatting.AQUA), true);
             }
-            stack.damage(1, player);
+            stack.damage(1, player, hand == Hand.OFF_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
         }
         player.getItemCooldownManager().set(stack.getItem(), 9);
     }
