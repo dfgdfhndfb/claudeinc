@@ -103,6 +103,7 @@ public final class TideboundArcItem extends Item {
     }
 
     private static void fire(ServerPlayerEntity player, ItemStack stack) {
+        player.swingHand(Hand.MAIN_HAND);
         ServerWorld world = player.getServerWorld();
         Vec3d start = player.getEyePos();
         Vec3d direction = player.getRotationVec(1.0f);
@@ -153,7 +154,7 @@ public final class TideboundArcItem extends Item {
             ItemStack stack = player.getStackInHand(hand);
             if (!stack.isOf(com.example.bubblegun.warrior.weapon.WarriorWeapons.TIDEBOUND_ARC)
                     || ranged(stack) || world.isClient || !(player instanceof ServerPlayerEntity serverPlayer)
-                    || !(entity instanceof LivingEntity)) {
+                    || player.isSpectator() || !(entity instanceof LivingEntity)) {
                 return ActionResult.PASS;
             }
             int level = DualFormMastery.effectiveLevel(serverPlayer, ID, DualFormMastery.Form.MELEE);
@@ -180,8 +181,9 @@ public final class TideboundArcItem extends Item {
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         boolean ranged = ranged(stack);
-        tooltip.add(Text.literal(ranged ? "RANGED FORM" : "BLADE FORM").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("Sneak + right click: transform").formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable(ranged ? "tooltip.bubblegun.tidebound_arc.ranged"
+                : "tooltip.bubblegun.tidebound_arc.blade").formatted(Formatting.AQUA));
+        tooltip.add(Text.translatable("tooltip.bubblegun.tidebound_arc.transform").formatted(Formatting.GRAY));
         tooltip.add(Text.literal("Melee and ranged mastery are shared by this weapon").formatted(Formatting.DARK_GRAY));
         tooltip.add(Text.literal("Blade: +0.55 damage per mastery rank").formatted(Formatting.GRAY));
         tooltip.add(Text.literal("Emitter: 28 block pulse shot").formatted(Formatting.GRAY));
