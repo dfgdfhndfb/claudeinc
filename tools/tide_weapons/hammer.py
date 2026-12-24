@@ -270,6 +270,39 @@ def _crest(head: Part) -> None:
     crest.sweep(curl, 0.72, 0.36, "crystal", overlap=0.18, seed=42)
     crest.sweep([(x, y - 0.22, z + 0.06) for x, y, z in curl], 0.16, 0.12, "channel",
                 overlap=0.18, seed=52)
+def _enlarge_head(model: Model, root_name: str = "head", factor: float = 1.38) -> None:
+    """Scale the complete water-head rig around CORE without changing the shaft or its animations.
+
+    The transform is applied to absolute Bedrock-space pivots and cube bounds, so fish, reef,
+    water layers and both impact ends keep their relative placement and move as one assembly.
+    """
+    if not math.isfinite(factor) or factor <= 1.0:
+        raise ValueError("the head enlargement factor must be finite and greater than one")
+    descendants = {root_name}
+    changed = True
+    while changed:
+        changed = False
+        for bone in model.bones:
+            if bone.parent in descendants and bone.name not in descendants:
+                descendants.add(bone.name)
+                changed = True
+
+    def point(value: Vec3) -> Vec3:
+        return tuple(round(origin + (coordinate - origin) * factor, 4)
+                     for coordinate, origin in zip(value, CORE))
+
+    for bone in model.bones:
+        if bone.name not in descendants:
+            continue
+        bone.pivot = point(bone.pivot)
+        for cube in bone.cubes:
+            cube.origin = point(cube.origin)
+            cube.size = tuple(round(value * factor, 4) for value in cube.size)
+            if cube.pivot is not None:
+                cube.pivot = point(cube.pivot)
+            cube.inflate = round(cube.inflate * factor, 4)
+
+
 def tidal_breaker(palette: WeaponPalette) -> Built:
     """The Tidal Breaker (see the module notes)."""
     model = Model(NAME)
@@ -278,6 +311,9 @@ def tidal_breaker(palette: WeaponPalette) -> Built:
     head = _core(root)
     _tide(head)
     _crest(head)
+    # The accepted aquarium concept calls for a genuinely oversized, shoulder-filling water head.
+    # Scale the complete head assembly only; keep the plain shaft, collar and hand positions intact.
+    _enlarge_head(model, factor=1.38)
     return Built(model, Rig({}))
 
 
