@@ -134,7 +134,7 @@ public final class TideboundArcItem extends Item {
             DualFormMastery.award(player, ID, DualFormMastery.Form.RANGED, 12);
             stack.damage(1, player);
         }
-        player.getItemCooldownManager().set(stack, 9);
+        player.getItemCooldownManager().set(stack.getItem(), 9);
     }
 
     /** Registers melee mastery tracking for this exact item; the ranged form tracks its own hits above. */
