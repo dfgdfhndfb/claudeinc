@@ -18,6 +18,7 @@ import com.example.bubblegun.client.anim.motion.SoapBeeMotion;
 import com.example.bubblegun.client.anim.motion.SoapDancerMotion;
 import com.example.bubblegun.client.anim.motion.SoapMothMotion;
 import com.example.bubblegun.client.anim.motion.StormJellyfishMotion;
+import com.example.bubblegun.client.anim.motion.TidefishMotion;
 import com.example.bubblegun.client.model.RigModels;
 import com.example.bubblegun.summon.AnimatedCreature;
 import com.example.bubblegun.summoner.SummonerEntities;
@@ -79,6 +80,8 @@ public final class SummonerRenderers {
                 true, 1.0f, 0.5f);
         creature(WildCreatures.BUBBLE_MIMIC, "bubble_mimic", BubbleMimicMotion.SPEC, BubbleMimicMotion::pose,
                 true, 1.4f, 0.7f);
+        creature(WildCreatures.TIDEFISH, "tidefish", TidefishMotion.SPEC, TidefishMotion::pose,
+                false, 0.85f, 0.25f);
         EntityRendererRegistry.register(SummonerEntities.MINION_PROJECTILE,
                 context -> new FlyingItemEntityRenderer<>(context, SHOT_SCALE, true));
     }
