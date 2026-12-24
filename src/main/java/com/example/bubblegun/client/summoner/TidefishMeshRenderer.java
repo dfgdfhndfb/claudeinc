@@ -17,7 +17,7 @@ import net.minecraft.util.math.RotationAxis;
 /** Renders the test fish through the indexed polygon-mesh pipeline, with a per-bone animated GeoPose. */
 @Environment(EnvType.CLIENT)
 public final class TidefishMeshRenderer extends EntityRenderer<TidefishEntity> {
-    private static final Identifier TEXTURE = Identifier.of("bubblegun", "textures/entity/tidefish.png");
+    private static final Identifier TEXTURE = Identifier.ofVanilla("textures/block/orange_concrete.png");
     private final GeoPose pose = new GeoPose(TidefishMeshModel.MODEL.boneCount());
 
     public TidefishMeshRenderer(EntityRendererFactory.Context context) {
