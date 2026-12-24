@@ -415,7 +415,7 @@ def _idle() -> Clip:
     for index in range(3):
         clip.pos(f"fish_{index}", wave(IDLE_LENGTH, 3.0, (0.0, 0.22, 0.0), phase=index * 1.7))
         clip.rot(f"fish_{index}", wave(IDLE_LENGTH, 3.0, axis_value(1, 5.0 if index % 2 == 0 else -5.0), phase=index * 1.7))
-        clip.rot(f"fish_tail_{index}", wave(IDLE_LENGTH, 2.5, axis_value(1, 18.0), phase=index * 1.25))
+        clip.rot(f"fish_tail_{index}", wave(IDLE_LENGTH, 3.0, axis_value(1, 18.0), phase=index * 1.25))
     clip.scale("orb_core_tide", wave(IDLE_LENGTH, 2.0, (0.08, 0.08, 0.08), rest=ONE))
     clip.scale("orb_tide_shell", wave(IDLE_LENGTH, 3.0, (0.025, 0.025, 0.025), phase=1.0, rest=ONE))
     clip.scale("liquid_tide", wave(IDLE_LENGTH, 3.0, (0.03, 0.0, 0.03), rest=ONE))
