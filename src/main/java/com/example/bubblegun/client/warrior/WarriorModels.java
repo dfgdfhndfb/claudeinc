@@ -101,7 +101,7 @@ public final class WarriorModels {
     }
 
     private static Identifier texture(String id) {
-        String textureId = id.equals("tidebound_arc") ? "tidal_breaker" : id;
+        String textureId = id;
         return Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + textureId + "_model.png");
     }
 }
