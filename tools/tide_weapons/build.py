@@ -68,7 +68,11 @@ def build_hammer(resources: Path, blockbench: Path) -> list[Path]:
     animation = assets / "animations" / "warrior" / f"{hammer.NAME}.animation.json"
     item = assets / "models" / "item" / f"{hammer.NAME}.json"
     project = blockbench / "warrior" / f"{hammer.NAME}.bbmodel"
-    armor_build.write_json(geo, geo_json(model, f"geometry.warrior.{hammer.NAME}", width, height), compact=True)
+    geometry = geo_json(model, f"geometry.warrior.{hammer.NAME}", width, height)
+    description = geometry["minecraft:geometry"][0]["description"]
+    description["visible_bounds_width"] = 4.5
+    description["visible_bounds_height"] = 4.5
+    armor_build.write_json(geo, geometry, compact=True)
     armor_build.write_json(layers, layer_config(colours))
     armor_build.write_json(animation, hammer.animations(built), compact=True)
     armor_build.write_json(item, item_model(f"{hammer.NAME}_model"))
