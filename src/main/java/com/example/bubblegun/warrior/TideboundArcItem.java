@@ -164,6 +164,12 @@ public final class TideboundArcItem extends Item {
                 attack.addTemporaryModifier(new EntityAttributeModifier(MASTERY_DAMAGE, level * 0.55,
                         EntityAttributeModifier.Operation.ADD_VALUE));
             }
+            LivingEntity target = (LivingEntity) entity;
+            serverPlayer.getServerWorld().spawnParticles(ParticleTypes.CRIT, target.getX(),
+                    target.getBodyY(0.55), target.getZ(), 8, target.getWidth() * 0.25,
+                    target.getHeight() * 0.25, target.getWidth() * 0.25, 0.08);
+            serverPlayer.getServerWorld().spawnParticles(ParticleTypes.BUBBLE, target.getX(),
+                    target.getBodyY(0.5), target.getZ(), 5, 0.2, 0.2, 0.2, 0.025);
             int newLevel = DualFormMastery.award(serverPlayer, ID, DualFormMastery.Form.MELEE, 8);
             if (newLevel > level) {
                 serverPlayer.sendMessage(Text.literal("TIDEBOUND ARC // BLADE MASTERY " + newLevel)
