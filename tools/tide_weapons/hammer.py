@@ -68,34 +68,34 @@ def _spiral(part: Part, centre: Vec3, outer: float, inner: float, sweep: float, 
 
 
 def _shaft(root: Part) -> None:
-    """The shaft: dark ocean-blue metal in a silver frame, silver bindings, a wrapped grip, water channels on its
-    edges, a window of bubbles below the head, a pommel with a crystal tip; the collar and langets at the neck."""
+    """A traditional hardwood haft with a quiet leather grip, two restrained fittings and a small tide inlay."""
     shaft = root.sub("shaft", (0.0, 0.0, 0.0))
     length = BUTT_Z - NECK_Z
-    shaft.prism((0.0, 0.0, (BUTT_Z + NECK_Z) / 2.0), 1.15, length, "wood", sides=8, engrave=2)
-    for side in (-1, 1):
-        shaft.span((side * 1.08, 0.0, BUTT_Z - 1.0), (side * 1.08, 0.0, NECK_Z + 0.5), 0.3, 0.7, "trim",
-                   seed=side + 2)
-        shaft.span((0.0, side * 1.1, -4.0), (0.0, side * 1.1, NECK_Z + 1.0), 0.32, 0.22, "channel", seed=side + 4)
-    shaft.prism((0.0, 0.0, 1.0), 1.35, 7.4, "grip", sides=8)
-    for index, z in enumerate((6.6, -3.2, -9.0, -16.8, -26.4)):
-        shaft.prism((0.0, 0.0, z), 1.55, 0.7, "trim", sides=8, seed=index)
-    chamber(shaft, (0.0, 0.0, -12.9), 1.45, 6.0, axis="z", liquid="liquid", cap="trim", fill=0.72, caps=False)
-    for index, (z, radius) in enumerate(((-10.8, 0.5), (-12.6, 0.4), (-14.4, 0.55))):
-        shaft.orb(f"orb_shaft_{index}", (0.25 * (-1) ** index, 0.2, z), radius)
-    # The pommel and its crystal tip (pointing back along +z: a turn of -90 about x carries +y to +z).
-    shaft.prism((0.0, 0.0, BUTT_Z - 0.5), 1.7, 1.0, "trim", sides=8, seed=7)
-    shaft.prism((0.0, 0.0, BUTT_Z + 0.25), 1.25, 0.5, "pearl", sides=8)
-    shaft.crystal("crystal_pommel", (0.0, 0.0, BUTT_Z + 0.4), 2.6, 1.0, (-90.0, 0.0, 0.0))
-    # The collar the head sits in, and silver langets running down the shaft from it.
-    shaft.prism((0.0, 0.0, NECK_Z - 0.9), 2.05, 2.0, "trim", sides=8, seed=9)
-    shaft.prism((0.0, 0.0, NECK_Z - 2.1), 2.6, 0.8, "trim", sides=8, seed=10)
-    for side in (-1, 1):
-        shaft.box((0.0, side * 1.35, NECK_Z + 2.4), (0.9, 0.45, 5.6), "trim", seed=side + 11)
+
+    # One uninterrupted oak stave: warm wood grain is the dominant material from pommel to head.
+    shaft.prism((0.0, 0.0, (BUTT_Z + NECK_Z) / 2.0), 1.12, length, "wood", sides=8)
+
+    # A dark leather wrap at the natural two-handed grip, finished with two narrow silver ferrules.
+    shaft.prism((0.0, 0.0, 1.0), 1.25, 6.2, "grip", sides=8)
+    for index, z in enumerate((4.15, -2.15)):
+        shaft.prism((0.0, 0.0, z), 1.31, 0.18, "trim", sides=8, seed=index)
+
+    # Small, restrained end cap at the pommel; no crystal spike or bright mechanical housing.
+    shaft.prism((0.0, 0.0, BUTT_Z - 0.15), 1.22, 0.48, "trim", sides=8, seed=7)
+
+    # The head socket is the only substantial metal fitting. Keep its silhouette compact and functional.
+    shaft.prism((0.0, 0.0, NECK_Z - 0.85), 1.95, 1.55, "trim", sides=8, seed=9)
+    shaft.prism((0.0, 0.0, NECK_Z - 1.75), 2.25, 0.42, "trim", sides=8, seed=10)
+
+    # A single fine turquoise inlay near the socket gives the weapon a hint of its water identity.
+    # This also remains the animated channel_shaft bone used by the existing moves.
+    shaft.box((0.0, 1.055, NECK_Z + 3.6), (0.12, 0.10, 1.6), "channel")
+
+    # Five slim pressure rings remain part of the weapon's gameplay gauge, not oversized glowing hoops.
     for index, z in enumerate(PRESSURE_Z):
         gauge = shaft.sub(f"pressure_{index}", (0.0, 0.0, z))
-        gauge.ring((0.0, 0.0, z), 1.6, 0.32, 0.55, "channel" if index % 2 == 0 else "channel:1", axis="z",
-                   count=10, seed=index * 10)
+        gauge.ring((0.0, 0.0, z), 1.12, 0.10, 0.16, "channel" if index % 2 == 0 else "channel:1",
+                   axis="z", count=12, seed=index * 10)
 
 
 def _core(root: Part) -> Part:
