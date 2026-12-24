@@ -32,6 +32,7 @@ import com.example.bubblegun.warrior.WarriorCombat;
 import com.example.bubblegun.warrior.WarriorConfig;
 import com.example.bubblegun.warrior.WarriorEffects;
 import com.example.bubblegun.warrior.WarriorMastery;
+import com.example.bubblegun.warrior.DualFormMastery;
 import com.example.bubblegun.warrior.WarriorNetworking;
 import com.example.bubblegun.warrior.tide.TideWeapons;
 import com.example.bubblegun.warrior.weapon.WarriorWeapons;
@@ -80,6 +81,7 @@ public final class BubbleGunMod implements ModInitializer {
         WildCreatures.initialize();
         SummonerAccessories.initialize();
         WarriorMastery.initialize();
+        DualFormMastery.initialize();
         WarriorEffects.initialize();
         WarriorWeapons.initialize();
         SummonerWhips.initialize();
