@@ -1509,5 +1509,9 @@
   "subtitles.bubblegun.warrior.tidal_breaker.charged": "Tidal Breaker unleashes",
   "subtitles.bubblegun.warrior.tidal_breaker.special": "Tidal Breaker special",
   "subtitles.bubblegun.warrior.tidal_breaker.block": "Tidal Breaker blocks",
-  "subtitles.bubblegun.warrior.tidal_breaker.parry": "Tidal Breaker parries"
+  "subtitles.bubblegun.warrior.tidal_breaker.parry": "Tidal Breaker parries",
+  "item.bubblegun.tidebound_arc": "Tidebound Arc",
+  "tooltip.bubblegun.tidebound_arc.blade": "Blade form: melee strikes build Blade Mastery",
+  "tooltip.bubblegun.tidebound_arc.ranged": "Emitter form: pulse shots build Ranged Mastery",
+  "tooltip.bubblegun.tidebound_arc.transform": "Sneak + right click: fold / unfold the Arc"
 }
