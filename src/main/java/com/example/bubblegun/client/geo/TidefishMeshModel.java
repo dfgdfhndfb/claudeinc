@@ -98,7 +98,7 @@ public final class TidefishMeshModel {
                 vertices.add(new GeoMesh.Vertex(p[0], p[1], sideZ,
                         finU(p[0], minX, maxX), finV(p[1], minY, maxY), 0, 0, nz));
             }
-            addFan(indices, base);
+            addFan(indices, base, outline.length);
         }
         return new GeoMesh(vertices, indices.stream().mapToInt(Integer::intValue).toArray());
     }
@@ -135,13 +135,13 @@ public final class TidefishMeshModel {
                 vertices.add(new GeoMesh.Vertex(p[0], sideY, p[1],
                         finU(p[0], minX, maxX), finV(p[1], minZ, maxZ), 0, ny, 0));
             }
-            addFan(indices, base);
+            addFan(indices, base, outline.length);
         }
         return new GeoMesh(vertices, indices.stream().mapToInt(Integer::intValue).toArray());
     }
 
-    private static void addFan(List<Integer> indices, int base) {
-        for (int i = 1; i < 3; i++) {
+    private static void addFan(List<Integer> indices, int base, int vertexCount) {
+        for (int i = 1; i < vertexCount - 2; i++) {
             indices.add(base); indices.add(base + i); indices.add(base + i + 1);
         }
     }
