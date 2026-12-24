@@ -228,10 +228,9 @@ _EXPANSION: tuple[WeaponPalette, ...] = (
              "#FF6AD0", "#FFD45A", "#3A4660", "#1A2236", 0x405AF0E0, 460.0, rainbow=True),
     _palette("gate_cluster_bubble", "bubble_tech", "#2E3A60", "#8A9ED8", "#C8D2EE", "#6AA8FF", "#EEF6FF",
              "#1A2C7A", "#A0FFF0", "#C8B4FF", "#3A4466", "#1A2038", 0x488AB8FF, 440.0, rainbow=True),
-    # The Tidal Breaker (docs/TIDE_WEAPONS.md): a shaft of dark ocean blue in silver, dense turquoise water over a
-    # deep blue, cyan light, crystal water, rainbow film.
+    # The Tidal Breaker: classic oak/walnut shaft and dark leather grip, with ocean colour reserved for its head.
     _palette("tidal_breaker", "tidal", "#1A2C66", "#5C7EC4", "#D8E6F4", "#145CC0", "#58D8F2", "#0A1F5C",
-             "#4FE8FF", "#B8F2FF", "#1C2650", "#22305E", 0x4A6FE0FF, 500.0, rainbow=True),
+             "#4FE8FF", "#B8F2FF", "#79502F", "#4A3022", 0x4A6FE0FF, 500.0, rainbow=True),
     # The Leviathan of the Leviathan Tide: dense ocean water, turquoise eyes and veins, pearl foam, bubble fins.
     _palette("leviathan", "tidal", "#123064", "#4A86C8", "#DCEAF6", "#1C9CD8", "#C8FFFF", "#07205A",
              "#3FF0E0", "#B4F4FF", "#1A3460", "#14244A", 0x5A3CA8FF, 460.0, rainbow=True),
