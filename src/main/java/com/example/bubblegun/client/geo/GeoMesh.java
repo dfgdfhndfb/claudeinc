@@ -85,9 +85,10 @@ public final class GeoMesh {
             throw new IllegalArgumentException("weld epsilon must be finite and positive");
         }
         Map<Key, Integer> remap = new LinkedHashMap<>();
-        List<float[]> sums = new ArrayList<>();
+        List<Vertex> representatives = new ArrayList<>();
+        List<float[]> normalSums = new ArrayList<>();
         List<Integer> counts = new ArrayList<>();
-        int[] next = new int[indices.length];
+        int[] vertexRemap = new int[vertices.size()];
         for (int i = 0; i < vertices.size(); i++) {
             Vertex vertex = vertices.get(i);
             Key key = new Key(q(vertex.x(), epsilon), q(vertex.y(), epsilon), q(vertex.z(), epsilon),
@@ -96,27 +97,28 @@ public final class GeoMesh {
             if (target == null) {
                 target = remap.size();
                 remap.put(key, target);
-                sums.add(new float[] {vertex.normalX(), vertex.normalY(), vertex.normalZ()});
+                representatives.add(vertex);
+                normalSums.add(new float[] {vertex.normalX(), vertex.normalY(), vertex.normalZ()});
                 counts.add(1);
             } else {
-                float[] sum = sums.get(target);
+                float[] sum = normalSums.get(target);
                 sum[0] += vertex.normalX();
                 sum[1] += vertex.normalY();
                 sum[2] += vertex.normalZ();
                 counts.set(target, counts.get(target) + 1);
             }
-            for (int index = 0; index < indices.length; index++) {
-                if (indices[index] == i) next[index] = target;
-            }
+            vertexRemap[i] = target;
         }
         List<Vertex> merged = new ArrayList<>(remap.size());
-        for (Map.Entry<Key, Integer> entry : remap.entrySet()) {
-            Key key = entry.getKey();
-            float[] normal = sums.get(entry.getValue());
-            merged.add(new Vertex(key.x * epsilon, key.y * epsilon, key.z * epsilon,
-                    key.u * epsilon, key.v * epsilon, normal[0], normal[1], normal[2]));
+        for (int i = 0; i < representatives.size(); i++) {
+            Vertex source = representatives.get(i);
+            float[] normal = normalSums.get(i);
+            merged.add(new Vertex(source.x(), source.y(), source.z(), source.u(), source.v(),
+                    normal[0], normal[1], normal[2]));
         }
-        return new GeoMesh(merged, next);
+        int[] weldedIndices = new int[indices.length];
+        for (int i = 0; i < indices.length; i++) weldedIndices[i] = vertexRemap[indices[i]];
+        return new GeoMesh(merged, weldedIndices);
     }
 
     /** Returns this mesh unchanged; useful to make a deliberate hard-edge choice explicit in builders. */
