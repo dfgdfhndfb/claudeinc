@@ -46,7 +46,8 @@ public final class UltimateHandEffects {
             double reach = 0.04 + 0.14 * charge;
             Vec3d centre = body.add(0.0, height, 0.0).add(forward.multiply(reach));
 
-            UltimateKind kind = kindFor(caster.getId(), now);
+            UltimateKind kind = client.player != null && caster.getId() == client.player.getId()
+                    ? UltimateClientState.kind() : null;
             int tint = tint(kind);
             float scale = 0.72f + 0.34f * charge;
             float density = quality == FxQuality.LOW ? 0.72f : quality == FxQuality.MEDIUM ? 0.88f : 1.0f;
@@ -57,23 +58,6 @@ public final class UltimateHandEffects {
             BubbleFX.spawn(CHARGE, left, params);
             BubbleFX.spawn(CHARGE, rightHand, params);
         }
-    }
-
-    private static UltimateKind kindFor(int entityId, float now) {
-        UltimateKind selected = null;
-        float strength = 0.0f;
-        for (UltimateKind kind : UltimateKind.values()) {
-            float pose = poseFor(entityId, now, kind);
-            if (pose > strength) {
-                strength = pose;
-                selected = kind;
-            }
-        }
-        return selected;
-    }
-
-    private static float poseFor(int entityId, float now, UltimateKind kind) {
-        return UltimateVfx.get().castingPose(entityId, now, kind);
     }
 
     private static int tint(UltimateKind kind) {
