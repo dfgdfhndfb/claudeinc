@@ -38,6 +38,7 @@ import java.util.List;
 public final class TideboundArcItem extends Item {
     public static final String ID = "tidebound_arc";
     private static final String FORM_KEY = "TideboundArcRanged";
+    public static final String TRANSITION_KEY = "TideboundArcTransitionAt";
     private static final float MELEE_BASE = 9.0f;
     private static final float SHOT_BASE = 7.0f;
     private static final double SHOT_RANGE = 28.0;
@@ -62,9 +63,10 @@ public final class TideboundArcItem extends Item {
                 .getNbt().getBoolean(FORM_KEY);
     }
 
-    private static void setRanged(ItemStack stack, boolean ranged) {
+    private static void setRanged(ItemStack stack, boolean ranged, long gameTime) {
         var nbt = stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
         nbt.putBoolean(FORM_KEY, ranged);
+        nbt.putLong(TRANSITION_KEY, gameTime);
         stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
     }
 
@@ -75,7 +77,7 @@ public final class TideboundArcItem extends Item {
             user.swingHand(hand);
             if (!world.isClient) {
                 boolean next = !ranged(stack);
-                setRanged(stack, next);
+                setRanged(stack, next, world.getTime());
                 world.playSound(null, user.getBlockPos(), next ? SoundEvents.BLOCK_BEACON_POWER_SELECT
                         : SoundEvents.ITEM_TRIDENT_RETURN, SoundCategory.PLAYERS, 0.9f, next ? 1.35f : 0.8f);
                 if (world instanceof ServerWorld server) {
