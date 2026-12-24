@@ -322,6 +322,7 @@ public final class UltimateVfx implements FxGeometry {
         ticks++;
         float now = VfxDirector.get().now();
         FxQuality quality = FxEngine.get().settings().quality();
+        UltimateHandEffects.tick(client, now, quality);
         for (Cast cast : casts.values()) {
             if (cast.endedAt >= 0.0f) {
                 continue;
@@ -451,6 +452,7 @@ public final class UltimateVfx implements FxGeometry {
 
     /** Clears everything (leaving the world). */
     public void clear() {
+        UltimateHandEffects.clear();
         casts.clear();
         bubbles.clear();
         swarms.clear();
