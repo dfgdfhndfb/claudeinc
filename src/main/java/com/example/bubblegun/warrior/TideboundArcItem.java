@@ -25,6 +25,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
@@ -105,7 +106,9 @@ public final class TideboundArcItem extends Item {
         ServerWorld world = player.getServerWorld();
         Vec3d start = player.getEyePos();
         Vec3d direction = player.getRotationVec(1.0f);
-        Vec3d end = start.add(direction.multiply(SHOT_RANGE));
+        Vec3d requestedEnd = start.add(direction.multiply(SHOT_RANGE));
+        Vec3d end = world.raycast(new RaycastContext(start, requestedEnd, RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, player)).getPos();
         Box search = player.getBoundingBox().stretch(direction.multiply(SHOT_RANGE)).expand(1.2);
         LivingEntity target = world.getOtherEntities(player, search,
                         entity -> entity instanceof LivingEntity living && living.isAlive())
@@ -133,7 +136,12 @@ public final class TideboundArcItem extends Item {
             float damage = SHOT_BASE + Math.max(0, level) * 0.45f;
             target.damage(world.getDamageSources().playerAttack(player), damage);
             target.takeKnockback(0.45, -direction.x, -direction.z);
-            DualFormMastery.award(player, ID, DualFormMastery.Form.RANGED, 12);
+            int oldLevel = level;
+            int newLevel = DualFormMastery.award(player, ID, DualFormMastery.Form.RANGED, 12);
+            if (newLevel > oldLevel) {
+                player.sendMessage(Text.literal("TIDEBOUND ARC // RANGED MASTERY " + newLevel)
+                        .formatted(Formatting.AQUA), true);
+            }
             stack.damage(1, player);
         }
         player.getItemCooldownManager().set(stack.getItem(), 9);
@@ -155,7 +163,11 @@ public final class TideboundArcItem extends Item {
                 attack.addTemporaryModifier(new EntityAttributeModifier(MASTERY_DAMAGE, level * 0.55,
                         EntityAttributeModifier.Operation.ADD_VALUE));
             }
-            DualFormMastery.award(serverPlayer, ID, DualFormMastery.Form.MELEE, 8);
+            int newLevel = DualFormMastery.award(serverPlayer, ID, DualFormMastery.Form.MELEE, 8);
+            if (newLevel > level) {
+                serverPlayer.sendMessage(Text.literal("TIDEBOUND ARC // BLADE MASTERY " + newLevel)
+                        .formatted(Formatting.AQUA), true);
+            }
             return ActionResult.PASS;
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerManager().getPlayerList().forEach(player -> {
