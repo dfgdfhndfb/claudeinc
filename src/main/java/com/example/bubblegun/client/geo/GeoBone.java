@@ -26,11 +26,20 @@ import java.util.List;
  */
 public record GeoBone(String name, int index, int parent, float pivotX, float pivotY, float pivotZ, float rotX,
                       float rotY, float rotZ, List<GeoQuad> quads, GeoLayer layer, boolean radialNormals,
-                      float lodDistance, @Nullable GeoSphere sphere) {
+                      float lodDistance, @Nullable GeoSphere sphere, List<GeoMesh> meshes) {
 
     /** Copies the faces, so the bone cannot be changed through the list it was made with. */
     public GeoBone {
         quads = List.copyOf(quads);
+        meshes = List.copyOf(meshes);
+    }
+
+    /** Legacy cube-only constructor; retained so existing model builders remain source-compatible. */
+    public GeoBone(String name, int index, int parent, float pivotX, float pivotY, float pivotZ, float rotX,
+                   float rotY, float rotZ, List<GeoQuad> quads, GeoLayer layer, boolean radialNormals,
+                   float lodDistance, @Nullable GeoSphere sphere) {
+        this(name, index, parent, pivotX, pivotY, pivotZ, rotX, rotY, rotZ, quads, layer, radialNormals,
+                lodDistance, sphere, List.of());
     }
 
     /** Whether this bone hangs directly off the model's root. */
