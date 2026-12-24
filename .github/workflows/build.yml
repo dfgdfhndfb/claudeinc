@@ -4,7 +4,14 @@ on:
   push:
     branches-ignore:
       - ci-screens
-  pull_request:
+    paths-ignore:
+      - blockbench/warrior/tidal_breaker.bbmodel
+      - src/main/resources/assets/bubblegun/geo/warrior/tidal_breaker.geo.json
+      - src/main/resources/assets/bubblegun/geo/warrior/tidal_breaker.layers.json
+      - src/main/resources/assets/bubblegun/textures/entity/warrior/tidal_breaker.png
+      - src/main/resources/assets/bubblegun/animations/warrior/tidal_breaker.animation.json
+      - src/main/resources/assets/bubblegun/models/item/tidal_breaker.json
+  # PR branches are validated by their branch push, avoiding duplicate push + PR runs.
   workflow_dispatch:
 
 jobs:
