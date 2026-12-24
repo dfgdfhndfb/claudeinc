@@ -9,6 +9,7 @@ import com.example.bubblegun.visual.CombatWaves;
 import com.example.bubblegun.visual.CritFx;
 import com.example.bubblegun.visual.NoticePayload;
 import com.example.bubblegun.warrior.WarriorWeaponSpec.MoveTiming;
+import com.example.bubblegun.warrior.DualFormMastery;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -795,6 +796,8 @@ public final class WarriorCombat {
             }
             effects(target, critical);
             int level = WarriorMastery.add(player, spec().id(), critical || perfect ? XP_PERFECT : XP_HIT);
+            DualFormMastery.award(player, spec().id(), DualFormMastery.Form.MELEE,
+                    critical || perfect ? XP_PERFECT : XP_HIT);
             announceMastery(level);
             return true;
         }
