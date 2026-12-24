@@ -11,7 +11,6 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
 /** Test creature for the mesh, texture, animation and water-FX pipeline. */
@@ -20,7 +19,6 @@ public final class TidefishEntity extends WildCreatureEntity {
 
     public TidefishEntity(EntityType<? extends TidefishEntity> type, World world) {
         super(type, world);
-        setStepHeight(0.4f);
     }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
