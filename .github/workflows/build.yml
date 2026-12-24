@@ -49,6 +49,12 @@ jobs:
           python -m pip install --disable-pip-version-check pillow numpy
           python -m tools.tide_weapons.build
 
+      - name: Decode generated Tidefish texture atlas
+        run: |
+          mkdir -p src/main/resources/assets/bubblegun/textures/entity
+          base64 --decode tools/assets/tidefish_atlas.png.b64 > src/main/resources/assets/bubblegun/textures/entity/tidefish.png
+          file src/main/resources/assets/bubblegun/textures/entity/tidefish.png
+
       - name: Commit generated Tidal Breaker model assets
         if: github.event_name == 'push' && github.ref_type == 'branch'
         env:
@@ -62,6 +68,7 @@ jobs:
           git add src/main/resources/assets/bubblegun/textures/entity/warrior/tidal_breaker.png
           git add src/main/resources/assets/bubblegun/animations/warrior/tidal_breaker.animation.json
           git add src/main/resources/assets/bubblegun/models/item/tidal_breaker.json
+          git add src/main/resources/assets/bubblegun/textures/entity/tidefish.png
           if ! git diff --cached --quiet; then
             git commit -m "Sync generated Tidal Breaker model assets"
             git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
