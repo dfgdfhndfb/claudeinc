@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 
 /**
@@ -66,6 +67,8 @@ public final class FxRenderer {
     private static final int MAX_PARAMETER = 32767;
     private static final float HALO_SIZE = 2.6f;
     private static final float HALO_ALPHA = 0.3f;
+    /** Soap film thickness of geometry bubbles (projectile shells), nanometres: the engine's bubbles' default. */
+    private static final float FILM_THICKNESS = 380.0f;
     private static final Vector3f UP = new Vector3f(0.0f, 1.0f, 0.0f);
     private static final Vector3f EAST = new Vector3f(1.0f, 0.0f, 0.0f);
     private static final Vector3f SOUTH = new Vector3f(0.0f, 0.0f, 1.0f);
@@ -80,7 +83,11 @@ public final class FxRenderer {
         GLOW
     }
 
+    /** Geometry sources drawn with the particles ({@link #addGeometry}). */
+    private static final List<FxGeometry> GEOMETRY = new CopyOnWriteArrayList<>();
+
     private final FxPostProcessor post = new FxPostProcessor();
+    private final GeometryWriter geometryWriter = new GeometryWriter();
     private final Map<String, Identifier> textures = new HashMap<>();
     private final List<Identifier> batch = new ArrayList<>();
     private final Vector3f right = new Vector3f();
@@ -105,6 +112,13 @@ public final class FxRenderer {
     private @Nullable ClientWorld world;
 
     /** Hands the post-processing to model surfaces' glow layer. */
+    /** Adds geometry drawn with the effects from now on (once per source, at start-up). */
+    public static void addGeometry(FxGeometry source) {
+        if (source != null && !GEOMETRY.contains(source)) {
+            GEOMETRY.add(source);
+        }
+    }
+
     public FxRenderer() {
         FxFrame.bind(post);
     }
@@ -164,7 +178,7 @@ public final class FxRenderer {
         }
         boolean pulse = aberration > 0.0f || vignette > 0.0f;
         boolean particles = settings.particles() && pool.size() > 0;
-        if (!particles && instances.isEmpty() && !pulse && !post.glowWaiting()) {
+        if (!particles && instances.isEmpty() && !pulse && !post.glowWaiting() && !anyGeometry()) {
             post.cancelFrame();
             return;
         }
@@ -300,6 +314,162 @@ public final class FxRenderer {
             }
             draw(buffer, texture, custom ? particleShader : plainShader);
         }
+        drawGeometry(group);
+    }
+
+    private static boolean anyGeometry() {
+        for (FxGeometry source : GEOMETRY) {
+            if (source.hasGeometry()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Draws the registered geometry of this pass's materials with the soft texture. */
+    private void drawGeometry(Group group) {
+        if (!anyGeometry()) {
+            return;
+        }
+        for (boolean films : new boolean[] {false, true}) {
+            if (films && !in(group, FxEffect.Material.IRIDESCENT)) {
+                continue;
+            }
+            BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, format());
+            geometryWriter.begin(group, buffer, films);
+            for (FxGeometry source : GEOMETRY) {
+                if (source.hasGeometry()) {
+                    source.emit(geometryWriter);
+                }
+            }
+            geometryWriter.end();
+            draw(buffer, films ? BUBBLE : SOFT, custom ? particleShader : plainShader);
+        }
+    }
+
+    /** Writes geometry pieces of one pass into its buffer, camera-relative, beyond the range left out. */
+    private final class GeometryWriter implements FxGeometry.Writer {
+        private Group group = Group.LIGHT;
+        private @Nullable BufferBuilder buffer;
+        /** Whether this pass writes soap films (bubble texture) rather than soft shapes. */
+        private boolean films;
+
+        void begin(Group pass, BufferBuilder target, boolean filmPass) {
+            group = pass;
+            buffer = target;
+            films = filmPass;
+        }
+
+        void end() {
+            buffer = null;
+        }
+
+        /** How much of its size and opacity geometry keeps this far (camera-relative) from the camera. */
+        private float near(float x, float y, float z) {
+            return ScreenGuard.near((float) Math.sqrt(x * x + y * y + z * z));
+        }
+
+        @Override
+        public boolean accepts(FxEffect.Material material) {
+            return buffer != null && in(group, material) && (!films || material == FxEffect.Material.IRIDESCENT);
+        }
+
+        @Override
+        public void segment(double ax, double ay, double az, float widthA, int colorA, double bx, double by,
+                            double bz, float widthB, int colorB, FxEffect.Material material, float glow) {
+            BufferBuilder target = buffer;
+            if (target == null || films || !in(group, material)) {
+                return;
+            }
+            float x0 = (float) (ax - cameraX);
+            float y0 = (float) (ay - cameraY);
+            float z0 = (float) (az - cameraZ);
+            float x1 = (float) (bx - cameraX);
+            float y1 = (float) (by - cameraY);
+            float z1 = (float) (bz - cameraZ);
+            if (x0 * x0 + y0 * y0 + z0 * z0 > rangeSquared) {
+                return;
+            }
+            float dx = x1 - x0;
+            float dy = y1 - y0;
+            float dz = z1 - z0;
+            float sx = dy * z0 - dz * y0;
+            float sy = dz * x0 - dx * z0;
+            float sz = dx * y0 - dy * x0;
+            float length = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+            if (!(length > 1.0e-6f)) {
+                return;
+            }
+            float nearA = near(x0, y0, z0);
+            float nearB = near(x1, y1, z1);
+            float wa = Math.max(0.0f, widthA) * nearA * 0.5f / length;
+            float wb = Math.max(0.0f, widthB) * nearB * 0.5f / length;
+            int fadedA = withAlpha(colorA, ((colorA >>> 24) / 255.0f) * nearA);
+            int fadedB = withAlpha(colorB, ((colorB >>> 24) / 255.0f) * nearB);
+            int kind = material(material);
+            int strength = parameter(glow * 100.0f);
+            vertex(target, x0 - sx * wa, y0 - sy * wa, z0 - sz * wa, 0.0f, 0.5f, fadedA, kind, strength, 0, 0, 0.0f);
+            vertex(target, x0 + sx * wa, y0 + sy * wa, z0 + sz * wa, 1.0f, 0.5f, fadedA, kind, strength, 0, 0, 0.0f);
+            vertex(target, x1 + sx * wb, y1 + sy * wb, z1 + sz * wb, 1.0f, 0.5f, fadedB, kind, strength, 0, 0, 0.0f);
+            vertex(target, x1 - sx * wb, y1 - sy * wb, z1 - sz * wb, 0.0f, 0.5f, fadedB, kind, strength, 0, 0, 0.0f);
+        }
+
+        @Override
+        public void glow(double x, double y, double z, float size, int color, FxEffect.Material material,
+                         float glow) {
+            BufferBuilder target = buffer;
+            if (target == null || films || !in(group, material)) {
+                return;
+            }
+            float rx = (float) (x - cameraX);
+            float ry = (float) (y - cameraY);
+            float rz = (float) (z - cameraZ);
+            if (rx * rx + ry * ry + rz * rz > rangeSquared) {
+                return;
+            }
+            float distance = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
+            float keep = ScreenGuard.near(distance);
+            float half = Math.max(0.0f, size) * keep * 0.5f;
+            float opacity = keep * ScreenGuard.cover(half, distance);
+            quad(target, rx, ry, rz, half, withAlpha(color, ((color >>> 24) / 255.0f) * opacity), material(material),
+                    parameter(glow * 100.0f));
+        }
+
+        @Override
+        public void bubble(double x, double y, double z, float size, int color, float seed) {
+            BufferBuilder target = buffer;
+            if (target == null || !films || !in(group, FxEffect.Material.IRIDESCENT) || !(size > 0.0f)
+                    || (color >>> 24) == 0) {
+                return;
+            }
+            float rx = (float) (x - cameraX);
+            float ry = (float) (y - cameraY);
+            float rz = (float) (z - cameraZ);
+            if (rx * rx + ry * ry + rz * rz > rangeSquared) {
+                return;
+            }
+            float keep = near(rx, ry, rz);
+            float half = size * keep * 0.5f;
+            color = withAlpha(color, ((color >>> 24) / 255.0f) * keep);
+            int kind = material(FxEffect.Material.IRIDESCENT);
+            int thickness = parameter(FILM_THICKNESS);
+            int shimmer = parameter(100.0f);
+            float tilt = Float.isFinite(seed) ? seed * 2.0f - 1.0f : 0.0f;
+            float ux = right.x * half;
+            float uy = right.y * half;
+            float uz = right.z * half;
+            float vx = up.x * half;
+            float vy = up.y * half;
+            float vz = up.z * half;
+            vertex(target, rx - ux - vx, ry - uy - vy, rz - uz - vz, 0.0f, 1.0f, color, kind, 0, thickness, shimmer,
+                    tilt, 0.0f, 0.0f);
+            vertex(target, rx + ux - vx, ry + uy - vy, rz + uz - vz, 1.0f, 1.0f, color, kind, 0, thickness, shimmer,
+                    tilt, 0.0f, 0.0f);
+            vertex(target, rx + ux + vx, ry + uy + vy, rz + uz + vz, 1.0f, 0.0f, color, kind, 0, thickness, shimmer,
+                    tilt, 0.0f, 0.0f);
+            vertex(target, rx - ux + vx, ry - uy + vy, rz - uz + vz, 0.0f, 0.0f, color, kind, 0, thickness, shimmer,
+                    tilt, 0.0f, 0.0f);
+        }
     }
 
     private static boolean in(Group group, FxEffect.Material material) {
@@ -349,6 +519,11 @@ public final class FxRenderer {
         }
         int color = multiply(look.color().argbAt(t), pool.tint(slot));
         float alpha = ((color >>> 24) / 255.0f) * look.alpha().at(t) * pool.fadeAlpha(slot) * fade;
+        if (particle.kind() != FxEffect.Kind.SHELL) {
+            // A flash, a puff of foam or a blast at the player's own muzzle must not white out the view. Shells are
+            // left alone: a shield round the player is meant to wrap the view.
+            alpha *= ScreenGuard.cover(half, (float) Math.sqrt(x * x + y * y + z * z));
+        }
         if (alpha < 0.004f) {
             return;
         }
@@ -430,10 +605,13 @@ public final class FxRenderer {
             if (length > 1.0e-6f && ax * ax + ay * ay + az * az <= rangeSquared) {
                 float near = 1.0f - index / last;
                 float far = 1.0f - (index + 1) / last;
-                float wa = width * near / length;
-                float wb = width * far / length;
-                int colorA = withAlpha(color, alpha * near);
-                int colorB = withAlpha(color, alpha * far);
+                // Close to the camera a ribbon narrows and fades, or a spiral at the muzzle would sweep the view.
+                float keepA = ScreenGuard.near((float) Math.sqrt(ax * ax + ay * ay + az * az));
+                float keepB = ScreenGuard.near((float) Math.sqrt(bx * bx + by * by + bz * bz));
+                float wa = width * near * keepA / length;
+                float wb = width * far * keepB / length;
+                int colorA = withAlpha(color, alpha * near * keepA);
+                int colorB = withAlpha(color, alpha * far * keepB);
                 float va = index / last;
                 float vb = (index + 1) / last;
                 vertex(buffer, ax - sx * wa, ay - sy * wa, az - sz * wa, 0.0f, va, colorA, material, glow, 0, 0, 0.0f);
@@ -463,11 +641,16 @@ public final class FxRenderer {
         float scale = instance.params().scale();
         int color = multiply(flash.color().argbAt(progress), instance.params().tint());
         float half = flash.size().at(progress) * scale * 0.5f;
+        // A flash at the player's own muzzle would otherwise fill the view: it keeps the light a normal one adds.
+        float distance = (float) Math.sqrt(x * x + y * y + z * z);
+        float opacity = (color >>> 24) / 255.0f;
         if (group == Group.LIGHT && halos) {
-            quad(buffer, x, y, z, half * HALO_SIZE, withAlpha(color, (color >>> 24) / 255.0f * HALO_ALPHA),
+            quad(buffer, x, y, z, half * HALO_SIZE,
+                    withAlpha(color, opacity * HALO_ALPHA * ScreenGuard.cover(half * HALO_SIZE, distance)),
                     MATERIAL_ADDITIVE, 100);
         }
-        quad(buffer, x, y, z, half, color, MATERIAL_EMISSIVE, parameter(flash.glow() * 100.0f));
+        quad(buffer, x, y, z, half, withAlpha(color, opacity * ScreenGuard.cover(half, distance)), MATERIAL_EMISSIVE,
+                parameter(flash.glow() * 100.0f));
     }
 
     /** Stand-ins for distortion when it cannot run: faint rings for waves, a faint haze for spheres. */
@@ -491,8 +674,9 @@ public final class FxRenderer {
             float x = instance.x() + distortion.offset(0) * scale - (float) cameraX;
             float y = instance.y() + distortion.offset(1) * scale - (float) cameraY;
             float z = instance.z() + distortion.offset(2) * scale - (float) cameraZ;
-            quad(buffer, x, y, z, ring ? half + distortion.width() * scale * 0.5f : half,
-                    withAlpha(0xFFFFFFFF, alpha), MATERIAL_TRANSLUCENT, 100);
+            float size = ring ? half + distortion.width() * scale * 0.5f : half;
+            float guarded = alpha * ScreenGuard.cover(size, (float) Math.sqrt(x * x + y * y + z * z));
+            quad(buffer, x, y, z, size, withAlpha(0xFFFFFFFF, guarded), MATERIAL_TRANSLUCENT, 100);
         }
     }
 
@@ -530,7 +714,12 @@ public final class FxRenderer {
             return;
         }
         float band = distortion.width() * scale * 0.5f;
+        // A ripple at the player's own muzzle spans the whole view and would bend all of it: keep it a ripple.
+        strength *= ScreenGuard.cover(radius + band, (float) Math.sqrt(x * x + y * y + z * z));
         int power = parameter(strength * 10000.0f);
+        if (power == 0) {
+            return;
+        }
         int noise = Math.round(Math.max(0.0f, Math.min(1.0f, distortion.noise())) * 255.0f);
         int color = 0xFF000000 | (noise << 16);
         // A fixed number per playing effect, so neighbouring distortions shimmer out of step.

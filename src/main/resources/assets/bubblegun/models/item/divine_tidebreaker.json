@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "gui_light": "front",
+  "textures": {
+    "particle": "bubblegun:item/ranger/divine_tidebreaker"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        2.96,
+        -1.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        2.96,
+        -1.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.96,
+        0.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.96,
+        0.0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "gui": {
+      "rotation": [
+        -72.0,
+        45.0,
+        90.0
+      ],
+      "translation": [
+        -2.68,
+        2.103,
+        0.764
+      ],
+      "scale": [
+        0.4965,
+        0.4965,
+        0.4965
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "translation": [
+        -1.433,
+        2.251,
+        0.029
+      ],
+      "scale": [
+        0.289,
+        0.289,
+        0.289
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        -90.0,
+        -45.0,
+        -90.0
+      ],
+      "translation": [
+        2.425,
+        2.011,
+        -0.044
+      ],
+      "scale": [
+        0.4492,
+        0.4492,
+        0.4492
+      ]
+    }
+  }
+}

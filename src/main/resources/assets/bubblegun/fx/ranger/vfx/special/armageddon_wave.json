@@ -1,0 +1,36 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.8, "texture": "vfx/shock", "material": "emissive", "glow": 2.4, "size": [[0, 0.5], [1, 11.0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 1], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.75, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 0.4], [1, 9.0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.08
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.75, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 0.4], [1, 8.0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.16
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.75, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 0.4], [1, 7.0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.24
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.5, 0.8], "texture": "spark", "material": "emissive", "glow": 2.4, "size": [[0, 0.14], [1, 0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "speed": [15.0, 19.0], "direction": "outward", "drag": 1.5},
+      "shape": {"type": "ring", "radius": 0.6, "axis": [0, 1, 0]},
+      "count": 60
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": [0.8, 1.4], "size": [[0, 0.048], [0.25, 0.12], [1, 0.102]], "alpha": [[0, 1], [0.85, 1], [1, 0]], "speed": [3.0, 8.0], "direction": "random", "drag": 3.0, "turbulence": 0.8, "gravity": -0.4, "thickness": 560, "on_death": "ranger/pop"},
+      "count": 30
+    }
+  ],
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 0.5], [1, 12.0]], "strength": [[0, 0.4], [1, 0]], "duration": 0.8, "width": 1.5}],
+  "flash": {"color": [[0, "#FFFFFFFF"], [0.4, "#C0C77DFF"], [1, "#007DF9FF"]], "size": [[0, 2.0], [1, 6.0]], "glow": 3.2, "duration": 0.35},
+  "shake": {"strength": 0.5, "radius": 24, "duration": 0.6},
+  "pulse": {"aberration": 0.4, "vignette": 0.15, "radius": 20, "duration": 0.5}
+}

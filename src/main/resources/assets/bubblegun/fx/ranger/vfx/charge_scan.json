@@ -1,0 +1,12 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.3, "texture": "vfx/lock", "material": "emissive", "glow": 1.5, "size": [[0, 0.75], [1, 0.55]], "color": "#F2FAFF", "alpha": [[0, 0], [0.3, 0.6], [1, 0]], "spin": [360, 360]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.3, "texture": "spark", "material": "emissive", "glow": 1.8, "size": [[0, 0.06], [1, 0]], "color": "#FFFFFF", "orbit": {"radius": 0.4, "speed": 900}},
+      "count": 4
+    }
+  ]
+}

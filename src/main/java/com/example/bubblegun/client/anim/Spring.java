@@ -36,6 +36,16 @@ public final class Spring {
         value += velocity;
     }
 
+    /**
+     * Adds a shove to the speed without moving time on: the next {@link #step} carries it (a recoil kicked between
+     * ticks, say). The same as passing it as {@code push} to that step.
+     */
+    public void shove(float amount) {
+        if (Float.isFinite(amount)) {
+            velocity += amount;
+        }
+    }
+
     /** Keeps the value within {@code -limit..limit} (the speed is kept, so it can still swing back). */
     public void clamp(float limit) {
         value = Math.max(-limit, Math.min(limit, value));

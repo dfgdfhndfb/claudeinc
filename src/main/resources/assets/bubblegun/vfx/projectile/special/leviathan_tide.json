@@ -1,0 +1,25 @@
+{
+  "archetype": "special",
+  "palette": {"core": "#F2FFFE", "shell": "#40E8D8", "accent": "#2A6AD0", "glow": "#9AF4FF", "deep": "#0A1E4A"},
+  "trail": {
+    "length": 1.2,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.1], [1, 0.02]], "color": "core", "fade": 0.4, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.45], [1, 0.04]], "color": "shell", "alpha": 0.55, "fade": 0.5, "material": "additive"},
+      {"kind": "bands", "width": 0.04, "color": "glow", "alpha": 0.8, "fade": 0.45, "count": 2, "radius": 0.3, "twist": 540}
+    ]
+  },
+  "stages": {
+    "begin": [{"at": 0, "fx": "ranger/vfx/special/leviathan_begin"}, {"at": 0, "sound": "tide.bow.leviathan_form", "volume": 1}],
+    "emerge": [{"at": 0, "fx": "ranger/vfx/special/leviathan_emerge"}, {"at": 0, "sound": "tide.bow.leviathan_roar", "volume": 1.2}],
+    "impact": [{"at": 0, "fx": "ranger/vfx/special/leviathan_hit"}, {"at": 0, "sound": "tide.bow.leviathan_pass", "volume": 0.9}],
+    "breath": [{"at": 0, "fx": "ranger/vfx/special/leviathan_breath"}, {"at": 0, "sound": "tide.bow.leviathan_jaws", "volume": 1.1}],
+    "burst": [{"at": 0, "fx": "ranger/vfx/special/leviathan_burst"}, {"at": 0, "sound": "tide.bow.cataclysm_secondary", "volume": 0.9}],
+    "wave": [
+      {"at": 0, "fx": "ranger/vfx/special/leviathan_foam"},
+      {"at": 0, "sound": "tide.bow.leviathan_break", "volume": 1.2},
+      {"at": 0.1, "fx": "ranger/vfx/blast_wave", "scale": 1.6, "strength": 0.8, "tint": "shell"}
+    ],
+    "end": [{"at": 0, "fx": "ranger/vfx/residue_glow", "scale": 1.2, "tint": "shell", "min_quality": "medium"}]
+  }
+}

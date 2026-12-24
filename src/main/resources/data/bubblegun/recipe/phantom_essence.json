@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MGM"
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:phantom_membrane"
+    },
+    "G": {
+      "item": "bubblegun:abyssal_gel"
+    }
+  },
+  "result": {
+    "id": "bubblegun:phantom_essence",
+    "count": 2
+  }
+}

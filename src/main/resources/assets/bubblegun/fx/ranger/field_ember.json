@@ -1,0 +1,58 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 24,
+      "shape": {
+        "type": "ring",
+        "radius": 1.6
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 2.0,
+        "lifetime": [
+          0.5,
+          0.9
+        ],
+        "size": [
+          [
+            0,
+            0.14
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FFF0A0"
+          ],
+          [
+            0.5,
+            "#FF8A2A"
+          ],
+          [
+            1,
+            "#C8281E"
+          ]
+        ],
+        "speed": [
+          0.5,
+          1.5
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "spread": 25,
+        "turbulence": 1.0,
+        "follow": true
+      }
+    }
+  ]
+}

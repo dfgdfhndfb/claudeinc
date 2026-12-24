@@ -9,6 +9,7 @@ import com.example.bubblegun.client.anim.motion.warrior.GauntletsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
 import com.example.bubblegun.client.anim.motion.warrior.QuadrupleReaperMotion;
 import com.example.bubblegun.client.anim.motion.warrior.ScytheMotion;
+import com.example.bubblegun.client.anim.motion.warrior.TidalBreakerMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TitanbreakerAxeMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TwinBladesMotion;
 import com.example.bubblegun.client.anim.motion.warrior.WeaponMotion;
@@ -25,6 +26,7 @@ import com.example.bubblegun.warrior.weapon.EclipseScythe;
 import com.example.bubblegun.warrior.weapon.QuadrupleReaper;
 import com.example.bubblegun.warrior.weapon.RoyalChakrams;
 import com.example.bubblegun.warrior.weapon.SerpentChainblade;
+import com.example.bubblegun.warrior.weapon.TidalBreaker;
 import com.example.bubblegun.warrior.weapon.TitanbreakerAxe;
 import com.example.bubblegun.warrior.weapon.TwinAbyssBlades;
 import com.example.bubblegun.warrior.weapon.WorldsplitterGreatblade;
@@ -49,6 +51,7 @@ public final class WeaponMotions {
             Map.entry(EclipseScythe.SPEC.id(), ScytheMotion.INSTANCE),
             Map.entry(QuadrupleReaper.SPEC.id(), QuadrupleReaperMotion.INSTANCE),
             Map.entry(WorldsplitterGreatblade.SPEC.id(), WorldsplitterMotion.INSTANCE),
+            Map.entry(TidalBreaker.SPEC.id(), TidalBreakerMotion.INSTANCE),
             Map.entry(WhipSpecs.BUBBLE_TAMER.id(), WhipMotion.COMMAND),
             Map.entry(WhipSpecs.SERPENT_LASH.id(), WhipMotion.COIL),
             Map.entry(WhipSpecs.JELLYFISH_TENDRIL.id(), WhipMotion.BLOOM),

@@ -40,6 +40,7 @@ import com.example.bubblegun.client.anim.motion.warrior.GauntletsMotion;
 import com.example.bubblegun.client.anim.motion.warrior.GlaiveMotion;
 import com.example.bubblegun.client.anim.motion.warrior.QuadrupleReaperMotion;
 import com.example.bubblegun.client.anim.motion.warrior.ScytheMotion;
+import com.example.bubblegun.client.anim.motion.warrior.TidalBreakerMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TitanbreakerAxeMotion;
 import com.example.bubblegun.client.anim.motion.warrior.TwinBladesMotion;
 import com.example.bubblegun.client.anim.motion.warrior.WeaponKinematics;
@@ -152,6 +153,8 @@ public final class AnimPreview {
             preview.warriorFirstPerson("dragon_slayer", WarriorSpecs.DRAGON_SLAYER, DragonSlayerMotion.INSTANCE);
             preview.warriorThirdPerson("cataclysm_maul", WarriorSpecs.CATACLYSM_MAUL, CataclysmMaulMotion.INSTANCE);
             preview.warriorFirstPerson("cataclysm_maul", WarriorSpecs.CATACLYSM_MAUL, CataclysmMaulMotion.INSTANCE);
+            preview.warriorThirdPerson("tidal_breaker", WarriorSpecs.TIDAL_BREAKER, TidalBreakerMotion.INSTANCE);
+            preview.warriorFirstPerson("tidal_breaker", WarriorSpecs.TIDAL_BREAKER, TidalBreakerMotion.INSTANCE);
             preview.warriorThirdPerson("titanbreaker_axe", WarriorSpecs.TITANBREAKER_AXE,
                     TitanbreakerAxeMotion.INSTANCE);
             preview.warriorFirstPerson("titanbreaker_axe", WarriorSpecs.TITANBREAKER_AXE,

@@ -141,6 +141,17 @@ public final class FxEngine {
      * @return the playing effect, or null if there is no world, no such effect, or it is too far away to see
      */
     public @Nullable FxInstance spawn(Identifier id, Vec3d position, FxParams params) {
+        return spawn(id, position, params, 1.0f);
+    }
+
+    /**
+     * Plays an effect once, seen from farther than usual: {@code reach} times the quality's range. For set pieces
+     * the size of a landscape (a falling meteor, a singularity), which would otherwise vanish at a distance where
+     * they still fill the sky.
+     *
+     * @return the playing effect, or null if there is no world, no such effect, or it is too far away to see
+     */
+    public @Nullable FxInstance spawn(Identifier id, Vec3d position, FxParams params, float reach) {
         syncWorld(MinecraftClient.getInstance());
         FxEffect effect = lookup(id);
         if (effect == null || world == null || !Double.isFinite(position.x + position.y + position.z)) {
@@ -148,7 +159,7 @@ public final class FxEngine {
         }
         kick(effect, position, params);
         double distance = Math.sqrt(position.squaredDistanceTo(cameraX, cameraY, cameraZ));
-        if (distance > settings.quality().range()) {
+        if (distance > settings.quality().range() * Math.max(1.0f, reach)) {
             return null;
         }
         FxInstance instance = new FxInstance(effect, (float) position.x, (float) position.y, (float) position.z, null,

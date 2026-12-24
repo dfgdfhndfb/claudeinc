@@ -1,5 +1,7 @@
 package com.example.bubblegun.client.geo;
 
+import com.example.bubblegun.client.fx.game.FxAnchors;
+import com.example.bubblegun.client.fx.render.FxFrame;
 import com.example.bubblegun.client.warrior.WarriorWeaponRenderer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -14,7 +16,12 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * An item drawn with a Bedrock model, in every place an item is shown: in the hands in first and third person, in
@@ -24,7 +31,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Held items are animated with their holder's state ({@link GeoStates}), so springs answer the holder's moves;
  * items shown elsewhere stand in their rest pose. The model's origin is the bottom middle of the item's block
- * space, like a creature standing in it.
+ * space, like a creature standing in it. While the world is drawn, the bones the animator names
+ * ({@link GeoArmorRenderer.Animator#anchors}) of an item held in third person are recorded where they were drawn,
+ * for effects to hang on.
  */
 @Environment(EnvType.CLIENT)
 public final class GeoItemRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer {
@@ -33,6 +42,28 @@ public final class GeoItemRenderer implements BuiltinItemRendererRegistry.Dynami
     /** Ground level of a model in model pixels (24 = the ground), lifted to the item block's floor. */
     private static final float GROUND = 24.0f * PIXEL;
 
+    /** Records anchored bones of the held item being drawn as world positions. */
+    private static final class AnchorSink implements GeoRenderer.Anchors {
+        private Set<String> wanted = Set.of();
+        @Nullable
+        private Entity holder;
+        private Vec3d camera = Vec3d.ZERO;
+
+        @Override
+        public boolean wants(String bone) {
+            return wanted.contains(bone);
+        }
+
+        @Override
+        public void anchor(String bone, float x, float y, float z) {
+            if (holder != null) {
+                FxAnchors.record(holder, bone, camera.x + x, camera.y + y, camera.z + z);
+            }
+        }
+    }
+
+    private final AnchorSink sink = new AnchorSink();
+    private final Map<GeoModel, GeoPose> stillPoses = new WeakHashMap<>();
     private final Identifier modelId;
     private final Identifier texture;
     @Nullable
@@ -68,13 +99,38 @@ public final class GeoItemRenderer implements BuiltinItemRendererRegistry.Dynami
             animator.animate(state, living, stack);
             pose = state.pose(MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true));
             animator.adjust(pose, model, living, stack);
+        } else if (animator != null) {
+            pose = stillPose(model);
+            animator.still(pose, model, stack);
+        }
+        GeoRenderer.Detail detail = GeoRenderer.Detail.FULL;
+        if (pose != null && animator != null && !mode.isFirstPerson() && FxFrame.inWorld()) {
+            Set<String> wanted = animator.anchors(stack);
+            if (!wanted.isEmpty()) {
+                sink.wanted = wanted;
+                sink.holder = holder;
+                sink.camera = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+                detail = new GeoRenderer.Detail(0.0f, false, false, sink);
+            }
         }
         matrices.push();
         // Model space has y down and its ground at 24 pixels: stand it on the floor of the item's block space.
         matrices.translate(0.5f, GROUND, 0.5f);
         matrices.scale(1.0f, -1.0f, -1.0f);
-        GeoRenderer.render(model, pose, skin, null, matrices, consumers, light, overlay, 0xFFFFFFFF);
+        GeoRenderer.render(model, pose, skin, null, matrices, consumers, light, overlay, 0xFFFFFFFF, detail);
         matrices.pop();
+        sink.holder = null;
+    }
+
+    /** A pose at rest for an item nobody animates, one per model, reused frame to frame. */
+    private GeoPose stillPose(GeoModel model) {
+        GeoPose pose = stillPoses.get(model);
+        if (pose == null || pose.size() != model.boneCount()) {
+            pose = new GeoPose(model.boneCount());
+            stillPoses.put(model, pose);
+        }
+        pose.reset();
+        return pose;
     }
 
     /** Who holds the item being drawn in a hand, if known. */

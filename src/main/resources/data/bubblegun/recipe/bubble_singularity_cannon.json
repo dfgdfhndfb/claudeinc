@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  K",
+    "MFM",
+    "F  "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:sovereign_core"
+    },
+    "K": {
+      "item": "bubblegun:bubble_singularity_core"
+    },
+    "F": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:bubble_singularity_cannon",
+    "count": 1
+  }
+}

@@ -276,7 +276,7 @@ public final class GeoRenderer {
     private static boolean has(GeoModel model, GeoLayer layer) {
         for (int index = 0; index < model.boneCount(); index++) {
             GeoBone bone = model.bone(index);
-            if (shown[index] && bone.layer() == layer && bone.sphere() == null && !bone.quads().isEmpty()) {
+            if (shown[index] && bone.layer() == layer && bone.sphere() == null && (!bone.quads().isEmpty() || !bone.meshes().isEmpty())) {
                 return true;
             }
         }
@@ -327,6 +327,28 @@ public final class GeoRenderer {
                     }
                     buffer.vertex(POSITION.x(), POSITION.y(), POSITION.z(), color, quad.u(corner), quad.v(corner),
                             vertexOverlay, vertexLight, NORMAL.x(), NORMAL.y(), NORMAL.z());
+                }
+            }
+
+            // Indexed meshes retain per-vertex normals and UV seams, unlike the legacy flat cube quads.
+            for (GeoMesh mesh : bone.meshes()) {
+                for (int triangle = 0; triangle < mesh.triangleCount(); triangle++) {
+                    for (int corner = 0; corner < 3; corner++) {
+                        GeoMesh.Vertex vertex = mesh.vertices().get(mesh.index(triangle * 3 + corner));
+                        normal.transform(vertex.normalX(), vertex.normalY(), vertex.normalZ(), NORMAL);
+                        if (NORMAL.lengthSquared() > 1.0e-12f) NORMAL.normalize();
+                        position.transformPosition(vertex.x() * PIXEL, vertex.y() * PIXEL, vertex.z() * PIXEL, POSITION);
+                        int vertexLight = light;
+                        int vertexOverlay = overlay;
+                        if (lighting == Lighting.FLOW || lighting == Lighting.STEADY) {
+                            int phase = Math.max(0, Math.round(FLOW_ORIGIN
+                                    - (bone.pivotY() + vertex.y()) * FLOW_PER_PIXEL));
+                            vertexLight = phase;
+                            vertexOverlay = lighting == Lighting.FLOW ? 1 : 0;
+                        }
+                        buffer.vertex(POSITION.x(), POSITION.y(), POSITION.z(), color, vertex.u(), vertex.v(),
+                                vertexOverlay, vertexLight, NORMAL.x(), NORMAL.y(), NORMAL.z());
+                    }
                 }
             }
         }

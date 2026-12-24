@@ -1,0 +1,28 @@
+{
+  "archetype": "special",
+  "palette": {"gold": "#FFC84A", "teal": "#3DE0D0", "core": "#FFFFFF", "shell": "#FFC84A", "accent": "#3DE0D0"},
+  "trail": {
+    "length": 0.9,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.08], [1, 0.01]], "color": "core", "fade": 0.4, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.3], [1, 0.02]], "color": "gold", "alpha": 0.6, "fade": 0.5, "material": "additive"},
+      {"kind": "bands", "width": 0.03, "color": "teal", "alpha": 0.9, "fade": 0.45, "count": 2, "radius": 0.2, "twist": 720}
+    ]
+  },
+  "stages": {
+    "begin": [
+      {"at": 0, "sound": "ranger.vfx.special.gate_begin", "volume": 1.1, "pitch": 1},
+      {"at": 0, "fx": "ranger/vfx/special/gate_begin", "repeat": {"every": 0.3, "times": 3}}
+    ],
+    "portal_open": [
+      {"at": 0, "fx": "ranger/vfx/special/gate_portal"},
+      {"at": 0, "sound": "ranger.vfx.special.gate_open", "volume": 0.9, "pitch": 1},
+      {"at": 0.14, "sound": "ranger.vfx.special.gate_pulse", "volume": 0.6, "pitch": 1},
+      {"at": 0.1, "fx": "ranger/vfx/style/celestial_burst", "scale": 0.5, "min_quality": "medium"}
+    ],
+    "end": [
+      {"at": 0, "fx": "ranger/vfx/residue_motes", "scale": 1.2, "tint": "gold", "min_quality": "medium"},
+      {"at": 0, "sound": "ranger.vfx.portal.residue", "volume": 0.5}
+    ]
+  }
+}

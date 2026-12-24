@@ -1,14 +1,17 @@
 package com.example.bubblegun.client;
 
+import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ModBlocks;
 import com.example.bubblegun.ModEntities;
+import com.example.bubblegun.ModItems;
 import com.example.bubblegun.ModParticles;
-import com.example.bubblegun.armor.WarriorArmorTier;
+import com.example.bubblegun.block.SoapyBlocks;
 import com.example.bubblegun.client.accessory.AccessoryBagClient;
-import com.example.bubblegun.client.armor.ArmorDecorFeatureRenderer;
-import com.example.bubblegun.client.armor.ArmorDecorModel;
+import com.example.bubblegun.client.armor.RangerArmorGeo;
 import com.example.bubblegun.client.armor.SummonerArmorFx;
 import com.example.bubblegun.client.armor.SummonerArmorGeo;
+import com.example.bubblegun.client.armor.WarriorArmorFx;
+import com.example.bubblegun.client.armor.WarriorArmorGeo;
 import com.example.bubblegun.client.blower.BlownBubbleEntityRenderer;
 import com.example.bubblegun.client.blower.HeldBubbleRenderer;
 import com.example.bubblegun.client.fx.game.FxClient;
@@ -16,12 +19,16 @@ import com.example.bubblegun.client.geo.GeoResources;
 import com.example.bubblegun.client.geo.GeoStates;
 import com.example.bubblegun.client.mop.MopBackFeatureRenderer;
 import com.example.bubblegun.client.mop.MopClient;
+import com.example.bubblegun.client.ranger.RangerClient;
 import com.example.bubblegun.client.slash.WaveRenderer;
 import com.example.bubblegun.client.slash.WeaponSlashes;
 import com.example.bubblegun.client.summon.MinionRenderers;
 import com.example.bubblegun.client.summoner.SummonerRenderers;
 import com.example.bubblegun.client.summoner.whip.WhipClient;
+import com.example.bubblegun.client.tide.TideClient;
 import com.example.bubblegun.client.ui.Notices;
+import com.example.bubblegun.client.ultimate.UltimateClient;
+import com.example.bubblegun.client.vfx.game.VfxClient;
 import com.example.bubblegun.client.visual.AmbientFx;
 import com.example.bubblegun.client.visual.ArmorFx;
 import com.example.bubblegun.client.visual.BubbleParticleStyles;
@@ -31,23 +38,27 @@ import com.example.bubblegun.client.visual.EquipFx;
 import com.example.bubblegun.client.visual.ImpactRenderer;
 import com.example.bubblegun.client.warrior.WarriorClient;
 import com.example.bubblegun.client.warrior.WeaponWhooshes;
+import com.example.bubblegun.fluid.ModFluids;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.entity.EmptyEntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 
 /**
  * Client-only entrypoint: registers the renderers of the bubbles and the grenade, the see-through
@@ -65,6 +76,7 @@ public final class BubbleGunClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        SmokeTest.register();
         // Bubbles and blobs are drawn as their item sprite (bubble_shot, soap_blob), like a snowball.
         EntityRendererRegistry.register(ModEntities.BUBBLE_PROJECTILE, FlyingItemEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.BIG_BUBBLE,
@@ -76,8 +88,23 @@ public final class BubbleGunClient implements ClientModInitializer {
                 context -> new FlyingItemEntityRenderer<>(context, SOAP_BLOB_RENDER_SCALE, false));
         // The puddle texture is half transparent, so it needs the translucent layer.
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOAP_PUDDLE, RenderLayer.getTranslucent());
+        // Soapy blocks are the vanilla block under a half-transparent soap film.
+        SoapyBlocks.ALL.forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderLayer.getTranslucent()));
+        BlockRenderLayerMap.INSTANCE.putFluids(RenderLayer.getTranslucent(), ModFluids.SOAP_SOLUTION,
+                ModFluids.FLOWING_SOAP_SOLUTION);
+        FluidRenderHandlerRegistry.INSTANCE.register(ModFluids.SOAP_SOLUTION, ModFluids.FLOWING_SOAP_SOLUTION,
+                new SimpleFluidRenderHandler(Identifier.of(BubbleGunMod.MOD_ID, "block/soap_solution_still"),
+                        Identifier.of(BubbleGunMod.MOD_ID, "block/soap_solution_flow"),
+                        Identifier.of(BubbleGunMod.MOD_ID, "block/soap_solution_overlay")));
+        // A soap blob dissolves in still water (ModFluids); say so, since nothing else would tell.
+        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
+            if (stack.isOf(ModItems.SOAP_BLOB)) {
+                lines.add(Text.translatable("tooltip.bubblegun.soap_blob.dissolve").formatted(Formatting.GRAY));
+            }
+        });
         BubbleParticleStyles.register();
         FxClient.register();
+        VfxClient.register();
         CritMarkerHud.register();
         EquipFx.register();
         DropFx.register();
@@ -104,10 +131,9 @@ public final class BubbleGunClient implements ClientModInitializer {
         GeoStates.register();
         SummonerArmorGeo.register();
         SummonerArmorFx.register();
-        for (WarriorArmorTier tier : WarriorArmorTier.values()) {
-            EntityModelLayerRegistry.registerModelLayer(ArmorDecorModel.layer(tier.id()),
-                    () -> ArmorDecorModel.getTexturedModelData("warrior", tier.ordinal()));
-        }
+        WarriorArmorGeo.register();
+        WarriorArmorFx.register();
+        RangerArmorGeo.register();
         MinionRenderers.register();
         SummonerRenderers.register();
         AccessoryBagClient.register();
@@ -115,12 +141,14 @@ public final class BubbleGunClient implements ClientModInitializer {
         HeldBubbleRenderer.register();
         MopClient.register();
         WarriorClient.register();
+        RangerClient.register();
+        UltimateClient.register();
+        TideClient.register();
         WhipClient.register();
         // Every living creature, modded ones included, can be covered with the soap film.
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {
                     addSoapCoat(entityRenderer, registrationHelper);
-                    addArmorDecor(entityRenderer, registrationHelper, context);
                     if (entityRenderer instanceof PlayerEntityRenderer playerRenderer) {
                         registrationHelper.register(new MopBackFeatureRenderer(playerRenderer,
                                 context.getItemRenderer()));
@@ -133,36 +161,5 @@ public final class BubbleGunClient implements ClientModInitializer {
             LivingEntityRenderer<T, M> renderer,
             LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper) {
         registrationHelper.register(new SoapCoatFeatureRenderer<>(renderer));
-    }
-
-    /** Adds the warrior armour's big 3D parts to creature renderers with a biped model. */
-    private static <T extends LivingEntity, M extends EntityModel<T>> void addArmorDecor(
-            LivingEntityRenderer<T, M> renderer,
-            LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper,
-            EntityRendererFactory.Context context) {
-        if (renderer.getModel() instanceof BipedEntityModel<?>) {
-            addBipedArmorDecor(asBipedRenderer(renderer), registrationHelper, context);
-        }
-    }
-
-    /**
-     * The same renderer typed with its biped model. Safe: only called after checking that the model is a
-     * {@link BipedEntityModel}, and a renderer's model is fixed for its whole life.
-     */
-    @SuppressWarnings("unchecked")
-    private static <T extends LivingEntity> LivingEntityRenderer<T, BipedEntityModel<T>> asBipedRenderer(
-            LivingEntityRenderer<T, ?> renderer) {
-        return (LivingEntityRenderer<T, BipedEntityModel<T>>) renderer;
-    }
-
-    /**
-     * Adds the warrior armour's big 3D parts to a biped renderer (summoner armour is drawn whole by its own models,
-     * {@link SummonerArmorGeo}).
-     */
-    private static <T extends LivingEntity> void addBipedArmorDecor(
-            LivingEntityRenderer<T, BipedEntityModel<T>> renderer,
-            LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper,
-            EntityRendererFactory.Context context) {
-        registrationHelper.register(new ArmorDecorFeatureRenderer<>(renderer, context.getModelLoader()));
     }
 }

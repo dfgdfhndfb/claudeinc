@@ -1,0 +1,16 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [0.3, 0.6], "texture": "spark", "material": "emissive", "glow": 2.2, "size": [[0, 0.08], [1, 0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "speed": [0.1, 0.3], "direction": "outward"},
+      "shape": {"type": "cone", "radius": 2.0, "angle": 15.0, "axis": [0, 1, 0]},
+      "mode": "stream",
+      "rate": 5,
+      "duration": 1.5
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [2.0, 3.0], "texture": "vfx/foam", "material": "translucent", "glow": 1.6, "size": [[0, 0.25], [1, 0.35]], "color": [[0, "#FFFFFF"], [0.5, "#EAF4FF"], [1, "#C8D4EC"]], "alpha": [[0, 0.75], [1, 0]], "speed": [0.05, 0.2], "direction": "random", "gravity": 0.3},
+      "shape": {"type": "cone", "radius": 2.0, "angle": 15.0, "axis": [0, 1, 0]},
+      "count": 5
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bubblegun:item/electric_bubble_ammo"
+  }
+}

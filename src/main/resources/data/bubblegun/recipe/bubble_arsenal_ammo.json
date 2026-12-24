@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BMB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "tag": "bubblegun:ranger/base_ammo"
+    },
+    "M": {
+      "item": "minecraft:dispenser"
+    }
+  },
+  "result": {
+    "id": "bubblegun:bubble_arsenal_ammo",
+    "count": 8
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 40,
+      "shape": {
+        "type": "ring",
+        "radius": 0.9,
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 2.0,
+        "lifetime": 0.4,
+        "size": [
+          [
+            0,
+            0.1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#7AB8FF"
+          ],
+          [
+            1,
+            "#9A4BE0"
+          ]
+        ],
+        "speed": [
+          0.1,
+          0.3
+        ],
+        "direction": "random",
+        "follow": true
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 3,
+      "particle": {
+        "type": "sprite",
+        "texture": "ring",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": 0.6,
+        "size": [
+          [
+            0,
+            1.9
+          ],
+          [
+            1,
+            2.1
+          ]
+        ],
+        "color": "#7AB8FF",
+        "alpha": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.9
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "follow": true
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 3,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "translucent",
+        "lifetime": 0.6,
+        "size": [
+          [
+            0,
+            1.4
+          ],
+          [
+            1,
+            1.5
+          ]
+        ],
+        "color": "#2A1060",
+        "alpha": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.7
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "follow": true
+      }
+    }
+  ],
+  "distortions": [
+    {
+      "shape": "sphere",
+      "radius": 0.9,
+      "strength": 0.2,
+      "duration": 0.6,
+      "noise": 0.5,
+      "follow": true,
+      "loop": true
+    }
+  ]
+}

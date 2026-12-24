@@ -2,7 +2,9 @@ package com.example.bubblegun.warrior.weapon;
 
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.warrior.WarriorWeaponItem;
+import com.example.bubblegun.warrior.TideboundArcItem;
 import com.example.bubblegun.warrior.WeaponSounds;
+import com.example.bubblegun.warrior.tide.TidalBreakerItem;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.item.Item;
@@ -47,10 +49,18 @@ public final class WarriorWeapons {
             new WorldsplitterGreatblade(), WeaponSounds.register(WorldsplitterGreatblade.SPEC.id()), Rarity.EPIC,
             20));
 
+    /** One weapon with a blade form and a ranged emitter form, sharing one mastery record. */
+    public static final Item TIDEBOUND_ARC = Registry.register(Registries.ITEM,
+            Identifier.of(BubbleGunMod.MOD_ID, TideboundArcItem.ID), new TideboundArcItem());
+
+    /** The legendary ocean hammer; keeps its Ocean Pressure in the item ({@link TidalBreakerItem}). */
+    public static final Item TIDAL_BREAKER = register(new TidalBreakerItem(TidalBreaker.SPEC, new TidalBreaker(),
+            WeaponSounds.register(TidalBreaker.SPEC.id()), Rarity.EPIC, 15));
+
     /** The warrior weapons, in progression order (see each spec's stage), for the creative tab. */
     public static final List<Item> ALL = List.of(BUBBLEBREAKER_GAUNTLETS, CATACLYSM_MAUL, TITANBREAKER_AXE,
             ROYAL_CHAKRAMS, ABYSSAL_GLAIVE, TWIN_ABYSS_BLADES, SERPENT_CHAINBLADE, ECLIPSE_SCYTHE, DRAGON_SLAYER,
-            QUADRUPLE_REAPER, WORLDSPLITTER_GREATBLADE);
+            QUADRUPLE_REAPER, WORLDSPLITTER_GREATBLADE, TIDAL_BREAKER, TIDEBOUND_ARC);
 
     public static final EntityType<AbyssalCrescentEntity> ABYSSAL_CRESCENT = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(BubbleGunMod.MOD_ID, "abyssal_crescent"),

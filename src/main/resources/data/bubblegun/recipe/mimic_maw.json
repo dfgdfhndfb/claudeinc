@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFK",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "K": {
+      "item": "bubblegun:hydra_essence"
+    },
+    "F": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:mimic_maw",
+    "count": 1
+  }
+}

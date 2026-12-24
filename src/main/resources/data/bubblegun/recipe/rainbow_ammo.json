@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BMB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "tag": "bubblegun:ranger/base_ammo"
+    },
+    "M": {
+      "item": "bubblegun:rainbow_dust"
+    }
+  },
+  "result": {
+    "id": "bubblegun:rainbow_ammo",
+    "count": 8
+  }
+}

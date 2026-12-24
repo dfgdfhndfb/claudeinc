@@ -1,0 +1,128 @@
+{
+  "emitters": [
+    {
+      "mode": "stream",
+      "rate": 10,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": 0.25,
+        "size": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.55
+          ]
+        ],
+        "color": "#FFA040",
+        "alpha": [
+          [
+            0,
+            0.8
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "follow": true
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.3,
+          0.6
+        ],
+        "size": [
+          [
+            0,
+            0.024
+          ],
+          [
+            0.25,
+            0.06
+          ],
+          [
+            1,
+            0.051
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.2,
+          0.6
+        ],
+        "direction": "random",
+        "drag": 3.0,
+        "turbulence": 0.8,
+        "gravity": -0.4,
+        "thickness": 520,
+        "on_death": "ranger/pop",
+        "follow": true
+      },
+      "mode": "stream",
+      "rate": 14
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.2,
+          0.4
+        ],
+        "size": [
+          [
+            0,
+            0.06
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#FFF4C0",
+        "speed": [
+          0.5,
+          1.5
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ],
+        "spread": 50,
+        "follow": true
+      },
+      "mode": "stream",
+      "rate": 12
+    }
+  ]
+}

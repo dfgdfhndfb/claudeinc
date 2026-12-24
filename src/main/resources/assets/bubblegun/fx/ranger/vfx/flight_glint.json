@@ -1,0 +1,8 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.22, "texture": "vfx/star", "material": "emissive", "glow": 2.4, "size": [[0, 0], [0.4, 0.35], [1, 0]], "color": "#FFFFFF", "spin": [-120, 120]},
+      "count": 1
+    }
+  ]
+}

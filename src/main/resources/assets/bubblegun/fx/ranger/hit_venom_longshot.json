@@ -1,0 +1,255 @@
+{
+  "emitters": [
+    {
+      "count": 11,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.12,
+          0.3
+        ],
+        "size": [
+          [
+            0,
+            0.08
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FFFFFF"
+          ],
+          [
+            1,
+            "#7CE05A"
+          ]
+        ],
+        "speed": [
+          3.136,
+          7.84
+        ],
+        "direction": "aim",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ],
+        "spread": 70
+      }
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [
+          0.4,
+          0.9
+        ],
+        "size": [
+          [
+            0,
+            0.024
+          ],
+          [
+            0.25,
+            0.06
+          ],
+          [
+            1,
+            0.051
+          ]
+        ],
+        "alpha": [
+          [
+            0,
+            1
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.8,
+          2.2
+        ],
+        "direction": "random",
+        "drag": 3.0,
+        "turbulence": 0.8,
+        "gravity": -0.4,
+        "color": "#7CE05A",
+        "on_death": "ranger/pop"
+      },
+      "count": 5
+    },
+    {
+      "count": 8,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.2,
+          0.4
+        ],
+        "size": [
+          [
+            0,
+            0.07
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#9A4BE0",
+        "speed": [
+          2.3520000000000003,
+          5.488
+        ],
+        "direction": "random",
+        "drag": 5.0,
+        "spin": [
+          -540,
+          540
+        ]
+      }
+    },
+    {
+      "count": 8,
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "translucent",
+        "lifetime": [
+          0.8,
+          1.4
+        ],
+        "size": [
+          [
+            0,
+            0.17280000000000004
+          ],
+          [
+            0.4,
+            0.43200000000000005
+          ],
+          [
+            1,
+            0.6480000000000001
+          ]
+        ],
+        "color": "#7CE05A",
+        "alpha": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.3,
+          1.0
+        ],
+        "direction": "random",
+        "spread": 0,
+        "drag": 2.5,
+        "gravity": 0.0,
+        "turbulence": 0.5,
+        "spin": [
+          -60,
+          60
+        ]
+      }
+    },
+    {
+      "count": 10,
+      "particle": {
+        "type": "sprite",
+        "texture": "droplet",
+        "material": "translucent",
+        "lifetime": [
+          0.3,
+          0.6
+        ],
+        "size": [
+          [
+            0,
+            0.07
+          ],
+          [
+            1,
+            0.035
+          ]
+        ],
+        "color": "#7CE05A",
+        "alpha": [
+          [
+            0,
+            0.95
+          ],
+          [
+            0.8,
+            0.8
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          1.5,
+          3.5
+        ],
+        "direction": "aim",
+        "spread": 80,
+        "gravity": 9.0,
+        "drag": 1.0,
+        "collide": true,
+        "bounce": 0.3
+      }
+    }
+  ],
+  "flash": {
+    "color": [
+      [
+        0,
+        "#DCFFFFFF"
+      ],
+      [
+        0.4,
+        "#B47CE05A"
+      ],
+      [
+        1,
+        "#007CE05A"
+      ]
+    ],
+    "size": [
+      [
+        0,
+        0.47
+      ],
+      [
+        1,
+        1.254
+      ]
+    ],
+    "glow": 1.95,
+    "duration": 0.12
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "archetype": "special",
+  "palette": {"core": "#FFF4C8", "shell": "#FF8A1E", "accent": "#FF3B1F", "glow": "#FFC23D", "deep": "#5A0E14"},
+  "trail": {
+    "length": 1.4,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.14], [1, 0.02]], "color": "core", "fade": 0.4, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.5], [0.5, 0.6], [1, 0]], "color": "shell", "alpha": 0.7, "fade": 0.6, "material": "additive"},
+      {"kind": "bands", "width": 0.05, "color": "glow", "alpha": 0.9, "fade": 0.5, "count": 3, "radius": 0.22, "twist": 900},
+      {"kind": "sheath", "width": [[0, 0.3], [1, 1]], "color": "deep", "alpha": 0.35, "fade": 1.4, "material": "translucent", "min_quality": "medium"},
+      {"kind": "afterimage", "color": "accent", "alpha": 0.45, "fade": 0.3, "every": 0.04, "min_quality": "high"}
+    ]
+  },
+  "stages": {
+    "begin": [
+      {"at": 0, "sound": "ranger.vfx.special.fuga_gather", "volume": 1, "pitch": 1},
+      {"at": 0, "fx": "ranger/vfx/special/fuga_gather", "repeat": {"every": 0.2, "times": 7}},
+      {"at": 0.1, "fx": "ranger/vfx/special/fuga_rings", "repeat": {"every": 0.35, "times": 4}, "min_quality": "medium"},
+      {"at": 0.35, "fx": "ranger/vfx/prepare_heat", "scale": 0.8, "tint": "glow", "repeat": {"every": 0.5, "times": 3}, "min_quality": "high"},
+      {"at": 0.6, "sound": "ranger.vfx.fire.form", "volume": 0.6, "pitch": 0.8},
+      {"at": 0, "sound": "ranger.vfx.fire.charge", "volume": 0.4, "pitch": 0.765, "repeat": {"every": 0.16, "times": 2}},
+      {"at": 0.42, "sound": "ranger.vfx.fire.charge", "volume": 0.48, "pitch": 0.858, "repeat": {"every": 0.13, "times": 3}},
+      {"at": 0.84, "sound": "ranger.vfx.fire.charge", "volume": 0.56, "pitch": 0.952, "repeat": {"every": 0.1, "times": 3}},
+      {"at": 1.19, "sound": "ranger.vfx.fire.charge", "volume": 0.64, "pitch": 1.045, "repeat": {"every": 0.07, "times": 3}}
+    ],
+    "launch": [
+      {"at": 0, "sound": "ranger.vfx.fire.charge_full", "volume": 0.8, "pitch": 0.8},
+      {"at": 0.02, "fx": "ranger/vfx/special/fuga_launch", "scale_by": "power"},
+      {"at": 0.02, "sound": "ranger.vfx.special.fuga_launch", "volume": 1.4, "pitch": 1},
+      {"at": 0.03, "fx": "ranger/vfx/release_impulse", "scale": 1.4, "tint": "glow", "scale_by": "power"},
+      {"at": 0.03, "fx": "ranger/vfx/release_pulse", "strength": 1, "tint": "glow", "scale_by": "power"},
+      {"at": 0.04, "fx": "ranger/vfx/style/draconic_burst", "scale": 0.9},
+      {"at": 0.08, "sound": "ranger.vfx.special.fuga_whistle", "volume": 0.9, "pitch": 1}
+    ],
+    "impact": [
+      {"at": 0, "fx": "ranger/vfx/special/fuga_core", "scale_by": "power"},
+      {"at": 0, "sound": "ranger.vfx.special.fuga_impact", "volume": 1.5, "pitch": 1},
+      {"at": 0.02, "fx": "ranger/vfx/impact_fire", "scale": 1.8, "scale_by": "power"},
+      {"at": 0.04, "fx": "ranger/vfx/blast_wave", "scale": 1.4, "strength": 1, "tint": "accent"},
+      {"at": 0.06, "fx": "ranger/vfx/blast_fragments", "scale": 1.3, "tint": "glow"},
+      {"at": 0.12, "fx": "ranger/vfx/blast_cloud", "scale": 1.4, "tint": "deep", "min_quality": "medium"}
+    ],
+    "pillar": [
+      {"at": 0, "sound": "ranger.vfx.special.fuga_pillar", "volume": 1.4, "pitch": 1},
+      {"at": 0, "fx": "ranger/vfx/special/fuga_pillar_rise", "scale_by": "power"},
+      {"at": 0.3, "fx": "ranger/vfx/fire_pillar", "scale": 1.6, "scale_by": "power"},
+      {"at": 0.33, "fx": "ranger/vfx/impact_fire", "scale": 1.5},
+      {"at": 0.35, "fx": "ranger/vfx/blast_wave", "scale": 1.2, "strength": 0.8, "tint": "accent"},
+      {"at": 0.35, "sound": "ranger.vfx.fire.explode", "volume": 1.1, "pitch": 0.75},
+      {"at": 0.6, "fx": "ranger/vfx/residue_embers", "scale": 1.4, "min_quality": "medium"}
+    ],
+    "wave": [
+      {"at": 0, "fx": "ranger/vfx/special/fuga_wave", "scale_by": "power"},
+      {"at": 0, "sound": "ranger.vfx.special.fuga_wave", "volume": 1.6, "pitch": 1},
+      {"at": 0.02, "fx": "ranger/vfx/blast_wave", "scale": 2, "strength": 1, "tint": "accent", "scale_by": "power"},
+      {"at": 0.1, "fx": "ranger/vfx/blast_fragments", "scale": 1.6, "tint": "glow"},
+      {"at": 0.3, "fx": "ranger/vfx/special/fuga_burning_bubbles", "scale_by": "power"},
+      {"at": 0.45, "sound": "ranger.vfx.special.fuga_burn", "volume": 1, "pitch": 1},
+      {"at": 1.2, "fx": "ranger/vfx/residue_embers", "scale": 1.6, "repeat": {"every": 0.8, "times": 3}, "min_quality": "medium"}
+    ],
+    "end": [
+      {"at": 0, "fx": "ranger/vfx/residue_embers", "min_quality": "medium"},
+      {"at": 0, "sound": "ranger.vfx.fire.residue", "volume": 0.5, "pitch": 0.85}
+    ]
+  }
+}

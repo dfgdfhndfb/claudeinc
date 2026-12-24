@@ -20,7 +20,12 @@
     "client.ItemEntityRendererMixin",
     "client.HandledScreenMixin",
     "client.TooltipBackgroundRendererMixin",
-    "client.BossBarHudMixin"
+    "client.BossBarHudMixin",
+    "client.MouseMixin",
+    "client.CameraMixin",
+    "client.KeyboardInputMixin",
+    "client.InGameHudMixin",
+    "client.EntityLookMixin"
   ],
   "injectors": {
     "defaultRequire": 1

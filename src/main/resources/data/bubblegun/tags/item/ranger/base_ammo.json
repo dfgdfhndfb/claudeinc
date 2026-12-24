@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "bubblegun:foam_arrow",
+    "bubblegun:reinforced_bolt",
+    "bubblegun:standard_bubble_ammo",
+    "bubblegun:dense_pearl_round"
+  ]
+}

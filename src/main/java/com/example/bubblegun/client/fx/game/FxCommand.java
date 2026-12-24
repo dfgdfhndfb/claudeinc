@@ -4,6 +4,8 @@ import com.example.bubblegun.client.fx.FxParams;
 import com.example.bubblegun.client.fx.FxQuality;
 import com.example.bubblegun.client.fx.FxSettings;
 import com.example.bubblegun.client.fx.render.FxCompat;
+import com.example.bubblegun.client.vfx.game.VfxDirector;
+import com.example.bubblegun.client.vfx.game.VfxOverlay;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -33,7 +35,7 @@ import java.util.function.UnaryOperator;
  *   <li>{@code aura <effect>} / {@code aura off}: wears an effect as an aura (it comes back after respawning);</li>
  *   <li>{@code shake [strength]}: shakes the camera;</li>
  *   <li>{@code quality low|medium|high|ultra}, {@code toggle bloom|distortion|particles|shake|fov|pulses};</li>
- *   <li>{@code list}, {@code stats}.</li>
+ *   <li>{@code list}, {@code stats}, {@code overlay} (the profiling overlay).</li>
  * </ul>
  * Settings changed here are saved to {@code config/bubblegun-fx.json}.
  */
@@ -96,7 +98,12 @@ public final class FxCommand {
                 .then(quality)
                 .then(toggle)
                 .then(ClientCommandManager.literal("list").executes(FxCommand::list))
-                .then(ClientCommandManager.literal("stats").executes(FxCommand::stats)));
+                .then(ClientCommandManager.literal("stats").executes(FxCommand::stats))
+                .then(ClientCommandManager.literal("overlay").executes(context -> {
+                    context.getSource().sendFeedback(Text.translatable(VfxOverlay.toggle()
+                            ? "command.bubblegun.fx.overlay_on" : "command.bubblegun.fx.overlay_off"));
+                    return 1;
+                })));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> switchFor(
@@ -169,6 +176,8 @@ public final class FxCommand {
                 FxClient.postProcessingState()));
         context.getSource().sendFeedback(Text.translatable("command.bubblegun.fx.settings",
                 describe(engine.settings())));
+        context.getSource().sendFeedback(Text.translatable("command.bubblegun.fx.vfx_stats",
+                VfxDirector.get().describe()));
         return 1;
     }
 

@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "gui_light": "front",
+  "textures": {
+    "particle": "bubblegun:item/ranger/draconic_cataclysm"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        3.28,
+        -1.0
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        3.28,
+        -1.0
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.8,
+        0.0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.8,
+        0.0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "gui": {
+      "rotation": [
+        -72.0,
+        58.0,
+        90.0
+      ],
+      "translation": [
+        -3.388,
+        2.115,
+        -0.1
+      ],
+      "scale": [
+        0.6964,
+        0.6964,
+        0.6964
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "translation": [
+        -1.003,
+        2.459,
+        0.0
+      ],
+      "scale": [
+        0.3823,
+        0.3823,
+        0.3823
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        -90.0,
+        -58.0,
+        -90.0
+      ],
+      "translation": [
+        3.219,
+        2.0,
+        0.0
+      ],
+      "scale": [
+        0.6616,
+        0.6616,
+        0.6616
+      ]
+    }
+  }
+}

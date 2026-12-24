@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  K",
+    "MFM",
+    "F  "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:redstone_block"
+    },
+    "K": {
+      "item": "minecraft:spyglass"
+    },
+    "F": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:bubble_rail",
+    "count": 1
+  }
+}

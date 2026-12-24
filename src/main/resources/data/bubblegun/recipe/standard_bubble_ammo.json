@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "KCK"
+  ],
+  "key": {
+    "K": {
+      "item": "minecraft:copper_ingot"
+    },
+    "C": {
+      "item": "bubblegun:bubble_crystal"
+    }
+  },
+  "result": {
+    "id": "bubblegun:standard_bubble_ammo",
+    "count": 24
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "emitters": [
+    {
+      "count": 28,
+      "shape": {
+        "type": "sphere",
+        "radius": 2.5,
+        "surface": true
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "emissive",
+        "glow": 1.6,
+        "lifetime": 0.6,
+        "size": [
+          [
+            0,
+            0.12
+          ],
+          [
+            1,
+            0.03
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#C8C0FF"
+          ],
+          [
+            1,
+            "#6A5CF0"
+          ]
+        ],
+        "speed": [
+          4.0,
+          4.5
+        ],
+        "direction": "outward",
+        "speed_over_life": [
+          [
+            0,
+            -1
+          ],
+          [
+            1,
+            -1
+          ]
+        ]
+      }
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "sprite",
+        "texture": "ring",
+        "material": "emissive",
+        "glow": 1.4,
+        "lifetime": 0.6,
+        "size": [
+          [
+            0,
+            2.5
+          ],
+          [
+            1,
+            2.5
+          ]
+        ],
+        "color": "#6A5CF0",
+        "alpha": [
+          [
+            0,
+            0.7
+          ],
+          [
+            0.6,
+            0.35
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  ],
+  "distortions": [
+    {
+      "shape": "sphere",
+      "radius": [
+        [
+          0,
+          2.0
+        ],
+        [
+          1,
+          0.3
+        ]
+      ],
+      "strength": [
+        [
+          0,
+          0.1
+        ],
+        [
+          0.7,
+          0.3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "duration": 0.7,
+      "noise": 0.4
+    }
+  ]
+}

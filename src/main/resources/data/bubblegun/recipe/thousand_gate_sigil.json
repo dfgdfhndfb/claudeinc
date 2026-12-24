@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RNR",
+    "ASA",
+    "RHR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:ender_pearl"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "S": {
+      "item": "bubblegun:sovereign_core"
+    },
+    "H": {
+      "item": "minecraft:ender_eye"
+    }
+  },
+  "result": {
+    "id": "bubblegun:thousand_gate_sigil",
+    "count": 1
+  }
+}

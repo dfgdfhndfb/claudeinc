@@ -48,6 +48,13 @@ public final class GeoArmorRenderer implements ArmorRenderer {
         }
 
         /**
+         * Poses an item nobody animates (in the inventory, a frame, on the ground): {@code pose} starts at rest and
+         * may hide bones that are only shown by animations. Does nothing by default.
+         */
+        default void still(GeoPose pose, GeoModel model, ItemStack stack) {
+        }
+
+        /**
          * The bones whose drawn positions are recorded for effects to hang on ({@code BubbleFX.attachAura} with a
          * bone); none by default.
          */

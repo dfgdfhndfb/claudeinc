@@ -81,9 +81,27 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
         boolean away(LivingEntity holder, boolean offHand);
     }
 
+    /**
+     * Draws a weapon's detailed, animated model in place of its box model (the box model is still its silhouette for
+     * swing ghosts): the Tidal Breaker's geo model, with its own animations and Ocean Pressure gauge.
+     */
+    @FunctionalInterface
+    public interface Detailed {
+
+        /**
+         * Draws the weapon with its grip at the matrices' origin, along -z (the box models' space).
+         *
+         * @param holder who holds it, or null where it is not held (inventory, item frame, ground)
+         */
+        void draw(@Nullable LivingEntity holder, ItemStack stack, MatrixStack matrices,
+                  VertexConsumerProvider consumers, int light, float tickDelta);
+    }
+
     private final Look main;
     @Nullable
     private final Look off;
+    @Nullable
+    private Detailed detailed;
     @Nullable
     private AwayCheck awayCheck;
     @Nullable
@@ -114,6 +132,16 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
     public WarriorWeaponRenderer(Look look, @Nullable Look off) {
         this.main = look;
         this.off = off;
+    }
+
+    /**
+     * Makes the weapon (a single one) drawn by {@code drawer} everywhere instead of its box model.
+     *
+     * @return this renderer
+     */
+    public WarriorWeaponRenderer detailed(Detailed drawer) {
+        this.detailed = drawer;
+        return this;
     }
 
     /**
@@ -198,7 +226,12 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
             }
             Look shown = iconLook != null ? iconLook : main;
             showDiagonally(matrices, mode, shown, false);
-            WarriorModels.draw(shown.id(), matrices, consumers, light, overlay);
+            if (detailed != null && shown == main) {
+                detailed.draw(null, stack, matrices, consumers, light,
+                        MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true));
+            } else {
+                WarriorModels.draw(shown.id(), matrices, consumers, light, overlay);
+            }
             matrices.pop();
             return;
         }
@@ -233,6 +266,8 @@ public final class WarriorWeaponRenderer implements BuiltinItemRendererRegistry.
             matrices.multiply(RotationAxis.POSITIVE_Z.rotation(age * floatSpin));
             WarriorModels.draw(look.id(), matrices, consumers, light, overlay);
             matrices.pop();
+        } else if (detailed != null && look == main) {
+            detailed.draw(holder, stack, matrices, consumers, light, tickDelta);
         } else {
             WarriorModels.draw(look.id(), matrices, consumers, light, overlay);
         }

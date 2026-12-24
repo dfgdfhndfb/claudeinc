@@ -1,0 +1,54 @@
+{
+  "archetype": "special",
+  "palette": {"blue": "#3D7BFF", "red": "#FF3D6E", "core": "#FFFFFF", "shell": "#B04DFF", "accent": "#E0C8FF", "glow": "#D8A8FF"},
+  "trail": {
+    "length": 1.6,
+    "layers": [
+      {"kind": "core", "width": [[0, 0.12], [1, 0.03]], "color": "core", "fade": 0.6, "material": "emissive"},
+      {"kind": "sheath", "width": [[0, 0.55], [1, 0.05]], "color": "shell", "alpha": 0.7, "fade": 0.7, "material": "additive"},
+      {"kind": "bands", "width": 0.05, "color": "blue", "alpha": 0.9, "fade": 0.6, "count": 1, "radius": 0.3, "twist": 1080},
+      {"kind": "bands", "width": 0.05, "color": "red", "alpha": 0.9, "fade": 0.6, "count": 1, "radius": 0.3, "twist": -1080},
+      {"kind": "bands", "width": 0.03, "color": "rainbow", "alpha": 0.85, "fade": 0.8, "count": 2, "radius": 0.45, "twist": 600, "min_quality": "medium"},
+      {"kind": "afterimage", "color": "shell", "alpha": 0.4, "fade": 0.25, "every": 0.03, "min_quality": "high"}
+    ]
+  },
+  "stages": {
+    "begin": [
+      {"at": 0, "sound": "ranger.vfx.special.purple_blue", "volume": 1, "pitch": 1},
+      {"at": 0.05, "sound": "ranger.vfx.special.purple_red", "volume": 0.9, "pitch": 1},
+      {"at": 0, "fx": "ranger/vfx/special/purple_core", "tint": "blue", "repeat": {"every": 0.25, "times": 6}},
+      {"at": 0.12, "fx": "ranger/vfx/special/purple_core", "tint": "red", "repeat": {"every": 0.25, "times": 6}},
+      {"at": 0.6, "fx": "ranger/vfx/charge_distort", "scale": 1.4, "repeat": {"every": 0.3, "times": 3}, "min_quality": "high"},
+      {"at": 1.2, "sound": "ranger.vfx.space.charge_full", "volume": 0.7, "pitch": 1.1},
+      {"at": 0, "sound": "ranger.vfx.space.charge", "volume": 0.4, "pitch": 0.99, "repeat": {"every": 0.171, "times": 2}},
+      {"at": 0.45, "sound": "ranger.vfx.space.charge", "volume": 0.48, "pitch": 1.111, "repeat": {"every": 0.139, "times": 3}},
+      {"at": 0.9, "sound": "ranger.vfx.space.charge", "volume": 0.56, "pitch": 1.232, "repeat": {"every": 0.107, "times": 3}},
+      {"at": 1.275, "sound": "ranger.vfx.space.charge", "volume": 0.64, "pitch": 1.353, "repeat": {"every": 0.075, "times": 3}}
+    ],
+    "merge": [
+      {"at": 0, "fx": "ranger/vfx/special/purple_merge"},
+      {"at": 0, "sound": "ranger.vfx.special.purple_merge", "volume": 1.5, "pitch": 1},
+      {"at": 0.05, "fx": "ranger/vfx/impact_rainbow", "scale": 1.4},
+      {"at": 0.08, "fx": "ranger/vfx/release_impulse", "scale": 1.6, "tint": "shell"}
+    ],
+    "launch": [
+      {"at": 0, "fx": "ranger/vfx/special/purple_launch"},
+      {"at": 0, "sound": "ranger.vfx.special.purple_launch", "volume": 1.4, "pitch": 1},
+      {"at": 0.02, "fx": "ranger/vfx/release_pulse", "strength": 1, "tint": "shell"}
+    ],
+    "impact": [
+      {"at": 0, "fx": "ranger/vfx/pierce_flash", "scale": 1.6, "tint": "shell"},
+      {"at": 0.02, "fx": "ranger/vfx/impact_rainbow", "scale": 0.8},
+      {"at": 0, "sound": "ranger.vfx.space.impact", "volume": 1.1, "pitch": 1.1}
+    ],
+    "wave": [
+      {"at": 0, "fx": "ranger/vfx/special/purple_wave"},
+      {"at": 0, "sound": "ranger.vfx.special.purple_wave", "volume": 1.6, "pitch": 1},
+      {"at": 0.04, "fx": "ranger/vfx/blast_wave", "scale": 1.4, "strength": 1, "tint": "shell"},
+      {"at": 0.06, "fx": "ranger/vfx/impact_rainbow", "scale": 1.8},
+      {"at": 0.3, "fx": "ranger/vfx/residue_motes", "scale": 1.6, "tint": "rainbow", "min_quality": "medium"},
+      {"at": 0.3, "sound": "ranger.vfx.space.residue", "volume": 0.6, "pitch": 1.1}
+    ],
+    "end": [{"at": 0, "fx": "ranger/vfx/residue_glow", "scale": 1.2, "tint": "shell", "min_quality": "medium"}]
+  }
+}

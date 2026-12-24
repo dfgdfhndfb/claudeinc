@@ -238,6 +238,27 @@ public final class SoapPuddles {
     }
 
     /**
+     * Wets one floor cell, if it is empty air above ground soap can lie on: a cell of a spreading spill.
+     *
+     * @param thin whether it is at the spill's edge (scattered droplets)
+     * @return whether a puddle cell was placed
+     */
+    public static boolean placeFloor(ServerWorld world, BlockPos cell, boolean thin) {
+        return place(world, cell, ModBlocks.SOAP_PUDDLE.stateFor(Direction.DOWN, thin));
+    }
+
+    /**
+     * Whether soap could lie in the cell: empty air (or soap already) above ground a floor puddle can rest on.
+     */
+    public static boolean isFloorCell(ServerWorld world, BlockPos cell) {
+        BlockState state = world.getBlockState(cell);
+        if (state.isOf(ModBlocks.SOAP_PUDDLE)) {
+            return true;
+        }
+        return state.isAir() && ModBlocks.SOAP_PUDDLE.stateFor(Direction.DOWN).canPlaceAt(world, cell);
+    }
+
+    /**
      * Places {@code state} if the cell is empty air and the state can stay there, joined to the puddles
      * already around it (they join back through the neighbour updates the placement sends).
      */

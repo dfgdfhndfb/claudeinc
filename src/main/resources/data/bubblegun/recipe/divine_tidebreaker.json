@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " MS",
+    "KFS",
+    " MS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "M": {
+      "item": "bubblegun:sovereign_core"
+    },
+    "K": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "F": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "id": "bubblegun:divine_tidebreaker",
+    "count": 1
+  }
+}

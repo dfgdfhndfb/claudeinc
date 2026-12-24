@@ -79,6 +79,8 @@ public final class SummonerRenderers {
                 true, 1.0f, 0.5f);
         creature(WildCreatures.BUBBLE_MIMIC, "bubble_mimic", BubbleMimicMotion.SPEC, BubbleMimicMotion::pose,
                 true, 1.4f, 0.7f);
+        // Tidefish uses the indexed polygon mesh renderer; no ModelPart layer is registered.
+        EntityRendererRegistry.register(WildCreatures.TIDEFISH, TidefishMeshRenderer::new);
         EntityRendererRegistry.register(SummonerEntities.MINION_PROJECTILE,
                 context -> new FlyingItemEntityRenderer<>(context, SHOT_SCALE, true));
     }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " MS",
+    "KFS",
+    " MS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "M": {
+      "item": "bubblegun:abyssal_gel"
+    },
+    "K": {
+      "item": "minecraft:echo_shard"
+    },
+    "F": {
+      "item": "bubblegun:abyssal_chain"
+    }
+  },
+  "result": {
+    "id": "bubblegun:abyssal_eclipse_bow",
+    "count": 1
+  }
+}

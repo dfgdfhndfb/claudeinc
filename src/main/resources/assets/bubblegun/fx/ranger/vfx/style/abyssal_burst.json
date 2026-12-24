@@ -1,0 +1,21 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [0.4, 0.8], "texture": "vfx/swirl", "material": "emissive", "glow": 2.0, "size": [[0, 0.14], [0.6, 0.112], [1, 0]], "color": [[0, "#E0C8FF"], [0.4, "#9A4BE0"], [1, "#2A1060"]], "alpha": [[0, 0.95], [0.8, 0.8], [1, 0]], "speed": [1.0, 3.0], "direction": "random", "drag": 2.0, "turbulence": 1.0, "spin": [-240, 240]},
+      "count": 12
+    },
+    {
+      "count": 12,
+      "particle": {"type": "sprite", "texture": "spark", "material": "emissive", "glow": 1.8, "lifetime": [0.12, 0.3], "size": [[0, 0.07], [1, 0]], "color": [[0, "#E0C8FF"], [1, "#9A4BE0"]], "speed": [3.0, 7.0], "direction": "aim", "drag": 5.0, "spin": [-540, 540], "spread": 55}
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.2, "texture": "soft", "material": "emissive", "glow": 2.0, "size": [[0, 0.3], [1, 0.8]], "color": "#9A4BE0", "alpha": [[0, 0.6], [1, 0]]},
+      "count": 1
+    },
+    {
+      "count": 3,
+      "particle": {"type": "sprite", "texture": "soft", "material": "translucent", "lifetime": [0.6, 1.0], "size": [[0, 0.14], [0.4, 0.35], [1, 0.525]], "color": "#2A1060", "alpha": [[0, 0.35], [1, 0]], "speed": [0.4, 1.2], "direction": "random", "spread": 0, "drag": 2.5, "gravity": -0.3, "turbulence": 0.5, "spin": [-60, 60]}
+    }
+  ],
+  "distortions": [{"shape": "sphere", "radius": [[0, 0.3], [1, 0.9]], "strength": [[0, 0.1], [1, 0]], "duration": 0.3, "noise": 0.5}]
+}

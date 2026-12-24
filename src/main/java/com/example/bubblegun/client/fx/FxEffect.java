@@ -87,7 +87,12 @@ public record FxEffect(String id, List<Emitter> emitters, List<Distortion> disto
         /** Along {@code vector} (then spread). */
         VECTOR,
         /** Any direction. */
-        RANDOM
+        RANDOM,
+        /**
+         * Along the direction the effect was aimed ({@link FxParams#withDirection}: a muzzle's line of fire, the way
+         * a shot struck), then spread; outward when it was not aimed.
+         */
+        AIM
     }
 
     /** The shape a distortion bends the air in. */

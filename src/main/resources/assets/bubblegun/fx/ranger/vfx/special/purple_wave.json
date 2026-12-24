@@ -1,0 +1,20 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.6, "texture": "vfx/shock", "material": "emissive", "glow": 2.2, "size": [[0, 0.4], [1, 7.0]], "color": "#B04DFF", "alpha": [[0, 1], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.6, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 0.3], [1, 6.0]], "color": [[0, "#FF7A9A"], [0.2, "#FFC46A"], [0.4, "#F4F47A"], [0.6, "#7AF0A0"], [0.8, "#7AB8FF"], [1, "#C88CFF"]], "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.06
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.4, 0.7], "texture": "spark", "material": "emissive", "glow": 2.4, "size": [[0, 0.12], [1, 0]], "color": [[0, "#3D7BFF"], [0.5, "#B04DFF"], [1, "#FF3D6E"]], "speed": [12.0, 16.0], "direction": "outward", "drag": 2.0},
+      "shape": {"type": "ring", "radius": 0.5, "axis": [0, 1, 0]},
+      "count": 50
+    }
+  ],
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 0.4], [1, 7.0]], "strength": [[0, 0.35], [1, 0]], "duration": 0.6, "width": 1.2}],
+  "shake": {"strength": 0.4, "radius": 14, "duration": 0.45}
+}

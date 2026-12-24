@@ -1,0 +1,16 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": [1.2, 1.6], "texture": "soft", "material": "translucent", "glow": 1.6, "size": [[0, 1.0], [1, 2.4]], "color": [[0, "#9AF4FF"], [0.3, "#40E8D8"], [0.55, "#B49CFF"], [0.8, "#FF9FE0"], [1, "#FFE6A0"]], "alpha": [[0, 0], [0.3, 0.25], [1, 0]]},
+      "shape": {"type": "cone", "radius": 4.5, "angle": 12.0, "axis": [0, 1, 0]},
+      "count": 6
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.8, "texture": "ultimate/orb", "material": "emissive", "glow": 1.8, "size": [[0, 0.056], [0.6, 0.14], [1, 0]], "color": [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.55, "#40E8D8"], [1, "#1E5AB0"]], "speed": [9.0, 10.0], "direction": "outward", "speed_over_life": [[0, -1], [1, -1]]},
+      "shape": {"type": "sphere", "radius": 8.0, "surface": true},
+      "mode": "stream",
+      "rate": 36,
+      "duration": 0.4
+    }
+  ]
+}

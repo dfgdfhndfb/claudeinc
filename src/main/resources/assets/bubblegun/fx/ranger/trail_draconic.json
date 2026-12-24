@@ -1,0 +1,139 @@
+{
+  "emitters": [
+    {
+      "count": 1,
+      "particle": {
+        "type": "ribbon",
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 2.0,
+        "lifetime": 30.0,
+        "follow": true,
+        "ribbon": {
+          "length": 22,
+          "width": 0.22
+        },
+        "color": [
+          [
+            0,
+            "#FFF0A0"
+          ],
+          [
+            0.5,
+            "#FF5A2A"
+          ],
+          [
+            1,
+            "#8A1020"
+          ]
+        ],
+        "alpha": 0.85
+      }
+    },
+    {
+      "mode": "stream",
+      "rate": 40,
+      "shape": {
+        "type": "sphere",
+        "radius": 0.2
+      },
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 2.2,
+        "lifetime": [
+          0.3,
+          0.7
+        ],
+        "size": [
+          [
+            0,
+            0.16
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FFF0A0"
+          ],
+          [
+            0.5,
+            "#FF5A2A"
+          ],
+          [
+            1,
+            "#8A1020"
+          ]
+        ],
+        "speed": [
+          0.5,
+          2.0
+        ],
+        "direction": "random",
+        "gravity": -2.0,
+        "drag": 2.0,
+        "turbulence": 1.5
+      }
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "texture": "soft",
+        "material": "translucent",
+        "lifetime": [
+          0.6,
+          1.1
+        ],
+        "size": [
+          [
+            0,
+            0.12
+          ],
+          [
+            0.4,
+            0.3
+          ],
+          [
+            1,
+            0.44999999999999996
+          ]
+        ],
+        "color": "#3A1A18",
+        "alpha": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "speed": [
+          0.1,
+          0.4
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "spread": 25,
+        "drag": 2.5,
+        "gravity": -0.8,
+        "turbulence": 0.5,
+        "spin": [
+          -60,
+          60
+        ]
+      },
+      "mode": "stream",
+      "rate": 10
+    }
+  ]
+}

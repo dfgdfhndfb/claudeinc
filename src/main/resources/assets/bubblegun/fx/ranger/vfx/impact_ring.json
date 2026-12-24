@@ -1,0 +1,9 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.3, "texture": "vfx/shock", "material": "emissive", "glow": 1.7, "size": [[0, 0.2], [1, 1.8]], "color": "#F2FAFF", "alpha": [[0, 0.9], [0.6, 0.4], [1, 0]]},
+      "count": 1
+    }
+  ],
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 0.2], [1, 1.8]], "strength": [[0, 0.15], [0.5, 0.08], [1, 0]], "duration": 0.3, "width": 0.5}]
+}

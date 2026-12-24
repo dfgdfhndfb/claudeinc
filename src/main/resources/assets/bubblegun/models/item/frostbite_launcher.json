@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "gui_light": "front",
+  "textures": {
+    "particle": "bubblegun:item/ranger/frostbite_launcher"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        3.28,
+        -1.0
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -180.0,
+        0.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        3.28,
+        -1.0
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.8,
+        0.0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -180.0,
+        -5.0,
+        -180.0
+      ],
+      "translation": [
+        0.0,
+        4.8,
+        0.0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "gui": {
+      "rotation": [
+        -72.0,
+        58.0,
+        90.0
+      ],
+      "translation": [
+        -3.469,
+        3.322,
+        -0.001
+      ],
+      "scale": [
+        0.8905,
+        0.8905,
+        0.8905
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "translation": [
+        -0.563,
+        3.903,
+        0.0
+      ],
+      "scale": [
+        0.4968,
+        0.4968,
+        0.4968
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        -90.0,
+        -58.0,
+        -90.0
+      ],
+      "translation": [
+        3.295,
+        3.792,
+        0.0
+      ],
+      "scale": [
+        0.846,
+        0.846,
+        0.846
+      ]
+    }
+  }
+}

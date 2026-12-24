@@ -13,10 +13,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Gives every player the mod's attributes: the summoner class ones (minion slots, summon damage, minion
- * multipliers) and the
- * bubble blower ones (bubble size, lifetime, shimmer, steering) and the soap weapon ones (soap saving,
- * thrust reach); and lets warrior blocks and the summoner's Sacrificial Bubble soften blows.
+ * Gives every player the mod's attributes: the summoner ones (minion slots, summon damage, minion multipliers), the
+ * bubble blower ones (bubble size, lifetime, shimmer, steering), the soap weapon ones (soap saving, thrust reach)
+ * and the ranger ones (ranged damage, crit chance, projectile velocity, reload and draw speed, accuracy,
+ * penetration, ammo efficiency, special ammo and charged shot damage); and lets warrior blocks and the summoner's
+ * Sacrificial Bubble soften blows.
  */
 @Mixin(PlayerEntity.class)
 public abstract class PlayerEntityMixin {
@@ -49,6 +50,16 @@ public abstract class PlayerEntityMixin {
                 .add(ModAttributes.BUBBLE_SHIMMER)
                 .add(ModAttributes.BUBBLE_STEERING)
                 .add(ModAttributes.SOAP_SAVING)
-                .add(ModAttributes.THRUST_REACH);
+                .add(ModAttributes.THRUST_REACH)
+                .add(ModAttributes.RANGED_DAMAGE)
+                .add(ModAttributes.RANGED_CRIT_CHANCE)
+                .add(ModAttributes.PROJECTILE_VELOCITY)
+                .add(ModAttributes.RELOAD_SPEED)
+                .add(ModAttributes.DRAW_SPEED)
+                .add(ModAttributes.ACCURACY)
+                .add(ModAttributes.PROJECTILE_PENETRATION)
+                .add(ModAttributes.AMMO_EFFICIENCY)
+                .add(ModAttributes.SPECIAL_AMMO_DAMAGE)
+                .add(ModAttributes.CHARGED_SHOT_DAMAGE);
     }
 }

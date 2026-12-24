@@ -27,7 +27,7 @@ import java.util.Map;
 @Environment(EnvType.CLIENT)
 public final class WarriorModels {
 
-    private static final List<String> GROUPS = List.of("body", "glass", "glow");
+    private static final List<String> GROUPS = List.of("body", "glass", "glow", "blade", "gun");
     private static final Map<String, ModelPart> MODELS = new HashMap<>();
 
     private WarriorModels() {
@@ -62,7 +62,46 @@ public final class WarriorModels {
                 "/assets/" + BubbleGunMod.MOD_ID + "/item_models/" + key + ".json", GROUPS, 0).createModel());
     }
 
+    /** Draws the Tidebound Arc with only the active weapon assembly exposed. */
+    public static void drawArc(net.minecraft.item.ItemStack stack, MatrixStack matrices,
+                               VertexConsumerProvider consumers, int light, int overlay, float tickDelta) {
+        ModelPart parts = model("tidebound_arc");
+        boolean ranged = stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                net.minecraft.component.type.NbtComponent.DEFAULT).getNbt().getBoolean("TideboundArcRanged");
+        parts.getChild("body").render(matrices, consumers.getBuffer(
+                RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
+        parts.getChild("glass").render(matrices, consumers.getBuffer(
+                RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
+        ModelPart assembly = parts.getChild(ranged ? "gun" : "blade");
+        float progress = 1.0f;
+        if (net.minecraft.client.MinecraftClient.getInstance().world != null) {
+            long changedAt = stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                    net.minecraft.component.type.NbtComponent.DEFAULT).getNbt()
+                    .getLong(com.example.bubblegun.warrior.TideboundArcItem.TRANSITION_KEY);
+            long now = net.minecraft.client.MinecraftClient.getInstance().world.getTime();
+            if (changedAt > 0L && now >= changedAt && now - changedAt < 9L) {
+                progress = net.minecraft.util.math.MathHelper.clamp(((now - changedAt) + tickDelta) / 9.0f,
+                        0.0f, 1.0f);
+            }
+        }
+        matrices.push();
+        if (progress < 1.0f) {
+            float eased = progress * progress * (3.0f - 2.0f * progress);
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(
+                    (ranged ? -1.0f : 1.0f) * (1.0f - eased) * 68.0f));
+            float scale = 0.35f + 0.65f * eased;
+            matrices.scale(scale, scale, scale);
+        }
+        assembly.render(matrices, consumers.getBuffer(
+                RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
+        matrices.pop();
+        int glow = VisualConfig.get().glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
+        parts.getChild("glow").render(matrices, consumers.getBuffer(
+                RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), glow, overlay);
+    }
+
     private static Identifier texture(String id) {
-        return Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + id + "_model.png");
+        String textureId = id;
+        return Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + textureId + "_model.png");
     }
 }

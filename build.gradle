@@ -46,3 +46,17 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+loom {
+    runs {
+        // CI start-up check: the client loads every resource, reaches the title screen and quits (SmokeTest).
+        smokeClient {
+            client()
+            name = "Smoke client"
+            vmArg "-Dbubblegun.smokeTest=true"
+            vmArg "-Dbubblegun.smokeWorld=true"
+            runDir = "run-smoke"
+            ideConfigGenerated = false
+        }
+    }
+}

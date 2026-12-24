@@ -1,0 +1,26 @@
+{
+  "archetype": "ultimate",
+  "palette": {"shell": "#EAF6FF", "core": "#FFFFFF", "accent": "#FF9FE0", "glow": "#5ADCEB", "rim": "#FFE6A0", "dark": "#2A3A8E", "gold": "#FFD45A", "violet": "#B49CFF"},
+  "stages": {
+    "cast": [{"at": 0, "fx": "ultimate/gate/cast"}, {"at": 0, "sound": "ultimate.thousand_gate.activation", "volume": 1.1}],
+    "gate_pattern": [{"at": 0, "fx": "ultimate/gate/pattern_mark"}],
+    "gate_charge": [
+      {"at": 0, "sound": "ultimate.thousand_gate.charge", "volume": 1.3},
+      {"at": 0, "fx": "ultimate/gate/charge_gather", "repeat": {"every": 0.4, "times": 4}}
+    ],
+    "gate_judgment": [
+      {"at": 0, "sound": "ultimate.thousand_gate.impact", "volume": 1.5},
+      {"at": 0, "fx": "ultimate/gate/judgment_wave"},
+      {"at": 0.15, "fx": "ultimate/gate/judgment_bloom", "repeat": {"every": 0.18, "times": 4}, "min_quality": "medium"},
+      {"at": 0.2, "sound": "ultimate.thousand_gate.secondary", "volume": 0.9, "repeat": {"every": 0.25, "times": 4}}
+    ],
+    "settle": [{"at": 0, "sound": "ultimate.thousand_gate.ending", "volume": 1}, {"at": 0, "fx": "ultimate/gate/settle"}],
+    "end": [{"at": 0, "fx": "ultimate/gate/settle"}],
+    "shatter_launch": [{"at": 0, "fx": "ultimate/gate/shatter_launch"}, {"at": 0, "sound": "ultimate.thousand_gate.motion", "volume": 0.8, "pitch": 1.2}],
+    "shatter_hit": [{"at": 0, "fx": "ultimate/gate/shatter_hit"}, {"at": 0, "sound": "ultimate.thousand_gate.secondary", "volume": 0.9}],
+    "multiply_launch": [{"at": 0, "fx": "ultimate/gate/multiply_launch"}, {"at": 0, "sound": "ultimate.thousand_gate.motion", "volume": 0.5, "pitch": 1.5}],
+    "multiply_hit": [{"at": 0, "fx": "ultimate/gate/multiply_hit"}, {"at": 0, "sound": "ultimate.thousand_gate.secondary", "volume": 0.6, "pitch": 1.3}],
+    "bloom_hit": [{"at": 0, "fx": "ultimate/gate/bloom_hit"}, {"at": 0, "sound": "ultimate.thousand_gate.secondary", "volume": 0.3, "pitch": 1.7}],
+    "spill": [{"at": 0, "fx": "ultimate/gate/spill"}, {"at": 0, "sound": "ultimate.thousand_gate.ending", "volume": 0.6, "pitch": 1.2}]
+  }
+}

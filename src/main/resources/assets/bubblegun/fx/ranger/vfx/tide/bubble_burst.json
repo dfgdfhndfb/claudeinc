@@ -1,0 +1,35 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "sprite", "lifetime": 0.16, "texture": "vfx/flare", "material": "emissive", "glow": 2.8, "size": [[0, 0.4], [0.3, 1.8], [1, 1.0]], "color": "#E8FFFC", "alpha": [[0, 1], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "shell", "lifetime": 0.25, "size": [[0, 1.0], [1, 3.0]], "color": "#BFFAF6", "alpha": [[0, 0.5], [1, 0]], "thickness": 480},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.45, "texture": "vfx/tilt_ring", "material": "emissive", "glow": 2.2, "size": [[0, 0.4], [1, 4.0]], "color": [[0, "#9AF4FF"], [0.3, "#3FE6E0"], [0.55, "#B49CFF"], [0.8, "#FF9FE0"], [1, "#FFE6A0"]], "alpha": [[0, 1], [1, 0]], "spin": [-40, 40]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": [0.8, 1.4], "size": [[0, 0.048], [0.25, 0.12], [1, 0.102]], "alpha": [[0, 1], [0.85, 1], [1, 0]], "speed": [2.0, 6.0], "direction": "random", "drag": 3.0, "turbulence": 0.8, "gravity": -0.4, "color": "#BFFAF6", "thickness": 480, "on_death": "ranger/pop"},
+      "count": 18
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.5, 0.9], "texture": "vfx/drop", "material": "translucent", "glow": 1.6, "size": [[0, 0.1], [1, 0.06]], "color": [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.6, "#3FE6E0"], [1, "#2A6AB8"]], "alpha": [[0, 0.95], [0.8, 0.85], [1, 0]], "speed": [4.0, 8.0], "direction": "random", "gravity": 10.0, "drag": 0.8},
+      "count": 18
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": [0.9, 1.4], "texture": "vfx/foam", "material": "translucent", "glow": 1.6, "size": [[0, 0.49], [0.25, 1.12], [1, 1.4]], "color": [[0, "#FFFFFF"], [0.5, "#EAF4FF"], [1, "#C8D4EC"]], "alpha": [[0, 0.85], [0.65, 0.595], [1, 0]], "speed": [1.0, 3.0], "direction": "random", "gravity": -0.15, "drag": 2.0, "spin": [-40, 40]},
+      "count": 6
+    },
+    {
+      "particle": {"type": "ribbon", "lifetime": 0.7, "texture": "trail", "material": "emissive", "glow": 1.8, "ribbon": {"length": 14, "width": 0.16}, "color": [[0, "#FFFFFF"], [0.25, "#B8FFF8"], [0.6, "#3FE6E0"], [1, "#2A6AB8"]], "alpha": [[0, 0.85], [0.7, 0.68], [1, 0]], "speed": [8.0, 12.0], "direction": [0, 1, 0], "spread": 35, "gravity": 12.0},
+      "count": 3
+    }
+  ],
+  "flash": {"color": [[0, "#E0FFFFFF"], [0.4, "#A03FE6E0"], [1, "#007A4BFF"]], "size": [[0, 0.8], [1, 2.6]], "glow": 2.8, "duration": 0.18},
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 0.4], [1, 5.0]], "strength": [[0, 0.28], [1, 0]], "duration": 0.4, "width": 0.9}],
+  "shake": {"strength": 0.15, "radius": 12, "duration": 0.3}
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "X X",
+    "XYX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:diamond"
+    },
+    "Y": {
+      "item": "bubblegun:dragon_scale"
+    }
+  },
+  "result": {
+    "id": "bubblegun:draconic_ranger_chestplate",
+    "count": 1
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "emitters": [
+    {
+      "count": 3,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 2.6,
+        "lifetime": 0.3,
+        "size": [
+          [
+            0,
+            0.2
+          ],
+          [
+            0.3,
+            1.2
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FFFFF0"
+          ],
+          [
+            1,
+            "#FFE48A"
+          ]
+        ],
+        "spin": [
+          -120,
+          120
+        ]
+      }
+    },
+    {
+      "count": 26,
+      "particle": {
+        "type": "sprite",
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 1.8,
+        "lifetime": [
+          0.4,
+          0.8
+        ],
+        "size": [
+          [
+            0,
+            0.12
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": [
+          [
+            0,
+            "#FFFFF0"
+          ],
+          [
+            1,
+            "#FFE48A"
+          ]
+        ],
+        "speed": [
+          2.0,
+          6.0
+        ],
+        "direction": "random",
+        "drag": 2.0,
+        "spin": [
+          -540,
+          540
+        ],
+        "gravity": 1.0
+      }
+    },
+    {
+      "count": 1,
+      "particle": {
+        "type": "sprite",
+        "texture": "ring",
+        "material": "emissive",
+        "glow": 1.4,
+        "lifetime": 0.4,
+        "size": [
+          [
+            0,
+            0.4
+          ],
+          [
+            1,
+            2.0
+          ]
+        ],
+        "color": "#FFE48A",
+        "alpha": [
+          [
+            0,
+            0.8
+          ],
+          [
+            0.6,
+            0.4
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  ],
+  "flash": {
+    "color": [
+      [
+        0,
+        "#FFFFFFF0"
+      ],
+      [
+        1,
+        "#00FFE48A"
+      ]
+    ],
+    "size": [
+      [
+        0,
+        0.6
+      ],
+      [
+        1,
+        1.8
+      ]
+    ],
+    "glow": 2.6,
+    "duration": 0.2
+  }
+}

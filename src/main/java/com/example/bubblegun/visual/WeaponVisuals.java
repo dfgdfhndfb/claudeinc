@@ -1,6 +1,7 @@
 package com.example.bubblegun.visual;
 
 import com.example.bubblegun.BubbleGunMod;
+import com.example.bubblegun.ranger.RangerLooks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -77,7 +78,8 @@ public final class WeaponVisuals {
             Map.entry("serpent_chainblade", new Look(Family.BLADE, 0xAA64EB, 0x46EBDC)),
             Map.entry("eclipse_scythe", new Look(Family.BLADE, 0xAA64EB, 0x46EBDC)),
             Map.entry("quadruple_reaper", new Look(Family.BLADE, 0xE8285A, 0xFFC878)),
-            Map.entry("worldsplitter_greatblade", new Look(Family.BLADE, 0xFFF5FF, 0xFF78DC, true)));
+            Map.entry("worldsplitter_greatblade", new Look(Family.BLADE, 0xFFF5FF, 0xFF78DC, true)),
+            Map.entry("tidal_breaker", new Look(Family.BLUNT, 0x3FD8FF, 0x1E5AC8, true)));
 
     private WeaponVisuals() {
     }
@@ -86,7 +88,12 @@ public final class WeaponVisuals {
     @Nullable
     public static Look of(Item item) {
         Identifier id = Registries.ITEM.getId(item);
-        return BubbleGunMod.MOD_ID.equals(id.getNamespace()) ? BY_ID.get(id.getPath()) : null;
+        if (!BubbleGunMod.MOD_ID.equals(id.getNamespace())) {
+            return null;
+        }
+        Look look = BY_ID.get(id.getPath());
+        // The fifty ranger weapons keep their colours with the class (RangerLooks).
+        return look != null ? look : RangerLooks.of(id.getPath());
     }
 
     /** The look of a stack's item, or {@code null} if it is empty or not one of the mod's weapons. */

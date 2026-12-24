@@ -1,0 +1,30 @@
+{
+  "emitters": [
+    {
+      "particle": {"type": "shell", "lifetime": 0.6, "size": [[0, 14.0], [1, 19.0]], "color": "#F4F8FC", "alpha": [[0, 0.4], [1, 0]], "thickness": 520},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.6, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 4.0], [1, 20.0]], "color": [[0, "#9AF4FF"], [0.25, "#40E8D8"], [0.5, "#C89BFF"], [0.75, "#FF9FE0"], [1, "#FFD45A"]], "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.6, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 4.0], [1, 24.0]], "color": [[0, "#9AF4FF"], [0.25, "#40E8D8"], [0.5, "#C89BFF"], [0.75, "#FF9FE0"], [1, "#FFD45A"]], "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.08
+    },
+    {
+      "particle": {"type": "sprite", "lifetime": 0.6, "texture": "ring", "material": "emissive", "glow": 2.0, "size": [[0, 4.0], [1, 28.0]], "color": [[0, "#9AF4FF"], [0.25, "#40E8D8"], [0.5, "#C89BFF"], [0.75, "#FF9FE0"], [1, "#FFD45A"]], "alpha": [[0, 0.9], [1, 0]]},
+      "count": 1,
+      "delay": 0.16
+    },
+    {
+      "particle": {"type": "bubble", "lifetime": [1.0, 1.6], "size": [[0, 0.2], [0.3, 0.5], [1, 0.4]], "color": "#BFF4FF", "speed": [2.0, 5.0], "direction": "outward", "drag": 1.5, "thickness": 520, "on_death": "ranger/pop"},
+      "shape": {"type": "sphere", "radius": 8.0, "surface": true},
+      "count": 30
+    }
+  ],
+  "flash": {"color": [[0, "#F0FFFFFF"], [0.35, "#AA9AF4FF"], [1, "#00C89BFF"]], "size": [[0, 6.0], [1, 16.0]], "glow": 3.2, "duration": 0.5},
+  "distortions": [{"shape": "ring_wave", "radius": [[0, 8.0], [1, 24.0]], "strength": [[0, 0.3], [1, 0]], "duration": 0.6, "width": 2.0}],
+  "shake": {"strength": 0.25, "radius": 64, "duration": 0.5}
+}

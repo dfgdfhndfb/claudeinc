@@ -49,6 +49,16 @@ public final class WarriorAnimations {
         (move.flash() ? FLASHES : MOVES).put(entity.getId(), playing);
     }
 
+    /**
+     * Starts a move for an entity part-way through, as if it had begun {@code elapsedTicks} ago: joins a move at a
+     * moment a message names (an impact heard without its start).
+     */
+    public static void playFrom(Entity entity, WarriorMove move, float power, float elapsedTicks) {
+        float skipped = Float.isFinite(elapsedTicks) ? Math.max(0.0f, elapsedTicks) : 0.0f;
+        Playing playing = new Playing(move, entity.age - skipped, power);
+        (move.flash() ? FLASHES : MOVES).put(entity.getId(), playing);
+    }
+
     /** The move the entity is playing, or {@code null} if none (or it has run out). */
     @Nullable
     public static Playing move(LivingEntity entity, float tickDelta) {

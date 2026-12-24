@@ -23,6 +23,7 @@ import java.util.Map;
  *   <li>Titanbreaker Axe: a short, hot band behind its broad edge.</li>
  *   <li>Bubblebreaker Gauntlets: brief streaks behind the fists.</li>
  *   <li>Worldsplitter Greatblade: vast pearl-white cuts shimmering through the rainbow.</li>
+ *   <li>Tidal Breaker: heavy arcs of turquoise water with a deep-blue undertow, shedding bubbles.</li>
  * </ul>
  */
 @Environment(EnvType.CLIENT)
@@ -45,6 +46,10 @@ public final class SlashStyles {
                     .life(3.5f, 2.0f).halo(0.1f).taper(0.65f).speeds(0.45f, 1.3f)
                     .ghosts(1, WarriorMove.SPECIAL, WarriorMove.COUNTER)
                     .sparks(SlashStyle.SparkKind.MAGIC, 1.5f).build()),
+            Map.entry("tidal_breaker", SlashStyle.builder(0xE6FFFB, 0x40E8D8)
+                    .wide().magic(0x2A6AD0, 0.5f).life(4.5f, 2.0f).halo(0.2f).taper(0.5f).speeds(0.5f, 1.6f)
+                    .air(0.45f, 1.0f).ghosts(1, WarriorMove.CHARGED, WarriorMove.SPECIAL)
+                    .sparks(SlashStyle.SparkKind.BUBBLE, 2.5f).build()),
             Map.entry("cataclysm_maul", SlashStyle.builder(0xF6E4FF, 0xC88CFF)
                     .wide().life(3.5f, 1.5f).halo(0.1f).taper(0.5f).speeds(0.6f, 2.0f).air(0.3f, 0.9f)
                     .sparks(SlashStyle.SparkKind.SHARD, 2.0f).build()),
