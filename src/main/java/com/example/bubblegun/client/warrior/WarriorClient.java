@@ -88,7 +88,7 @@ public final class WarriorClient {
                 new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("tidebound_arc", 48.0f, 21.0f,
                         0.34f, 17.0f)).detailed((holder, stack, matrices, consumers, light, tickDelta) ->
                         WarriorModels.drawArc(stack, matrices, consumers, light,
-                                net.minecraft.client.render.OverlayTexture.DEFAULT_UV)));
+                                net.minecraft.client.render.OverlayTexture.DEFAULT_UV, tickDelta)));
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.TIDAL_BREAKER,
                 new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("tidal_breaker", 45.0f, 36.5f, 0.27f, 18.0f))
                         .detailed(new TidalBreakerVisuals()));
