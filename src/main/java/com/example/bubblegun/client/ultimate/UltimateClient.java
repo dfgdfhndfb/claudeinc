@@ -78,7 +78,7 @@ public final class UltimateClient {
 
     /** Opens the choice screen. */
     public static void openMenu(MinecraftClient client, boolean firstTime) {
-        client.setScreen(new UltimateSelectScreen(firstTime));
+        client.setScreen(new UltimateWheelScreen(firstTime));
     }
 
     /** The client's tick count (for cooldown countdowns between server messages). */
