@@ -41,6 +41,8 @@ public final class TidefishMeshRenderer extends EntityRenderer<TidefishEntity> {
         float tailWave = (float) Math.sin(time * (swimming ? 0.72f : 1.05f));
 
         pose.reset();
+        // Scale the root bone around its own pivot; child bones inherit this scale without moving the entity anchor.
+        pose.scale(TidefishMeshModel.BODY, 3.2f, 3.2f, 3.2f);
         pose.rotate(TidefishMeshModel.BODY, 0.04f * (float)Math.sin(time * 0.22f) + flop * 0.22f,
                 0.0f, flop * 0.18f);
         pose.rotate(TidefishMeshModel.TAIL, 0.0f, 0.48f * tailWave * (0.25f + swim * 0.75f), 0.0f);
@@ -54,10 +56,9 @@ public final class TidefishMeshRenderer extends EntityRenderer<TidefishEntity> {
 
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0f - fish.getYaw()));
-        // Scale the whole articulated fish, then lift it so the enlarged belly clears the ground.
-        matrices.translate(0.0f, 3.5f, 0.0f);
+        // Keep the original entity-relative placement; sizing is handled by the root bone pose above.
+        matrices.translate(0.0f, 1.75f, 0.0f);
         matrices.scale(1.0f / 16.0f, -1.0f / 16.0f, -1.0f / 16.0f);
-        matrices.scale(2.8f, 2.8f, 2.8f);
         GeoRenderer.render(TidefishMeshModel.MODEL, pose, TEXTURE, null, matrices, consumers, light,
                 OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
         matrices.pop();
