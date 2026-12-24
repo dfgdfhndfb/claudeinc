@@ -11,6 +11,7 @@ import com.example.bubblegun.client.ranger.RangerFirstPerson;
 import com.example.bubblegun.client.ranger.RangerHeld;
 import com.example.bubblegun.client.warrior.WarriorFirstPerson;
 import com.example.bubblegun.client.warrior.WarriorWeaponRenderer;
+import com.example.bubblegun.client.ultimate.UltimateFirstPersonPose;
 import com.example.bubblegun.warrior.WarriorWeaponItem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -22,6 +23,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Arm;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -153,6 +155,21 @@ public abstract class HeldItemRendererMixin {
                                               CallbackInfo ci) {
         GunHandAnimation.applyFirstPerson(matrices, hand, item, tickDelta);
         BlowerHandAnimation.applyFirstPerson(matrices, player, hand, item, tickDelta);
+    }
+
+    @Inject(method = "renderArm", at = @At("HEAD"))
+    private void bubblegun$ultimateArmStart(MatrixStack matrices, VertexConsumerProvider vertexConsumers,
+                                            int light, Arm arm, CallbackInfo ci) {
+        matrices.push();
+        if (client.player != null) {
+            UltimateFirstPersonPose.apply(matrices, arm, client.player);
+        }
+    }
+
+    @Inject(method = "renderArm", at = @At("RETURN"))
+    private void bubblegun$ultimateArmEnd(MatrixStack matrices, VertexConsumerProvider vertexConsumers,
+                                          int light, Arm arm, CallbackInfo ci) {
+        matrices.pop();
     }
 
     @Inject(method = "updateHeldItems", at = @At("HEAD"))
