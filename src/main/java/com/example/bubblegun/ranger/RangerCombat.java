@@ -1,5 +1,7 @@
 package com.example.bubblegun.ranger;
 
+import com.example.bubblegun.warrior.DualFormMastery;
+
 import com.example.bubblegun.BubbleGunMod;
 import com.example.bubblegun.ranger.ability.AbilityState;
 import com.example.bubblegun.ranger.ability.RangerAbilities;
@@ -472,6 +474,8 @@ public final class RangerCombat {
         ShotPlan fired = new ShotPlan(List.copyOf(projectiles), plan.ammo(), plan.charged(), plan.fullCharge(),
                 plan.power());
         spawn(player, spec, fired, 1.0f);
+        DualFormMastery.award(player, spec.id(), DualFormMastery.Form.RANGED,
+                Math.max(1, fired.projectiles().size()));
         ability.afterShot(context, fired);
         state.lastShotTick = now;
         player.getMainHandStack().damage(1, player, EquipmentSlot.MAINHAND);
