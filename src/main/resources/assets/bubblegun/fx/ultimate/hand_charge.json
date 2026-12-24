@@ -1,0 +1,79 @@
+{
+  "emitters": [
+    {
+      "particle": {
+        "type": "sprite",
+        "lifetime": [0.38, 0.62],
+        "texture": "ultimate/orb",
+        "material": "emissive",
+        "glow": 2.1,
+        "size": [[0, 0.025], [0.28, 0.13], [0.68, 0.085], [1, 0]],
+        "color": [[0, "#FFFFFF"], [0.22, "#9AF4FF"], [0.48, "#40E8D8"], [0.72, "#C89BFF"], [1, "#FF9FE0"]],
+        "alpha": [[0, 0], [0.12, 0.95], [0.72, 0.7], [1, 0]],
+        "speed": [0.16, 0.48],
+        "direction": "random",
+        "spread": 180,
+        "drag": 1.25,
+        "turbulence": 0.55,
+        "spin": [-220, 220],
+        "orbit": {"radius": 0.18, "speed": 250}
+      },
+      "count": [3, 5]
+    },
+    {
+      "particle": {
+        "type": "bubble",
+        "lifetime": [0.65, 1.05],
+        "size": [[0, 0.035], [0.25, 0.095], [0.8, 0.075], [1, 0]],
+        "color": [[0, "#9AF4FF"], [0.35, "#B49CFF"], [0.7, "#FF9FE0"], [1, "#FFE6A0"]],
+        "alpha": [[0, 0.15], [0.18, 0.95], [0.8, 0.7], [1, 0]],
+        "speed": [0.12, 0.38],
+        "direction": "random",
+        "spread": 180,
+        "gravity": -0.12,
+        "drag": 0.62,
+        "turbulence": 0.34,
+        "orbit": {"radius": 0.22, "speed": -190},
+        "thickness": 520,
+        "on_death": "ranger/pop"
+      },
+      "count": [2, 3]
+    },
+    {
+      "particle": {
+        "type": "ribbon",
+        "lifetime": [0.34, 0.48],
+        "texture": "trail",
+        "material": "emissive",
+        "glow": 1.7,
+        "ribbon": {"length": 7, "width": 0.032},
+        "color": [[0, "#9AF4FF"], [0.35, "#40E8D8"], [0.7, "#C89BFF"], [1, "#FF9FE0"]],
+        "alpha": [[0, 0.8], [0.7, 0.55], [1, 0]],
+        "speed": [0.16, 0.36],
+        "direction": "random",
+        "spread": 180,
+        "drag": 1.4,
+        "orbit": {"radius": 0.14, "speed": 300}
+      },
+      "count": 1
+    },
+    {
+      "particle": {
+        "type": "sprite",
+        "lifetime": [0.28, 0.46],
+        "texture": "spark",
+        "material": "emissive",
+        "glow": 2.3,
+        "size": [[0, 0.025], [0.3, 0.075], [1, 0]],
+        "color": "#FFFFFF",
+        "speed": [0.28, 0.78],
+        "direction": "outward",
+        "spread": 55,
+        "drag": 1.8,
+        "spin": [-360, 360]
+      },
+      "shape": {"type": "sphere", "radius": 0.12, "surface": true},
+      "count": 3
+    }
+  ]
+}
