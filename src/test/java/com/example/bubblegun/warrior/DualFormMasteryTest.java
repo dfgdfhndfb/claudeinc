@@ -18,18 +18,18 @@ class DualFormMasteryTest {
     @Test
     void xpThresholdsIncreaseWithEachRank() {
         assertEquals(0, DualFormMastery.threshold(0));
-        assertEquals(200, DualFormMastery.threshold(1));
-        assertEquals(600, DualFormMastery.threshold(2));
-        assertEquals(1200, DualFormMastery.threshold(3));
+        assertEquals(100, DualFormMastery.threshold(1));
+        assertEquals(300, DualFormMastery.threshold(2));
+        assertEquals(600, DualFormMastery.threshold(3));
         assertEquals(12000, DualFormMastery.threshold(15));
     }
 
     @Test
     void rawLevelUsesCumulativeThresholds() {
-        assertEquals(0, DualFormMastery.rawLevel(199));
-        assertEquals(1, DualFormMastery.rawLevel(200));
-        assertEquals(2, DualFormMastery.rawLevel(600));
-        assertEquals(3, DualFormMastery.rawLevel(1200));
+        assertEquals(0, DualFormMastery.rawLevel(99));
+        assertEquals(1, DualFormMastery.rawLevel(100));
+        assertEquals(2, DualFormMastery.rawLevel(300));
+        assertEquals(3, DualFormMastery.rawLevel(600));
         assertEquals(15, DualFormMastery.rawLevel(12000));
     }
 }
