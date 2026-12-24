@@ -21,7 +21,7 @@ public final class TidefishMeshModel {
 
     private static GeoModel build() {
         List<GeoBone> bones = new ArrayList<>();
-        bones.add(bone("body", 0, -1, 0, 15, 0, ellipsoid(0, 0, 0, 5.1f, 4.0f, 9.2f, 20)));
+        bones.add(bone("body", 0, -1, 0, 16, 0, ellipsoid(0, 0, 0, 5.1f, 4.0f, 9.2f, 20)));
         bones.add(bone("tail", 1, 0, 0, 0, 8.0f, ellipsoid(0, 0, 1.6f, 1.7f, 1.8f, 4.0f, 14)));
         bones.add(bone("tail_fin", 2, 1, 0, 0, 4.7f, fin(0, 0, 0, 4.2f, 5.2f, 0.75f, true)));
         bones.add(bone("dorsal_fin", 3, 0, 0, -3.0f, 0.5f, fin(0, 0, 0, 2.4f, 4.6f, 0.45f, false)));
