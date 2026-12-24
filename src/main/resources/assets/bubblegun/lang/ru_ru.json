@@ -1509,5 +1509,9 @@
   "subtitles.bubblegun.warrior.tidal_breaker.charged": "Сокрушитель приливов обрушивается",
   "subtitles.bubblegun.warrior.tidal_breaker.special": "Особый удар Сокрушителя приливов",
   "subtitles.bubblegun.warrior.tidal_breaker.block": "Сокрушитель приливов блокирует",
-  "subtitles.bubblegun.warrior.tidal_breaker.parry": "Сокрушитель приливов парирует"
+  "subtitles.bubblegun.warrior.tidal_breaker.parry": "Сокрушитель приливов парирует",
+  "item.bubblegun.tidebound_arc": "Приливная арка",
+  "tooltip.bubblegun.tidebound_arc.blade": "Форма клинка: удары развивают мастерство меча",
+  "tooltip.bubblegun.tidebound_arc.ranged": "Форма излучателя: выстрелы развивают мастерство стрельбы",
+  "tooltip.bubblegun.tidebound_arc.transform": "Shift + ПКМ: сложить / раскрыть Арку"
 }
