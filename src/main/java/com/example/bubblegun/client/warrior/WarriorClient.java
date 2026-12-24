@@ -84,6 +84,8 @@ public final class WarriorClient {
                         0.27f, 22.0f)));
         // The hammer is drawn with its detailed model (its head animated, its Ocean Pressure gauge on the shaft);
         // the box model of the same name is its silhouette for ghosts and the slash anchors.
+        BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.TIDEBOUND_ARC, new WarriorWeaponRenderer(
+                new WarriorWeaponRenderer.Look("tidebound_arc", 48.0f, 21.0f, 0.34f, 17.0f)));
         BuiltinItemRendererRegistry.INSTANCE.register(WarriorWeapons.TIDAL_BREAKER,
                 new WarriorWeaponRenderer(new WarriorWeaponRenderer.Look("tidal_breaker", 45.0f, 36.5f, 0.27f, 18.0f))
                         .detailed(new TidalBreakerVisuals()));
