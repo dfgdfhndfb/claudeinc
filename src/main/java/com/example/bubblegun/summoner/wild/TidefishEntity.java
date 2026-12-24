@@ -16,6 +16,7 @@ import net.minecraft.world.World;
 /** Test creature for the mesh, texture, animation and water-FX pipeline. */
 public final class TidefishEntity extends WildCreatureEntity {
     private boolean wasOnGround;
+    private int wetTicks;
 
     public TidefishEntity(EntityType<? extends TidefishEntity> type, World world) {
         super(type, world);
@@ -49,13 +50,21 @@ public final class TidefishEntity extends WildCreatureEntity {
             return;
         }
         if (!wasOnGround && getWorld() instanceof ServerWorld world) {
+            wetTicks = 28;
             world.spawnParticles(ParticleTypes.SPLASH, getX(), getY() + 0.12, getZ(),
-                    9, 0.18, 0.06, 0.18, 0.08);
+                    12, 0.2, 0.08, 0.2, 0.1);
             world.spawnParticles(ParticleTypes.BUBBLE, getX(), getY() + 0.1, getZ(),
-                    5, 0.16, 0.04, 0.16, 0.025);
+                    6, 0.16, 0.04, 0.16, 0.025);
         }
         wasOnGround = true;
         if (getWorld().isClient()) return;
+        if (wetTicks > 0) {
+            wetTicks--;
+            if (wetTicks % 3 == 0 && getWorld() instanceof ServerWorld world) {
+                world.spawnParticles(ParticleTypes.FALLING_WATER, getX(), getY() + getHeight() * 0.65,
+                        getZ(), 2, 0.18, 0.12, 0.18, 0.015);
+            }
+        }
         if (age % 8 == 0) {
             double side = (random.nextDouble() - 0.5) * 0.12;
             setVelocity(getVelocity().x * 0.72 + side, 0.12 + random.nextDouble() * 0.08,
