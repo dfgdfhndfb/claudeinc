@@ -270,7 +270,7 @@ def _crest(head: Part) -> None:
     crest.sweep(curl, 0.72, 0.36, "crystal", overlap=0.18, seed=42)
     crest.sweep([(x, y - 0.22, z + 0.06) for x, y, z in curl], 0.16, 0.12, "channel",
                 overlap=0.18, seed=52)
-def _enlarge_head(model: Model, root_name: str = "head", factor: float = 1.38) -> None:
+def _enlarge_head(model: Model, root_name: str = "head", factor: float = 1.28) -> None:
     """Scale the complete water-head rig around CORE without changing the shaft or its animations.
 
     The transform is applied to absolute Bedrock-space pivots and cube bounds, so fish, reef,
@@ -313,7 +313,7 @@ def tidal_breaker(palette: WeaponPalette) -> Built:
     _crest(head)
     # The accepted aquarium concept calls for a genuinely oversized, shoulder-filling water head.
     # Scale the complete head assembly only; keep the plain shaft, collar and hand positions intact.
-    _enlarge_head(model, factor=1.38)
+    _enlarge_head(model, factor=1.28)
     return Built(model, Rig({}))
 
 
