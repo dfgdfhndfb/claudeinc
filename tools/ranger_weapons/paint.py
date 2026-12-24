@@ -667,17 +667,18 @@ def _jelly(face: _Face) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _clear_water(face: _Face) -> tuple[np.ndarray, np.ndarray]:
-    """Crystal-clear pale ocean water: low-opacity cyan, soft caustics and almost no dark tint."""
+    """Bright, readable water: translucent cyan body, broad pale caustics and a soft luminous surface edge."""
     p = face.palette
-    light = np.array([0.72, 0.94, 1.0], dtype=np.float32)
+    light = np.array([0.80, 0.96, 1.0], dtype=np.float32)
     cyan = _colour(p.accent_hot)
-    ripple = face.noise(2.2, 3.0, salt=67)
-    colour = _blend(light, cyan, 0.12 + 0.10 * ripple)
-    caustic = np.exp(-((ripple - 0.72) / 0.12) ** 2)
-    colour = _blend(colour, np.array([1.0, 1.0, 1.0], dtype=np.float32), caustic * 0.22)
-    alpha = 0.16 + 0.08 * np.clip(ripple, 0.0, 1.0)
-    alpha = np.where(face.rim(), 0.34, alpha)
-    return colour * (0.98 + 0.02 * face.light())[..., None], alpha.astype(np.float32)
+    ripple = face.noise(2.4, 3.2, salt=67)
+    colour = _blend(light, cyan, 0.08 + 0.09 * ripple)
+    caustic = np.exp(-((ripple - 0.68) / 0.16) ** 2)
+    colour = _blend(colour, np.array([1.0, 1.0, 1.0], dtype=np.float32), caustic * 0.34)
+    # A slightly stronger alpha makes the water mass visible in dim scenes without hiding its inhabitants.
+    alpha = 0.26 + 0.12 * np.clip(ripple, 0.0, 1.0)
+    alpha = np.where(face.rim(), 0.44, alpha)
+    return colour * (0.99 + 0.02 * face.light())[..., None], alpha.astype(np.float32)
 
 
 def _rainbow(face: _Face) -> tuple[np.ndarray, np.ndarray]:
