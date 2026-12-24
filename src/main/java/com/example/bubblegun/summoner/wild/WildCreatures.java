@@ -51,6 +51,8 @@ public final class WildCreatures {
             register("pearl_turtle", PearlTurtleEntity::new, SpawnGroup.CREATURE, 0.9f, 0.75f);
     public static final EntityType<BubbleMimicEntity> BUBBLE_MIMIC =
             register("bubble_mimic", BubbleMimicEntity::new, SpawnGroup.MONSTER, 1.1f, 1.1f);
+    public static final EntityType<TidefishEntity> TIDEFISH =
+            register("tidefish", TidefishEntity::new, SpawnGroup.WATER_CREATURE, 0.9f, 0.55f);
 
     public static final Item BUBBLE_CRAB_SPAWN_EGG = spawnEgg("bubble_crab", BUBBLE_CRAB, 0x7FD3F0, 0xF29C7A);
     public static final Item FOAM_GOLEM_SPAWN_EGG = spawnEgg("foam_golem", FOAM_GOLEM, 0xEDF3FA, 0x7A9BC8);
@@ -58,10 +60,11 @@ public final class WildCreatures {
     public static final Item SOAP_MOTH_SPAWN_EGG = spawnEgg("soap_moth", SOAP_MOTH, 0xF4F1FA, 0xB79CF0);
     public static final Item PEARL_TURTLE_SPAWN_EGG = spawnEgg("pearl_turtle", PEARL_TURTLE, 0xE9E3F2, 0x5FB39A);
     public static final Item BUBBLE_MIMIC_SPAWN_EGG = spawnEgg("bubble_mimic", BUBBLE_MIMIC, 0x9FD8F5, 0x2B3270);
+    public static final Item TIDEFISH_SPAWN_EGG = spawnEgg("tidefish", TIDEFISH, 0x16C6C3, 0xF28B52);
 
     /** Spawn eggs, for the creative tab. */
     public static final List<Item> SPAWN_EGGS = List.of(BUBBLE_CRAB_SPAWN_EGG, FOAM_GOLEM_SPAWN_EGG,
-            AMBER_HOPPER_SPAWN_EGG, SOAP_MOTH_SPAWN_EGG, PEARL_TURTLE_SPAWN_EGG, BUBBLE_MIMIC_SPAWN_EGG);
+            AMBER_HOPPER_SPAWN_EGG, SOAP_MOTH_SPAWN_EGG, PEARL_TURTLE_SPAWN_EGG, BUBBLE_MIMIC_SPAWN_EGG, TIDEFISH_SPAWN_EGG);
 
     private WildCreatures() {
     }
@@ -88,6 +91,7 @@ public final class WildCreatures {
         FabricDefaultAttributeRegistry.register(SOAP_MOTH, SoapMothEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(PEARL_TURTLE, PearlTurtleEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(BUBBLE_MIMIC, BubbleMimicEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(TIDEFISH, TidefishEntity.createAttributes());
 
         Heightmap.Type ground = Heightmap.Type.MOTION_BLOCKING_NO_LEAVES;
         SpawnRestriction.register(BUBBLE_CRAB, SpawnLocationTypes.ON_GROUND, ground, WildSpawns::canSpawnOnShore);
