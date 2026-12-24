@@ -22,7 +22,7 @@ public final class TidefishMeshRenderer extends EntityRenderer<TidefishEntity> {
 
     public TidefishMeshRenderer(EntityRendererFactory.Context context) {
         super(context);
-        this.shadowRadius = 0.34f;
+        this.shadowRadius = 0.85f;
     }
 
     @Override
@@ -55,9 +55,9 @@ public final class TidefishMeshRenderer extends EntityRenderer<TidefishEntity> {
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0f - fish.getYaw()));
         // Scale the whole articulated fish, then lift it so the enlarged belly clears the ground.
-        matrices.translate(0.0f, 1.75f, 0.0f);
+        matrices.translate(0.0f, 3.5f, 0.0f);
         matrices.scale(1.0f / 16.0f, -1.0f / 16.0f, -1.0f / 16.0f);
-        matrices.scale(1.4f, 1.4f, 1.4f);
+        matrices.scale(2.8f, 2.8f, 2.8f);
         GeoRenderer.render(TidefishMeshModel.MODEL, pose, TEXTURE, null, matrices, consumers, light,
                 OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
         matrices.pop();
