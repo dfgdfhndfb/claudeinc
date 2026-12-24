@@ -27,7 +27,7 @@ import java.util.Map;
 @Environment(EnvType.CLIENT)
 public final class WarriorModels {
 
-    private static final List<String> GROUPS = List.of("body", "glass", "glow");
+    private static final List<String> GROUPS = List.of("body", "glass", "glow", "blade", "gun");
     private static final Map<String, ModelPart> MODELS = new HashMap<>();
 
     private WarriorModels() {
@@ -62,7 +62,25 @@ public final class WarriorModels {
                 "/assets/" + BubbleGunMod.MOD_ID + "/item_models/" + key + ".json", GROUPS, 0).createModel());
     }
 
+    /** Draws the Tidebound Arc with only the active weapon assembly exposed. */
+    public static void drawArc(net.minecraft.item.ItemStack stack, MatrixStack matrices,
+                               VertexConsumerProvider consumers, int light, int overlay) {
+        ModelPart parts = model("tidebound_arc");
+        boolean ranged = stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                net.minecraft.component.type.NbtComponent.DEFAULT).getNbt().getBoolean("TideboundArcRanged");
+        parts.getChild("body").render(matrices, consumers.getBuffer(
+                RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
+        parts.getChild("glass").render(matrices, consumers.getBuffer(
+                RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
+        parts.getChild(ranged ? "gun" : "blade").render(matrices, consumers.getBuffer(
+                RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), light, overlay);
+        int glow = VisualConfig.get().glow() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
+        parts.getChild("glow").render(matrices, consumers.getBuffer(
+                RenderLayer.getEntityTranslucent(texture("tidebound_arc"))), glow, overlay);
+    }
+
     private static Identifier texture(String id) {
-        return Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + id + "_model.png");
+        String textureId = id.equals("tidebound_arc") ? "tidal_breaker" : id;
+        return Identifier.of(BubbleGunMod.MOD_ID, "textures/item/" + textureId + "_model.png");
     }
 }
