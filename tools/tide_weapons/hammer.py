@@ -99,177 +99,245 @@ def _shaft(root: Part) -> None:
 
 
 def _core(root: Part) -> Part:
-    """The frozen ocean chamber: a real rectangular ice-water block, framed in silver, with tiny fish and bubbles
-    suspended inside it. The whirlpool remains visible in the centre and the five pressure rings stay on the neck."""
+    """The head is a free mass of clear water, not a glass tank: flowing surface ribbons frame a small reef,
+    independently swimming fish and an exposed tidal core."""
     cx, cy, cz = CORE
     head = root.sub("head", CORE)
 
-    # One translucent ice chamber forms the head. The old stacked full-size film and water cuboids
-    # produced three almost coincident outlines and made the hammer look like two models laid over each other.
-    head.box(CORE, (19.2, 10.8, 12.4), "ice", inflate=0.02)
-    # Water is a pair of very thin panes on the broad sides, not a second solid volume inside the head.
-    head.box((cx, cy, cz - 6.12), (17.8, 9.35, 0.045), "clear_water")
-    head.box((cx, cy, cz + 6.12), (17.8, 9.35, 0.045), "clear_water")
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            head.span((cx + sx * 9.35, cy + sy * 5.15, cz - 5.85),
-                      (cx + sx * 9.35, cy + sy * 5.15, cz + 5.85), 0.42, 0.42, "trim", seed=10 + sx + sy)
-        for sz in (-1, 1):
-            head.span((cx + sx * 9.35, cy - 5.15, cz + sz * 5.85),
-                      (cx + sx * 9.35, cy + 5.15, cz + sz * 5.85), 0.42, 0.42, "trim", seed=20 + sx + sz)
-    for sy in (-1, 1):
-        for sz in (-1, 1):
-            head.span((cx - 9.35, cy + sy * 5.15, cz + sz * 5.85),
-                      (cx + 9.35, cy + sy * 5.15, cz + sz * 5.85), 0.42, 0.42, "trim", seed=30 + sy + sz)
+    # The water itself is the silhouette. No opaque ice block, silver cage or corner studs around it.
+    head.box(CORE, (18.8, 9.8, 11.8), "clear_water", inflate=0.0)
 
-    # Frosted bevels and frozen seams make the box read as carved ice rather than a plain cube.
-    for index, (x, y, z) in enumerate(((-9.05, 4.85, -5.45), (9.05, 4.85, -5.45),
-                                       (-9.05, -4.85, -5.45), (9.05, -4.85, -5.45),
-                                       (-9.05, 4.85, 5.45), (9.05, 4.85, 5.45),
-                                       (-9.05, -4.85, 5.45), (9.05, -4.85, 5.45))):
-        head.crystal(f"crystal_corner_{index}", (cx + x, cy + y, cz + z), 1.55, 0.62,
-                     (22.0 * (-1 if index % 2 else 1), 0.0, 35.0 * (-1 if index % 3 else 1)),
-                     material="ice")
+    # Long, uneven currents run over both broad faces. They break the rectangular silhouette without forming
+    # another rigid frame; the thin luminous seam makes the water readable against a dark background.
+    for side in (-1, 1):
+        z = cz + side * 5.72
+        current = [
+            (cx - 8.3, cy - 1.9, z),
+            (cx - 6.0, cy - 0.5, z),
+            (cx - 3.2, cy + 1.55, z),
+            (cx + 0.2, cy + 1.0, z),
+            (cx + 3.4, cy + 2.15, z),
+            (cx + 6.3, cy + 0.5, z),
+            (cx + 8.0, cy + 1.25, z),
+        ]
+        head.sweep(current, [1.15, 1.55, 1.35, 1.5, 1.3, 0.95], [0.18] * 6, "clear_water",
+                   overlap=0.28, seed=80 + side)
+        head.sweep([(x, y + 0.12, z - side * 0.05) for x, y, z in current],
+                   [0.16, 0.20, 0.18, 0.20, 0.18, 0.13], [0.12] * 6, "channel",
+                   overlap=0.22, seed=90 + side)
 
-    # The Abyssal Tide Core glows inside the block. The soap shell and rotating spiral are separate layers.
-    head.orb("orb_tide_shell", CORE, 3.8)
+    # On the narrow sides the flow curls upward and falls back, like water held by its own surface tension.
+    for side in (-1, 1):
+        x = cx + side * 9.0
+        curl = [
+            (x, cy - 3.8, cz - 4.3),
+            (x, cy - 1.6, cz - 5.1),
+            (x, cy + 1.0, cz - 4.4),
+            (x, cy + 3.6, cz - 2.4),
+            (x, cy + 3.0, cz + 0.1),
+            (x, cy + 1.1, cz + 2.5),
+        ]
+        head.sweep(curl, [0.55, 0.72, 0.82, 0.72, 0.5], [0.55, 0.62, 0.7, 0.58, 0.4],
+                   "clear_water", overlap=0.24, seed=100 + side)
+
+    # The Abyssal Tide Core remains visible, but no longer fills the whole viewing window.
+    head.orb("orb_tide_shell", CORE, 2.55)
     core = head.sub("core", CORE)
-    core.orb("orb_core_tide", CORE, 1.9)
+    core.orb("orb_core_tide", CORE, 1.55)
     core.box(CORE, (0.55, 0.55, 0.55), "glow", rotation=(45.0, 45.0, 0.0))
     whirl = core.sub("whirl", CORE)
     for index, material in enumerate(("jelly", "channel", "channel:1")):
-        _spiral(whirl, CORE, 3.1, 0.5, 300.0, index * 120.0, material)
-    for index, (axis, radius) in enumerate((("y", 3.1), ("z", 3.35))):
+        _spiral(whirl, CORE, 2.9, 0.45, 300.0, index * 120.0, material,
+                segments=8, thickness=(0.38, 0.15))
+    for index, (axis, radius) in enumerate((("y", 2.7), ("z", 2.95))):
         line = core.sub(f"line_{index}", CORE)
-        line.ring(CORE, radius, 0.14, 0.22, "channel:1" if index else "channel", axis=axis, count=14,
+        line.ring(CORE, radius, 0.12, 0.18, "channel:1" if index else "channel", axis=axis, count=16,
                   start=0.0, end=300.0)
 
-    # Small fish silhouettes inside the water. Their bodies, tails and eyes are distinct 3D parts; idle animation
-    # makes them drift slowly through the block instead of looking like flat decals.
+    # Three large, readable fish. Each body is a rounded octagonal prism; its tail is a separate animated bone.
     fish_specs = (
-        ((cx - 6.4, cy + 1.8, cz - 1.8), 1.62, 1),
-        ((cx + 6.0, cy - 1.7, cz + 1.8), 1.58, -1),
-        ((cx - 0.6, cy + 3.0, cz + 3.4), 1.42, 1),
+        ((cx - 5.8, cy + 1.45, cz - 1.8), 2.05, 1),
+        ((cx + 5.4, cy - 0.65, cz + 1.7), 1.95, -1),
+        ((cx - 0.5, cy + 3.0, cz + 3.45), 1.78, 1),
     )
     for index, (point, scale, direction) in enumerate(fish_specs):
         fx, fy, fz = point
         fish = head.sub(f"fish_{index}", point)
-        fish.box(point, (3.0 * scale, 1.0 * scale, 0.62 * scale), "pearl",
-                 rotation=(0.0, 0.0, 8.0 * direction))
-        fish.rod((fx + direction * 0.86 * scale, fy, fz),
-                 (fx + direction * 1.38 * scale, fy + 0.38 * scale, fz), 0.62 * scale, 0.26 * scale,
-                 "channel", seed=index * 4)
-        fish.rod((fx + direction * 0.86 * scale, fy, fz),
-                 (fx + direction * 1.38 * scale, fy - 0.38 * scale, fz), 0.62 * scale, 0.26 * scale,
-                 "channel", seed=index * 4 + 1)
-        fish.rod((fx - direction * 0.12 * scale, fy + 0.25 * scale, fz),
-                 (fx - direction * 0.38 * scale, fy + 0.58 * scale, fz), 0.34 * scale, 0.18 * scale,
-                 "channel", seed=index * 4 + 2)
-        fish.orb(f"orb_fish_eye_{index}", (fx - direction * 0.66 * scale, fy + 0.10 * scale,
-                                            fz - 0.30 * scale), 0.18 * scale)
+        fish.prism(point, 0.58 * scale, 3.3 * scale, "pearl", axis="x", sides=8, spin=22.5 + index * 7.5)
 
-    # Free bubbles are trapped at different depths inside the chamber; none are outside the head.
-    for index, (point, radius) in enumerate((((cx - 6.1, cy - 2.6, cz - 2.0), 0.38),
-                                              ((cx + 5.8, cy + 2.5, cz + 2.4), 0.34),
-                                              ((cx + 0.2, cy - 3.2, cz - 4.1), 0.30))):
+        # A visible tail fan sits beyond the body's end instead of being buried inside it.
+        tail_base = (fx + direction * 1.52 * scale, fy, fz)
+        tail = fish.sub(f"fish_tail_{index}", tail_base)
+        tail.box((fx + direction * 1.88 * scale, fy, fz),
+                 (0.92 * scale, 0.22 * scale, 0.16 * scale), "channel")
+        tail.rod(tail_base, (fx + direction * 2.42 * scale, fy + 0.72 * scale, fz),
+                 0.72 * scale, 0.22 * scale, "channel", seed=index * 5)
+        tail.rod(tail_base, (fx + direction * 2.42 * scale, fy - 0.72 * scale, fz),
+                 0.72 * scale, 0.22 * scale, "channel", seed=index * 5 + 1)
+        tail.rod(tail_base, (fx + direction * 2.32 * scale, fy, fz + 0.62 * scale),
+                 0.54 * scale, 0.18 * scale, "crystal", seed=index * 5 + 2)
+
+        # Dorsal and pectoral fins give the fish a recognisable profile from both sides of the water.
+        fish.crystal(f"crystal_fish_dorsal_{index}",
+                     (fx - direction * 0.05 * scale, fy + 0.30 * scale, fz),
+                     0.92 * scale, 0.40 * scale, (0.0, 0.0, -8.0 * direction), material="channel")
+        fish.rod((fx - direction * 0.2 * scale, fy - 0.05 * scale, fz + 0.15 * scale),
+                 (fx - direction * 0.55 * scale, fy - 0.62 * scale, fz + 0.42 * scale),
+                 0.45 * scale, 0.16 * scale, "channel", seed=index * 5 + 3)
+
+        # Small bright eyes are placed on both visible flanks.
+        eye_x = fx - direction * 1.18 * scale
+        for eye_side in (-1, 1):
+            fish.box((eye_x, fy + 0.12 * scale, fz + eye_side * 0.52 * scale),
+                     (0.24 * scale, 0.22 * scale, 0.12 * scale), "eye", seed=index * 2 + eye_side)
+
+    # A low reef gives the aquarium scale: rounded stones, branching coral and ribbon-like sea grass.
+    reef = head.sub("reef", (cx, cy, cz))
+    stones = (
+        (-7.0, -4.15, -3.2, 0.9),
+        (-4.2, -4.25, 2.8, 0.72),
+        (4.8, -4.10, -2.6, 0.82),
+        (7.0, -4.2, 3.1, 0.68),
+        (0.5, -4.35, 4.4, 0.62),
+    )
+    for index, (x, y, z, radius) in enumerate(stones):
+        reef.prism((cx + x, cy + y, cz + z), radius, 0.9 + radius * 0.45, "dark_silver",
+                   axis="y", sides=8, spin=index * 11.0, seed=120 + index)
+
+    # Branching coral grows from the stones, with organic bends rather than a row of identical spikes.
+    coral = [
+        [(cx - 6.9, cy - 3.75, cz - 3.0), (cx - 7.1, cy - 2.2, cz - 3.2),
+         (cx - 6.3, cy - 1.1, cz - 3.0), (cx - 5.8, cy - 0.45, cz - 2.9)],
+        [(cx + 4.6, cy - 3.7, cz - 2.4), (cx + 4.2, cy - 2.4, cz - 2.2),
+         (cx + 4.9, cy - 1.5, cz - 2.1), (cx + 5.5, cy - 0.65, cz - 2.0)],
+        [(cx + 6.8, cy - 3.8, cz + 3.0), (cx + 6.1, cy - 2.5, cz + 3.2),
+         (cx + 6.2, cy - 1.4, cz + 3.0), (cx + 7.0, cy - 0.9, cz + 2.8)],
+    ]
+    for index, branch in enumerate(coral):
+        reef.sweep(branch, [0.62, 0.48, 0.32], [0.55, 0.42, 0.30], "flesh",
+                   overlap=0.22, seed=140 + index)
+        reef.sweep([(x + 0.22, y + 0.05, z + 0.10) for x, y, z in branch[1:]],
+                   [0.16, 0.13], [0.14, 0.11], "channel", overlap=0.18, seed=150 + index)
+
+    # Sea grass bends with the current at the two ends of the reef.
+    for index, x in enumerate((-2.8, -1.9, 2.1, 2.9)):
+        z = cz + (2.7 if index % 2 == 0 else -3.8)
+        grass = [
+            (cx + x, cy - 4.0, z),
+            (cx + x + 0.35 * (-1 if index % 2 else 1), cy - 2.6, z + 0.25),
+            (cx + x - 0.35 * (-1 if index % 2 else 1), cy - 1.1, z + 0.35),
+            (cx + x + 0.45, cy - 0.15, z + 0.55),
+        ]
+        reef.sweep(grass, [0.34, 0.27, 0.17], [0.22, 0.18, 0.12], "channel",
+                   overlap=0.16, seed=160 + index)
+
+    # A small broken ruin sits near the shaft connection, partly buried in the reef.
+    ruin = reef.sub("ruin", (cx, cy, cz))
+    ruin.prism((cx - 1.45, cy - 3.45, cz + 4.1), 0.38, 1.9, "dark_silver", axis="y", sides=8)
+    ruin.prism((cx + 1.25, cy - 3.75, cz + 4.0), 0.36, 1.35, "dark_silver", axis="y", sides=8, spin=22.5)
+    ruin.rod((cx - 1.4, cy - 2.5, cz + 4.1), (cx + 0.75, cy - 2.6, cz + 4.0),
+             0.48, 0.42, "trim", seed=175)
+    ruin.box((cx - 0.95, cy - 2.26, cz + 4.15), (0.34, 0.08, 0.16), "rune")
+
+    # Bubbles float between the fish and reef, not outside the weapon.
+    for index, (point, radius) in enumerate((
+        ((cx - 6.2, cy - 1.9, cz - 1.7), 0.34),
+        ((cx + 5.9, cy + 2.0, cz + 2.4), 0.30),
+        ((cx + 0.6, cy - 2.3, cz - 4.0), 0.28),
+    )):
         head.orb(f"orb_chamber_bubble_{index}", point, radius)
 
-    # Silver clasps and side bubble chambers.
-    for start_angle, end_angle in ((-48.0, 48.0), (132.0, 228.0)):
-        head.ring(CORE, 3.9, 0.55, 6.4, "trim", axis="x", count=7,
-                  start=start_angle, end=end_angle, seed=int(start_angle))
-    for side in (-1, 1):
-        side_chamber = head.sub(f"side_chamber_{side}", (cx + side * 3.4, cy, cz))
-        chamber(side_chamber, (cx + side * 3.4, cy, cz), 0.9, 1.0, axis="x", liquid="liquid", cap="trim",
-                caps=False)
-    crown_chamber = head.sub("crown_chamber", (cx, cy, cz - 6.2))
-    chamber(crown_chamber, (cx, cy, cz - 6.2), 1.45, 2.6, axis="z", liquid="liquid", cap="trim")
-    head.orb("orb_crown", (cx, cy + 0.2, cz - 6.2), 0.7)
-    head.crystal("crystal_crown", (cx, cy, cz - 7.7), 2.6, 1.1, (90.0, 0.0, 0.0))
-
-    # No orbiting exterior ornaments: every bubble is trapped inside the transparent chamber.
     return head
 
 
+
+
 def _tide(head: Part) -> None:
-    """The main striking face: a broad frozen plate with a raised wave glyph and small ice-coral branches."""
+    """The forward striking side: a translucent water lip with one clear, sculpted ice crest."""
     cx, cy, cz = CORE
     tide = head.sub("tide", (cx, cy + 2.8, cz))
-    # One load-bearing impact plate, joined into the chamber, with a single inset water face.
-    # The face is aligned to the head's +y surface; it is not a second plate suspended several blocks away.
-    tide.box((cx, cy + 4.8, cz), (16.8, 1.0, 11.4), "ice", inflate=0.025)
-    tide.box((cx, cy + 5.25, cz), (15.8, 0.045, 10.4), "clear_water")
-    tide.ring((cx, cy + 5.34, cz), 4.9, 0.22, 0.16, "rainbow", axis="y", count=16, seed=7)
+
+    # The impact lip is thinner and smaller than the water mass; it no longer reads as a second rectangular box.
+    tide.box((cx, cy + 4.72, cz), (14.8, 0.42, 9.3), "clear_water", inflate=0.0)
+    tide.ring((cx, cy + 4.98, cz), 4.25, 0.16, 0.12, "rainbow", axis="y", count=16, seed=7)
     face = tide.sub("face", (cx, FACE_Y - 1.0, cz))
-    face.box((cx, FACE_Y + 0.08, cz), (15.4, 0.62, 9.8), "ice", inflate=0.06)
-    face.box((cx, FACE_Y + 0.38, cz), (14.6, 0.20, 9.0), "clear_water", inflate=0.015)
+    face.box((cx, FACE_Y + 0.08, cz), (13.2, 0.24, 8.3), "clear_water")
 
-    # The frozen wave sigil runs across the visible flank of the block, like a crest caught in clear ice.
-    wave_points = [(cx - 7.2, cy + 1.7, cz - 5.62), (cx - 4.3, cy + 2.55, cz - 5.62),
-                   (cx - 2.2, cy + 2.05, cz - 5.62), (cx - 0.1, cy + 1.25, cz - 5.62),
-                   (cx + 2.0, cy + 1.2, cz - 5.62), (cx + 4.1, cy + 2.0, cz - 5.62),
-                   (cx + 7.0, cy + 2.75, cz - 5.62)]
-    face.sweep(wave_points, 0.48, 0.24, "crystal", overlap=0.16, seed=40)
-    face.sweep([(x, y - 0.32, z + 0.04) for x, y, z in wave_points], 0.14, 0.16, "channel",
-               overlap=0.16, seed=50)
+    # A flowing ice crest crosses the visible flank instead of a flat plate or a metal border.
+    wave_points = [(cx - 7.0, cy + 1.25, cz - 5.62), (cx - 4.6, cy + 2.35, cz - 5.62),
+                   (cx - 2.1, cy + 1.7, cz - 5.62), (cx + 0.1, cy + 1.0, cz - 5.62),
+                   (cx + 2.25, cy + 1.45, cz - 5.62), (cx + 4.55, cy + 2.55, cz - 5.62),
+                   (cx + 7.0, cy + 1.45, cz - 5.62)]
+    face.sweep(wave_points, [0.82, 1.05, 0.92, 0.86, 1.02, 0.78],
+               [0.42, 0.48, 0.42, 0.4, 0.46, 0.38], "crystal", overlap=0.22, seed=40)
+    face.sweep([(x, y - 0.22, z + 0.05) for x, y, z in wave_points],
+               [0.14, 0.17, 0.16, 0.14, 0.16, 0.13], [0.14] * 6, "channel",
+               overlap=0.20, seed=50)
 
-    # A second wave glyph lies directly on the impact face: a raised, faceted ice ridge with a luminous seam
-    # trapped inside it. The line bends across the striking plate rather than sitting flat like a decal.
-    impact_wave = [(cx - 5.7, FACE_Y + 0.68, cz - 1.35), (cx - 3.8, FACE_Y + 0.68, cz + 0.05),
-                   (cx - 1.8, FACE_Y + 0.68, cz + 1.15), (cx + 0.35, FACE_Y + 0.68, cz + 1.05),
-                   (cx + 2.6, FACE_Y + 0.68, cz - 0.05), (cx + 5.4, FACE_Y + 0.68, cz - 1.25)]
-    for index in range(len(impact_wave) - 1):
-        face.rod(impact_wave[index], impact_wave[index + 1], 0.42, 0.22, "crystal", seed=60 + index)
-        a, b = impact_wave[index], impact_wave[index + 1]
-        face.rod((a[0], a[1] + 0.07, a[2]), (b[0], b[1] + 0.07, b[2]),
-                 0.12, 0.10, "channel", seed=70 + index)
+    # The striking face has a curved ridge and a small exposed core, not a solid pearl-coloured panel.
+    impact_wave = [(cx - 5.4, FACE_Y + 0.38, cz - 1.25), (cx - 3.6, FACE_Y + 0.55, cz + 0.0),
+                   (cx - 1.55, FACE_Y + 0.72, cz + 1.0), (cx + 0.45, FACE_Y + 0.64, cz + 0.9),
+                   (cx + 2.5, FACE_Y + 0.48, cz - 0.05), (cx + 5.15, FACE_Y + 0.36, cz - 1.2)]
+    for index, (a, b) in enumerate(zip(impact_wave, impact_wave[1:])):
+        face.rod(a, b, 0.46, 0.25, "crystal", seed=60 + index)
+        face.rod((a[0], a[1] + 0.08, a[2]), (b[0], b[1] + 0.08, b[2]),
+                 0.13, 0.10, "channel", seed=70 + index)
 
-    # Tiny frozen corals grow from the striking rim. They are faceted crystals, not coloured blobs.
-    for index, (x, z, length, width, tilt) in enumerate(((-7.4, -2.8, 2.7, 0.92, -24.0),
-                                                          (-5.2, 1.2, 1.9, 0.68, 18.0),
-                                                          (7.25, -1.8, 2.4, 0.88, 26.0),
-                                                          (5.0, 2.4, 1.75, 0.62, -16.0))):
-        # The crystal roots sink into the thick impact plate, so the coral grows out of the hammer itself.
-        face.crystal(f"crystal_tide_coral_{index}", (cx + x, FACE_Y + 0.12, cz + z), length, width,
-                     (0.0, 0.0, tilt), material="ice")
+    # A few ice branches break the outline at the two shoulders of the impact face.
+    for index, (x, z, length, width, tilt) in enumerate(((-6.7, -2.6, 3.0, 0.82, -28.0),
+                                                          (-5.0, 1.5, 2.2, 0.66, 18.0),
+                                                          (6.6, -1.9, 2.8, 0.78, 24.0),
+                                                          (4.8, 2.3, 2.0, 0.62, -18.0))):
+        face.crystal(f"crystal_tide_coral_{index}", (cx + x, FACE_Y + 0.10, cz + z),
+                     length, width, (0.0, 0.0, tilt), material="ice")
 
-    face.box((cx, FACE_Y + 0.52, cz), (9.2, 0.12, 6.6), "pearl")
-    face.ring((cx, FACE_Y + 0.5, cz), 2.8, 0.12, 0.1, "channel", axis="y", count=12)
-    face.orb("orb_face", (cx + 1.2, FACE_Y + 0.5, cz + 2.2), 0.42)
+    face.ring((cx, FACE_Y + 0.48, cz), 2.35, 0.12, 0.10, "channel", axis="y", count=12)
+    face.orb("orb_face", (cx + 0.85, FACE_Y + 0.5, cz + 1.7), 0.34)
 
-    # Animated veins run from the core into the frozen striking plate.
+    # Animated veins lead from the core into the impact lip.
     for side in (-1, 1):
-        tide.rod((cx + side * 4.85, cy + 3.2, cz - 3.8), (cx + side * 4.85, cy + 5.0, cz - 1.0),
-                 0.16, 0.30, "channel", seed=side + 30)
-    tide.box((cx, cy + 3.3, cz), (7.6, 0.18, 1.0), "film", inflate=0.03)
+        tide.rod((cx + side * 4.4, cy + 3.1, cz - 3.6), (cx + side * 4.7, cy + 4.8, cz - 1.0),
+                 0.15, 0.24, "channel", seed=side + 30)
+
+
 
 
 def _crest(head: Part) -> None:
-    """The reverse striking face: a heavy ice collar with a fan of frozen coral and a curled wave underneath."""
+    """The reverse impact side: a curling ice wave and a small fan of asymmetric frozen spray."""
     cx, cy, cz = CORE
     crest = head.sub("crest", (cx, cy - 2.6, cz))
-    # Matching reverse impact plate: one structural layer and one thin water inset, no stacked shells.
-    crest.box((cx, cy - 4.8, cz), (16.8, 1.0, 11.4), "ice", inflate=0.025)
-    crest.box((cx, cy - 5.34, cz), (15.8, 0.045, 10.4), "clear_water")
-    crest.ring((cx, cy - 5.42, cz), 4.9, 0.22, 0.16, "trim", axis="y", count=16)
-    # Five large frozen coral teeth make the lower striking edge visibly crystalline.
-    spikes = ((0.0, 0.0, 8.0, 3.0, 180.0, 0.0), (0.0, -2.6, 6.0, 2.1, 148.0, 0.0),
-              (0.0, 2.6, 5.4, 2.0, 214.0, 0.0), (1.7, -0.4, 4.2, 1.5, 180.0, -26.0),
-              (-1.7, 0.6, 4.4, 1.5, 180.0, 26.0))
+
+    # Keep a translucent striking lip for the rear side, but remove the matching opaque rectangular shell.
+    crest.box((cx, cy - 4.72, cz), (14.8, 0.42, 9.3), "clear_water")
+    crest.ring((cx, cy - 4.98, cz), 4.2, 0.16, 0.12, "rainbow", axis="y", count=16)
+
+    # The large crest grows from the lower reverse lip and curls back over itself.
+    curl = [(cx - 4.0, cy - 3.65, cz - 4.9), (cx - 2.8, cy - 3.0, cz - 4.9),
+            (cx - 1.3, cy - 2.85, cz - 4.9), (cx + 0.15, cy - 3.5, cz - 4.9),
+            (cx + 1.65, cy - 3.9, cz - 4.9), (cx + 3.1, cy - 3.05, cz - 4.9),
+            (cx + 4.1, cy - 2.75, cz - 4.9)]
+    crest.sweep(curl, [0.92, 1.08, 1.0, 0.88, 0.98, 0.82],
+                [0.48, 0.54, 0.50, 0.46, 0.5, 0.42], "crystal", overlap=0.26, seed=42)
+    crest.sweep([(x, y - 0.18, z + 0.08) for x, y, z in curl],
+                [0.16, 0.18, 0.17, 0.15, 0.16, 0.14], [0.14] * 6, "channel",
+                overlap=0.20, seed=52)
+
+    # Uneven spear-like ice crests on both ends define the second strike face without a full metal frame.
+    spikes = ((-1.7, -0.8, 6.6, 1.8, 154.0, -14.0), (0.1, -2.0, 7.8, 2.2, 178.0, 0.0),
+              (1.9, 0.8, 5.8, 1.55, 205.0, 16.0), (-3.1, 1.1, 4.8, 1.35, 142.0, -22.0),
+              (3.0, -1.3, 5.1, 1.4, 218.0, 22.0))
     for index, (dx, dz, length, width, tilt, roll) in enumerate(spikes):
-        crest.crystal(f"crystal_crest_{index}", (cx + dx, cy - 5.55, cz + dz), length, width,
+        crest.crystal(f"crystal_crest_{index}", (cx + dx, cy - 5.15, cz + dz), length, width,
                       (tilt, 0.0, roll), material="ice")
-    for index in range(6):
-        angle = math.tau * index / 6.0 + 0.3
-        crest.box((cx + 2.6 * math.cos(angle), cy - 5.9, cz + 2.6 * math.sin(angle)),
-                  (1.7, 1.2, 1.7), "foam", rotation=(15.0 * index, 37.0 * index, 0.0), seed=30 + index)
-    # A small curling wave frozen under the head; its luminous channel is embedded in the ice.
-    curl = [(cx - 3.0, cy - 3.2, cz - 4.9), (cx - 1.8, cy - 2.7, cz - 4.9),
-            (cx - 0.6, cy - 2.95, cz - 4.9), (cx + 0.7, cy - 3.7, cz - 4.9),
-            (cx + 1.9, cy - 3.75, cz - 4.9), (cx + 2.9, cy - 2.9, cz - 4.9)]
-    crest.sweep(curl, 0.72, 0.36, "crystal", overlap=0.18, seed=42)
-    crest.sweep([(x, y - 0.22, z + 0.06) for x, y, z in curl], 0.16, 0.12, "channel",
-                overlap=0.18, seed=52)
+
+    # A few foam pearls catch the light at the roots of the wave, not a ring of square studs.
+    for index, (x, z, radius) in enumerate(((-3.1, -3.0, 0.22), (2.5, -3.2, 0.20), (3.6, -1.8, 0.16))):
+        crest.orb(f"orb_crest_foam_{index}", (cx + x, cy - 3.8, cz + z), radius)
+
+    return
+
+
+
 def _enlarge_head(model: Model, root_name: str = "head", factor: float = 1.28) -> None:
     """Scale the complete water-head rig around CORE without changing the shaft or its animations.
 
@@ -345,8 +413,9 @@ def _idle() -> Clip:
     clip.rot("line_1", spin(IDLE_LENGTH, -2.0, 2))
     # The chamber's bubbles are embedded in the water volume, not orbiting outside the hammer.
     for index in range(3):
-        clip.pos(f"fish_{index}", wave(IDLE_LENGTH, 3.0, (0.0, 0.18, 0.0), phase=index * 1.7))
+        clip.pos(f"fish_{index}", wave(IDLE_LENGTH, 3.0, (0.0, 0.22, 0.0), phase=index * 1.7))
         clip.rot(f"fish_{index}", wave(IDLE_LENGTH, 3.0, axis_value(1, 5.0 if index % 2 == 0 else -5.0), phase=index * 1.7))
+        clip.rot(f"fish_tail_{index}", wave(IDLE_LENGTH, 2.5, axis_value(1, 18.0), phase=index * 1.25))
     clip.scale("orb_core_tide", wave(IDLE_LENGTH, 2.0, (0.08, 0.08, 0.08), rest=ONE))
     clip.scale("orb_tide_shell", wave(IDLE_LENGTH, 3.0, (0.025, 0.025, 0.025), phase=1.0, rest=ONE))
     clip.scale("liquid_tide", wave(IDLE_LENGTH, 3.0, (0.03, 0.0, 0.03), rest=ONE))
