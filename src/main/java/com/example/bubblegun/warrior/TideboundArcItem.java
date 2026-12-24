@@ -2,9 +2,11 @@ package com.example.bubblegun.warrior;
 
 import com.example.bubblegun.BubbleGunMod;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
@@ -23,6 +25,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
 import java.util.Comparator;
@@ -38,6 +41,7 @@ public final class TideboundArcItem extends Item {
     private static final float MELEE_BASE = 9.0f;
     private static final float SHOT_BASE = 7.0f;
     private static final double SHOT_RANGE = 28.0;
+    private static final Identifier MASTERY_DAMAGE = Identifier.of(BubbleGunMod.MOD_ID, "tidebound_arc_mastery_damage");
 
     public TideboundArcItem() {
         super(new Settings().maxDamage(2400).fireproof()
@@ -68,6 +72,7 @@ public final class TideboundArcItem extends Item {
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (user.isSneaking()) {
+            user.swingHand(hand);
             if (!world.isClient) {
                 boolean next = !ranged(stack);
                 setRanged(stack, next);
@@ -141,18 +146,30 @@ public final class TideboundArcItem extends Item {
                     || !(entity instanceof LivingEntity)) {
                 return ActionResult.PASS;
             }
+            int level = DualFormMastery.effectiveLevel(serverPlayer, ID, DualFormMastery.Form.MELEE);
+            EntityAttributeInstance attack = serverPlayer.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+            if (attack != null && level > 0) {
+                attack.removeModifier(MASTERY_DAMAGE);
+                attack.addTemporaryModifier(new EntityAttributeModifier(MASTERY_DAMAGE, level * 0.55,
+                        EntityAttributeModifier.Operation.ADD_VALUE));
+            }
             DualFormMastery.award(serverPlayer, ID, DualFormMastery.Form.MELEE, 8);
             return ActionResult.PASS;
         });
+        ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerManager().getPlayerList().forEach(player -> {
+            EntityAttributeInstance attack = player.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+            if (attack != null) attack.removeModifier(MASTERY_DAMAGE);
+        }));
         BubbleGunMod.LOGGER.debug("Registered Tidebound Arc dual-form weapon");
     }
 
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         boolean ranged = ranged(stack);
-        DualFormMastery.Progress progress = context instanceof TooltipContext ? null : null;
         tooltip.add(Text.literal(ranged ? "RANGED FORM" : "BLADE FORM").formatted(Formatting.AQUA));
         tooltip.add(Text.literal("Sneak + right click: transform").formatted(Formatting.GRAY));
         tooltip.add(Text.literal("Melee and ranged mastery are shared by this weapon").formatted(Formatting.DARK_GRAY));
+        tooltip.add(Text.literal("Blade: +0.55 damage per mastery rank").formatted(Formatting.GRAY));
+        tooltip.add(Text.literal("Emitter: 28 block pulse shot").formatted(Formatting.GRAY));
     }
 }
