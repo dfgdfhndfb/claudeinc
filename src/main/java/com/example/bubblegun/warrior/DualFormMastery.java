@@ -96,7 +96,7 @@ public final class DualFormMastery {
     public static int threshold(int level) {
         if (level <= 0) return 0;
         if (level > MAX_LEVEL) return Integer.MAX_VALUE;
-        // 100, 220, 360, ...; the final ranks require meaningful continued use.
+        // Triangular progression: 100, 300, 600, ...; the final ranks require meaningful continued use.
         return 100 * level * (level + 1) / 2;
     }
 
