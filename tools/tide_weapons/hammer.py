@@ -72,7 +72,7 @@ def _shaft(root: Part) -> None:
     edges, a window of bubbles below the head, a pommel with a crystal tip; the collar and langets at the neck."""
     shaft = root.sub("shaft", (0.0, 0.0, 0.0))
     length = BUTT_Z - NECK_Z
-    shaft.prism((0.0, 0.0, (BUTT_Z + NECK_Z) / 2.0), 1.15, length, "dark", sides=8, engrave=2)
+    shaft.prism((0.0, 0.0, (BUTT_Z + NECK_Z) / 2.0), 1.15, length, "wood", sides=8, engrave=2)
     for side in (-1, 1):
         shaft.span((side * 1.08, 0.0, BUTT_Z - 1.0), (side * 1.08, 0.0, NECK_Z + 0.5), 0.3, 0.7, "trim",
                    seed=side + 2)
