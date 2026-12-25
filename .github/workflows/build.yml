@@ -53,8 +53,16 @@ jobs:
       - name: Decode generated Tidefish texture atlas
         run: |
           mkdir -p src/main/resources/assets/bubblegun/textures/entity
-          base64 --decode tools/assets/tidefish_atlas.png.b64 > src/main/resources/assets/bubblegun/textures/entity/tidefish.png
-          file src/main/resources/assets/bubblegun/textures/entity/tidefish.png
+          # The checked-in atlas is base64-encoded twice; decode both layers to get the real PNG bytes.
+          base64 --decode tools/assets/tidefish_atlas.png.b64 | base64 --decode > src/main/resources/assets/bubblegun/textures/entity/tidefish.png
+          python - <<'PY'
+          from PIL import Image
+          path = "src/main/resources/assets/bubblegun/textures/entity/tidefish.png"
+          with Image.open(path) as image:
+              image.verify()
+          with Image.open(path) as image:
+              print(f"Tidefish texture verified: {image.format} {image.width}x{image.height}")
+          PY
 
       - name: Commit generated Tidal Breaker model assets
         if: github.event_name == 'push' && github.ref_type == 'branch'
