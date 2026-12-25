@@ -8,6 +8,7 @@ import com.example.bubblegun.client.ranger.logic.TideCorona;
 import com.example.bubblegun.client.ultimate.UltimateClientState;
 import com.example.bubblegun.client.ultimate.UltimateCutscene;
 import com.example.bubblegun.client.ultimate.UltimateSelectScreen;
+import com.example.bubblegun.client.ultimate.UltimateWheelScreen;
 import com.example.bubblegun.client.ultimate.UltimateVfx;
 import com.example.bubblegun.client.ultimate.expansion.ExpansionVfx;
 import com.example.bubblegun.client.vfx.game.ProjectileTrailRenderer;
@@ -144,7 +145,8 @@ public final class SmokeWorldRun {
             case CREATE -> create(client);
             case ENTER -> {
                 // The ultimate choice screen greets a new player; the run photographs it later on its own.
-                if (client.currentScreen instanceof UltimateSelectScreen && inStage > 20) {
+                if ((client.currentScreen instanceof UltimateSelectScreen || client.currentScreen instanceof UltimateWheelScreen)
+                        && inStage > 20) {
                     client.setScreen(null);
                 }
                 if (client.world != null && client.player != null && client.currentScreen == null
