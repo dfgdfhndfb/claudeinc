@@ -53,8 +53,7 @@ jobs:
       - name: Decode generated Tidefish texture atlas
         run: |
           mkdir -p src/main/resources/assets/bubblegun/textures/entity
-          # The checked-in atlas is base64-encoded twice; decode both layers to get the real PNG bytes.
-          base64 --decode tools/assets/tidefish_atlas.png.b64 | base64 --decode > src/main/resources/assets/bubblegun/textures/entity/tidefish.png
+          base64 --decode tools/assets/tidefish_atlas.png.b64 > src/main/resources/assets/bubblegun/textures/entity/tidefish.png
           python - <<'PY'
           from PIL import Image
           path = "src/main/resources/assets/bubblegun/textures/entity/tidefish.png"
