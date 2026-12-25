@@ -111,7 +111,7 @@ public final class SmokeWorldRun {
     private static final int WEAPON_SHOT_EVERY = 3;
     private static final int WEAPON_SHOT_DELAY = 4;
 
-    private enum Stage { CREATE, ENTER, GUI_ITEM, SETUP, SHOWCASE, STRESS, QUIET, TIDE_DRAW, ULTIMATE_ARENA, ULTIMATE_MENU,
+    private enum Stage { CREATE, ENTER, FISH_TEST, GUI_ITEM, SETUP, SHOWCASE, STRESS, QUIET, TIDE_DRAW, ULTIMATE_ARENA, ULTIMATE_MENU,
         APOCALYPSE, SINGULARITY, EXPANSION, TIDE, ULTIMATE_QUIET, DONE }
 
     private static Stage stage = Stage.CREATE;
@@ -158,6 +158,26 @@ public final class SmokeWorldRun {
                     command(client, "gamerule announceAdvancements false");
                     command(client, "time set 6000");
                     command(client, "weather clear");
+                    // A dedicated glass tank makes the wild Tidefish easy to inspect in CI screenshots.
+                    command(client, "fill 4 4 4 8 7 8 minecraft:glass hollow");
+                    command(client, "fill 5 5 5 7 6 7 minecraft:water");
+                    command(client, "summon bubblegun:tidefish 6 5 6 {NoAI:1b}");
+                    command(client, "tp @s 6 4 0 0 0");
+                    next(Stage.FISH_TEST);
+                }
+            }
+            case FISH_TEST -> {
+                if (inStage == 20) {
+                    screenshot(client, "tidefish_front");
+                }
+                if (inStage == 55) {
+                    client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+                    screenshot(client, "tidefish_third_person");
+                }
+                if (inStage >= 75) {
+                    command(client, "kill @e[type=bubblegun:tidefish]");
+                    command(client, "fill 4 4 4 8 7 8 minecraft:air");
+                    command(client, "tp @s 0 4 0 0 0");
                     command(client, "bubblegun vfx arena");
                     // Exercise the exact null-holder GUI renderer path that draws the Tidal Breaker in inventory.
                     // A crash here catches broken item icons before the artifact is handed to the player.
